@@ -219,7 +219,10 @@ class _AppLogo extends StatelessWidget {
         borderRadius: BorderRadius.circular(24),
         child: Image.asset(
           'lib/assets/logo.png',
-          fit: BoxFit.cover,
+          // 用 contain：logo 是宽扁的 K 圆环，cover 会把上下裁掉。
+          fit: BoxFit.contain,
+          width: 108,
+          height: 108,
           errorBuilder: (context, error, stackTrace) {
             return Container(
               color: colorScheme.primaryContainer,
