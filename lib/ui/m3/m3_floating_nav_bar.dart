@@ -61,6 +61,7 @@ class _M3FloatingNavBarState extends State<M3FloatingNavBar> {
     setState(() {
       _dragging = true;
       _dragTarget = widget.selectedIndex.toDouble();
+      _dragPx = 0;
     });
     widget.onDragStateChanged?.call(true);
   }
@@ -68,23 +69,30 @@ class _M3FloatingNavBarState extends State<M3FloatingNavBar> {
   /// 拖动中的实时「页面进度」0..1（0=首页，1=我的）。
   double _dragTarget = 0;
 
+  /// 拖动中胶囊的像素位移（跟手，可超出外框）。
+  double _dragPx = 0;
+
   void _onDragUpdate(DragUpdateDetails d) {
     if (!_dragging) return;
     final dx = d.localPosition.dx - _startX;
-    // 手指左滑（dx<0）→ 进度增大（去「我的」）：progress = 起点 - dx/半宽。
-    final t = (widget.selectedIndex - dx / _half).clamp(0.0, 1.0);
     setState(() {
-      _dragTarget = t;
-      // 供上层页面同步平移（跟手）。
-      widget.onPageProgress?.call(t);
+      // 胶囊直接跟手位移（与手指同向，允许超出外框，不再 clamp）。
+      _dragPx = dx;
+      // 页面反向跟手：手指左滑 → 「我的」从右侧进入。
+      _dragTarget =
+          (widget.selectedIndex - dx / _half).clamp(0.0, 1.0);
     });
+    widget.onPageProgress?.call(_dragTarget);
   }
 
   void _onDragEnd() {
     if (!_dragging) return;
     final p = _dragTarget;
     final start = widget.selectedIndex.toDouble();
-    setState(() => _dragging = false);
+    setState(() {
+      _dragging = false;
+      _dragPx = 0;
+    });
     widget.onDragStateChanged?.call(false);
     // 位移超过 1/4 屏宽即切页，否则弹回原位（由上层动画负责回弹）。
     final target = (p - start).abs() > .25 ? (p >= .5 ? 1 : 0) : start.toInt();
@@ -135,14 +143,15 @@ class _M3FloatingNavBarState extends State<M3FloatingNavBar> {
                     padding: const EdgeInsets.all(
                       M3FloatingNavBar.innerPadding,
                     ),
+                    // 拖动时胶囊允许溢出外框（不再被白色遮住/裁掉）。
                     child: Stack(
+                      clipBehavior: Clip.none,
                       children: [
                         Positioned.fill(
                           child: IgnorePointer(
                             child: _SelectedPill(
-                              progress: _busy
-                                  ? _dragTarget
-                                  : widget.selectedIndex.toDouble(),
+                              progress: widget.selectedIndex.toDouble(),
+                              dragPx: _busy ? _dragPx : 0,
                               animating: !_busy,
                               color: scheme.primary,
                               radius: M3FloatingNavBar.containerRadius -
@@ -191,13 +200,17 @@ class _M3FloatingNavBarState extends State<M3FloatingNavBar> {
 class _SelectedPill extends StatelessWidget {
   const _SelectedPill({
     required this.progress,
+    required this.dragPx,
     required this.animating,
     required this.color,
     required this.radius,
   });
 
-  /// 0=首页（左），1=我的（右）。拖动中为实时值。
+  /// 0=首页（左），1=我的（右）。
   final double progress;
+
+  /// 拖动中额外的手指位移（像素，跟手）。
+  final double dragPx;
   final bool animating;
   final Color color;
   final double radius;
@@ -208,6 +221,7 @@ class _SelectedPill extends StatelessWidget {
       builder: (context, c) {
         final half = c.maxWidth / 2;
         final t = progress.clamp(0.0, 1.0);
+        final shift = dragPx;
         return Stack(
           children: [
             AnimatedPositioned(
@@ -215,7 +229,7 @@ class _SelectedPill extends StatelessWidget {
                   ? const Duration(milliseconds: 320)
                   : Duration.zero,
               curve: const Cubic(0.18, 0.89, 0.32, 1.18),
-              left: t * half,
+              left: t * half + shift,
               top: 0,
               width: half,
               height: c.maxHeight,

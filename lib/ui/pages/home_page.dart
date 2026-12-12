@@ -1808,6 +1808,9 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
             child: PageView(
               key: const Key('home_tabs_page_view'),
               controller: _pageController,
+              // 分区之间只能点页签切换：禁用横向手势，
+              // 把左右滑留给「首页 ↔ 我的」整页切换。
+              physics: const NeverScrollableScrollPhysics(),
                 onPageChanged: (index) {
                   setState(() {
                     _sectionIndex = index;
@@ -2173,8 +2176,12 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
   void _openSearch([String? initialQuery]) {
     final query = initialQuery?.trim();
     Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => SearchPage(
+      // 搜索页用淡入（不要默认的右侧滑入）：搜索框已上移淡出，
+      // 页面再从右滑会显得跳。
+      PageRouteBuilder(
+        transitionDuration: const Duration(milliseconds: 240),
+        reverseTransitionDuration: const Duration(milliseconds: 200),
+        pageBuilder: (_, __, ___) => SearchPage(
           api: widget.api,
           auth: widget.auth,
           player: widget.player,

@@ -62,38 +62,20 @@ class M3PlayerTopBar extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Row(
               children: [
+                // 顶栏不再显示歌名/歌手（正文已有大标题），按钮统一白色。
                 IconButton(
                   tooltip: '关闭',
                   onPressed: onClose,
-                  icon: const Icon(Icons.keyboard_arrow_down),
-                ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        song.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.titleMedium?.copyWith(
-                          color: scheme.onSurface,
-                        ),
-                      ),
-                      Text(
-                        song.artist,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
+                  icon: const Icon(
+                    Icons.keyboard_arrow_down,
+                    color: Colors.white,
                   ),
                 ),
+                const Spacer(),
                 IconButton(
                   tooltip: '更多',
                   onPressed: onMore,
-                  icon: const Icon(Icons.more_vert),
+                  icon: const Icon(Icons.more_vert, color: Colors.white),
                 ),
               ],
             ),
