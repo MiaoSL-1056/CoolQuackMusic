@@ -38,7 +38,7 @@ class M3FloatingNavBar extends StatefulWidget {
   static const double containerRadius = 32;
 
   /// 外框与唱片环同粗。
-  static const double borderWidth = 4;
+  static const double borderWidth = 3;
   static const double innerPadding = 4;
   static const double horizontalInset = 24;
 
@@ -77,7 +77,8 @@ class _M3FloatingNavBarState extends State<M3FloatingNavBar> {
     final dx = d.localPosition.dx - _startX;
     setState(() {
       // 胶囊直接跟手位移（与手指同向，允许超出外框，不再 clamp）。
-      _dragPx = dx;
+      // 与页面同向：页面左移时胶囊也左移（相对手指反向）。
+      _dragPx = -dx;
       // 页面反向跟手：手指左滑 → 「我的」从右侧进入。
       _dragTarget =
           (widget.selectedIndex - dx / _half).clamp(0.0, 1.0);
@@ -95,7 +96,7 @@ class _M3FloatingNavBarState extends State<M3FloatingNavBar> {
     });
     widget.onDragStateChanged?.call(false);
     // 位移超过 1/4 屏宽即切页，否则弹回原位（由上层动画负责回弹）。
-    final target = (p - start).abs() > .25 ? (p >= .5 ? 1 : 0) : start.toInt();
+    final target = (p - start).abs() > .12 ? (p >= .5 ? 1 : 0) : start.toInt();
     widget.onSelected(target);
     widget.onPageProgress?.call(target.toDouble());
   }
@@ -135,8 +136,9 @@ class _M3FloatingNavBarState extends State<M3FloatingNavBar> {
                       borderRadius: BorderRadius.circular(
                         M3FloatingNavBar.containerRadius,
                       ),
+                      // 与右侧唱片进度环同粗同色。
                       border: Border.all(
-                        color: scheme.outline,
+                        color: scheme.outlineVariant,
                         width: M3FloatingNavBar.borderWidth,
                       ),
                     ),

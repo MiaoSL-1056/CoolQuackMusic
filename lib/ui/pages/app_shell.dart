@@ -112,11 +112,11 @@ class _AppShellState extends State<AppShell>
   }
 
   void _onPageDragEnd() {
-    final width = MediaQuery.sizeOf(context).width;
     final p = _pageProgress.value;
-    // 超过 1/4 屏宽或滑动够快就切页。
-    final target = (p - _dragStartProgress).abs() > .25
-        ? (p > .5 ? 1 : 0)
+    final moved = (p - _dragStartProgress).abs();
+    // 位移 12% 屏宽或快速滑动即切页（原来 25% 太硬，滑一半会弹回）。
+    final target = moved > .12
+        ? (p > _dragStartProgress ? 1 : 0)
         : _dragStartIndex;
     _animatePageTo(target);
   }

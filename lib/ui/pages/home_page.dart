@@ -2393,13 +2393,6 @@ class _FeatureShelf extends StatelessWidget {
           onPlay: onPersonalFmPlay,
           loading: loading,
           icon: isPlayingFm ? Icons.pause_rounded : Icons.play_arrow_rounded,
-          hint: loading
-              ? '正在开启私人 FM…'
-              : fmActive
-              ? (isPlayingFm ? '私人 FM 播放中 · 点击暂停' : '私人 FM 已暂停 · 点击继续')
-              : (currentFmSong?.artist.isNotEmpty == true
-                  ? currentFmSong!.artist
-                  : '点击播放猜你喜欢'),
           onSecondaryTap: onDailyRecommendTap,
         );
       },
@@ -2417,7 +2410,6 @@ class _FeatureCard extends StatelessWidget {
     required this.onPlay,
     this.loading = false,
     this.icon = Icons.play_arrow_rounded,
-    this.hint = '',
     this.onSecondaryTap,
   });
 
@@ -2435,7 +2427,6 @@ class _FeatureCard extends StatelessWidget {
   final IconData icon;
 
   /// 卡片底部提示文案。
-  final String hint;
 
   /// 卡片内次级入口（如「每日推荐」）；null 时不展示。
   final VoidCallback? onSecondaryTap;
@@ -2449,17 +2440,19 @@ class _FeatureCard extends StatelessWidget {
     final isCarMode = isLandscape && ThemeController.instance.carModeEnabled;
 
     final imageSize = isCarMode ? 96.0 : 80.0;
-    final playSize = isCarMode ? 52.0 : 46.0;
+    final playSize = isCarMode ? 56.0 : 50.0;
     final playIconSize = isCarMode ? 28.0 : 24.0;
     final gap = isCarMode ? 14.0 : 10.0;
     final titleGap = isCarMode ? 7.0 : 6.0;
-    final hintGap = isCarMode ? 4.0 : 3.0;
     final tagHPadding = isCarMode ? 9.0 : 7.0;
     final tagVPadding = isCarMode ? 4.5 : 3.0;
     final tagFontSize = isCarMode ? 14.0 : 12.0;
     final titleFontSize = isCarMode ? 19.0 : 16.0;
     final hintFontSize = isCarMode ? 14.0 : 12.5;
-    final cardPadding = isCarMode ? const EdgeInsets.all(16) : const EdgeInsets.all(14);
+    // 上下右都取 14，与卡片内边距一致（视觉等距）。
+    final cardPadding = isCarMode
+        ? const EdgeInsets.all(16)
+        : const EdgeInsets.fromLTRB(14, 14, 10, 14);
 
     return Container(
       // M3 大卡片：surfaceContainerHigh 底 + 28 圆角（shape scale 最大档），
@@ -2564,54 +2557,30 @@ class _FeatureCard extends StatelessWidget {
                               height: 1.2,
                             ),
                       ),
-                      SizedBox(height: hintGap),
-                      Row(
-                        children: [
-                          Expanded(
+                      SizedBox(height: titleGap),
+                      // 「今日推荐」放在原副标题位置，左侧与主标题冲齐。
+                      if (onSecondaryTap != null)
+                        GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: onSecondaryTap,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 2),
                             child: Text(
-                              hint,
+                              '今日推荐',
                               maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                               softWrap: false,
                               style: TextStyle(
-                                color: colorScheme.onSurfaceVariant.withValues(
-                                  alpha: .70,
-                                ),
-                                fontWeight: FontWeight.w600,
-                                fontSize: hintFontSize,
+                                color: colorScheme.primary,
+                                fontWeight: FontWeight.w700,
+                                fontSize: hintFontSize + 0.5,
                               ),
                             ),
                           ),
-                          if (onSecondaryTap != null) ...[
-                            const SizedBox(width: 8),
-                            // 「每日推荐」次级入口：主卡片改为私人 FM 后，
-                            // 每日推荐歌单仍可从卡片内进入（不再有首页主入口）。
-                            InkWell(
-                              onTap: onSecondaryTap,
-                              borderRadius: BorderRadius.circular(6),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 4,
-                                  vertical: 2,
-                                ),
-                                child: Text(
-                                  '每日推荐',
-                                  maxLines: 1,
-                                  softWrap: false,
-                                  style: TextStyle(
-                                    color: colorScheme.primary,
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: hintFontSize,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
+                        ),
                     ],
                   ),
                 ),
+                SizedBox(width: gap),
                 SizedBox(width: gap),
                 if (loading)
                   SizedBox.square(
