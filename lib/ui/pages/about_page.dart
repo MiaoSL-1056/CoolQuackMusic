@@ -102,6 +102,7 @@ class _AboutPageState extends State<AboutPage> {
               ],
             ),
           ),
+          // 项目信息（含参考项目地址）
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(22, 18, 22, 8),
@@ -111,85 +112,48 @@ class _AboutPageState extends State<AboutPage> {
                   const _InfoRow(label: '作者', value: 'MiaoSL'),
                   const _InfoRow(
                     label: '参考项目',
-                    value: 'https://github.com/umr-xiaomai/kgka_Music_hl\n'
-                        'https://github.com/bamboostrip/shiyin-music',
+                    value: 'https://github.com/umr-xiaomai/kgka_Music_hl',
+                  ),
+                  const _InfoRow(
+                    label: '',
+                    value: 'https://github.com/bamboostrip/shiyin-music',
                   ),
                 ],
               ),
             ),
           ),
-          if (_changelogLoaded && _versions.isNotEmpty) ...[
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(22, 24, 22, 8),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.history_rounded,
-                      size: 20,
-                      color: colorScheme.primary,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      '更新日志',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
-                ),
+          // 技术更新摘要（不含任何项目/软件名称）
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(22, 16, 22, 0),
+              child: _TextCard(
+                icon: Icons.auto_awesome_rounded,
+                title: '更新日志',
+                body: '完成 Material 3 重构：统一间距与圆角分级；搜索框统一为胶囊组件'
+                    '并加上移过渡；悬浮底栏支持跟手拖动与弹性落位；页面切换改为整页'
+                    '平移；新增动态取色与纯色主题开关；播放页重排按钮并改用亮暗双段'
+                    '进度条。',
               ),
             ),
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 22),
-              sliver: SliverList.separated(
-                itemCount: _versions.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 10),
-                itemBuilder: (context, index) {
-                  final version = _versions[index];
-                  return _VersionCard(
-                    version: version,
-                    initiallyExpanded: index == 0,
-                  );
-                },
+          ),
+          // 免责声明（法务文本，勿改写措辞）
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(22, 16, 22, 8),
+              child: _TextCard(
+                icon: Icons.gavel_rounded,
+                title: '免责声明',
+                body: '本工具为独立第三方开源软件，按"现状"提供，不托管、不分发任何'
+                    '媒体内容，仅通过第三方接口解析。依据《民法典》第506条、第496条'
+                    '及第1165条过错责任原则，作者已以合理方式提示风险，不控制内容、'
+                    '不参与分发，对使用或无法使用本工具产生的任何直接、间接损害不'
+                    '承担赔偿责任；开源许可证"AS IS"条款亦构成约定免责基础。用户应'
+                    '自行确保使用行为合法合规，严禁商用、二次分发或绕过付费机制。'
+                    '权利人可提交权属证明通知移除。使用即视为知悉并同意本声明。',
               ),
             ),
-            // 免责声明（法务文本，勿改写措辞）。
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(22, 24, 22, 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '免责声明',
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      '本工具为独立第三方开源软件，按"现状"提供，不托管、不分发任何媒体内容，'
-                      '仅通过第三方接口解析。依据《民法典》第506条、第496条及第1165条'
-                      '过错责任原则，作者已以合理方式提示风险，不控制内容、不参与分发，'
-                      '对使用或无法使用本工具产生的任何直接、间接损害不承担赔偿责任；'
-                      '开源许可证"AS IS"条款亦构成约定免责基础。用户应自行确保使用行为'
-                      '合法合规，严禁商用、二次分发或绕过付费机制。权利人可提交权属证明'
-                      '通知移除。使用即视为知悉并同意本声明。',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant.withValues(alpha: .85),
-                        height: 1.55,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SliverToBoxAdapter(child: SizedBox(height: 32)),
-          ] else if (_changelogLoaded) ...[
-            const SliverToBoxAdapter(child: SizedBox(height: 32)),
-          ],
+          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 32)),
         ],
       ),
     ),
@@ -654,5 +618,58 @@ class ChangelogVersion {
       if (l != r) return l - r;
     }
     return 0;
+  }
+}
+
+/// 关于页的文字卡片（标题 + 正文），用于更新日志与免责声明。
+class _TextCard extends StatelessWidget {
+  const _TextCard({
+    required this.icon,
+    required this.title,
+    required this.body,
+  });
+
+  final IconData icon;
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 20, color: scheme.primary),
+              const SizedBox(width: 8),
+              Text(
+                title,
+                style: textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            body,
+            style: textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+              height: 1.6,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
