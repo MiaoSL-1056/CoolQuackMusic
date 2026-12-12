@@ -114,15 +114,15 @@ abstract final class M3Theme {
         fillColor: M3Surface.elevated(scheme),
         // M3 搜索栏量级：输入框用 full 档（胶囊）。
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: BorderRadius.circular(24),
           borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: BorderRadius.circular(24),
           borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: BorderRadius.circular(24),
           borderSide: BorderSide(color: scheme.primary, width: 2),
         ),
       ),

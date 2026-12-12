@@ -21,6 +21,7 @@ class M3FloatingNavBar extends StatefulWidget {
     required this.onOpenPlayer,
     this.onDragStateChanged,
     this.onPageProgress,
+    this.pageProgress,
   });
 
   final int selectedIndex;
@@ -33,6 +34,9 @@ class M3FloatingNavBar extends StatefulWidget {
 
   /// 拖动时把实时进度回调给上层，让整页跟着手指平移。
   final ValueChanged<double>? onPageProgress;
+
+  /// 整页滑动时的实时进度（0=首页，1=我的）：底栏胶囊据此同步移动。
+  final ValueListenable<double>? pageProgress;
 
   static const double height = 64;
   static const double containerRadius = 32;
@@ -69,16 +73,41 @@ class _M3FloatingNavBarState extends State<M3FloatingNavBar> {
   /// 拖动中的实时「页面进度」0..1（0=首页，1=我的）。
   double _dragTarget = 0;
 
-  /// 拖动中胶囊的像素位移（跟手，可超出外框）。
+  /// 拖动中胶囊的像素位移（跟手）。
   double _dragPx = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.pageProgress?.addListener(_onExternalProgress);
+  }
+
+  @override
+  void didUpdateWidget(M3FloatingNavBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.pageProgress != widget.pageProgress) {
+      oldWidget.pageProgress?.removeListener(_onExternalProgress);
+      widget.pageProgress?.addListener(_onExternalProgress);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.pageProgress?.removeListener(_onExternalProgress);
+    super.dispose();
+  }
+
+  void _onExternalProgress() {
+    if (mounted) setState(() {});
+  }
 
   void _onDragUpdate(DragUpdateDetails d) {
     if (!_dragging) return;
     final dx = d.localPosition.dx - _startX;
     setState(() {
       // 胶囊直接跟手位移（与手指同向，允许超出外框，不再 clamp）。
-      // 与页面同向：页面左移时胶囊也左移（相对手指反向）。
-      _dragPx = -dx;
+      // 胶囊直接跟手（与手指同向）。
+      _dragPx = dx;
       // 页面反向跟手：手指左滑 → 「我的」从右侧进入。
       _dragTarget =
           (widget.selectedIndex - dx / _half).clamp(0.0, 1.0);
@@ -145,14 +174,22 @@ class _M3FloatingNavBarState extends State<M3FloatingNavBar> {
                     padding: const EdgeInsets.all(
                       M3FloatingNavBar.innerPadding,
                     ),
-                    // 拖动时胶囊允许溢出外框（不再被白色遮住/裁掉）。
-                    child: Stack(
-                      clipBehavior: Clip.none,
+                    // 选中块被裁在外框内圆角里：边界以外框为准，
+                    // 拖到端点时也不会出现竖直的直角边。
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(
+                        M3FloatingNavBar.containerRadius -
+                            M3FloatingNavBar.borderWidth -
+                            M3FloatingNavBar.innerPadding,
+                      ),
+                      child: Stack(
                       children: [
                         Positioned.fill(
                           child: IgnorePointer(
                             child: _SelectedPill(
-                              progress: widget.selectedIndex.toDouble(),
+                              progress: widget.pageProgress != null
+                                  ? (widget.pageProgress!.value)
+                                  : widget.selectedIndex.toDouble(),
                               dragPx: _busy ? _dragPx : 0,
                               animating: !_busy,
                               color: scheme.primary,
@@ -177,6 +214,7 @@ class _M3FloatingNavBarState extends State<M3FloatingNavBar> {
                           ],
                         ),
                       ],
+                      ),
                     ),
                   ),
                 );

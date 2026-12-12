@@ -117,9 +117,9 @@ class _PosterPlayerPageState extends State<PosterPlayerPage>
           return Padding(
             padding: EdgeInsets.fromLTRB(
               horizontalPadding,
-              compact ? 4 : 8,
+              compact ? 0 : 2,
               horizontalPadding,
-              compact ? 10 : 16,
+              compact ? 8 : 12,
             ),
             child: Column(
               children: [

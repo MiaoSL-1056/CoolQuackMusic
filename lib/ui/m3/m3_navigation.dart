@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../controllers/player_controller.dart';
@@ -45,6 +46,7 @@ class M3NavigationScaffold extends StatelessWidget {
     required this.onOpenPlayer,
     this.railExtended = false,
     this.onPageProgress,
+    this.pageProgress,
   });
 
   final int selectedIndex;
@@ -60,6 +62,9 @@ class M3NavigationScaffold extends StatelessWidget {
 
   /// 底栏拖动时的页面进度回调（让整页跟手）。
   final ValueChanged<double>? onPageProgress;
+
+  /// 整页滑动进度（底栏胶囊同步用）。
+  final ValueListenable<double>? pageProgress;
 
   @override
   Widget build(BuildContext context) {
@@ -111,6 +116,7 @@ class _BarLayout extends StatelessWidget {
     required this.player,
     required this.onOpenPlayer,
     this.onPageProgress,
+    this.pageProgress,
   });
 
   final int selectedIndex;
@@ -119,6 +125,9 @@ class _BarLayout extends StatelessWidget {
   final PlayerController player;
   final VoidCallback onOpenPlayer;
   final ValueChanged<double>? onPageProgress;
+
+  /// 整页滑动进度（底栏胶囊同步用）。
+  final ValueListenable<double>? pageProgress;
 
   @override
   Widget build(BuildContext context) {
@@ -140,6 +149,7 @@ class _BarLayout extends StatelessWidget {
               player: player,
               onOpenPlayer: onOpenPlayer,
               onPageProgress: onPageProgress,
+              pageProgress: pageProgress,
             ),
           ),
         ],

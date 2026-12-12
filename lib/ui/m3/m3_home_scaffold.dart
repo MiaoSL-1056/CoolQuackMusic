@@ -165,7 +165,7 @@ class _SectionTabsState extends State<_SectionTabs>
                   color: i == widget.selectedIndex
                       ? scheme.secondaryContainer
                       : Colors.transparent,
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(999),
                 ),
                 child: GestureDetector(
                   // 无水波纹：页签只负责点击切换（分区不再支持滑动）。

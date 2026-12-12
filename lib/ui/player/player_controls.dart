@@ -89,28 +89,7 @@ class PlayerAudioQualityPill extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       if (isLossless) ...[
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 3,
-                            vertical: 1,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.primary.withValues(alpha: .28),
-                            borderRadius: BorderRadius.circular(3),
-                          ),
-                          child: Text(
-                            'SQ',
-                            style: TextStyle(
-                              fontSize: compact ? 8 : 9,
-                              fontWeight: FontWeight.w900,
-                              color: Theme.of(context).colorScheme.primary,
-                              height: 1.1,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 4),
+                        // 不再额外显示「SQ」字母框，只保留「无损」文字。
                       ],
                       Text(
                         label,
@@ -196,11 +175,13 @@ class _ProgressState extends State<Progress> {
               data: SliderTheme.of(context).copyWith(
                 // Google 风格进度条：无头部圆点，亮/暗两段表达进度。
                 trackHeight: widget.compact ? 4 : 6,
+                // 视觉仍无圆点，但把命中半径放大到 12（原来 0，
+                // 手指很难点在进度条上）。
                 thumbShape: const RoundSliderThumbShape(
-                  enabledThumbRadius: 0,
-                  disabledThumbRadius: 0,
+                  enabledThumbRadius: 12,
+                  disabledThumbRadius: 12,
                 ),
-                overlayShape: const RoundSliderOverlayShape(overlayRadius: 0),
+                overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
                 rangeThumbShape: const RoundRangeSliderThumbShape(
                   enabledThumbRadius: 0,
                 ),

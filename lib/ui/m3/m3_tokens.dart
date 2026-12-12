@@ -10,12 +10,16 @@ import 'package:flutter/material.dart';
 /// 引用 [M3Shape]，方便整体调形制和验收（旧代码 500+ 处随手写的
 /// `BorderRadius.circular(12/14/18/24…)` 会在分阶段重建中逐步收口到本表）。
 abstract final class M3Shape {
+  // 层级化圆角（同心）：卡片 24 / 列表 16 / 封面 8 / 微件 4。
   static const double none = 0;
   static const double extraSmall = 4;
   static const double small = 8;
   static const double medium = 12;
   static const double large = 16;
-  static const double extraLarge = 28;
+  static const double extraLarge = 24;
+
+  /// 全圆（胶囊 / 头像）。
+  static const double full = 999;
 
   static const Radius rExtraSmall = Radius.circular(extraSmall);
   static const Radius rSmall = Radius.circular(small);

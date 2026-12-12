@@ -864,7 +864,7 @@ class _VipBadge extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: bgGradient,
         color: bgColor,
-        borderRadius: BorderRadius.circular(7),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: borderColor, width: 1),
       ),
       child: Row(

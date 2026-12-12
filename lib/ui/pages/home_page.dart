@@ -2384,9 +2384,8 @@ class _FeatureShelf extends StatelessWidget {
             (isPersonalFmLoading || player.isLoadingPersonalFm) && !isPlayingFm;
         return _FeatureCard(
           title: '今日份的音乐推荐！',
-          subtitle: currentFmSong?.artist.isNotEmpty == true
-              ? currentFmSong!.artist
-              : (currentFmSong?.title ?? '私人 FM'),
+          // 卡片主标题显示当前音乐名（不是作者）。
+          subtitle: currentFmSong?.title ?? '私人 FM',
           imageUrl: currentFmSong?.coverUrl,
           gradient: const [Color(0xFFFFD88E), Color(0xFFFF8DA2)],
           onTap: onPersonalFmPlay,
@@ -2459,13 +2458,13 @@ class _FeatureCard extends StatelessWidget {
       // 不再用白底细描边 + 阴影（层级改用色阶表达）。
       decoration: BoxDecoration(
         color: colorScheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(24),
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(24),
         child: InkWell(
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: BorderRadius.circular(24),
           onTap: loading ? null : onTap,
           mouseCursor: SystemMouseCursors.click,
           child: Padding(
@@ -2548,9 +2547,12 @@ class _FeatureCard extends StatelessWidget {
                         ),
                       ),
                       SizedBox(height: titleGap),
-                      // 作者名走马灯：超宽时循环滚动，短文本静止。
-                      M3MarqueeText(
-                        text: subtitle,
+                      // 音乐名：单行省略（不走马灯）。
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        softWrap: false,
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
                               fontWeight: FontWeight.w800,
                               fontSize: titleFontSize,
@@ -5001,7 +5003,7 @@ class _PillCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: isDark ? Colors.white.withValues(alpha: .06) : Colors.white,
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(24),
         border: Border.all(
           color: isDark ? Colors.white.withValues(alpha: .10) : Colors.white.withValues(alpha: .92),
           width: 1.1,
@@ -5016,12 +5018,12 @@ class _PillCard extends StatelessWidget {
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(24),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
           mouseCursor: SystemMouseCursors.click,
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: BorderRadius.circular(24),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             child: Row(

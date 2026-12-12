@@ -432,6 +432,7 @@ class _AppShellState extends State<AppShell>
       body: M3NavigationScaffold(
         selectedIndex: navIndex,
         onPageProgress: (p) => _pageProgress.value = p,
+        pageProgress: _pageProgress,
         onDestinationSelected: (i) {
           final shellIndex = _shellIndexFromNavIndex(i);
           if (shellIndex == _index) {
