@@ -1,94 +1,162 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../controllers/player_controller.dart';
 import 'm3_home_bottom_search.dart';
 
-/// 悬浮底栏（设计稿 v3）。
+/// 悬浮底栏（按设计稿 v9）。
 ///
-/// 要求与实现：
-/// 1. **内外圆角同心**：外 32 / 描边 3 / 内边距 3 → 内 26；
-/// 2. **弹性滑移**：选中块用 `_SpringedAlign`（带过冲的弹簧曲线 +
-///    按距离自适应的时长）从旧位滑到新位，而不是匀速位移；
-/// 3. **点按时水波纹**：选项用 `InkWell`（`InkSparkle` 由主题提供），
-///    按下的 ripple 在选中块上扩散；
-/// 4. **文字只在选中时显示**，未选中只显示图标；文字颜色不再做渐变
-///    （只在选中态出现，用 `AnimatedOpacity`/`AnimatedSize` 收放）；
-/// 5. **右侧唱片**：显示封面 + 外圈进度（见 [M3DiscWithProgress]），
-///    不再显示播放/暂停图标。
-class M3FloatingNavBar extends StatelessWidget {
+/// 结构：白色胶囊（描边 + 选中胶囊）+ 右侧唱片。
+/// - 选中胶囊在两项之间**跟手滑动**：手指拖动条栏时，胶囊随位移实时移动，
+///   松手按弹簧曲线落定，并切换页面；
+/// - 无点击波纹（全用 GestureDetector，不用 InkWell）；
+/// - 图标与文字在各自半区内居中，未选中只显示图标；
+/// - 描边宽度与唱片进度环一致。
+class M3FloatingNavBar extends StatefulWidget {
   const M3FloatingNavBar({
     super.key,
     required this.selectedIndex,
     required this.onSelected,
     required this.player,
     required this.onOpenPlayer,
+    this.onDragStateChanged,
+    this.pageProgress,
   });
 
-  /// 0 = 首页，1 = 我的。
   final int selectedIndex;
   final ValueChanged<int> onSelected;
   final PlayerController player;
   final VoidCallback onOpenPlayer;
 
+  /// 拖动开始/结束回调（用于联动隐藏其它浮层）。
+  final ValueChanged<bool>? onDragStateChanged;
+
+  /// 页面切换进度 0..1（0 = 首页，1 = 我的），由 AppShell 驱动，
+  /// 让胶囊与页面滑动严格同步。
+  final ValueListenable<double>? pageProgress;
+
   static const double height = 64;
   static const double containerRadius = 32;
+
+  /// 外框与唱片环同粗。
+  static const double borderWidth = 4;
+  static const double innerPadding = 4;
   static const double horizontalInset = 24;
-  static const double borderWidth = 2;
-  static const double innerPadding = 3;
+
+  @override
+  State<M3FloatingNavBar> createState() => _M3FloatingNavBarState();
+}
+
+class _M3FloatingNavBarState extends State<M3FloatingNavBar> {
+  /// 手指拖动产生的额外进度（-1..1）。
+  double _drag = 0;
+  bool _dragging = false;
+  double _startX = 0;
+  double _half = 1;
+
+  bool get _busy => _dragging;
+  double get _effectiveProgress => _drag;
+
+  void _onDragStart(DragStartDetails d) {
+    _startX = d.localPosition.dx;
+    setState(() {
+      _dragging = true;
+      _drag = 0;
+    });
+    widget.onDragStateChanged?.call(true);
+  }
+
+  void _onDragUpdate(DragUpdateDetails d) {
+    if (!_dragging) return;
+    final dx = d.localPosition.dx - _startX;
+    // 从「我的」往右拖 = 回首页，方向取反。
+    final dir = widget.selectedIndex == 0 ? 1.0 : -1.0;
+    final p = (dx / _half * dir).clamp(-1.0, 1.0);
+    setState(() => _drag = p);
+  }
+
+  void _onDragEnd() {
+    if (!_dragging) return;
+    final p = _drag;
+    setState(() {
+      _dragging = false;
+      _drag = 0;
+    });
+    widget.onDragStateChanged?.call(false);
+    // 拖动超过 1/4 屏宽即切页。
+    if (p.abs() > .25) {
+      widget.onSelected(p > 0 ? 1 : 0);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(horizontalInset, 0, horizontalInset, 16),
+      padding: const EdgeInsets.fromLTRB(
+        M3FloatingNavBar.horizontalInset,
+        0,
+        M3FloatingNavBar.horizontalInset,
+        16,
+      ),
       child: Row(
         children: [
           Expanded(
             child: LayoutBuilder(
               builder: (context, constraints) {
-                final selectedWidth =
-                    constraints.maxWidth * 134 / (134 + 85) - 6;
+                _half = constraints.maxWidth / 2;
                 return GestureDetector(
-                  onHorizontalDragEnd: (details) {
-                    final v = details.primaryVelocity ?? 0;
-                    if (v.abs() < 240) return;
-                    onSelected(v < 0 ? 1 : 0);
+                  behavior: HitTestBehavior.opaque,
+                  onHorizontalDragStart: _onDragStart,
+                  onHorizontalDragUpdate: _onDragUpdate,
+                  onHorizontalDragEnd: (_) => _onDragEnd(),
+                  onHorizontalDragCancel: _onDragEnd,
+                  onTapUp: (d) {
+                    // 点按切换（无波纹）。点当前项也要回调：
+                    // 上层用它实现「双击当前项 = 回顶刷新」。
+                    final i = d.localPosition.dx < _half ? 0 : 1;
+                    widget.onSelected(i);
                   },
                   child: Container(
-                    height: height,
+                    height: M3FloatingNavBar.height,
                     decoration: BoxDecoration(
                       color: scheme.surface,
-                      borderRadius: BorderRadius.circular(containerRadius),
+                      borderRadius: BorderRadius.circular(
+                        M3FloatingNavBar.containerRadius,
+                      ),
                       border: Border.all(
-                        color: scheme.secondary,
-                        width: borderWidth,
+                        color: scheme.outline,
+                        width: M3FloatingNavBar.borderWidth,
                       ),
                     ),
-                    padding: const EdgeInsets.all(innerPadding),
+                    padding: const EdgeInsets.all(
+                      M3FloatingNavBar.innerPadding,
+                    ),
                     child: Stack(
                       children: [
-                        // 选中块：弹性滑移 + 同心圆角。
-                        IgnorePointer(
-                          child: _SpringedSelectedPill(
-                            selected: selectedIndex,
-                            width: selectedWidth,
-                            height: height - 2 * (borderWidth + innerPadding),
-                            color: scheme.primary,
-                            radius: containerRadius - borderWidth - innerPadding,
+                        Positioned.fill(
+                          child: IgnorePointer(
+                            child: _SelectedPill(
+                              progress: widget.selectedIndex.toDouble(),
+                              drag: _busy ? _effectiveProgress : 0,
+                              animating: !_busy,
+                              color: scheme.primary,
+                              radius: M3FloatingNavBar.containerRadius -
+                                  M3FloatingNavBar.borderWidth -
+                                  M3FloatingNavBar.innerPadding,
+                            ),
                           ),
                         ),
                         Row(
                           children: [
                             for (var i = 0; i < 2; i++)
                               Expanded(
-                                flex: i == 0 ? 134 : 85,
                                 child: _NavItem(
                                   label: i == 0 ? '首页' : '我的',
                                   icon: i == 0
                                       ? Icons.home_outlined
                                       : Icons.person_outline,
-                                  selected: selectedIndex == i,
-                                  onTap: () => onSelected(i),
+                                  selected: widget.selectedIndex == i,
                                 ),
                               ),
                           ],
@@ -101,10 +169,23 @@ class M3FloatingNavBar extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 16),
-          M3DiscWithProgress(
-            player: player,
-            onTap: onOpenPlayer,
-            size: height,
+          // 唱片：与外框同粗描边，内部显示当前封面。
+          Container(
+            width: M3FloatingNavBar.height,
+            height: M3FloatingNavBar.height,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: scheme.outline,
+                width: M3FloatingNavBar.borderWidth,
+              ),
+            ),
+            child: M3DiscWithProgress(
+              player: widget.player,
+              onTap: widget.onOpenPlayer,
+              size: M3FloatingNavBar.height -
+                  2 * M3FloatingNavBar.borderWidth,
+            ),
           ),
         ],
       ),
@@ -112,103 +193,97 @@ class M3FloatingNavBar extends StatelessWidget {
   }
 }
 
-/// 弹性滑移的选中块。
+/// 选中胶囊：占半条宽，位置在 0（首页）与 1（我的）之间插值。
 ///
-/// 时长按滑移距离自适应（260–380ms），曲线带轻微过冲（0.06 过冲量），
-/// 落定时会「弹一下」再停住——比匀速位移更有手感，且中途反点可被打断
-/// （`AnimatedPositioned` 从当前位置继续）。
-class _SpringedSelectedPill extends StatelessWidget {
-  const _SpringedSelectedPill({
-    required this.selected,
-    required this.width,
-    required this.height,
+/// 拖动时用 [Duration.zero] 跟手；松手后由 [animating] 打开弹簧过渡。
+class _SelectedPill extends StatelessWidget {
+  const _SelectedPill({
+    required this.progress,
+    required this.drag,
+    required this.animating,
     required this.color,
     required this.radius,
   });
 
-  final int selected;
-  final double width;
-  final double height;
+  final double progress;
+  final double drag;
+  final bool animating;
   final Color color;
   final double radius;
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedAlign(
-      alignment: selected == 0 ? Alignment.centerLeft : Alignment.centerRight,
-      duration: const Duration(milliseconds: 320),
-      curve: const Cubic(0.18, 0.89, 0.32, 1.18),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 320),
-        curve: const Cubic(0.18, 0.89, 0.32, 1.18),
-        width: width,
-        height: height,
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(radius),
-        ),
-      ),
+    return LayoutBuilder(
+      builder: (context, c) {
+        final half = c.maxWidth / 2;
+        final t = (progress + drag).clamp(0.0, 1.0);
+        return Stack(
+          children: [
+            AnimatedPositioned(
+              duration: animating
+                  ? const Duration(milliseconds: 320)
+                  : Duration.zero,
+              curve: const Cubic(0.18, 0.89, 0.32, 1.18),
+              left: t * half,
+              top: 0,
+              width: half,
+              height: c.maxHeight,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: BorderRadius.circular(radius),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
 
+/// 单个导航项：图标 + （选中时）文字，整体在半区内居中。
 class _NavItem extends StatelessWidget {
   const _NavItem({
     required this.label,
     required this.icon,
     required this.selected,
-    required this.onTap,
   });
 
   final String label;
   final IconData icon;
   final bool selected;
-  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final fg = selected ? scheme.onPrimary : scheme.primary;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        // 内圆角与选中块一致，ripple 被裁在胶囊内。
-        borderRadius: BorderRadius.circular(
-          M3FloatingNavBar.containerRadius -
-              M3FloatingNavBar.borderWidth -
-              M3FloatingNavBar.innerPadding,
-        ),
-        onTap: onTap,
-        child: Center(
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 22, color: fg),
-              // 文字只在选中时出现：用 AnimatedSize 收放宽度，
-              // 不做颜色渐变。
-              AnimatedSize(
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOutCubic,
-                child: selected
-                    ? Padding(
-                        padding: const EdgeInsets.only(left: 8),
-                        child: Text(
-                          label,
-                          maxLines: 1,
-                          softWrap: false,
-                          style: textTheme.titleMedium?.copyWith(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w500,
-                            color: fg,
-                          ),
-                        ),
-                      )
-                    : const SizedBox.shrink(),
-              ),
-            ],
+    return Center(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 24, color: fg),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            child: selected
+                ? Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: textTheme.titleMedium?.copyWith(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
+                        color: fg,
+                      ),
+                    ),
+                  )
+                : const SizedBox.shrink(),
           ),
-        ),
+        ],
       ),
     );
   }

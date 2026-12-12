@@ -838,8 +838,24 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
         // 颜色不再经 AppTheme 手写 surface；由 Monet 控制器根据种子色
         // （壁纸/封面/用户图/品牌）生成 6 级 surface container 的色板，
         // 亮/暗两套按同一份种子色生成，切换深浅色不会跳色。
-        final lightTheme = M3Theme.build(_monet.light, desktop: isDesktopFormFactor);
-        final darkTheme = M3Theme.build(_monet.dark, desktop: isDesktopFormFactor);
+        // 谷歌风格开关关闭时用纯色主题（种子色直接派生），
+        // 打开时用 Monet/Material You 动态取色。
+        final google = _theme.googlePalette;
+        final seed = _theme.seedColor;
+        final lightScheme = google
+            ? _monet.light
+            : ColorScheme.fromSeed(
+                seedColor: seed,
+                brightness: Brightness.light,
+              );
+        final darkScheme = google
+            ? _monet.dark
+            : ColorScheme.fromSeed(
+                seedColor: seed,
+                brightness: Brightness.dark,
+              );
+        final lightTheme = M3Theme.build(lightScheme, desktop: isDesktopFormFactor);
+        final darkTheme = M3Theme.build(darkScheme, desktop: isDesktopFormFactor);
         if (!_loggedThemeBuild) {
           _loggedThemeBuild = true;
           debugPrint(

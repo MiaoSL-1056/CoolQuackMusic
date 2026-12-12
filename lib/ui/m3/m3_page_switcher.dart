@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 /// 首页 ↔ 我的 的左右平移切换（两页首尾相接）。
@@ -16,10 +17,15 @@ class M3PageSwitcher extends StatefulWidget {
     super.key,
     required this.index,
     required this.children,
+    this.progress,
   });
 
   final int index;
   final List<Widget> children;
+
+  /// 可选：外部（AppShell 手势）驱动的实时进度 0..1。
+  /// 非 null 时以它为准，实现「页面跟手」。
+  final ValueListenable<double>? progress;
 
   @override
   State<M3PageSwitcher> createState() => _M3PageSwitcherState();
@@ -43,22 +49,42 @@ class _M3PageSwitcherState extends State<M3PageSwitcher>
   Widget build(BuildContext context) {
     // 用 Stack + AnimatedSlide：每页各自平移 ±1 屏宽。
     // 不用 Transform+OverflowBox（命中测试易错位，曾导致「我的」页点不动）。
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        for (var i = 0; i < widget.children.length; i++)
-          IgnorePointer(
-            ignoring: i != widget.index,
-            child: AnimatedSlide(
-              offset: widget.index == i
-                  ? Offset.zero
-                  : Offset(i < widget.index ? -1 : 1, 0),
-              duration: const Duration(milliseconds: 380),
-              curve: const Cubic(0.2, 0.0, 0.0, 1.0),
-              child: widget.children[i],
+    final external = widget.progress;
+    if (external == null) {
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          for (var i = 0; i < widget.children.length; i++)
+            IgnorePointer(
+              ignoring: i != widget.index,
+              child: AnimatedSlide(
+                offset: widget.index == i
+                    ? Offset.zero
+                    : Offset(i < widget.index ? -1 : 1, 0),
+                duration: const Duration(milliseconds: 380),
+                curve: const Cubic(0.2, 0.0, 0.0, 1.0),
+                child: widget.children[i],
+              ),
             ),
-          ),
-      ],
+        ],
+      );
+    }
+    // 跟手模式：每页按 progress 实时平移。
+    return ValueListenableBuilder<double>(
+      valueListenable: external,
+      builder: (context, p, _) => Stack(
+        fit: StackFit.expand,
+        children: [
+          for (var i = 0; i < widget.children.length; i++)
+            IgnorePointer(
+              ignoring: i != widget.index,
+              child: FractionalTranslation(
+                translation: Offset(i - p, 0),
+                child: widget.children[i],
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

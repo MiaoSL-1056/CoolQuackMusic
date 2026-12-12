@@ -183,6 +183,8 @@ class _M3GlobalSearchBarState extends State<M3GlobalSearchBar>
                                 focusNode: widget.focusNode,
                                 autofocus: widget.autofocus,
                                 textInputAction: TextInputAction.search,
+                                // 文字在输入区内垂直居中（修「输入文字偏上」）。
+                                textAlignVertical: TextAlignVertical.center,
                                 onChanged: widget.onChanged,
                                 onSubmitted: (_) => _submit(),
                                 cursorColor: scheme.primary,
@@ -196,10 +198,9 @@ class _M3GlobalSearchBarState extends State<M3GlobalSearchBar>
                                   border: InputBorder.none,
                                   enabledBorder: InputBorder.none,
                                   focusedBorder: InputBorder.none,
-                                  // 上下各 10：48 高胶囊里让 28 高文字行居中。
-                                  contentPadding: const EdgeInsets.symmetric(
-                                    vertical: 10,
-                                  ),
+                                  // 文字垂直居中：交给 textAlignVertical，
+                                  // 不再用固定 contentPadding（会因字高不同偏上）。
+                                  contentPadding: EdgeInsets.zero,
                                   hintText: widget.hintText,
                                   hintStyle: textTheme.bodyLarge?.copyWith(
                                     fontSize: 20,

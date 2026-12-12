@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'm3_search_capsule.dart';
+import 'm3_global_search_bar.dart';
 
 /// 首页顶部区域（设计稿：标题 + 搜索胶囊 + 分区页签）。
 ///
@@ -71,16 +71,10 @@ class M3HomeSearchHeader extends StatelessWidget {
           if (showSearch) ...[
             // 搜索框下移：与标题拉开距离（原来几乎贴着标题行）。
             const SizedBox(height: 18),
-            M3SearchCapsule(
+            // 全局统一搜索框（与搜索页同一组件）：点击整条进搜索页。
+            M3GlobalSearchBar.tap(
               hintText: searchHint,
-              onSearch: (keyword) {
-                final handler = onSearchWithQuery;
-                if (handler != null) {
-                  handler(keyword);
-                } else {
-                  onSearch();
-                }
-              },
+              onTap: onSearch,
               onIdentify: onIdentify,
             ),
           ],
@@ -96,60 +90,28 @@ class M3HomeSearchHeader extends StatelessWidget {
 /// 过渡=180ms `easeOutCubic` 的位移 12dp + 透明度；结束=新标题静止在基线。
 /// 可中断：连续切换时从当前进度继续（AnimatedSwitcher 内部处理）。
 class M3SectionTitle extends StatelessWidget {
-  const M3SectionTitle({
-    super.key,
-    required this.title,
-    this.axis = Axis.vertical,
-  });
+  const M3SectionTitle({super.key, required this.title, this.axis = Axis.vertical});
 
   final String title;
-
-  /// 切换方向：分区之间用 [Axis.vertical]（上下平面滑入滑出），
-  /// 首页 ↔ 我的 用 [Axis.horizontal]（左右滑入滑出）。
   final Axis axis;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    // 固定行高：避免不同字数导致高度变化引起的「闪烁/跳动」。
+    // 无切换动画：直接换字（曾因滑入滑出造成闪烁与残影）。
     return SizedBox(
       height: 40,
-      child: ClipRect(
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 260),
-          switchInCurve: Curves.easeOutCubic,
-          switchOutCurve: Curves.easeInCubic,
-          layoutBuilder: (currentChild, previousChildren) => Stack(
-            alignment: Alignment.centerLeft,
-            children: [...previousChildren, if (currentChild != null) currentChild],
-          ),
-          transitionBuilder: (child, animation) {
-            // 只做滑入滑出（不加淡入淡出的「闪烁」感）。
-            final begin = axis == Axis.vertical
-                ? const Offset(0, 1)
-                : const Offset(1, 0);
-            final incoming = child.key == ValueKey(title);
-            final beginOffset = incoming ? begin : -begin;
-            return SlideTransition(
-              position: Tween<Offset>(begin: beginOffset, end: Offset.zero)
-                  .animate(animation),
-              child: child,
-            );
-          },
-          child: Align(
-            key: ValueKey(title),
-            alignment: Alignment.centerLeft,
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: textTheme.headlineMedium?.copyWith(
-                fontSize: 30,
-                fontWeight: FontWeight.w500,
-                color: scheme.onSurface,
-              ),
-            ),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Text(
+          title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: textTheme.headlineMedium?.copyWith(
+            fontSize: 30,
+            fontWeight: FontWeight.w500,
+            color: scheme.onSurface,
           ),
         ),
       ),

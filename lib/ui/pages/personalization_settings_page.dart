@@ -88,11 +88,20 @@ class _PersonalizationSettingsPageState
                       }).toList(),
                     ),
                   ),
+                  const SettingsDivider(),
+                  // Google 风格（Monet 动态取色）开关：关闭时用上面的纯色，
+                  // 打开时按 M3 tonalSpot 算法派生整套角色色。
+                  SettingsSwitchTile(
+                    icon: Icons.palette_outlined,
+                    title: '谷歌风格配色',
+                    subtitle: '关闭为纯色主题，打开用 Material You 动态取色',
+                    value: tc.googlePalette,
+                    onChanged: (v) => tc.setGooglePalette(v),
+                  ),
                   if (tc.hasCustomSeedColor) ...[
                     const SettingsDivider(),
                     SettingsTile(
                       icon: Icons.refresh_rounded,
-                      iconColor: colorScheme.primary,
                       title: '恢复默认配色',
                       onTap: () =>
                           tc.setSeedColor(ThemeController.defaultSeedColor),

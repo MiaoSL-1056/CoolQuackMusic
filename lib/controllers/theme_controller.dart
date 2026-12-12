@@ -139,23 +139,40 @@ class ThemeController extends ChangeNotifier {
 
   /// 预设种子色列表（首位即默认配色）。
   static const presetColors = <_PresetColor>[
-    _PresetColor(name: '拾音金', color: Color(0xFFF6A200)),
-    _PresetColor(name: '经典蓝', color: Color(0xFF1478FF)),
-    _PresetColor(name: '酷狗红', color: Color(0xFFFF2D55)),
-    _PresetColor(name: '清新绿', color: Color(0xFF24C768)),
-    _PresetColor(name: '优雅紫', color: Color(0xFF8B5CF6)),
-    _PresetColor(name: '暖阳橙', color: Color(0xFFF59E0B)),
-    _PresetColor(name: '樱花粉', color: Color(0xFFEC4899)),
-    _PresetColor(name: '天际青', color: Color(0xFF06B6D4)),
-    _PresetColor(name: '石墨灰', color: Color(0xFF64748B)),
+    // 名称统一为单字，纯色命名（非 Google 动态配色）。
+    _PresetColor(name: '蓝', color: Color(0xFF1478FF)),
+    _PresetColor(name: '红', color: Color(0xFFFF2D55)),
+    _PresetColor(name: '绿', color: Color(0xFF24C768)),
+    _PresetColor(name: '紫', color: Color(0xFF8B5CF6)),
+    _PresetColor(name: '橙', color: Color(0xFFF59E0B)),
+    _PresetColor(name: '粉', color: Color(0xFFEC4899)),
+    _PresetColor(name: '青', color: Color(0xFF06B6D4)),
+    _PresetColor(name: '灰', color: Color(0xFF64748B)),
   ];
 
   /// 项目默认种子色（新 Logo 金）。
-  static const defaultSeedColor = Color(0xFF00BCD4);
+  static const defaultSeedColor = Color(0xFF1478FF);
 
   Color _seedColor = defaultSeedColor;
   ThemeMode _themeMode = ThemeMode.system;
+  static const _googlePaletteKey = 'google_palette';
+
   bool _backgroundEnabled = false;
+
+  /// 是否使用 Google 动态配色（Monet 取色 + 色调映射）。
+  /// 关闭时用纯色主题（默认），打开时走 M3 tonalSpot 算法。
+  bool _googlePalette = false;
+  bool get googlePalette => _googlePalette;
+
+  Future<void> setGooglePalette(bool value) async {
+    if (_googlePalette == value) return;
+    _googlePalette = value;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_googlePaletteKey, value);
+    } catch (_) {}
+    notifyListeners();
+  }
   String? _backgroundImagePath;
   double _backgroundOpacity = 0.15;
   BackgroundCrop _backgroundCrop = BackgroundCrop.center;
@@ -381,6 +398,7 @@ class ThemeController extends ChangeNotifier {
       _seedColor = Color(colorValue);
     }
     _backgroundEnabled = prefs.getBool(_bgEnabledKey) ?? false;
+    _googlePalette = prefs.getBool(_googlePaletteKey) ?? false;
     final storedBgPath = prefs.getString(_bgImagePathKey);
     if (storedBgPath == null) {
       _backgroundImagePath = null;

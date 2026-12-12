@@ -57,7 +57,8 @@ class AppShell extends StatefulWidget {
 @visibleForTesting
 DateTime Function() appShellNow = DateTime.now;
 
-class _AppShellState extends State<AppShell> {
+class _AppShellState extends State<AppShell>
+    with SingleTickerProviderStateMixin {
   final GlobalKey<HomePageState> _homeKey = GlobalKey<HomePageState>();
   final GlobalKey<LibraryPageState> _libraryKey =
       GlobalKey<LibraryPageState>();
@@ -89,6 +90,75 @@ class _AppShellState extends State<AppShell> {
     }
   }
 
+  // ===== 整页左右滑动切「首页 / 我的」 =====
+  final ValueNotifier<double> _pageProgress = ValueNotifier<double>(0);
+  double _dragStartProgress = 0;
+  double _dragAccum = 0;
+  int _dragStartIndex = 0;
+
+  void _onPageDragStart(DragStartDetails d) {
+    _dragStartIndex = _index == 0 ? 1 : 0;
+    _dragStartProgress = _dragStartIndex.toDouble();
+    _dragAccum = 0;
+    _pageProgress.value = _dragStartProgress;
+  }
+
+  void _onPageDragUpdate(DragUpdateDetails d) {
+    _dragAccum += d.delta.dx;
+    final width = MediaQuery.sizeOf(context).width;
+    if (width <= 0) return;
+    final p = (_dragStartProgress - _dragAccum / width).clamp(0.0, 1.0);
+    _pageProgress.value = p;
+  }
+
+  void _onPageDragEnd() {
+    final width = MediaQuery.sizeOf(context).width;
+    final p = _pageProgress.value;
+    // 超过 1/4 屏宽或滑动够快就切页。
+    final target = (p - _dragStartProgress).abs() > .25
+        ? (p > .5 ? 1 : 0)
+        : _dragStartIndex;
+    _animatePageTo(target);
+  }
+
+  // 复用同一个 controller（每次新建/销毁会触发 ticker 断言）。
+  AnimationController? _pageAnim;
+  double _animFrom = 0;
+  double _animTo = 0;
+
+  AnimationController get _pageController =>
+      _pageAnim ??= AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 420),
+      )..addListener(_onPageAnimTick)..addStatusListener(_onPageAnimStatus);
+
+  void _onPageAnimTick() {
+    final t = Curves.easeOutBack.transform(_pageController.value);
+    _pageProgress.value =
+        (_animFrom + (_animTo - _animFrom) * t).clamp(0.0, 1.0);
+  }
+
+  void _onPageAnimStatus(AnimationStatus status) {
+    if (status != AnimationStatus.completed) return;
+    _pageProgress.value = _animTo;
+    final target = _animTo >= .5 ? 1 : 0;
+    final wantShell = target == 1 ? 0 : _lastHomeTab;
+    if (_index != wantShell) _setShellIndex(wantShell);
+  }
+
+  void _animatePageTo(int target) {
+    _animFrom = _pageProgress.value;
+    _animTo = target.toDouble();
+    _pageController.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _pageAnim?.dispose();
+    _pageProgress.dispose();
+    super.dispose();
+  }
+
   int _getPortraitIndex() {
     return _index == 0 ? 1 : 0;
   }
@@ -102,6 +172,8 @@ class _AppShellState extends State<AppShell> {
   /// 切到首页子 tab 时同步记录 [_lastHomeTab]，单击「首页/推荐」
   /// 返回时恢复到最后浏览的子 tab。
   void _setShellIndex(int shellIndex) {
+    // 页面进度与选中项保持一致（底栏胶囊据此定位）。
+    _pageProgress.value = shellIndex == 0 ? 1 : 0;
     setState(() {
       _index = shellIndex;
       if (shellIndex >= 1 && shellIndex <= 3) {
@@ -330,11 +402,17 @@ class _AppShellState extends State<AppShell> {
     final body = Stack(
       children: [
         Positioned.fill(
-          child: M3PageSwitcher(
-            // _index 语义：0=我的，1..3=首页分区；children 顺序是
-            // [首页, 我的]，因此「我的」时 index 必须为 1。
-            index: _index == 0 ? 1 : 0,
-            children: [homePage, libraryPage],
+          child: GestureDetector(
+            // 整页左右滑动切「首页 / 我的」，页面跟手 + 弹簧落定。
+            onHorizontalDragStart: _onPageDragStart,
+            onHorizontalDragUpdate: _onPageDragUpdate,
+            onHorizontalDragEnd: (_) => _onPageDragEnd(),
+            onHorizontalDragCancel: _onPageDragEnd,
+            child: M3PageSwitcher(
+              index: _index == 0 ? 1 : 0,
+              progress: _pageProgress,
+              children: [homePage, libraryPage],
+            ),
           ),
         ),
       ],

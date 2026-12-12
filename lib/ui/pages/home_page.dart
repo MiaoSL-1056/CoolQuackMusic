@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../widgets/app_feedback.dart' show friendlyServiceErrorMessage;
 import '../widgets/app_section.dart';
+import '../m3/m3_marquee_text.dart';
 
 import '../../config/app_config.dart';
 import '../../controllers/auth_controller.dart';
@@ -2376,7 +2377,9 @@ class _FeatureShelf extends StatelessWidget {
             (isPersonalFmLoading || player.isLoadingPersonalFm) && !isPlayingFm;
         return _FeatureCard(
           title: '猜你喜欢',
-          subtitle: currentFmSong?.title ?? '红心 Radio · 根据口味',
+          subtitle: currentFmSong?.artist.isNotEmpty == true
+              ? currentFmSong!.artist
+              : (currentFmSong?.title ?? '私人 FM'),
           imageUrl: currentFmSong?.coverUrl,
           gradient: const [Color(0xFFFFD88E), Color(0xFFFF8DA2)],
           onTap: onPersonalFmPlay,
@@ -2387,7 +2390,7 @@ class _FeatureShelf extends StatelessWidget {
               ? '正在开启私人 FM…'
               : fmActive
               ? (isPlayingFm ? '私人 FM 播放中 · 点击暂停' : '私人 FM 已暂停 · 点击继续')
-              : '红心 Radio · 点击播放猜你喜欢',
+              : '点击播放猜你喜欢',
           onSecondaryTap: onDailyRecommendTap,
         );
       },
@@ -2543,11 +2546,9 @@ class _FeatureCard extends StatelessWidget {
                         ),
                       ),
                       SizedBox(height: titleGap),
-                      Text(
-                        subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        softWrap: false,
+                      // 作者名走马灯：超宽时循环滚动，短文本静止。
+                      M3MarqueeText(
+                        text: subtitle,
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
                               fontWeight: FontWeight.w800,
                               fontSize: titleFontSize,
