@@ -2376,7 +2376,7 @@ class _FeatureShelf extends StatelessWidget {
         final loading =
             (isPersonalFmLoading || player.isLoadingPersonalFm) && !isPlayingFm;
         return _FeatureCard(
-          title: '猜你喜欢',
+          title: '今日份的音乐推荐！',
           subtitle: currentFmSong?.artist.isNotEmpty == true
               ? currentFmSong!.artist
               : (currentFmSong?.title ?? '私人 FM'),
@@ -2390,7 +2390,9 @@ class _FeatureShelf extends StatelessWidget {
               ? '正在开启私人 FM…'
               : fmActive
               ? (isPlayingFm ? '私人 FM 播放中 · 点击暂停' : '私人 FM 已暂停 · 点击继续')
-              : '点击播放猜你喜欢',
+              : (currentFmSong?.artist.isNotEmpty == true
+                  ? currentFmSong!.artist
+                  : '点击播放猜你喜欢'),
           onSecondaryTap: onDailyRecommendTap,
         );
       },
@@ -3377,24 +3379,14 @@ class _RecommendedSongCardTile extends StatelessWidget {
                 child: Artwork(url: card.coverUrl, size: coverWidth),
               ),
               const SizedBox(height: 6),
+              // 副标题与主标题重复，按设计要求去掉，只留放大的标题。
               Text(
                 card.title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontWeight: FontWeight.w700,
-                  fontSize: 13,
-                ),
-              ),
-              Text(
-                card.description?.trim().isNotEmpty == true
-                    ? card.description!
-                    : card.songSummary,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: colorScheme.onSurfaceVariant,
+                  fontSize: 15,
                 ),
               ),
             ],

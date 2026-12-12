@@ -76,6 +76,8 @@ class M3HomeSearchHeader extends StatelessWidget {
               hintText: searchHint,
               onTap: onSearch,
               onIdentify: onIdentify,
+              // 与标题左右冲齐：外层 header 已有 16 边距，这里不再叠加。
+              padding: EdgeInsets.zero,
             ),
           ],
         ],

@@ -44,6 +44,7 @@ class M3NavigationScaffold extends StatelessWidget {
     required this.player,
     required this.onOpenPlayer,
     this.railExtended = false,
+    this.onPageProgress,
   });
 
   final int selectedIndex;
@@ -56,6 +57,9 @@ class M3NavigationScaffold extends StatelessWidget {
   final VoidCallback onOpenPlayer;
 
   final bool railExtended;
+
+  /// 底栏拖动时的页面进度回调（让整页跟手）。
+  final ValueChanged<double>? onPageProgress;
 
   @override
   Widget build(BuildContext context) {
@@ -91,6 +95,7 @@ class M3NavigationScaffold extends StatelessWidget {
           body: body,
           player: player,
           onOpenPlayer: onOpenPlayer,
+          onPageProgress: onPageProgress,
         );
       },
     );
@@ -105,6 +110,7 @@ class _BarLayout extends StatelessWidget {
     required this.body,
     required this.player,
     required this.onOpenPlayer,
+    this.onPageProgress,
   });
 
   final int selectedIndex;
@@ -112,6 +118,7 @@ class _BarLayout extends StatelessWidget {
   final Widget body;
   final PlayerController player;
   final VoidCallback onOpenPlayer;
+  final ValueChanged<double>? onPageProgress;
 
   @override
   Widget build(BuildContext context) {
@@ -132,6 +139,7 @@ class _BarLayout extends StatelessWidget {
               onSelected: onDestinationSelected,
               player: player,
               onOpenPlayer: onOpenPlayer,
+              onPageProgress: onPageProgress,
             ),
           ),
         ],

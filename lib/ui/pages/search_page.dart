@@ -853,7 +853,7 @@ class _SearchPageState extends State<SearchPage> {
       final isDark = Theme.of(context).brightness == Brightness.dark;
       final colorScheme = Theme.of(context).colorScheme;
       return ListView(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 160),
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 160),
         children: [
           if (_searchHistory.isNotEmpty) ...[
             Container(

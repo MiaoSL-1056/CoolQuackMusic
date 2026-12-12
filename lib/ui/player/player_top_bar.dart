@@ -137,31 +137,9 @@ class TopBar extends StatelessWidget {
                   icon: const Icon(Icons.keyboard_arrow_down_rounded),
                 ),
                 const SizedBox(width: 4),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      MarqueeText.text(
-                        song.title,
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w800,
-                            ),
-                      ),
-                      Text(
-                        song.artist,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Colors.white.withValues(alpha: .82),
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                // 标题栏不再显示歌名/歌手（正文里已有大标题），
+                // 仅保留返回与操作按钮（白色）。
+                const Spacer(),
                 IconButton(
                   tooltip: liked ? '取消喜欢' : '喜欢',
                   color: Colors.white,

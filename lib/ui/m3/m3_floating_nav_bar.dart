@@ -20,7 +20,7 @@ class M3FloatingNavBar extends StatefulWidget {
     required this.player,
     required this.onOpenPlayer,
     this.onDragStateChanged,
-    this.pageProgress,
+    this.onPageProgress,
   });
 
   final int selectedIndex;
@@ -31,9 +31,8 @@ class M3FloatingNavBar extends StatefulWidget {
   /// 拖动开始/结束回调（用于联动隐藏其它浮层）。
   final ValueChanged<bool>? onDragStateChanged;
 
-  /// 页面切换进度 0..1（0 = 首页，1 = 我的），由 AppShell 驱动，
-  /// 让胶囊与页面滑动严格同步。
-  final ValueListenable<double>? pageProgress;
+  /// 拖动时把实时进度回调给上层，让整页跟着手指平移。
+  final ValueChanged<double>? onPageProgress;
 
   static const double height = 64;
   static const double containerRadius = 32;
@@ -61,32 +60,36 @@ class _M3FloatingNavBarState extends State<M3FloatingNavBar> {
     _startX = d.localPosition.dx;
     setState(() {
       _dragging = true;
-      _drag = 0;
+      _dragTarget = widget.selectedIndex.toDouble();
     });
     widget.onDragStateChanged?.call(true);
   }
 
+  /// 拖动中的实时「页面进度」0..1（0=首页，1=我的）。
+  double _dragTarget = 0;
+
   void _onDragUpdate(DragUpdateDetails d) {
     if (!_dragging) return;
     final dx = d.localPosition.dx - _startX;
-    // 从「我的」往右拖 = 回首页，方向取反。
-    final dir = widget.selectedIndex == 0 ? 1.0 : -1.0;
-    final p = (dx / _half * dir).clamp(-1.0, 1.0);
-    setState(() => _drag = p);
+    // 手指左滑（dx<0）→ 进度增大（去「我的」）：progress = 起点 - dx/半宽。
+    final t = (widget.selectedIndex - dx / _half).clamp(0.0, 1.0);
+    setState(() {
+      _dragTarget = t;
+      // 供上层页面同步平移（跟手）。
+      widget.onPageProgress?.call(t);
+    });
   }
 
   void _onDragEnd() {
     if (!_dragging) return;
-    final p = _drag;
-    setState(() {
-      _dragging = false;
-      _drag = 0;
-    });
+    final p = _dragTarget;
+    final start = widget.selectedIndex.toDouble();
+    setState(() => _dragging = false);
     widget.onDragStateChanged?.call(false);
-    // 拖动超过 1/4 屏宽即切页。
-    if (p.abs() > .25) {
-      widget.onSelected(p > 0 ? 1 : 0);
-    }
+    // 位移超过 1/4 屏宽即切页，否则弹回原位（由上层动画负责回弹）。
+    final target = (p - start).abs() > .25 ? (p >= .5 ? 1 : 0) : start.toInt();
+    widget.onSelected(target);
+    widget.onPageProgress?.call(target.toDouble());
   }
 
   @override
@@ -97,7 +100,7 @@ class _M3FloatingNavBarState extends State<M3FloatingNavBar> {
         M3FloatingNavBar.horizontalInset,
         0,
         M3FloatingNavBar.horizontalInset,
-        16,
+        26,
       ),
       child: Row(
         children: [
@@ -137,8 +140,9 @@ class _M3FloatingNavBarState extends State<M3FloatingNavBar> {
                         Positioned.fill(
                           child: IgnorePointer(
                             child: _SelectedPill(
-                              progress: widget.selectedIndex.toDouble(),
-                              drag: _busy ? _effectiveProgress : 0,
+                              progress: _busy
+                                  ? _dragTarget
+                                  : widget.selectedIndex.toDouble(),
                               animating: !_busy,
                               color: scheme.primary,
                               radius: M3FloatingNavBar.containerRadius -
@@ -169,23 +173,11 @@ class _M3FloatingNavBarState extends State<M3FloatingNavBar> {
             ),
           ),
           const SizedBox(width: 16),
-          // 唱片：与外框同粗描边，内部显示当前封面。
-          Container(
-            width: M3FloatingNavBar.height,
-            height: M3FloatingNavBar.height,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: scheme.outline,
-                width: M3FloatingNavBar.borderWidth,
-              ),
-            ),
-            child: M3DiscWithProgress(
-              player: widget.player,
-              onTap: widget.onOpenPlayer,
-              size: M3FloatingNavBar.height -
-                  2 * M3FloatingNavBar.borderWidth,
-            ),
+          // 唱片：恢复原始样式（不额外加框）。
+          M3DiscWithProgress(
+            player: widget.player,
+            onTap: widget.onOpenPlayer,
+            size: M3FloatingNavBar.height,
           ),
         ],
       ),
@@ -199,14 +191,13 @@ class _M3FloatingNavBarState extends State<M3FloatingNavBar> {
 class _SelectedPill extends StatelessWidget {
   const _SelectedPill({
     required this.progress,
-    required this.drag,
     required this.animating,
     required this.color,
     required this.radius,
   });
 
+  /// 0=首页（左），1=我的（右）。拖动中为实时值。
   final double progress;
-  final double drag;
   final bool animating;
   final Color color;
   final double radius;
@@ -216,7 +207,7 @@ class _SelectedPill extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, c) {
         final half = c.maxWidth / 2;
-        final t = (progress + drag).clamp(0.0, 1.0);
+        final t = progress.clamp(0.0, 1.0);
         return Stack(
           children: [
             AnimatedPositioned(

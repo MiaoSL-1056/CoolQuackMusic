@@ -167,13 +167,11 @@ class _M3GlobalSearchBarState extends State<M3GlobalSearchBar>
                 ] else
                   const SizedBox(width: 18),
                 Expanded(
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      // 入口形态：整条可点，点击触发上移动画 + 跳转。
-                      onTap: widget._input ? null : _handleTap,
-                      borderRadius: BorderRadius.circular(24),
-                      child: Padding(
+                  child: GestureDetector(
+                    // 无水波纹：入口形态点按只做上移动画 + 跳转。
+                    behavior: HitTestBehavior.opaque,
+                    onTap: widget._input ? null : _handleTap,
+                    child: Padding(
                         padding: const EdgeInsets.only(left: 8, right: 8),
                         child: Align(
                           alignment: Alignment.center,
@@ -240,7 +238,6 @@ class _M3GlobalSearchBarState extends State<M3GlobalSearchBar>
                       ),
                     ),
                   ),
-                ),
                 Padding(
                   padding: const EdgeInsets.only(right: 5),
                   child: SizedBox(

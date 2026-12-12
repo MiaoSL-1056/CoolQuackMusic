@@ -62,7 +62,8 @@ class _M3MarqueeTextState extends State<M3MarqueeText>
           _controller.duration = duration;
         }
         if (!_controller.isAnimating) {
-          _controller.repeat(reverse: true);
+          // 单向循环：滚到尾部后停顿一下再从头部开始。
+          _controller.repeat();
         }
         return ClipRect(
           child: AnimatedBuilder(

@@ -167,20 +167,18 @@ class _SectionTabsState extends State<_SectionTabs>
                       : Colors.transparent,
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    customBorder: const StadiumBorder(),
-                    onTap: () => widget.onSelected(i),
-                    child: _TabChip(
-                      index: i,
-                      label: item.$1,
-                      icon: item.$2,
-                      selected: i == widget.selectedIndex,
-                      duration: Curves.easeOutCubic,
-                      scheme: scheme,
-                      textTheme: textTheme,
-                    ),
+                child: GestureDetector(
+                  // 无水波纹：页签只负责点击切换（分区不再支持滑动）。
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => widget.onSelected(i),
+                  child: _TabChip(
+                    index: i,
+                    label: item.$1,
+                    icon: item.$2,
+                    selected: i == widget.selectedIndex,
+                    duration: Curves.easeOutCubic,
+                    scheme: scheme,
+                    textTheme: textTheme,
                   ),
                 ),
               ),

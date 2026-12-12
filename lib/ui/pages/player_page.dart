@@ -458,33 +458,32 @@ class _PlayerBodyState extends State<_PlayerBody>
                                       ),
                                     ),
                             ),
-                            // 底部页签：封面 / 歌词（M3 SegmentedButton）
+                            // 底部页签：一长一短两个点（当前页为长条）。
                             if (!useSplitLayout)
                               Padding(
-                                padding: const EdgeInsets.fromLTRB(24, 4, 24, 12),
-                                child: SegmentedButton<int>(
-                                  showSelectedIcon: false,
-                                  segments: const [
-                                    ButtonSegment(value: 0, icon: Icon(Icons.image_outlined), label: Text('封面')),
-                                    ButtonSegment(value: 1, icon: Icon(Icons.lyrics_outlined), label: Text('歌词')),
+                                padding: const EdgeInsets.fromLTRB(24, 4, 24, 8),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    for (var i = 0; i < 2; i++)
+                                      AnimatedContainer(
+                                        duration: const Duration(milliseconds: 220),
+                                        curve: Curves.easeOutCubic,
+                                        margin: const EdgeInsets.symmetric(
+                                          horizontal: 4,
+                                        ),
+                                        width: _page == i ? 18 : 6,
+                                        height: 6,
+                                        decoration: BoxDecoration(
+                                          color: _page == i
+                                              ? scheme.primary
+                                              : scheme.onSurfaceVariant
+                                                  .withValues(alpha: .4),
+                                          borderRadius:
+                                              BorderRadius.circular(3),
+                                        ),
+                                      ),
                                   ],
-                                  selected: {_page},
-                                  onSelectionChanged: (values) {
-                                    if (_pageController.hasClients) {
-                                      _pageController.animateToPage(
-                                        values.first,
-                                        duration: M3Motion.medium2,
-                                        curve: M3Motion.emphasized,
-                                      );
-                                    }
-                                  },
-                                  style: ButtonStyle(
-                                    backgroundColor: WidgetStateProperty.resolveWith(
-                                      (states) => states.contains(WidgetState.selected)
-                                          ? scheme.secondaryContainer
-                                          : scheme.surfaceContainerHigh.withValues(alpha: .72),
-                                    ),
-                                  ),
                                 ),
                               ),
                           ],

@@ -77,6 +77,10 @@ class _MobileLyricListState extends State<MobileLyricList>
   Timer? _resumeTimer;
   var _userHolding = false;
   late int _activeLyricIndex;
+
+  /// seek 后的短暂锁定：忽略播放器滞后上报的旧索引（防抖/防闪烁）。
+  int? _seekLockIndex;
+  DateTime? _seekLockUntil;
   int? _focusedIndex;
   Duration _smoothPosition = Duration.zero;
   late final Ticker _ticker;
@@ -132,6 +136,18 @@ class _MobileLyricListState extends State<MobileLyricList>
     if ((_smoothPosition.inMilliseconds - pos.inMilliseconds).abs() > 20) {
       _smoothPosition = pos;
       needSetState = true;
+    }
+
+    // 锁定窗口内忽略旧索引，避免点击歌词后闪回旧行。
+    final locked = _seekLockUntil != null &&
+        DateTime.now().isBefore(_seekLockUntil!);
+    if (locked && newIndex != _seekLockIndex) {
+      if (needSetState) setState(() {});
+      return;
+    }
+    if (locked && newIndex == _seekLockIndex) {
+      _seekLockUntil = null;
+      _seekLockIndex = null;
     }
 
     if (newIndex != _activeLyricIndex) {
@@ -583,8 +599,18 @@ class _MobileLyricListState extends State<MobileLyricList>
                       key: key,
                       behavior: HitTestBehavior.opaque,
                       onTap: () {
+                        // 先锁定目标行：seek 后播放器 activeLyricIndex 会滞后
+                        // 一小会儿，期间若照常同步会先滚回旧行再跳到新行，
+                        // 表现为「闪一下」。
+                        _seekLockIndex = index;
+                        _seekLockUntil =
+                            DateTime.now().add(const Duration(milliseconds: 600));
                         widget.player.seekToAndPlay(line.time);
-                        _activeLyricIndex = index;
+                        setState(() {
+                          _activeLyricIndex = index;
+                          _smoothPosition = line.time;
+                        });
+                        _scrollToActive(animate: false);
                         _resumeNow();
                       },
                       // 长按歌词：调整歌词进度的快捷入口（主流 App 习惯，
@@ -643,44 +669,8 @@ class _MobileLyricListState extends State<MobileLyricList>
               ),
             ),
 
-            // 准星参考线与右侧时间胶囊播放按钮 [ ▶ mm:ss ]
-            if (_userHolding && focusedLine != null)
-              Positioned(
-                left: 0,
-                right: 12,
-                top: targetY - 14,
-                height: 28,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Expanded(
-                      child: Container(
-                        height: 1,
-                        margin: const EdgeInsets.only(right: 10),
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              Colors.white.withValues(alpha: 0.0),
-                              Colors.white.withValues(alpha: 0.08),
-                              Colors.white.withValues(alpha: 0.28),
-                              Colors.white.withValues(alpha: 0.14),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    LyricSeekPointerButton(
-                      key: const ValueKey('mobile_lyric_seek_pointer_button'),
-                      timeText: formatDuration(focusedLine.time),
-                      onTap: () {
-                        widget.player.seekToAndPlay(focusedLine.time);
-                        _activeLyricIndex = currentFocusIdx;
-                        _resumeNow();
-                      },
-                    ),
-                  ],
-                ),
-              ),
+            // 分割线与进度时刻胶囊按设计要求不再显示；
+            // 拖动对焦、松手跳转等逻辑保持不变。
           ],
         );
       },

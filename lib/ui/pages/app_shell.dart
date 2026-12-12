@@ -147,8 +147,12 @@ class _AppShellState extends State<AppShell>
   }
 
   void _animatePageTo(int target) {
+    _animateProgressTo(target.toDouble());
+  }
+
+  void _animateProgressTo(double target) {
     _animFrom = _pageProgress.value;
-    _animTo = target.toDouble();
+    _animTo = target;
     _pageController.forward(from: 0);
   }
 
@@ -172,8 +176,13 @@ class _AppShellState extends State<AppShell>
   /// 切到首页子 tab 时同步记录 [_lastHomeTab]，单击「首页/推荐」
   /// 返回时恢复到最后浏览的子 tab。
   void _setShellIndex(int shellIndex) {
-    // 页面进度与选中项保持一致（底栏胶囊据此定位）。
-    _pageProgress.value = shellIndex == 0 ? 1 : 0;
+    final target = shellIndex == 0 ? 1.0 : 0.0;
+    // 走弹簧动画过渡（点击切换也要有平移效果），已经到位则直接落定。
+    if ((_pageProgress.value - target).abs() > 0.001) {
+      _animateProgressTo(target);
+    } else {
+      _pageProgress.value = target;
+    }
     setState(() {
       _index = shellIndex;
       if (shellIndex >= 1 && shellIndex <= 3) {
@@ -422,6 +431,7 @@ class _AppShellState extends State<AppShell>
       backgroundColor: scheme.surface,
       body: M3NavigationScaffold(
         selectedIndex: navIndex,
+        onPageProgress: (p) => _pageProgress.value = p,
         onDestinationSelected: (i) {
           final shellIndex = _shellIndexFromNavIndex(i);
           if (shellIndex == _index) {
