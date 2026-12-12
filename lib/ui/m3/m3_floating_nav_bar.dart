@@ -108,9 +108,10 @@ class _M3FloatingNavBarState extends State<M3FloatingNavBar> {
       // 胶囊直接跟手位移（与手指同向，允许超出外框，不再 clamp）。
       // 胶囊直接跟手（与手指同向）。
       _dragPx = dx;
-      // 页面反向跟手：手指左滑 → 「我的」从右侧进入。
+      // 手指左滑（dx<0）→ 选中块向左 → 落到「首页」；右滑 → 「我的」。
+      // 即：进度 = 起点 + dx/半宽（与胶囊位移同向）。
       _dragTarget =
-          (widget.selectedIndex - dx / _half).clamp(0.0, 1.0);
+          (widget.selectedIndex + dx / _half).clamp(0.0, 1.0);
     });
     widget.onPageProgress?.call(_dragTarget);
   }

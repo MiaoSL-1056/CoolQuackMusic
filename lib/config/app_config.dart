@@ -1,7 +1,7 @@
 class AppConfig {
   const AppConfig._();
 
-  static const appName = 'KGM';
+  static const appName = 'KGGM';
   static const appVersion = '0.1';
 
   /// 版本码口径：major*1000000 + minor*1000 + patch（见 models/app_version.dart

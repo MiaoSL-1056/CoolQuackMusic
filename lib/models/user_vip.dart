@@ -268,8 +268,9 @@ class UserVipInfo {
     if (vip == null) return null;
     final end = vip.vipEndTime;
     if (end == null || end.isEmpty) return null;
-    final label = vip.typeLabel ?? 'VIP';
-    return '$label · $end 到期';
+    // 只保留日期部分（去掉时分秒），文案改为「VIP将在 X 到期」。
+    final dateOnly = end.length >= 10 ? end.substring(0, 10) : end;
+    return 'VIP将在 $dateOnly 到期';
   }
 
   factory UserVipInfo.fromJson(Map<String, dynamic> json) {

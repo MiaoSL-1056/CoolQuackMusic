@@ -195,13 +195,7 @@ class _PersonalizationSettingsPageState
                     subtitle: fontScaleLabel(tc.fontScale),
                     onTap: () => _selectFontScale(context),
                   ),
-                  const SettingsDivider(),
-                  SettingsTile(
-                    icon: Icons.music_note_rounded,
-                    title: '首页识曲图标',
-                    subtitle: tc.homeIdentifyIconStyle.label,
-                    onTap: () => _selectIdentifyIconStyle(context),
-                  ),
+                  // 「首页识曲图标」设置项已移除：识曲入口统一进搜索框。
                   const SettingsDivider(),
                   // 启动页面（issue #45）：与「启动播放内容」独立，只决定
                   // 界面先落在哪一页；下次冷启动生效。

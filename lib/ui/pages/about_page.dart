@@ -86,14 +86,6 @@ class _AboutPageState extends State<AboutPage> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  '版本 ${AppConfig.appVersion} · ${AppConfig.rendererLabel}',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
                   '作者 MiaoSL',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: colorScheme.primary,
@@ -102,7 +94,7 @@ class _AboutPageState extends State<AboutPage> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Material 3 音乐客户端，适配手机、车机、平板等多端。',
+                  '一个第三方酷狗概念版应用的 v0.9 版本',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
@@ -117,10 +109,11 @@ class _AboutPageState extends State<AboutPage> {
                 children: [
                   const _InfoRow(label: '项目名称', value: AppConfig.appName),
                   const _InfoRow(label: '作者', value: 'MiaoSL'),
-                  const _InfoRow(label: '当前版本', value: AppConfig.appVersion),
-                  _InfoRow(label: '渲染引擎', value: AppConfig.rendererLabel),
-                  const _InfoRow(label: '参考项目 1', value: 'KAMusic'),
-                  const _InfoRow(label: '参考项目 2', value: '时音音乐'),
+                  const _InfoRow(
+                    label: '参考项目',
+                    value: 'https://github.com/umr-xiaomai/kgka_Music_hl\n'
+                        'https://github.com/bamboostrip/shiyin-music',
+                  ),
                 ],
               ),
             ),
@@ -159,6 +152,38 @@ class _AboutPageState extends State<AboutPage> {
                     initiallyExpanded: index == 0,
                   );
                 },
+              ),
+            ),
+            // 免责声明（法务文本，勿改写措辞）。
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(22, 24, 22, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '免责声明',
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      '本工具为独立第三方开源软件，按"现状"提供，不托管、不分发任何媒体内容，'
+                      '仅通过第三方接口解析。依据《民法典》第506条、第496条及第1165条'
+                      '过错责任原则，作者已以合理方式提示风险，不控制内容、不参与分发，'
+                      '对使用或无法使用本工具产生的任何直接、间接损害不承担赔偿责任；'
+                      '开源许可证"AS IS"条款亦构成约定免责基础。用户应自行确保使用行为'
+                      '合法合规，严禁商用、二次分发或绕过付费机制。权利人可提交权属证明'
+                      '通知移除。使用即视为知悉并同意本声明。',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant.withValues(alpha: .85),
+                        height: 1.55,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
             const SliverToBoxAdapter(child: SizedBox(height: 32)),

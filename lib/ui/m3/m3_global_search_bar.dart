@@ -144,28 +144,8 @@ class _M3GlobalSearchBarState extends State<M3GlobalSearchBar>
             painter: _CapsuleOutlinePainter(color: scheme.primary, width: 3),
             child: Row(
               children: [
-                if (widget.onIdentify != null) ...[
-                  const SizedBox(width: 5),
-                  SizedBox.square(
-                    dimension: 38,
-                    child: IconButton(
-                      tooltip: '听歌识曲',
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints.tightFor(
-                        width: 38,
-                        height: 38,
-                      ),
-                      visualDensity: VisualDensity.compact,
-                      onPressed: widget.onIdentify,
-                      icon: Icon(
-                        Icons.music_note,
-                        size: 20,
-                        color: scheme.primary,
-                      ),
-                    ),
-                  ),
-                ] else
-                  const SizedBox(width: 18),
+                const SizedBox(width: 18),
+
                 Expanded(
                   child: GestureDetector(
                     // 无水波纹：入口形态点按只做上移动画 + 跳转。
@@ -238,6 +218,26 @@ class _M3GlobalSearchBarState extends State<M3GlobalSearchBar>
                       ),
                     ),
                   ),
+                if (widget.onIdentify != null) ...[
+                  // 识曲：暗底亮音符，紧邻「搜索」按钮左侧。
+                  GestureDetector(
+                    onTap: widget.onIdentify,
+                    child: Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: scheme.onSurface,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.music_note,
+                        size: 20,
+                        color: scheme.surface,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                ],
                 Padding(
                   padding: const EdgeInsets.only(right: 5),
                   child: SizedBox(

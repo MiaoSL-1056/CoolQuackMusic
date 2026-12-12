@@ -239,6 +239,16 @@ class LibraryPageState extends State<LibraryPage> {
     }
 
     return [
+      // 云盘放在「我创建的歌单」上方。
+      if (!widget.theme.libraryCloudInQuickGrid)
+        group(
+          key: const ValueKey('m3_group_cloud'),
+          title: '我的云盘',
+          count: 0,
+          expanded: _sections.cloudExpanded,
+          onToggle: () => _sections.setCloudExpanded(!_sections.cloudExpanded),
+          child: _CloudDriveSectionItem(onTap: _openCloudDrive),
+        ),
       group(
         key: const ValueKey('m3_group_created'),
         title: '我创建的歌单',
@@ -304,15 +314,6 @@ class LibraryPageState extends State<LibraryPage> {
           child: albums.isEmpty
               ? const _EmptyGroup()
               : _PlaylistGroup(playlists: albums, onOpen: _openPlaylist),
-        ),
-      if (!widget.theme.libraryCloudInQuickGrid)
-        group(
-          key: const ValueKey('m3_group_cloud'),
-          title: '我的云盘',
-          count: 0,
-          expanded: _sections.cloudExpanded,
-          onToggle: () => _sections.setCloudExpanded(!_sections.cloudExpanded),
-          child: _CloudDriveSectionItem(onTap: _openCloudDrive),
         ),
     ];
   }
@@ -793,10 +794,7 @@ class _UserProfileHeader extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (hasVip) ...[
-                      const SizedBox(width: 8),
-                      _VipBadge(label: vipLabel, isDark: isDark),
-                    ],
+                    // 名字右侧不再显示「概念版VIP」徽标。
                   ],
                 ),
                 const SizedBox(height: 5),
@@ -954,7 +952,8 @@ class _LibraryQuickGrid extends StatelessWidget {
                 animation: localMusic,
                 builder: (context, _) => _QuickHubTile(
                   compact: onOpenCloud != null,
-                  icon: Icons.computer_rounded,
+                  // 软盘图标表示本地存储。
+                  icon: Icons.save_rounded,
                   title: '本地',
                   subtitle: '${localMusic.songs.length} 首',
                   gradientColors: null,
@@ -968,7 +967,8 @@ class _LibraryQuickGrid extends StatelessWidget {
                 animation: downloads,
                 builder: (context, _) => _QuickHubTile(
                   compact: onOpenCloud != null,
-                  icon: Icons.download_done_rounded,
+                  // 向下箭头 + 横线表示下载。
+                  icon: Icons.download_rounded,
                   title: '已下载',
                   subtitle: '${downloads.downloadedSongs.length} 首',
                   gradientColors: null,
@@ -1081,23 +1081,11 @@ class _QuickHubTileState extends State<_QuickHubTile> {
                 decoration: BoxDecoration(
                   color: cardBgColor,
                   borderRadius: BorderRadius.circular(16),
+                  // 去掉阴影，靠边框与色阶表达层级；边框加粗一档。
                   border: Border.all(
                     color: cardBorderColor,
-                    width: _isHovered ? 1.3 : 1.1,
+                    width: _isHovered ? 1.8 : 1.6,
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: isDark
-                          ? Colors.black.withValues(
-                              alpha: _isHovered ? .35 : .20,
-                            )
-                          : (_isHovered
-                              ? const Color(0x18000000)
-                              : const Color(0x0C000000)),
-                      blurRadius: _isHovered ? 14 : 10,
-                      offset: Offset(0, _isHovered ? 4 : 3),
-                    ),
-                  ],
                 ),
                 child: useCompactLayout
                     ? _buildCompactContent(
@@ -1165,9 +1153,9 @@ class _QuickHubTileState extends State<_QuickHubTile> {
     return Row(
       children: [
         _buildIcon(
-          size: 44,
-          radius: 14,
-          iconSize: 22,
+          size: 52,
+          radius: 16,
+          iconSize: 26,
           isDark: isDark,
           primaryColor: primaryColor,
           colorScheme: colorScheme,
