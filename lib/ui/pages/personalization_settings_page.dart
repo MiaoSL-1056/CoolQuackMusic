@@ -79,8 +79,15 @@ class _PersonalizationSettingsPageState
                       runSpacing: 14,
                       children: ThemeController.presetColors.map((preset) {
                         final selected = tc.seedColor == preset.color;
+                        // 颜色示例随「谷歌风格」同步：开启时展示该色的
+                        // Material You 派生主色，关闭时展示纯色本身。
+                        final shown = tc.googlePalette
+                            ? ColorScheme.fromSeed(
+                                seedColor: preset.color,
+                              ).primary
+                            : preset.color;
                         return _ColorDot(
-                          color: preset.color,
+                          color: shown,
                           label: preset.name,
                           selected: selected,
                           onTap: () => tc.setSeedColor(preset.color),
