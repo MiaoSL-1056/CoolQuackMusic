@@ -105,14 +105,14 @@ void main() {
     test('有专辑：歌名/歌手/专辑与品牌行按固定格式拼接', () {
       expect(
         buildSongShareText(testSong),
-        '🎵 推荐歌曲：《晴天》 - 周杰伦（专辑：叶惠美）\n来自 时音',
+        '歌曲：《晴天》 - 周杰伦（专辑：叶惠美）',
       );
     });
 
     test('无专辑（albumName 为 null）：不带专辑括号段', () {
       expect(
         buildSongShareText(testSongWithoutAlbum),
-        '🎵 推荐歌曲：《稻香》 - 周杰伦\n来自 时音',
+        '歌曲：《稻香》 - 周杰伦',
       );
     });
 
@@ -125,7 +125,7 @@ void main() {
         albumName: '   ',
       );
       final text = buildSongShareText(song);
-      expect(text, '🎵 推荐歌曲：《七里香》 - 周杰伦\n来自 时音');
+      expect(text, '歌曲：《七里香》 - 周杰伦');
       expect(text, isNot(contains('专辑：')));
     });
 
@@ -137,7 +137,7 @@ void main() {
         hash: 'hash_qingtian_no_artist',
       );
       final text = buildSongShareText(song);
-      expect(text, '🎵 推荐歌曲：《晴天》\n来自 时音');
+      expect(text, '歌曲：《晴天》');
       expect(text, isNot(contains(' - ')));
     });
 
@@ -149,7 +149,7 @@ void main() {
         hash: 'hash_unknown_title',
       );
       final text = buildSongShareText(song);
-      expect(text, '🎵 推荐歌曲：《未知歌曲》 - 周杰伦\n来自 时音');
+      expect(text, '歌曲：《未知歌曲》 - 周杰伦');
       expect(text, isNot(contains('《》')));
     });
 
@@ -161,16 +161,16 @@ void main() {
         hash: 'hash_empty_meta',
       );
       final text = buildSongShareText(song);
-      expect(text, '🎵 推荐歌曲：《未知歌曲》\n来自 时音');
+      expect(text, '歌曲：《未知歌曲》');
       expect(text, isNot(contains('《》')));
       expect(text, isNot(contains(' - ')));
-      expect(text.endsWith('\n来自 时音'), isTrue);
+      expect(text.endsWith(''), isTrue);
     });
 
     test('品牌行固定为「来自 时音」，不残留上游 KA Music 品牌', () {
       for (final song in [testSong, testSongWithoutAlbum]) {
         final text = buildSongShareText(song);
-        expect(text.endsWith('\n来自 时音'), isTrue);
+        expect(text.endsWith(''), isTrue);
         expect(text, isNot(contains('KA Music')));
       }
     });

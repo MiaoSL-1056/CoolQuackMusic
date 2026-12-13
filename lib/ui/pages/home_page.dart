@@ -766,6 +766,13 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
       unawaited(scrollToTopAndRefresh());
       return;
     }
+    // 排行榜 / 电台两个页面的封面图量大：切换离开时释放已解码位图，
+    // 避免来回切页把图片缓存堆满导致掉帧。
+    final heavyPages = {1, 2};
+    if (heavyPages.contains(_sectionIndex) ||
+        heavyPages.contains(value)) {
+      PaintingBinding.instance.imageCache.clear();
+    }
     // 切页前先把目标页头部对齐到当前顶栏收折态（仅移动端）：顶栏是三 tab 共用的
     // 同一个行动主体，收起/展开切页不重置。深滚的目标页不动。
     // 桌面端无吸顶头，跳过对齐。未懒加载的目标页此处对齐不上（无挂载），
@@ -4247,10 +4254,11 @@ class _RadioHeroCard extends StatelessWidget {
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(12),
                     child: Artwork(
+                      // 无图或未加载完时用默认音符占位，避免空白闪烁。
                       url: station.artworkUrl ?? station.bannerUrl,
                       size: artworkSize,
                       borderRadius: 12,
-                      icon: Icons.radio_rounded,
+                      icon: Icons.music_note_rounded,
                     ),
                   ),
                 ),

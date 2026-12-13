@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../config/app_config.dart';
+
 import '../../controllers/player_controller.dart';
 import 'm3_floating_nav_bar.dart';
 import 'window_class.dart';
@@ -268,7 +270,7 @@ class _DrawerLayout extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
                 child: Text(
-                  '时音',
+                  AppConfig.appName,
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
                     color: scheme.onSurface,
                     fontWeight: FontWeight.w600,
