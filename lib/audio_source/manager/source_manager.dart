@@ -92,6 +92,14 @@ class SourceManager extends ChangeNotifier {
     return null;
   }
 
+  /// 仅供测试：清空注册表。
+  @visibleForTesting
+  void resetForTest() {
+    _adapters.clear();
+    _enabled.clear();
+    _bootstrapped = true;
+  }
+
   void register(AudioSourceAdapter adapter, {bool enabled = true}) {
     _adapters.removeWhere((a) => a.sourceId == adapter.sourceId);
     _adapters.add(adapter);
