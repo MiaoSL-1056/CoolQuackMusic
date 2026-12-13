@@ -76,13 +76,24 @@ class _MultiSourceSearchPageState extends State<MultiSourceSearchPage> {
       _audioBusy = true;
     });
     try {
-      final resolved = await SourceManager.instance.resolvePlayback(item);
-      await _audio.setUrl(
-        resolved.media.url,
-        headers: resolved.media.headers.isEmpty
-            ? null
-            : resolved.media.headers,
-      );
+      var resolved = await SourceManager.instance.resolvePlayback(item);
+      try {
+        await _audio.setUrl(
+          resolved.media.url,
+          headers: resolved.media.headers.isEmpty
+              ? null
+              : resolved.media.headers,
+        );
+      } catch (_) {
+        // B站直链有效期很短，失败时重新取一次流再试。
+        resolved = await SourceManager.instance.resolvePlayback(item);
+        await _audio.setUrl(
+          resolved.media.url,
+          headers: resolved.media.headers.isEmpty
+              ? null
+              : resolved.media.headers,
+        );
+      }
       await _audio.play();
       if (!mounted) return;
       setState(() => _audioBusy = false);

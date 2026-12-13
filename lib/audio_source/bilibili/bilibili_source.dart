@@ -75,6 +75,14 @@ class BilibiliSource implements AudioSourceAdapter {
     recommend: false,
   );
 
+  /// 播放 B站 CDN 必须带的请求头。
+  /// 缺 `Origin` 会 403（实测：只带 Referer 仍 403，补 Origin 后 206）。
+  static Map<String, String> get mediaHeaders => {
+    'Referer': 'https://www.bilibili.com',
+    'Origin': 'https://www.bilibili.com',
+    'User-Agent': _ua,
+  };
+
   Map<String, String> get _headers => {
     'User-Agent': _ua,
     'Accept': 'application/json',
@@ -190,7 +198,7 @@ class BilibiliSource implements AudioSourceAdapter {
       return MediaUrl(
         url: url,
         userAgent: _ua,
-        headers: {'Referer': 'https://www.bilibili.com', 'User-Agent': _ua},
+        headers: mediaHeaders,
       );
     }
     // 退化：dash.audio 数组按 bandwidth 降序。
@@ -206,7 +214,7 @@ class BilibiliSource implements AudioSourceAdapter {
         return MediaUrl(
           url: first,
           userAgent: _ua,
-          headers: {'Referer': 'https://www.bilibili.com', 'User-Agent': _ua},
+          headers: mediaHeaders,
         );
       }
     }
@@ -217,7 +225,7 @@ class BilibiliSource implements AudioSourceAdapter {
       return MediaUrl(
         url: combinedUrl,
         userAgent: _ua,
-        headers: {'Referer': 'https://www.bilibili.com', 'User-Agent': _ua},
+        headers: mediaHeaders,
       );
     }
     throw SourceException(sourceId, '该视频没有可用的音频流');
@@ -240,7 +248,7 @@ class BilibiliSource implements AudioSourceAdapter {
       return MediaUrl(
         url: combinedUrl,
         userAgent: _ua,
-        headers: {'Referer': 'https://www.bilibili.com', 'User-Agent': _ua},
+        headers: mediaHeaders,
       );
     }
     final dash = data['dash'];
@@ -250,7 +258,7 @@ class BilibiliSource implements AudioSourceAdapter {
       return MediaUrl(
         url: videoUrl,
         userAgent: _ua,
-        headers: {'Referer': 'https://www.bilibili.com', 'User-Agent': _ua},
+        headers: mediaHeaders,
       );
     }
     throw SourceException(sourceId, '该视频没有可用的视频流');
