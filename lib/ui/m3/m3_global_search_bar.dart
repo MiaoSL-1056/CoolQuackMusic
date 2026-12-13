@@ -225,14 +225,15 @@ class _M3GlobalSearchBarState extends State<M3GlobalSearchBar>
                     child: Container(
                       width: 38,
                       height: 38,
+                      // 跟随主题色：primary 底 + onPrimary 图标。
                       decoration: BoxDecoration(
-                        color: scheme.onSurface,
+                        color: scheme.primary,
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
                         Icons.music_note,
                         size: 20,
-                        color: scheme.surface,
+                        color: scheme.onPrimary,
                       ),
                     ),
                   ),

@@ -191,7 +191,10 @@ class _ProgressState extends State<Progress> {
                 inactiveTrackColor: widget.bright
                     ? Colors.white.withValues(alpha: .25)
                     : Theme.of(context).colorScheme.surfaceContainerHighest,
+                // 头部圆点保留但完全透明：视觉无圆，只有大命中区。
                 thumbColor: Colors.transparent,
+                disabledThumbColor: Colors.transparent,
+                overlayColor: Colors.transparent,
                 trackShape: _ClimaxSliderTrackShape(
                   climaxStart: climaxStart,
                   markerColor: widget.bright

@@ -140,14 +140,15 @@ class ThemeController extends ChangeNotifier {
   /// 预设种子色列表（首位即默认配色）。
   static const presetColors = <_PresetColor>[
     // 名称统一为单字，纯色命名（非 Google 动态配色）。
-    _PresetColor(name: '蓝', color: Color(0xFF1478FF)),
-    _PresetColor(name: '红', color: Color(0xFFFF2D55)),
-    _PresetColor(name: '绿', color: Color(0xFF24C768)),
-    _PresetColor(name: '紫', color: Color(0xFF8B5CF6)),
-    _PresetColor(name: '橙', color: Color(0xFFF59E0B)),
-    _PresetColor(name: '粉', color: Color(0xFFEC4899)),
-    _PresetColor(name: '青', color: Color(0xFF06B6D4)),
-    _PresetColor(name: '灰', color: Color(0xFF64748B)),
+    _PresetColor(name: '蓝', color: Color(0xFF0066FF)),
+    _PresetColor(name: '红', color: Color(0xFFFF1744)),
+    _PresetColor(name: '绿', color: Color(0xFF00C853)),
+    _PresetColor(name: '紫', color: Color(0xFF7C4DFF)),
+    _PresetColor(name: '橙', color: Color(0xFFFF9100)),
+    _PresetColor(name: '粉', color: Color(0xFFFF4081)),
+    _PresetColor(name: '青', color: Color(0xFF00E5FF)),
+    _PresetColor(name: '黄', color: Color(0xFFFFD600)),
+    _PresetColor(name: '灰', color: Color(0xFF546E7A)),
   ];
 
   /// 项目默认种子色（新 Logo 金）。
@@ -161,7 +162,7 @@ class ThemeController extends ChangeNotifier {
 
   /// 是否使用 Google 动态配色（Monet 取色 + 色调映射）。
   /// 关闭时用纯色主题（默认），打开时走 M3 tonalSpot 算法。
-  bool _googlePalette = false;
+  bool _googlePalette = true;
   bool get googlePalette => _googlePalette;
 
   Future<void> setGooglePalette(bool value) async {
@@ -398,7 +399,7 @@ class ThemeController extends ChangeNotifier {
       _seedColor = Color(colorValue);
     }
     _backgroundEnabled = prefs.getBool(_bgEnabledKey) ?? false;
-    _googlePalette = prefs.getBool(_googlePaletteKey) ?? false;
+    _googlePalette = prefs.getBool(_googlePaletteKey) ?? true;
     final storedBgPath = prefs.getString(_bgImagePathKey);
     if (storedBgPath == null) {
       _backgroundImagePath = null;

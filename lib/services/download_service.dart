@@ -284,6 +284,19 @@ class DownloadService {
         final resolved = await _resolveAndroidCustomDir(custom);
         if (resolved != null) return resolved;
       }
+      // 默认落到「内部存储/KGGM」这个用户可见目录；
+      // 无权限或不可写时再退回应用专属外部目录。
+      try {
+        final public = Directory('/storage/emulated/0/${AppConfig.downloadDirName}');
+        await _ensureDir(public);
+        // 写一个探针确认真的可写（部分机型目录能建但不可写）。
+        final probe = File('${public.path}/.probe');
+        await probe.writeAsString('ok', flush: true);
+        await probe.delete();
+        return public;
+      } catch (_) {
+        // 没有全盘存储权限：退回应用专属目录。
+      }
       try {
         final external = await getExternalStorageDirectory();
         if (external != null) {

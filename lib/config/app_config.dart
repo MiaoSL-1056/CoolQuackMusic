@@ -50,7 +50,8 @@ class AppConfig {
   /// [cacheDirName] 目前是封面磁盘缓存的根目录（临时目录之下，
   /// 见 services/image_disk_cache.dart）；数据缓存本身存在 SharedPreferences。
   static const cacheDirName = 'shiyin_cache';
-  static const downloadDirName = 'shiyin_downloads';
+  /// 默认下载目录（内部存储/KGGM）。
+  static const downloadDirName = 'KGGM';
   static const playCacheDirName = 'shiyin_play_cache';
 
   /// 下载/播放缓存目录的改名前旧名（legacy_migration 与 DownloadService 的
