@@ -599,6 +599,7 @@ class _MarqueeSingleLineState extends State<MarqueeSingleLine>
   final _contentKey = GlobalKey();
   late final AnimationController _controller;
   double _overflow = 0;
+  double _contentWidth = 0;
 
   @override
   void initState() {
@@ -632,14 +633,18 @@ class _MarqueeSingleLineState extends State<MarqueeSingleLine>
     final viewport = _viewportKey.currentContext?.size?.width ?? 0;
     final content = _contentKey.currentContext?.size?.width ?? 0;
     final overflow = math.max(0.0, content - viewport);
+    _contentWidth = content;
     if ((overflow - _overflow).abs() < 1) {
       return;
     }
     setState(() => _overflow = overflow);
     if (overflow > 0) {
+      // 无缝循环：单份文本宽度作为一轮位移，回跳时内容重合不可见接缝。
       _controller
-        ..duration = Duration(milliseconds: (overflow * 42).round() + 2600)
-        ..repeat(reverse: true);
+        ..duration = Duration(
+          milliseconds: (content * 42).round().clamp(2000, 20000),
+        )
+        ..repeat();
     } else {
       _controller
         ..stop()
@@ -660,7 +665,7 @@ class _MarqueeSingleLineState extends State<MarqueeSingleLine>
               builder: (context, child) {
                 final offset = _overflow <= 0
                     ? 0.0
-                    : -_overflow * _controller.value;
+                    : -_contentWidth * _controller.value;
                 return Align(
                   alignment: _overflow <= 0
                       ? Alignment.center
@@ -675,7 +680,14 @@ class _MarqueeSingleLineState extends State<MarqueeSingleLine>
                 minWidth: 0,
                 maxWidth: double.infinity,
                 alignment: Alignment.centerLeft,
-                child: RepaintBoundary(key: _contentKey, child: widget.child),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    RepaintBoundary(key: _contentKey, child: widget.child),
+                    // 第二份：滚到末尾时正好补位，回跳无接缝。
+                    if (_overflow > 0) widget.child,
+                  ],
+                ),
               ),
             ),
           ),

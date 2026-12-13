@@ -175,7 +175,7 @@ class ThemeController extends ChangeNotifier {
     notifyListeners();
   }
   String? _backgroundImagePath;
-  double _backgroundOpacity = 0.15;
+  double _backgroundOpacity = 0.35;
   BackgroundCrop _backgroundCrop = BackgroundCrop.center;
   bool _landscapeEnabled = false;
 

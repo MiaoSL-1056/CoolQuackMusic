@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../controllers/theme_controller.dart';
 import 'm3_home_search_header.dart';
 
 /// 首页的 M3 顶栏 + 内容区外壳。
@@ -54,7 +55,10 @@ class M3HomeScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: scheme.surface,
+      // 启用自定义背景时透明，避免盖住背景图层。
+      backgroundColor: ThemeController.instance.backgroundEnabled
+          ? Colors.transparent
+          : scheme.surface,
       body: SafeArea(
         bottom: false,
         child: LayoutBuilder(
