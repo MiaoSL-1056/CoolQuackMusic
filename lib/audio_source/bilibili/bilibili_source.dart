@@ -223,6 +223,39 @@ class BilibiliSource implements AudioSourceAdapter {
     throw SourceException(sourceId, '该视频没有可用的音频流');
   }
 
+  /// 取视频合流地址（音视频一体，供视频播放页使用）。
+  ///
+  /// 优先 `combined`（mp4 合流），没有则退回 `dash.bestVideo`（无音轨）。
+  Future<MediaUrl> resolveVideoUrl(SongResult song) async {
+    final json = await _getJson(
+      '/api/bili/play?bvid=${Uri.encodeQueryComponent(song.id)}',
+    );
+    final data = json['data'];
+    if (data is! Map) {
+      throw SourceException(sourceId, '未返回播放信息');
+    }
+    final combined = data['combined'];
+    final combinedUrl = combined is Map ? combined['url']?.toString() : null;
+    if (combinedUrl != null && combinedUrl.isNotEmpty) {
+      return MediaUrl(
+        url: combinedUrl,
+        userAgent: _ua,
+        headers: {'Referer': 'https://www.bilibili.com', 'User-Agent': _ua},
+      );
+    }
+    final dash = data['dash'];
+    final bestVideo = dash is Map ? dash['bestVideo'] : null;
+    final videoUrl = bestVideo is Map ? bestVideo['url']?.toString() : null;
+    if (videoUrl != null && videoUrl.isNotEmpty) {
+      return MediaUrl(
+        url: videoUrl,
+        userAgent: _ua,
+        headers: {'Referer': 'https://www.bilibili.com', 'User-Agent': _ua},
+      );
+    }
+    throw SourceException(sourceId, '该视频没有可用的视频流');
+  }
+
   @override
   Future<String?> lyric(SongResult song) async => null;
 

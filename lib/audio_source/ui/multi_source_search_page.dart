@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 
+import '../bilibili/bilibili_source.dart';
+import '../bilibili/bilibili_video_page.dart';
 import '../manager/source_manager.dart';
 import '../models.dart';
 import 'source_badge.dart';
@@ -91,6 +93,33 @@ class _MultiSourceSearchPageState extends State<MultiSourceSearchPage> {
       if (!mounted) return;
       setState(() => _audioBusy = false);
       _toast('无法播放：$e');
+    }
+  }
+
+  /// B站条目：打开视频播放页（音视频合流）。
+  Future<void> _watchVideo(SongResult item) async {
+    try {
+      final source = SourceManager.instance.registry.byId(SourceId.bilibili);
+      if (source is! BilibiliSource) {
+        _toast('B站源不可用');
+        return;
+      }
+      _toast('正在解析视频…');
+      final media = await source.resolveVideoUrl(item);
+      if (!mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => BilibiliVideoPage(
+            title: item.name,
+            url: media.url,
+            coverUrl: item.coverUrl,
+            headers: media.headers,
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      _toast('视频加载失败：$e');
     }
   }
 
@@ -234,6 +263,7 @@ class _MultiSourceSearchPageState extends State<MultiSourceSearchPage> {
                   _playing?.sourceId == item.sourceId,
               busy: _audioBusy,
               onTap: () => _play(item),
+              onWatchVideo: item.isVideo ? () => _watchVideo(item) : null,
             ),
         ],
       ),
@@ -357,12 +387,14 @@ class _ResultTile extends StatelessWidget {
     required this.playing,
     required this.busy,
     required this.onTap,
+    this.onWatchVideo,
   });
 
   final SongResult item;
   final bool playing;
   final bool busy;
   final VoidCallback onTap;
+  final VoidCallback? onWatchVideo;
 
   @override
   Widget build(BuildContext context) {
@@ -420,7 +452,13 @@ class _ResultTile extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 8),
+            if (item.isVideo)
+              IconButton(
+                tooltip: '看视频',
+                onPressed: busy ? null : onWatchVideo,
+                icon: const Icon(Icons.play_circle_outline, size: 20),
+              ),
+            const SizedBox(width: 4),
             SourceBadge(sourceId: item.sourceId, label: _label(item.sourceId)),
           ],
         ),
