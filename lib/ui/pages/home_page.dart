@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 
 import '../widgets/app_feedback.dart' show friendlyServiceErrorMessage;
 import '../widgets/app_section.dart';
+import '../player/player_route.dart';
+import '../widgets/queue_sheet.dart';
 import '../m3/m3_marquee_text.dart';
 
 import '../../config/app_config.dart';
@@ -1330,6 +1332,23 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     unawaited(_checkAndAutoPlay());
   }
 
+  /// 点「今日份的音乐推荐」卡片空白处：进入今日推荐播放列表。
+  void _openPersonalFmList() {
+    final queue = widget.player.queue;
+    if (queue.isEmpty) {
+      _playPersonalFmAndOpen();
+      return;
+    }
+    showQueueSheet(context, widget.player);
+  }
+
+  /// 点卡片播放按钮：开始播放并自动弹出播放页。
+  Future<void> _playPersonalFmAndOpen() async {
+    await _startPersonalFm();
+    if (!mounted) return;
+    PlayerPageRoute.open(context, player: widget.player, auth: widget.auth);
+  }
+
   void _openPlaylist(PlaylistSummary playlist) {
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -1861,6 +1880,8 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
                           child: _FeatureShelf(
                             player: widget.player,
                             onPersonalFmPlay: _startPersonalFm,
+                            onOpenPersonalFmList: _openPersonalFmList,
+                            onPlayAndOpenPlayer: _playPersonalFmAndOpen,
                             isPersonalFmLoading: _isStartingPersonalFm,
                             personalFmPreviewSong: _personalFmPreviewSongs.isEmpty
                                 ? null
@@ -2283,7 +2304,8 @@ class _RecommendHeader extends StatelessWidget {
                           onPersonalFmPlay: onPersonalFmPlay,
                           isPersonalFmLoading: isPersonalFmLoading,
                           personalFmPreviewSong: personalFmPreviewSong,
-                          onDailyRecommendTap: onDailyRecommendTap,
+                          onOpenPersonalFmList: onPersonalFmPlay,
+                          onPlayAndOpenPlayer: onPersonalFmPlay,
                         ),
                       ),
                       // 猜你喜欢与统计 pills 之间留出明确呼吸间距，
@@ -2307,7 +2329,8 @@ class _RecommendHeader extends StatelessWidget {
                     onPersonalFmPlay: onPersonalFmPlay,
                     isPersonalFmLoading: isPersonalFmLoading,
                     personalFmPreviewSong: personalFmPreviewSong,
-                    onDailyRecommendTap: onDailyRecommendTap,
+                    onOpenPersonalFmList: onPersonalFmPlay,
+                    onPlayAndOpenPlayer: onPersonalFmPlay,
                   ),
                   if (isCarMode)
                     _CarQuickStatsPills(
@@ -2354,6 +2377,8 @@ class _FeatureShelf extends StatelessWidget {
     required this.onPersonalFmPlay,
     required this.isPersonalFmLoading,
     required this.personalFmPreviewSong,
+    required this.onOpenPersonalFmList,
+    required this.onPlayAndOpenPlayer,
     this.onDailyRecommendTap,
   });
 
@@ -2361,6 +2386,12 @@ class _FeatureShelf extends StatelessWidget {
   final VoidCallback onPersonalFmPlay;
   final bool isPersonalFmLoading;
   final Song? personalFmPreviewSong;
+
+  /// 点卡片空白处：进入今日推荐播放列表。
+  final VoidCallback onOpenPersonalFmList;
+
+  /// 点播放按钮：播放并自动弹出播放页。
+  final VoidCallback onPlayAndOpenPlayer;
 
   /// 卡片内「每日推荐」次级入口；null = 无每日推荐数据。
   final VoidCallback? onDailyRecommendTap;
@@ -2384,15 +2415,20 @@ class _FeatureShelf extends StatelessWidget {
             (isPersonalFmLoading || player.isLoadingPersonalFm) && !isPlayingFm;
         return _FeatureCard(
           title: '今日份的音乐推荐！',
-          // 卡片主标题显示当前音乐名（不是作者）。
+          // 主标题：当前音乐名。
           subtitle: currentFmSong?.title ?? '私人 FM',
+          // 第三行：音乐作者（原「今日推荐」按钮的位置）。
+          trailing: currentFmSong?.artist.isNotEmpty == true
+              ? currentFmSong!.artist
+              : null,
           imageUrl: currentFmSong?.coverUrl,
           gradient: const [Color(0xFFFFD88E), Color(0xFFFF8DA2)],
-          onTap: onPersonalFmPlay,
-          onPlay: onPersonalFmPlay,
+          // 点框内其它区域：进入播放列表。
+          onTap: onOpenPersonalFmList,
+          // 点播放按钮：播放并自动弹出播放页。
+          onPlay: onPlayAndOpenPlayer,
           loading: loading,
           icon: isPlayingFm ? Icons.pause_rounded : Icons.play_arrow_rounded,
-          onSecondaryTap: onDailyRecommendTap,
         );
       },
     );
@@ -2409,7 +2445,7 @@ class _FeatureCard extends StatelessWidget {
     required this.onPlay,
     this.loading = false,
     this.icon = Icons.play_arrow_rounded,
-    this.onSecondaryTap,
+    this.trailing,
   });
 
   final String title;
@@ -2428,7 +2464,8 @@ class _FeatureCard extends StatelessWidget {
   /// 卡片底部提示文案。
 
   /// 卡片内次级入口（如「每日推荐」）；null 时不展示。
-  final VoidCallback? onSecondaryTap;
+  /// 第三行文字（如作者）；null 时不显示。
+  final String? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -2451,7 +2488,7 @@ class _FeatureCard extends StatelessWidget {
     // 上下右都取 14，与卡片内边距一致（视觉等距）。
     final cardPadding = isCarMode
         ? const EdgeInsets.all(16)
-        : const EdgeInsets.fromLTRB(14, 14, 10, 14);
+        : const EdgeInsets.all(14);
 
     return Container(
       // M3 大卡片：surfaceContainerHigh 底 + 28 圆角（shape scale 最大档），
@@ -2476,13 +2513,6 @@ class _FeatureCard extends StatelessWidget {
                   height: imageSize,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: .08),
-                        blurRadius: 6,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
                   ),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(12),
@@ -2560,30 +2590,25 @@ class _FeatureCard extends StatelessWidget {
                             ),
                       ),
                       SizedBox(height: titleGap),
-                      // 「今日推荐」放在原副标题位置，左侧与主标题冲齐。
-                      if (onSecondaryTap != null)
-                        GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: onSecondaryTap,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 2),
-                            child: Text(
-                              '今日推荐',
-                              maxLines: 1,
-                              softWrap: false,
-                              style: TextStyle(
-                                color: colorScheme.primary,
-                                fontWeight: FontWeight.w700,
-                                fontSize: hintFontSize + 0.5,
-                              ),
+                      // 第三行：音乐作者（原「今日推荐」位置）。
+                      if (trailing != null && trailing!.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(
+                            trailing!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            softWrap: false,
+                            style: TextStyle(
+                              color: colorScheme.primary,
+                              fontWeight: FontWeight.w700,
+                              fontSize: hintFontSize + 0.5,
                             ),
                           ),
                         ),
                     ],
                   ),
                 ),
-                SizedBox(width: gap),
-                SizedBox(width: gap),
                 if (loading)
                   SizedBox.square(
                     dimension: playSize,
@@ -3903,8 +3928,13 @@ class _RadioSectionState extends SwrSectionState<_RadioSection, _RadioData> {
     ]);
     final recommended = results[0] as List<FmStation>;
     final groups = results[1] as List<FmClassGroup>;
+    // 只为首屏可见的部分补图：推荐位 + 每组前 2 个。
+    // 之前把全部电台 id 一次性塞进请求，首帧会明显卡顿。
     final imageIds =
-        [...recommended, ...groups.expand((group) => group.stations.take(4))]
+        [
+          ...recommended.take(8),
+          ...groups.expand((group) => group.stations.take(2)),
+        ]
             .where((station) => station.artworkUrl == null)
             .map((station) => station.id)
             .toList();
@@ -4213,13 +4243,6 @@ class _RadioHeroCard extends StatelessWidget {
                 Container(
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: .08),
-                        blurRadius: 6,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
                   ),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(12),

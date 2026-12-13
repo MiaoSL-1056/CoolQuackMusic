@@ -11,6 +11,7 @@ import '../../controllers/theme_controller.dart';
 import '../../models/music_models.dart';
 import '../desktop/desktop_window_controls.dart';
 import '../m3/m3_tokens.dart';
+import '../widgets/background_crop_view.dart';
 import 'm3_player_bar.dart';
 import '../form_factor.dart';
 import '../player/immersive_car_player.dart';
@@ -368,11 +369,33 @@ class _PlayerBodyState extends State<_PlayerBody>
                 // · 底部：M3 播放控制栏（进度条 + 五个动作位）。
                 body: Stack(
                   children: [
-                    ArtworkBackground(
-                      song: widget.song,
-                      playing: widget.player.isPlaying,
-                      pageVisible: _page == 0 || _pageScrolling,
-                    ),
+                    // 自定义背景只在播放页生效：启用时铺图 + 压暗，否则用封面模糊。
+                    if (ThemeController.instance.backgroundEnabled &&
+                        ThemeController.instance.backgroundImagePath != null)
+                      Positioned.fill(
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            BackgroundCropView(
+                              image: buildBackgroundImageProvider(
+                                ThemeController.instance.backgroundImagePath!,
+                              ),
+                              crop: ThemeController.instance.backgroundCrop,
+                            ),
+                            ColoredBox(
+                              color: Colors.black.withValues(
+                                alpha: 1.0 - ThemeController.instance.backgroundOpacity,
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    else
+                      ArtworkBackground(
+                        song: widget.song,
+                        playing: widget.player.isPlaying,
+                        pageVisible: _page == 0 || _pageScrolling,
+                      ),
                     SafeArea(
                       child: Padding(
                         padding: EdgeInsets.only(

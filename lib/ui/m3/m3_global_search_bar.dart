@@ -157,20 +157,11 @@ class _M3GlobalSearchBarState extends State<M3GlobalSearchBar>
                         color: scheme.primary,
                         shape: BoxShape.circle,
                       ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.music_note,
-                            size: 17,
-                            color: scheme.onPrimary,
-                          ),
-                          const SizedBox(width: 2),
-                          CustomPaint(
-                            size: const Size(12, 14),
-                            painter: _WavePainter(color: scheme.onPrimary),
-                          ),
-                        ],
+                      // 只保留音符（放大一档），去掉声波。
+                      child: Icon(
+                        Icons.music_note,
+                        size: 22,
+                        color: scheme.onPrimary,
                       ),
                     ),
                   ),
@@ -332,28 +323,4 @@ abstract final class M3Spacing {
 
   /// 内容区块之间。
   static const EdgeInsets block = EdgeInsets.fromLTRB(md, md, md, 0);
-}
-
-/// 三道弯声波（弧形），用于搜索框里的听歌识曲入口。
-class _WavePainter extends CustomPainter {
-  const _WavePainter({required this.color});
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6
-      ..strokeCap = StrokeCap.round;
-    for (var i = 0; i < 3; i++) {
-      final inset = 1.0 + i * 3.2;
-      final rect = Rect.fromLTWH(inset - 3, inset, 9, size.height - inset * 2);
-      canvas.drawArc(rect, -1.1, 2.2, false, paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _WavePainter old) => old.color != color;
 }

@@ -891,9 +891,8 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
             // 注意：缩放不叠加进 textScaler，文字随布局一起被变换放大。
             Widget result = MediaQuery(
               data: MediaQuery.of(context).copyWith(textScaler: textScaler),
-              child: _AppBackground(
-                themeController: _theme,
-                child: CarDisplayViewport.maybe(
+              // 自定义背景只在播放页生效，全局不再包一层（避免闪屏与卡顿）。
+              child: CarDisplayViewport.maybe(
                   enabled: _theme.carModeEnabled,
                   scale: _theme.carDisplayScale,
                   marginTop: _theme.carMarginTop,
@@ -913,7 +912,6 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
                     ),
                   ),
                 ),
-              ),
             );
             // Windows 桌面 AXTree 竞态导致原生崩溃 / 无障碍树永久冻结
             // （accessibility_bridge.cc），整 app 排除语义树彻底规避。
