@@ -213,6 +213,21 @@ class PosterSongInfoRow extends StatelessWidget {
                   color: Colors.white,
                 ),
               ),
+              // 当前播放源（外部源才显示，酷狗不显示）。
+              if (song.source != SongSource.kugou)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(
+                    song.source == SongSource.local
+                        ? '本地音频'
+                        : '外部音源  视频音频',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white.withValues(alpha: .72),
+                    ),
+                  ),
+                ),
               const SizedBox(height: 4),
               Row(
                 mainAxisSize: MainAxisSize.min,

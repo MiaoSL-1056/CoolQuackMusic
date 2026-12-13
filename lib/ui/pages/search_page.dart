@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../audio_source/manager/source_manager.dart';
+import '../../audio_source/models.dart';
+import '../../audio_source/ui/multi_source_search_page.dart';
 import '../m3/m3_global_search_bar.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey, KeyDownEvent;
 
@@ -624,6 +627,33 @@ class _SearchPageState extends State<SearchPage> {
                       : null,
                 ),
               ),
+            ),
+            // 多源搜索入口：仅在启用了非主源时显示。
+            AnimatedBuilder(
+              animation: SourceManager.instance,
+              builder: (context, _) {
+                final hasOthers = SourceManager.instance.activeSources.any(
+                  (a) => a.sourceId != SourceId.primary && a.capabilities.search,
+                );
+                if (!hasOthers) return const SizedBox.shrink();
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: ActionChip(
+                      avatar: const Icon(Icons.hub_rounded, size: 16),
+                      label: const Text('多源搜索（B站 / 自定义）'),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => MultiSourceSearchPage(
+                            initialKeyword: _controller.text.trim(),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
             ),
             _SearchTypeBar(
               current: _searchType,
