@@ -1058,12 +1058,14 @@ class _AppBackgroundState extends State<_AppBackground> {
       children: [
         // 背景图层：按裁剪参数等比绘制（focus + 相对缩放），永不拉伸
         Positioned.fill(
-          child: _imageProvider == null
-              ? ColoredBox(color: Theme.of(context).colorScheme.surface)
-              : BackgroundCropView(
-                  image: _imageProvider!,
-                  crop: widget.themeController.backgroundCrop,
-                ),
+          child: RepaintBoundary(
+            child: _imageProvider == null
+                ? ColoredBox(color: Theme.of(context).colorScheme.surface)
+                : BackgroundCropView(
+                    image: _imageProvider!,
+                    crop: widget.themeController.backgroundCrop,
+                  ),
+          ),
         ),
         // 半透明遮罩（opacity 越大遮罩越透明，背景图越明显）
         Positioned.fill(

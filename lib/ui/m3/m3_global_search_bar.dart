@@ -144,7 +144,36 @@ class _M3GlobalSearchBarState extends State<M3GlobalSearchBar>
             painter: _CapsuleOutlinePainter(color: scheme.primary, width: 3),
             child: Row(
               children: [
-                const SizedBox(width: 18),
+                if (widget.onIdentify != null) ...[
+                  const SizedBox(width: 6),
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: widget.onIdentify,
+                    child: SizedBox(
+                      width: 40,
+                      height: 40,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.music_note, size: 20, color: scheme.primary),
+                          const SizedBox(width: 1),
+                          // 三道递增声波：暗示「正在听」。
+                          for (final h in const [6.0, 11.0, 15.0])
+                            Container(
+                              width: 2,
+                              height: h,
+                              margin: const EdgeInsets.symmetric(horizontal: 0.8),
+                              decoration: BoxDecoration(
+                                color: scheme.primary,
+                                borderRadius: BorderRadius.circular(1),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ] else
+                  const SizedBox(width: 18),
 
                 Expanded(
                   child: GestureDetector(
@@ -218,27 +247,6 @@ class _M3GlobalSearchBarState extends State<M3GlobalSearchBar>
                       ),
                     ),
                   ),
-                if (widget.onIdentify != null) ...[
-                  // 识曲：暗底亮音符，紧邻「搜索」按钮左侧。
-                  GestureDetector(
-                    onTap: widget.onIdentify,
-                    child: Container(
-                      width: 38,
-                      height: 38,
-                      // 跟随主题色：primary 底 + onPrimary 图标。
-                      decoration: BoxDecoration(
-                        color: scheme.primary,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.music_note,
-                        size: 20,
-                        color: scheme.onPrimary,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                ],
                 Padding(
                   padding: const EdgeInsets.only(right: 5),
                   child: SizedBox(

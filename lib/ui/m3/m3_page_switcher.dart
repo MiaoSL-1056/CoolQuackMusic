@@ -76,13 +76,15 @@ class _M3PageSwitcherState extends State<M3PageSwitcher>
         fit: StackFit.expand,
         children: [
           for (var i = 0; i < widget.children.length; i++)
-            IgnorePointer(
-              ignoring: i != widget.index,
-              child: FractionalTranslation(
-                translation: Offset(i - p, 0),
-                child: widget.children[i],
+            // 完全离屏（|i-p| >= 1）时不绘制，省掉一页的整棵子树重绘。
+            if ((i - p).abs() < 0.999)
+              IgnorePointer(
+                ignoring: i != widget.index,
+                child: FractionalTranslation(
+                  translation: Offset(i - p, 0),
+                  child: RepaintBoundary(child: widget.children[i]),
+                ),
               ),
-            ),
         ],
       ),
     );

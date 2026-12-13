@@ -596,45 +596,23 @@ class _LoginHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
 
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // 品牌区：圆形 Logo + 应用名 + 一句话说明，整体居中。
-        Container(
-          width: 88,
-          height: 88,
-          decoration: BoxDecoration(
-            color: colorScheme.surfaceContainerHighest,
-            shape: BoxShape.circle,
-            border: Border.all(color: colorScheme.outlineVariant),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Image.asset(
-            isDark
-                ? 'lib/assets/logo_dark.png'
-                : 'lib/assets/logo_light.png',
-            fit: BoxFit.cover,
-          ),
-        ),
-        const SizedBox(height: 18),
         Text(
           AppConfig.appName,
-          textAlign: TextAlign.center,
           style: textTheme.headlineMedium?.copyWith(
             color: colorScheme.onSurface,
             fontWeight: FontWeight.w900,
-            letterSpacing: -0.5,
             height: 1.08,
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         Text(
-          '登录后开始你的音乐之旅',
-          textAlign: TextAlign.center,
-          style: textTheme.bodyMedium?.copyWith(
+          '请先登录后继续使用',
+          style: textTheme.bodyLarge?.copyWith(
             color: colorScheme.onSurfaceVariant,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ],
@@ -673,11 +651,21 @@ class _LoginForm extends StatelessWidget {
     final isBusy = auth.isLoading;
     final canSendCode = !isBusy && codeSeconds == 0;
 
-    // 无外框：输入框与按钮直接落在页面上，层级更干净。
     return Container(
-      decoration: const BoxDecoration(),
+      decoration: BoxDecoration(
+        color: colorScheme.surface.withValues(alpha: .92),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: colorScheme.outlineVariant),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: .06),
+            blurRadius: 24,
+            offset: const Offset(0, 14),
+          ),
+        ],
+      ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(0, 4, 0, 0),
+        padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
@@ -929,17 +917,16 @@ class _LoginTextField extends StatelessWidget {
         final focused = focusNode.hasFocus;
         return AnimatedContainer(
           duration: const Duration(milliseconds: 160),
-          height: 58,
-          padding: const EdgeInsets.symmetric(horizontal: 18),
+          height: 64,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
             color: focused
                 ? colorScheme.primary.withValues(alpha: .08)
-                : colorScheme.surfaceContainerHigh,
-            // 胶囊：与全站搜索框、底栏一致。
-            borderRadius: BorderRadius.circular(999),
+                : colorScheme.surfaceContainer,
+            borderRadius: BorderRadius.circular(18),
             border: Border.all(
               color: focused ? colorScheme.primary : colorScheme.outlineVariant,
-              width: focused ? 2 : 1,
+              width: focused ? 1.4 : 1,
             ),
           ),
           child: Row(
@@ -1029,7 +1016,7 @@ class _CodeButton extends StatelessWidget {
           color: enabled
               ? colorScheme.primary.withValues(alpha: .12)
               : colorScheme.surfaceContainerHighest.withValues(alpha: .68),
-          borderRadius: BorderRadius.circular(999),
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(
             color: enabled
                 ? colorScheme.primary.withValues(alpha: .28)
@@ -1066,13 +1053,13 @@ class _PrimaryLoginButton extends StatelessWidget {
       onTap: isLoading ? null : onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
-        height: 56,
+        height: 52,
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: isLoading
               ? colorScheme.primary.withValues(alpha: .58)
               : colorScheme.primary,
-          borderRadius: BorderRadius.circular(999),
+          borderRadius: BorderRadius.circular(18),
           boxShadow: [
             BoxShadow(
               color: colorScheme.primary.withValues(alpha: .24),
@@ -1123,24 +1110,25 @@ class _QrLoginForm extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: colorScheme.surface.withValues(alpha: .92),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: colorScheme.outlineVariant),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: .06),
-            blurRadius: 24,
-            offset: const Offset(0, 14),
+    // 不套框：与手机号登录一致的「左上角标题 + 内容」结构。
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            '酷狗概念版APP扫码登录',
+            style: textTheme.titleLarge?.copyWith(
+              color: colorScheme.onSurface,
+              fontWeight: FontWeight.w900,
+            ),
           ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 18),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
+          const SizedBox(height: 18),
+          Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
             if (isLoading)
               Padding(
                 padding: const EdgeInsets.all(60),
@@ -1206,8 +1194,10 @@ class _QrLoginForm extends StatelessWidget {
                 ),
               ),
             ],
-          ],
-        ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
