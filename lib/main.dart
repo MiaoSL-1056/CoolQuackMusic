@@ -1042,7 +1042,16 @@ class _AppBackgroundState extends State<_AppBackground> {
     final overlayColor = isDark ? const Color(0xFF06070A) : Colors.white;
     final opacity = widget.themeController.backgroundOpacity;
 
-    return Stack(
+    // 关键：把 scaffoldBackgroundColor 覆盖为透明，
+    // 否则每个页面的 Scaffold 都会用不透明底色把背景图盖住。
+    final themed = Theme.of(context).copyWith(
+      scaffoldBackgroundColor: Colors.transparent,
+      canvasColor: Colors.transparent,
+    );
+
+    return Theme(
+      data: themed,
+      child: Stack(
       children: [
         // 背景图层：按裁剪参数等比绘制（focus + 相对缩放），永不拉伸
         Positioned.fill(
@@ -1060,6 +1069,7 @@ class _AppBackgroundState extends State<_AppBackground> {
         // 页面内容
         widget.child,
       ],
+      ),
     );
   }
 }

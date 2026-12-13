@@ -601,6 +601,9 @@ class _MarqueeSingleLineState extends State<MarqueeSingleLine>
   double _overflow = 0;
   double _contentWidth = 0;
 
+  /// 两份文本之间的空白间隔。
+  static const double _marqueeGap = 56;
+
   @override
   void initState() {
     super.initState();
@@ -639,10 +642,10 @@ class _MarqueeSingleLineState extends State<MarqueeSingleLine>
     }
     setState(() => _overflow = overflow);
     if (overflow > 0) {
-      // 无缝循环：单份文本宽度作为一轮位移，回跳时内容重合不可见接缝。
+      // 一轮 = 一份文本 + 间隔：播完一遍后空出一段再重复。
       _controller
         ..duration = Duration(
-          milliseconds: (content * 42).round().clamp(2000, 20000),
+          milliseconds: ((content + _marqueeGap) * 42).round().clamp(2000, 20000),
         )
         ..repeat();
     } else {
@@ -665,7 +668,7 @@ class _MarqueeSingleLineState extends State<MarqueeSingleLine>
               builder: (context, child) {
                 final offset = _overflow <= 0
                     ? 0.0
-                    : -_contentWidth * _controller.value;
+                    : -(_contentWidth + _marqueeGap) * _controller.value;
                 return Align(
                   alignment: _overflow <= 0
                       ? Alignment.center
@@ -684,7 +687,8 @@ class _MarqueeSingleLineState extends State<MarqueeSingleLine>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     RepaintBoundary(key: _contentKey, child: widget.child),
-                    // 第二份：滚到末尾时正好补位，回跳无接缝。
+                    // 间隔 + 第二份：播完一遍空一段后再接上。
+                    if (_overflow > 0) const SizedBox(width: _marqueeGap),
                     if (_overflow > 0) widget.child,
                   ],
                 ),

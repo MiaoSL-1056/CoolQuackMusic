@@ -129,10 +129,14 @@ class _MarqueeTextState extends State<MarqueeText>
           );
         }
 
-        // 走完一份文本宽度所需时间（固定速度）。
+        // 两份文本之间的空白间隔（约 3~4 个字的宽度）。
+        const gap = 56.0;
+        final cycle = textWidth + gap;
+
+        // 走完「一份文本 + 间隔」所需时间（固定速度）。
         final velocity = widget.velocity > 0 ? widget.velocity : 30.0;
         final duration = Duration(
-          milliseconds: (textWidth / velocity * 1000).round().clamp(2000, 20000),
+          milliseconds: (cycle / velocity * 1000).round().clamp(2000, 20000),
         );
         if (_controller.duration != duration) {
           _controller.duration = duration;
@@ -150,26 +154,28 @@ class _MarqueeTextState extends State<MarqueeText>
             softWrap: false,
           ),
         );
+        const spacer = SizedBox(width: gap);
 
         return ClipRect(
           child: OverflowBox(
             alignment: Alignment.centerLeft,
             // deferToChild：无界高度场景（播放栏左区）不能取 biggest。
             fit: OverflowBoxFit.deferToChild,
-            minWidth: textWidth * 2,
-            maxWidth: textWidth * 2,
+            minWidth: cycle * 2,
+            maxWidth: cycle * 2,
             child: AnimatedBuilder(
               animation: _controller,
               builder: (context, child) => Transform.translate(
-                // 0 → -w：第二份就位即回跳，内容相同所以无缝。
-                offset: Offset(-textWidth * _controller.value, 0),
+                // 0 → -(w+gap)：第二份连同间隔一起就位时回跳，接缝处隔着
+                // 一段空白，读起来是「播完一遍、空几格、再播一遍」。
+                offset: Offset(-cycle * _controller.value, 0),
                 child: child,
               ),
               child: SizedBox(
-                width: textWidth * 2,
+                width: cycle * 2,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
-                  children: [piece, piece],
+                  children: [piece, spacer, piece, spacer],
                 ),
               ),
             ),
