@@ -844,16 +844,10 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
         final seed = _theme.seedColor;
         final lightScheme = google
             ? _monet.light
-            : ColorScheme.fromSeed(
-                seedColor: seed,
-                brightness: Brightness.light,
-              );
+            : _vividScheme(seed, Brightness.light);
         final darkScheme = google
             ? _monet.dark
-            : ColorScheme.fromSeed(
-                seedColor: seed,
-                brightness: Brightness.dark,
-              );
+            : _vividScheme(seed, Brightness.dark);
         final lightTheme = M3Theme.build(lightScheme, desktop: isDesktopFormFactor);
         final darkTheme = M3Theme.build(darkScheme, desktop: isDesktopFormFactor);
         if (!_loggedThemeBuild) {
@@ -1099,4 +1093,25 @@ class _SystemUiOverlay extends StatelessWidget {
       child: child,
     );
   }
+}
+
+/// 纯色（非谷歌）主题：主色直接用种子色，保持鲜艳。
+///
+/// `ColorScheme.fromSeed` 会把种子色降饱和，用户要「鲜艳」，
+/// 因此在派生结果上覆盖主色族为种子色本身。
+ColorScheme _vividScheme(Color seed, Brightness brightness) {
+  final base = ColorScheme.fromSeed(seedColor: seed, brightness: brightness);
+  final fg = brightness == Brightness.light ? Colors.white : Colors.black87;
+  return base.copyWith(
+    primary: seed,
+    onPrimary: fg,
+    primaryContainer: Color.alphaBlend(
+      seed.withValues(alpha: .18),
+      base.surface,
+    ),
+    onPrimaryContainer: seed,
+    secondary: seed,
+    onSecondary: fg,
+    tertiary: seed,
+  );
 }
