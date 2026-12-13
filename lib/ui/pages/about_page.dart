@@ -94,7 +94,7 @@ class _AboutPageState extends State<AboutPage> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '一个第三方酷狗概念版应用的 v0.9 版本',
+                  '一个第三方酷狗概念版应用的 v1.0 版本',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
@@ -106,13 +106,26 @@ class _AboutPageState extends State<AboutPage> {
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(22, 16, 22, 0),
-              child: _TextCard(
-                icon: Icons.auto_awesome_rounded,
-                title: '更新日志',
-                body: '完成 Material 3 重构：统一间距与圆角分级；搜索框统一为胶囊组件'
-                    '并加上移过渡；悬浮底栏支持跟手拖动与弹性落位；页面切换改为整页'
-                    '平移；新增动态取色与纯色主题开关；播放页重排按钮并改用亮暗双段'
-                    '进度条。',
+              child: _ChangelogCard(
+                versions: const [
+                  _ChangelogVersion(
+                    tag: 'v1.0',
+                    expanded: true,
+                    body: '正式版 1.0：独立包名与全新图标，版本号归位 1.0；'
+                        '自定义背景改为全局生效并修复切换闪屏；'
+                        '排行榜与电台在切页时释放图片缓存、封面未就绪先用音符占位，'
+                        '解决累积卡顿；分享文案去掉品牌行；'
+                        '清理全部历史品牌命名。',
+                  ),
+                  _ChangelogVersion(
+                    tag: 'v0.9',
+                    expanded: false,
+                    body: '完成 Material 3 重构：统一间距与圆角分级；搜索框统一为胶囊'
+                        '组件并加上移过渡；悬浮底栏支持跟手拖动与弹性落位；页面切换'
+                        '改为整页平移；新增动态取色与纯色主题开关；播放页重排按钮并'
+                        '改用亮暗双段进度条。',
+                  ),
+                ],
               ),
             ),
           ),
@@ -734,5 +747,90 @@ class _LinkCard extends StatelessWidget {
   static Future<void> _open(BuildContext context, String url) async {
     final uri = Uri.tryParse(url);
     if (uri != null) await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+}
+
+/// 更新日志条目。
+class _ChangelogVersion {
+  const _ChangelogVersion({
+    required this.tag,
+    required this.body,
+    required this.expanded,
+  });
+
+  final String tag;
+  final String body;
+
+  /// 首项默认展开，历史版本默认折叠。
+  final bool expanded;
+}
+
+/// 更新日志卡片：每个版本一行，可展开/收起。
+class _ChangelogCard extends StatelessWidget {
+  const _ChangelogCard({required this.versions});
+
+  final List<_ChangelogVersion> versions;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+            child: Row(
+              children: [
+                Icon(Icons.auto_awesome_rounded, size: 20, color: scheme.primary),
+                const SizedBox(width: 8),
+                Text(
+                  '更新日志',
+                  style: textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          for (final v in versions)
+            Theme(
+              // 去掉 ExpansionTile 默认的分隔线。
+              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                initiallyExpanded: v.expanded,
+                tilePadding: const EdgeInsets.symmetric(horizontal: 16),
+                childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                title: Text(
+                  v.tag,
+                  style: textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: scheme.primary,
+                  ),
+                ),
+                children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      v.body,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        height: 1.6,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }

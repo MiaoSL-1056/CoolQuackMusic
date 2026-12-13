@@ -39,6 +39,21 @@ v0.9
 - **主题系统**：纯色预设（可切换 Material You 动态取色）
 - **多端适配**：手机 / 车机 / 平板 / 桌面
 
+## 下载
+
+最新正式版：**v1.0**
+
+| 架构 | 文件 | 说明 |
+|---|---|---|
+| arm64 | [KGGM-1.0-skia-arm64.apk](https://github.com/MiaoSL-1056/KGGMucic/releases/latest) | 推荐，绝大多数手机 |
+| arm64 | [KGGM-1.0-impeller-arm64.apk](https://github.com/MiaoSL-1056/KGGMucic/releases/latest) | Impeller 渲染后端 |
+
+安装说明：
+
+1. 下载 APK 后直接安装（`kggm.miaosl.cxy`，与旧包名不冲突）；
+2. 首次启动需要登录（手机号或扫码）；
+3. 若系统提示「未知来源」，需在设置中允许当前文件管理器安装应用。
+
 ## 构建
 
 ```bash
