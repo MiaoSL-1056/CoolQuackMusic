@@ -96,7 +96,12 @@ class _AppShellState extends State<AppShell>
   double _dragAccum = 0;
   int _dragStartIndex = 0;
 
+  /// 整页是否正在被手指拖动（用于让底栏胶囊也跟手）。
+  bool _pageDragging = false;
+
   void _onPageDragStart(DragStartDetails d) {
+    // 必须 setState：pageDragging 是构造参数，不重建底栏就收不到。
+    setState(() => _pageDragging = true);
     _dragStartIndex = _index == 0 ? 1 : 0;
     _dragStartProgress = _dragStartIndex.toDouble();
     _dragAccum = 0;
@@ -118,6 +123,8 @@ class _AppShellState extends State<AppShell>
     final target = moved > .12
         ? (p > _dragStartProgress ? 1 : 0)
         : _dragStartIndex;
+    // 松手后交回动画：胶囊从当前位置弹到目标（与页面同步）。
+    setState(() => _pageDragging = false);
     _animatePageTo(target);
   }
 
@@ -436,6 +443,7 @@ class _AppShellState extends State<AppShell>
         selectedIndex: navIndex,
         onPageProgress: (p) => _pageProgress.value = p,
         pageProgress: _pageProgress,
+        pageDragging: _pageDragging,
         onDestinationSelected: (i) {
           final shellIndex = _shellIndexFromNavIndex(i);
           if (shellIndex == _index) {

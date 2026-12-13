@@ -47,6 +47,7 @@ class M3NavigationScaffold extends StatelessWidget {
     this.railExtended = false,
     this.onPageProgress,
     this.pageProgress,
+    this.pageDragging = false,
   });
 
   final int selectedIndex;
@@ -65,6 +66,9 @@ class M3NavigationScaffold extends StatelessWidget {
 
   /// 整页滑动进度（底栏胶囊同步用）。
   final ValueListenable<double>? pageProgress;
+
+  /// 整页是否正在被拖动（底栏胶囊跟手用）。
+  final bool pageDragging;
 
   @override
   Widget build(BuildContext context) {
@@ -117,6 +121,7 @@ class _BarLayout extends StatelessWidget {
     required this.onOpenPlayer,
     this.onPageProgress,
     this.pageProgress,
+    this.pageDragging = false,
   });
 
   final int selectedIndex;
@@ -128,6 +133,9 @@ class _BarLayout extends StatelessWidget {
 
   /// 整页滑动进度（底栏胶囊同步用）。
   final ValueListenable<double>? pageProgress;
+
+  /// 整页是否正在被拖动（底栏胶囊跟手用）。
+  final bool pageDragging;
 
   @override
   Widget build(BuildContext context) {
@@ -150,6 +158,7 @@ class _BarLayout extends StatelessWidget {
               onOpenPlayer: onOpenPlayer,
               onPageProgress: onPageProgress,
               pageProgress: pageProgress,
+              pageDragging: pageDragging,
             ),
           ),
         ],

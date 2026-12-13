@@ -22,6 +22,7 @@ class M3FloatingNavBar extends StatefulWidget {
     this.onDragStateChanged,
     this.onPageProgress,
     this.pageProgress,
+    this.pageDragging = false,
   });
 
   final int selectedIndex;
@@ -37,6 +38,10 @@ class M3FloatingNavBar extends StatefulWidget {
 
   /// 整页滑动时的实时进度（0=首页，1=我的）：底栏胶囊据此同步移动。
   final ValueListenable<double>? pageProgress;
+
+  /// 整页是否正在被拖动：为 true 时胶囊也跟手（不做动画），
+  /// 否则会出现「页面已经滑过去了，胶囊过一会儿才跟上来」。
+  final bool pageDragging;
 
   static const double height = 64;
   static const double containerRadius = 32;
@@ -192,7 +197,7 @@ class _M3FloatingNavBarState extends State<M3FloatingNavBar> {
                                   ? (widget.pageProgress!.value)
                                   : widget.selectedIndex.toDouble(),
                               dragPx: _busy ? _dragPx : 0,
-                              animating: !_busy,
+                              animating: !_busy && !widget.pageDragging,
                               color: scheme.primary,
                               radius: M3FloatingNavBar.containerRadius -
                                   M3FloatingNavBar.borderWidth -
