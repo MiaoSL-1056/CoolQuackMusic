@@ -44,8 +44,8 @@ v0.9
 
 | 架构 | 文件 | 说明 |
 |---|---|---|
-| arm64 | [KGGM-1.0-skia-arm64.apk](https://github.com/MiaoSL-1056/KGGMucic/releases/latest) | 推荐，绝大多数手机 |
-| arm64 | [KGGM-1.0-impeller-arm64.apk](https://github.com/MiaoSL-1056/KGGMucic/releases/latest) | Impeller 渲染后端 |
+| arm64 | [KGGM-v1.0-skia-arm64.apk](https://github.com/MiaoSL-1056/KGGMucic/releases/download/v1.0/KGGM-v1.0-skia-arm64.apk) | 推荐，绝大多数手机 |
+| arm64 | [KGGM-v1.0-impeller-arm64.apk](https://github.com/MiaoSL-1056/KGGMucic/releases/download/v1.0/KGGM-v1.0-impeller-arm64.apk) | Impeller 渲染后端 |
 
 安装说明：
 
