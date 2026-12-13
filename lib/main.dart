@@ -1034,7 +1034,10 @@ class _AppBackgroundState extends State<_AppBackground> {
     final enabled = widget.themeController.backgroundEnabled;
     final path = widget.themeController.backgroundImagePath;
 
-    if (!enabled || path == null || _imageProvider == null) {
+    // 注意：不要因为 _imageProvider 还没就绪就提前返回 child——
+    // 那样第一帧用的是不透明主题，随后再变透明，视觉上会「闪一下」。
+    // 只要启用了背景，就从第一帧起套透明主题；图未就绪时先画占位色。
+    if (!enabled || path == null) {
       return widget.child;
     }
 
@@ -1055,10 +1058,12 @@ class _AppBackgroundState extends State<_AppBackground> {
       children: [
         // 背景图层：按裁剪参数等比绘制（focus + 相对缩放），永不拉伸
         Positioned.fill(
-          child: BackgroundCropView(
-            image: _imageProvider!,
-            crop: widget.themeController.backgroundCrop,
-          ),
+          child: _imageProvider == null
+              ? ColoredBox(color: Theme.of(context).colorScheme.surface)
+              : BackgroundCropView(
+                  image: _imageProvider!,
+                  crop: widget.themeController.backgroundCrop,
+                ),
         ),
         // 半透明遮罩（opacity 越大遮罩越透明，背景图越明显）
         Positioned.fill(

@@ -162,7 +162,7 @@ class ThemeController extends ChangeNotifier {
 
   /// 是否使用 Google 动态配色（Monet 取色 + 色调映射）。
   /// 关闭时用纯色主题（默认），打开时走 M3 tonalSpot 算法。
-  bool _googlePalette = false;
+  bool _googlePalette = true;
   bool get googlePalette => _googlePalette;
 
   Future<void> setGooglePalette(bool value) async {
@@ -399,7 +399,7 @@ class ThemeController extends ChangeNotifier {
       _seedColor = Color(colorValue);
     }
     _backgroundEnabled = prefs.getBool(_bgEnabledKey) ?? false;
-    _googlePalette = prefs.getBool(_googlePaletteKey) ?? false;
+    _googlePalette = prefs.getBool(_googlePaletteKey) ?? true;
     final storedBgPath = prefs.getString(_bgImagePathKey);
     if (storedBgPath == null) {
       _backgroundImagePath = null;
