@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show rootBundle;
 
 import '../adapter/adapter_factory.dart';
 import '../adapter/audio_source_adapter.dart';
@@ -68,6 +69,15 @@ class SourceManager extends ChangeNotifier {
     final bili = BilibiliSource();
     _adapters.add(bili);
     await bili.initialize();
+    // 内置示例脚本源：用于验证 JS 桥接链路（洛雪协议），可随时禁用。
+    try {
+      final script = await rootBundle.loadString(
+        'lib/assets/sources/demo_source.js',
+      );
+      await registerScript(script: script, sourceId: 'demo_lx');
+    } catch (_) {
+      // 脚本加载失败不影响内置 B 站源。
+    }
     notifyListeners();
   }
 

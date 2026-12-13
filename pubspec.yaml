@@ -171,7 +171,7 @@ flutter:
   uses-material-design: true
   assets:
     - update.md
-    - lib/assets/logo_light.png
+    - lib/assets/sources/
     - lib/assets/logo_dark.png
     - lib/assets/logo_line.svg
     - lib/assets/app_icon.ico

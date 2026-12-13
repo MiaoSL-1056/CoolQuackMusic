@@ -75,11 +75,17 @@ class BilibiliSource implements AudioSourceAdapter {
     recommend: false,
   );
 
-  /// 播放 B站 CDN 必须带的请求头。
-  /// 缺 `Origin` 会 403（实测：只带 Referer 仍 403，补 Origin 后 206）。
-  static Map<String, String> get mediaHeaders => {
-    'Referer': 'https://www.bilibili.com',
-    'Origin': 'https://www.bilibili.com',
+  /// 把 CDN 直链包成服务端代理 URL。
+  ///
+  /// B站 CDN 对缺 `Origin` 的请求返回 403，且直链会 302 到其它域名
+  /// （headers 不跟随重定向）。走 `/api/bili/proxy` 后客户端只需带
+  /// `X-Access-Key`，稳定得多（实测 206 video/mp4）。
+  static String proxyUrl(String raw, {String base = primaryBase}) =>
+      '$base/api/bili/proxy?url=${Uri.encodeComponent(raw)}';
+
+  /// 播放头：代理模式下只需要鉴权头。
+  Map<String, String> get mediaHeaders => {
+    'X-Access-Key': accessKey,
     'User-Agent': _ua,
   };
 
@@ -196,7 +202,7 @@ class BilibiliSource implements AudioSourceAdapter {
     final url = bestAudio is Map ? bestAudio['url']?.toString() : null;
     if (url != null && url.isNotEmpty) {
       return MediaUrl(
-        url: url,
+        url: proxyUrl(url),
         userAgent: _ua,
         headers: mediaHeaders,
       );
@@ -212,7 +218,7 @@ class BilibiliSource implements AudioSourceAdapter {
       final first = sorted.first['url']?.toString();
       if (first != null && first.isNotEmpty) {
         return MediaUrl(
-          url: first,
+          url: proxyUrl(first),
           userAgent: _ua,
           headers: mediaHeaders,
         );
@@ -223,7 +229,7 @@ class BilibiliSource implements AudioSourceAdapter {
     final combinedUrl = combined is Map ? combined['url']?.toString() : null;
     if (combinedUrl != null && combinedUrl.isNotEmpty) {
       return MediaUrl(
-        url: combinedUrl,
+        url: proxyUrl(combinedUrl),
         userAgent: _ua,
         headers: mediaHeaders,
       );
@@ -246,7 +252,7 @@ class BilibiliSource implements AudioSourceAdapter {
     final combinedUrl = combined is Map ? combined['url']?.toString() : null;
     if (combinedUrl != null && combinedUrl.isNotEmpty) {
       return MediaUrl(
-        url: combinedUrl,
+        url: proxyUrl(combinedUrl),
         userAgent: _ua,
         headers: mediaHeaders,
       );
@@ -256,7 +262,7 @@ class BilibiliSource implements AudioSourceAdapter {
     final videoUrl = bestVideo is Map ? bestVideo['url']?.toString() : null;
     if (videoUrl != null && videoUrl.isNotEmpty) {
       return MediaUrl(
-        url: videoUrl,
+        url: proxyUrl(videoUrl),
         userAgent: _ua,
         headers: mediaHeaders,
       );

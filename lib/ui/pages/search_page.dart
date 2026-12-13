@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../audio_source/manager/source_manager.dart';
 import '../../audio_source/models.dart';
 import '../../audio_source/ui/multi_source_search_page.dart';
+import '../../audio_source/ui/source_badge.dart';
 import '../m3/m3_global_search_bar.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey, KeyDownEvent;
 
@@ -75,6 +76,12 @@ class _SearchPageState extends State<SearchPage> {
   List<PlaylistSummary> _playlistResults = const [];
   bool _loading = false;
   bool _searched = false;
+
+  /// 当前选中的音源（null = 主源酷狗）。
+  String? _searchSourceId;
+
+  /// 外部源搜到的结果（按源分组）。
+  List<SourceResultGroup> _externalGroups = const [];
   // 搜索失败标记：区分"真无结果"与"网络失败"，失败时展示重试入口。
   String? _searchError;
   // 搜索代际守卫：提交/点热门词/切平台/切类型都能并发触发 _search，
@@ -253,6 +260,33 @@ class _SearchPageState extends State<SearchPage> {
       _searchError = null;
     });
     var searchSucceeded = false;
+    // 选中了外部音源：走多源聚合，不调用酷狗搜索。
+    final externalId = _searchSourceId;
+    if (externalId != null && externalId != SourceId.primary) {
+      try {
+        final groups = await SourceManager.instance.aggregateSearch(
+          keywords,
+          onlySourceIds: {externalId},
+        );
+        if (mounted && seq == _searchSeq) {
+          setState(() {
+            _externalGroups = groups;
+            _results = const [];
+          });
+        }
+        searchSucceeded = true;
+      } catch (error) {
+        if (mounted && seq == _searchSeq) {
+          setState(() {
+            _externalGroups = const [];
+            _searchError = error.toString();
+          });
+        }
+      } finally {
+        if (mounted && seq == _searchSeq) setState(() => _loading = false);
+      }
+      return;
+    }
     try {
       switch (_searchType) {
         case _SearchType.song:
@@ -628,29 +662,34 @@ class _SearchPageState extends State<SearchPage> {
                 ),
               ),
             ),
-            // 多源搜索入口：仅在启用了非主源时显示。
+            // 音源选择：选中后用本页搜索框直接搜该源（不再跳转新页面）。
             AnimatedBuilder(
               animation: SourceManager.instance,
               builder: (context, _) {
-                final hasOthers = SourceManager.instance.activeSources.any(
-                  (a) => a.sourceId != SourceId.primary && a.capabilities.search,
-                );
-                if (!hasOthers) return const SizedBox.shrink();
-                return Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: ActionChip(
-                      avatar: const Icon(Icons.hub_rounded, size: 16),
-                      label: const Text('多源搜索（B站 / 自定义）'),
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => MultiSourceSearchPage(
-                            initialKeyword: _controller.text.trim(),
+                final sources = SourceManager.instance.activeSources
+                    .where((a) => a.capabilities.search)
+                    .toList();
+                if (sources.length <= 1) return const SizedBox.shrink();
+                return SizedBox(
+                  height: 40,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                    children: [
+                      for (final src in sources)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ChoiceChip(
+                            label: Text(src.displayName),
+                            selected: _searchSourceId == src.sourceId,
+                            onSelected: (_) {
+                              setState(() => _searchSourceId = src.sourceId);
+                              final kw = _controller.text.trim();
+                              if (kw.isNotEmpty) _search(kw);
+                            },
                           ),
                         ),
-                      ),
-                    ),
+                    ],
                   ),
                 );
               },
@@ -698,6 +737,104 @@ class _SearchPageState extends State<SearchPage> {
     return _buildContent(context, text);
   }
 
+  /// 外部音源（B站 / 脚本源）的结果列表。
+  Widget _buildExternalResults(BuildContext context) {
+    if (_externalGroups.isEmpty) {
+      return const Center(child: Text('该源无结果'));
+    }
+    final scheme = Theme.of(context).colorScheme;
+    final items = <(String, SongResult)>[];
+    for (final g in _externalGroups) {
+      for (final item in g.items) {
+        items.add((g.sourceName, item));
+      }
+    }
+    if (items.isEmpty) {
+      final g = _externalGroups.first;
+      return Center(
+        child: Text(g.failed ? '源不可用' : (g.timedOut ? '未响应' : '该源无结果')),
+      );
+    }
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 160),
+      itemCount: items.length,
+      itemBuilder: (context, index) {
+        final (sourceName, item) = items[index];
+        return InkWell(
+          onTap: () => _playExternal(item),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: SizedBox(
+                    width: item.isVideo ? 72 : 48,
+                    height: 48,
+                    child: item.coverUrl == null
+                        ? ColoredBox(color: scheme.surfaceContainerHighest)
+                        : Image.network(
+                            item.coverUrl!,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => ColoredBox(
+                              color: scheme.surfaceContainerHighest,
+                            ),
+                          ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        item.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        item.isVideo
+                            ? '${item.upName ?? item.artist}'
+                            : item.artist,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                SourceBadge(sourceId: item.sourceId, label: sourceName),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// 播外部源结果：交给多源页的轻量播放器（复用同一套解析与回退）。
+  Future<void> _playExternal(SongResult item) async {
+    try {
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => MultiSourceSearchPage(
+            initialKeyword: _controller.text.trim(),
+            autoPlay: item,
+          ),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      Toast.error('无法播放：$error');
+    }
+  }
+
   Widget _buildContent(BuildContext context, String text) {
     if (_loading) {
       return const Center(child: CircularProgressIndicator());
@@ -714,6 +851,10 @@ class _SearchPageState extends State<SearchPage> {
         );
       }
       // 按类型显示结果
+      // 外部源结果优先展示。
+      if (_searchSourceId != null && _searchSourceId != SourceId.primary) {
+        return _buildExternalResults(context);
+      }
       switch (_searchType) {
         case _SearchType.song:
           return _results.isEmpty

@@ -13,9 +13,16 @@ import 'source_badge.dart';
 /// 结果按源分组展示，点击即用页面内置的轻量播放器播放，
 /// 不接入主播放器，避免影响既有播放链路。
 class MultiSourceSearchPage extends StatefulWidget {
-  const MultiSourceSearchPage({super.key, this.initialKeyword = ''});
+  const MultiSourceSearchPage({
+    super.key,
+    this.initialKeyword = '',
+    this.autoPlay,
+  });
 
   final String initialKeyword;
+
+  /// 直接播放指定结果（从搜索页点进来时用）。
+  final SongResult? autoPlay;
 
   @override
   State<MultiSourceSearchPage> createState() => _MultiSourceSearchPageState();
@@ -33,6 +40,17 @@ class _MultiSourceSearchPageState extends State<MultiSourceSearchPage> {
   String? _error;
   SongResult? _playing;
   bool _audioBusy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final auto = widget.autoPlay;
+    if (auto != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _play(auto));
+    } else if (widget.initialKeyword.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _search());
+    }
+  }
 
   @override
   void dispose() {
