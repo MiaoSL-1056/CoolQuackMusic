@@ -105,6 +105,31 @@ jobs:
             echo "RELEASE_KEYSTORE_BASE64/PASSWORD not set; falling back to debug signing."
           fi
 
+      - name: Force Gradle repositories to CN mirrors
+        run: |
+          mkdir -p ~/.gradle
+          cat > ~/.gradle/init.gradle <<'INITEOF'
+          allprojects { p ->
+            p.buildscript.repositories {
+              maven { url 'https://maven.aliyun.com/repository/public' }
+              maven { url 'https://maven.aliyun.com/repository/google' }
+              maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
+            }
+            p.repositories {
+              maven { url 'https://maven.aliyun.com/repository/public' }
+              maven { url 'https://maven.aliyun.com/repository/google' }
+            }
+          }
+          settingsEvaluated { s ->
+            s.pluginManagement.repositories {
+              maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
+              maven { url 'https://maven.aliyun.com/repository/public' }
+            }
+          }
+          INITEOF
+          # heredoc 内容带缩进也能被 Groovy 接受；确认写入成功
+          head -2 ~/.gradle/init.gradle
+
       - name: Build release APK (${{ matrix.abi }}, ${{ matrix.flavor }})
         run: >-
           flutter build apk --release
