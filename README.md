@@ -37,15 +37,17 @@ v0.9
 - **播放界面**：按钮分级统一、亮暗双段进度条、歌词点击定位
 - **主题系统**：纯色预设（可切换 Material You 动态取色）
 - **多端适配**：手机 / 车机 / 平板 / 桌面
+- **自定义音源**：支持洛雪（LX Music）与 MusicFree 脚本，内置 B站源（搜索 / 音频 / 视频）
+- **多源聚合**：并行搜索全部启用源，跨源去重、按源分组，播放失败自动换源
 
 ## 下载
 
-最新正式版：**v1.0**
+最新版本：**v1.1**（新增自定义音源系统）
 
 | 架构 | 文件 | 说明 |
 |---|---|---|
-| arm64 | [KGGM-v1.0-skia-arm64.apk](https://github.com/MiaoSL-1056/KGGMucic/releases/download/v1.0/KGGM-v1.0-skia-arm64.apk) | 推荐，绝大多数手机 |
-| arm64 | [KGGM-v1.0-impeller-arm64.apk](https://github.com/MiaoSL-1056/KGGMucic/releases/download/v1.0/KGGM-v1.0-impeller-arm64.apk) | Impeller 渲染后端 |
+| arm64 | [KGGM-v1.1-skia-arm64.apk](https://github.com/MiaoSL-1056/KGGMucic/releases/download/v1.1/KGGM-v1.1-skia-arm64.apk) | 推荐，最新版 |
+| arm64 | [KGGM-v1.0-skia-arm64.apk](https://github.com/MiaoSL-1056/KGGMucic/releases/download/v1.0/KGGM-v1.0-skia-arm64.apk) | 上一版 |
 
 安装说明：
 
