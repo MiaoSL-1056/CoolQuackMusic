@@ -90,6 +90,7 @@ dependencies:
   launch_at_startup: ^0.3.1
   flutter_svg: ^2.2.0
   hotkey_manager: 0.2.3
+  flutter_qjs_next: ^1.5.2
 
 dev_dependencies:
   flutter_test:

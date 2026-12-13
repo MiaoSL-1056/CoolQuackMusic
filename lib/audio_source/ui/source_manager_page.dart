@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../adapter/audio_source_adapter.dart';
@@ -14,6 +18,7 @@ class SourceManagerPage extends StatefulWidget {
 
 class _SourceManagerPageState extends State<SourceManagerPage> {
   final _manager = SourceManager.instance;
+  bool _importing = false;
 
   @override
   void initState() {
@@ -72,33 +77,89 @@ class _SourceManagerPageState extends State<SourceManagerPage> {
             ),
           const SizedBox(height: 12),
           OutlinedButton.icon(
-            onPressed: _showImportHint,
-            icon: const Icon(Icons.add_link),
-            label: const Text('导入音源脚本'),
+            onPressed: _importOnline,
+            icon: const Icon(Icons.link),
+            label: const Text('在线导入（URL）'),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: _importLocal,
+            icon: const Icon(Icons.folder_open),
+            label: const Text('本地导入（.js 文件）'),
           ),
         ],
       ),
     );
   }
 
-  void _showImportHint() {
-    showDialog<void>(
+  Future<void> _importOnline() async {
+    final controller = TextEditingController();
+    final url = await showDialog<String>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('导入音源'),
-        content: const Text(
-          '支持洛雪（LX Music）脚本与 MusicFree 插件。\n'
-          '将脚本文件放入手机存储后，通过「本地导入」添加；'
-          '或在下一版本使用在线 URL 导入。',
+        title: const Text('在线导入'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: const InputDecoration(
+            hintText: 'https://example.com/source.js',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('知道了'),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(controller.text.trim()),
+            child: const Text('导入'),
           ),
         ],
       ),
     );
+    if (url == null || url.isEmpty) return;
+    setState(() => _importing = true);
+    try {
+      final client = HttpClient();
+      final req = await client.getUrl(Uri.parse(url));
+      final resp = await req.close();
+      final bytes = await resp.fold<List<int>>(
+        <int>[],
+        (p, e) => p..addAll(e),
+      );
+      client.close();
+      final script = utf8.decode(bytes);
+      final error = await _manager.registerScript(script: script);
+      if (!mounted) return;
+      setState(() => _importing = false);
+      _toast(error ?? '导入成功');
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _importing = false);
+      _toast('下载失败：$e');
+    }
+  }
+
+  Future<void> _importLocal() async {
+    try {
+      final result = await FilePicker.pickFiles(
+        type: FileType.any,
+        withData: true,
+      );
+      final bytes = result?.files.single.bytes;
+      if (bytes == null) return;
+      final script = utf8.decode(bytes);
+      final error = await _manager.registerScript(script: script);
+      if (!mounted) return;
+      _toast(error ?? '导入成功');
+    } catch (e) {
+      if (!mounted) return;
+      _toast('读取失败：$e');
+    }
+  }
+
+  void _toast(String text) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 }
 

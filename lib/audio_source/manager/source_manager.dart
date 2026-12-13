@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../adapter/adapter_factory.dart';
 import '../adapter/audio_source_adapter.dart';
 import '../bilibili/bilibili_source.dart';
 import '../models.dart';
@@ -67,6 +68,27 @@ class SourceManager extends ChangeNotifier {
     _adapters.add(bili);
     await bili.initialize();
     notifyListeners();
+  }
+
+  /// 从脚本文本注册一个脚本源（自动判定洛雪 / MusicFree）。
+  Future<String?> registerScript({
+    required String script,
+    String? sourceId,
+    bool enabled = true,
+  }) async {
+    final error = AdapterFactory.validate(script);
+    if (error != null) return error;
+    final id = sourceId ??
+        AdapterFactory.suggestId(script, index: _adapters.length);
+    final adapter = AdapterFactory.create(
+      script: script,
+      sourceId: id,
+      name: AdapterFactory.parseName(script),
+    );
+    if (adapter == null) return '未识别的脚本格式';
+    await adapter.initialize();
+    register(adapter, enabled: enabled);
+    return null;
   }
 
   void register(AudioSourceAdapter adapter, {bool enabled = true}) {
