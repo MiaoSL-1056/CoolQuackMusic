@@ -109,26 +109,18 @@ jobs:
         run: |
           mkdir -p ~/.gradle
           cat > ~/.gradle/init.gradle <<'INITEOF'
-          allprojects { p ->
-            p.buildscript.repositories {
-              maven { url 'https://maven.aliyun.com/repository/public' }
-              maven { url 'https://maven.aliyun.com/repository/google' }
-              maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
-            }
-            p.repositories {
-              maven { url 'https://maven.aliyun.com/repository/public' }
-              maven { url 'https://maven.aliyun.com/repository/google' }
-            }
-          }
+          // 只覆盖 settings 的 pluginManagement（动态添加的 flutter-plugin-loader
+          // 在这里解析）。不要给 project 加 repositories：会与 settings 的
+          // PREFER_SETTINGS 策略冲突导致构建失败。
           settingsEvaluated { s ->
             s.pluginManagement.repositories {
               maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
               maven { url 'https://maven.aliyun.com/repository/public' }
+              maven { url 'https://maven.aliyun.com/repository/google' }
             }
           }
           INITEOF
-          # heredoc 内容带缩进也能被 Groovy 接受；确认写入成功
-          head -2 ~/.gradle/init.gradle
+          cat ~/.gradle/init.gradle
 
       - name: Build release APK (${{ matrix.abi }}, ${{ matrix.flavor }})
         run: >-
