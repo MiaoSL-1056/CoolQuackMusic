@@ -118,7 +118,7 @@ class _DesktopTitleBarState extends State<DesktopTitleBar> with WindowListener {
                       ClipRRect(
                         borderRadius: BorderRadius.circular(6),
                         child: Image.asset(
-                          'lib/assets/logo.png',
+                          'lib/assets/logo_light.png',
                           width: 24,
                           height: 24,
                           errorBuilder: (_, _, _) => const SizedBox.shrink(),

@@ -138,15 +138,15 @@ class DesktopTray {
     if (!Platform.isLinux) return 'lib/assets/app_icon.ico';
     final exeDir = File(Platform.resolvedExecutable).parent.path;
     final candidates = [
-      '$exeDir/data/flutter_assets/lib/assets/logo.png',
+      '$exeDir/data/flutter_assets/lib/assets/logo_light.png',
       // AppImage 挂载点：主程序在 usr/bin，资源在 usr/share（本项目未用，
       // 预留兼容）。
-      '$exeDir/../../usr/share/flutter_assets/lib/assets/logo.png',
+      '$exeDir/../../usr/share/flutter_assets/lib/assets/logo_light.png',
     ];
     for (final candidate in candidates) {
       if (File(candidate).existsSync()) return candidate;
     }
-    return 'lib/assets/logo.png';
+    return 'lib/assets/logo_light.png';
   }
 
   /// 桌面歌词开关当前状态（跟随 PlayerController，托盘不另存状态）。

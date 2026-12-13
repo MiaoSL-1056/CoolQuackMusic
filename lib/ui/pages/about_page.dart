@@ -155,11 +155,13 @@ class _AboutPageState extends State<AboutPage> {
   }
 }
 
-/// 应用 Logo，使用 lib/assets/logo.png。
+/// 应用 Logo：亮色模式用 logo_light.png，暗色模式用 logo_dark.png。
 class _AppLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    // 明暗模式各用一张图：亮色模式用亮色 logo，暗色模式用暗色 logo。
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       width: 108,
       height: 108,
@@ -176,9 +178,8 @@ class _AppLogo extends StatelessWidget {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(24),
         child: Image.asset(
-          'lib/assets/logo.png',
-          // 用 contain：logo 是宽扁的 K 圆环，cover 会把上下裁掉。
-          fit: BoxFit.contain,
+          isDark ? 'lib/assets/logo_dark.png' : 'lib/assets/logo_light.png',
+          fit: BoxFit.cover,
           width: 108,
           height: 108,
           errorBuilder: (context, error, stackTrace) {

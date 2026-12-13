@@ -1080,11 +1080,12 @@ class _QuickHubTileState extends State<_QuickHubTile> {
                       ),
                 decoration: BoxDecoration(
                   color: cardBgColor,
-                  borderRadius: BorderRadius.circular(16),
-                  // 去掉阴影，靠边框与色阶表达层级；边框加粗一档。
+                  // iOS 风格大圆角 22，与内部图标块同心。
+                  borderRadius: BorderRadius.circular(22),
+                  // 去掉阴影，靠边框与色阶表达层级；描边与底栏胶囊同粗（3）。
                   border: Border.all(
                     color: cardBorderColor,
-                    width: _isHovered ? 1.8 : 1.6,
+                    width: 3,
                   ),
                 ),
                 child: useCompactLayout
@@ -1153,9 +1154,10 @@ class _QuickHubTileState extends State<_QuickHubTile> {
     return Row(
       children: [
         _buildIcon(
-          size: 52,
-          radius: 16,
-          iconSize: 26,
+          size: 56,
+          // 与外层圆角同心：22 - 10(内边距) = 12。
+          radius: 12,
+          iconSize: 30,
           isDark: isDark,
           primaryColor: primaryColor,
           colorScheme: colorScheme,
@@ -1205,9 +1207,9 @@ class _QuickHubTileState extends State<_QuickHubTile> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildIcon(
-          size: 34,
-          radius: 11,
-          iconSize: 18,
+          size: 40,
+          radius: 12,
+          iconSize: 22,
           isDark: isDark,
           primaryColor: primaryColor,
           colorScheme: colorScheme,
