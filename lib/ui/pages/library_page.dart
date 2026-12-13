@@ -1069,9 +1069,10 @@ class _QuickHubTileState extends State<_QuickHubTile> {
                 // 42 × 字号 + 20 内边距在 1.0 时仍取 68，字号变大才真正长高。
                 // 紧凑形态多一个图标行，基准高度另算（同理随字号增长）。
                 // 高度跟随字号线性增长并留 8dp 余量（曾在大字号/车机下溢出）。
+                // 高度保证内部图标块（56）呈正方形并留出上下内边距。
                 height: useCompactLayout
-                    ? math.max(96.0, 56.0 * textScale + 52.0)
-                    : math.max(72.0, 48.0 * textScale + 26.0),
+                    ? math.max(104.0, 56.0 * textScale + 56.0)
+                    : math.max(84.0, 48.0 * textScale + 34.0),
                 padding: useCompactLayout
                     ? const EdgeInsets.symmetric(horizontal: 10, vertical: 8)
                     : const EdgeInsets.symmetric(

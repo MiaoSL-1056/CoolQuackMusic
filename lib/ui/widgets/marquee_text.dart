@@ -1,20 +1,21 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show OverflowBoxFit;
 
-/// A reusable marquee text widget that smoothly scrolls overflowing text
-/// in a ping-pong manner with pauses at the start and end boundaries.
+/// 单行文字跑马灯（无缝循环）。
 ///
-/// When the text fits within the available width, it renders static [Text.rich]
-/// with zero animation overhead.
+/// 实现：把**两份完全相同的文本并排**组成一条轨道，轨道总宽 = 2w
+///（w 为单份文本宽）；动画从 0 平移到 -w（轨道的 -50%），此时第二份
+/// 正好补到第一份的位置，随后瞬间回到 0——两份内容一致，回跳无接缝，
+/// 因此是真正的无缝循环，而不是来回摆动。
+///
+/// 文本未溢出容器时静态显示，零动画开销。
 class MarqueeText extends StatefulWidget {
   const MarqueeText({
     super.key,
     required this.textSpan,
     this.style,
     this.velocity = 30.0,
-    this.pauseDuration = const Duration(seconds: 2),
+    this.pauseDuration = Duration.zero,
     this.curve = Curves.linear,
   });
 
@@ -24,7 +25,7 @@ class MarqueeText extends StatefulWidget {
     Key? key,
     TextStyle? style,
     double velocity = 30.0,
-    Duration pauseDuration = const Duration(seconds: 2),
+    Duration pauseDuration = Duration.zero,
     Curve curve = Curves.linear,
   }) {
     return MarqueeText(
@@ -46,10 +47,10 @@ class MarqueeText extends StatefulWidget {
   /// Scroll speed in pixels per second.
   final double velocity;
 
-  /// Duration to pause at the start and end boundaries.
+  /// 保留参数以兼容既有调用；无缝循环不需要停顿。
   final Duration pauseDuration;
 
-  /// Curve applied during the forward and backward scrolling phases.
+  /// 滚动曲线（默认匀速）。
   final Curve curve;
 
   @override
@@ -58,76 +59,15 @@ class MarqueeText extends StatefulWidget {
 
 class _MarqueeTextState extends State<MarqueeText>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-  Animation<double>? _animation;
-
-  /// 暂停相位用 Timer 而非持续 repeat 的 ticker 承载：跑马灯在两端的
-  /// 停留期（默认各 2s）不需要任何帧，避免桌面播放栏常驻 60fps 唤醒。
-  Timer? _pauseTimer;
-
-  /// 当前是否处于回滚半程（reverse 完成 fires dismissed，reset 也会，
-  /// 用此标记区分"回滚到位"与"人为归零"）。
-  bool _reversing = false;
-
-  double? _lastOverflow;
-  Duration? _lastPauseDuration;
-  double? _lastVelocity;
-  Curve? _lastCurve;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(vsync: this)
-      ..addStatusListener(_onStatusChanged);
-  }
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 6),
+  );
 
   @override
   void dispose() {
-    _pauseTimer?.cancel();
     _controller.dispose();
     super.dispose();
-  }
-
-  void _onStatusChanged(AnimationStatus status) {
-    final isForwardEnd = status == AnimationStatus.completed;
-    final isReverseEnd = status == AnimationStatus.dismissed && _reversing;
-    if (!isForwardEnd && !isReverseEnd) return;
-    _schedulePause(nextReverse: isForwardEnd);
-  }
-
-  void _schedulePause({required bool nextReverse}) {
-    _pauseTimer?.cancel();
-    final pause =
-        widget.pauseDuration < Duration.zero
-            ? Duration.zero
-            : widget.pauseDuration;
-    _pauseTimer = Timer(pause, () {
-      if (!mounted) return;
-      if (nextReverse) {
-        _reversing = true;
-        _controller.reverse();
-      } else {
-        _reversing = false;
-        _controller.forward();
-      }
-    });
-  }
-
-  /// 从起点重新开始一个乒乓周期（起始端先停留 [MarqueeText.pauseDuration]）。
-  void _startCycle() {
-    _pauseTimer?.cancel();
-    _reversing = false;
-    _controller.reset();
-    _schedulePause(nextReverse: false);
-  }
-
-  void _stopCycle() {
-    _pauseTimer?.cancel();
-    _reversing = false;
-    if (_controller.isAnimating) {
-      _controller.stop();
-    }
-    _controller.reset();
   }
 
   @override
@@ -168,23 +108,18 @@ class _MarqueeTextState extends State<MarqueeText>
           textScaler: textScaler,
           maxLines: 1,
         )..layout();
-
         final textWidth = painter.width.ceilToDouble();
         painter.dispose();
 
-        final overflow = textWidth - availableWidth;
-
-        // If text fits in available width (or width is unconstrained):
-        // Render static Text.rich with 0 animation overhead.
-        if (availableWidth.isInfinite || overflow <= 0) {
-          if (_controller.isAnimating || _pauseTimer != null) {
+        // 未溢出：静态文本，零动画开销。
+        if (availableWidth.isInfinite ||
+            textWidth <= availableWidth ||
+            textWidth <= 0) {
+          if (_controller.isAnimating) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted && (_controller.isAnimating || _pauseTimer != null)) {
-                _stopCycle();
-              }
+              if (mounted && _controller.isAnimating) _controller.stop();
             });
           }
-          _lastOverflow = null;
           return Text.rich(
             widget.textSpan,
             style: widget.style,
@@ -194,70 +129,48 @@ class _MarqueeTextState extends State<MarqueeText>
           );
         }
 
-        // Text overflows available width: ping-pong smooth horizontal scroll.
+        // 走完一份文本宽度所需时间（固定速度）。
         final velocity = widget.velocity > 0 ? widget.velocity : 30.0;
-        final pauseDuration =
-            widget.pauseDuration < Duration.zero
-                ? Duration.zero
-                : widget.pauseDuration;
-        final moveDurationMs = (overflow / velocity * 1000).round();
-        final moveDuration = Duration(
-          milliseconds: moveDurationMs > 0 ? moveDurationMs : 1,
+        final duration = Duration(
+          milliseconds: (textWidth / velocity * 1000).round().clamp(2000, 20000),
         );
-
-        // 触发条件只看"影响滚动几何/时序"的量。刻意不做 textSpan/style 的
-        // 实例比较：调用方（播放栏）每次重建都会 new 一个 TextSpan，身份
-        // 比较会让无关重建（音量调节、播放暂停、hover）把滚动打回起点；
-        // 文本/样式变化必然反映到 overflow（宽度变化）或实时渲染子树，
-        // 无需单独感知。
-        final needsUpdate =
-            _lastOverflow != overflow ||
-            _lastPauseDuration != pauseDuration ||
-            _lastVelocity != velocity ||
-            _lastCurve != widget.curve ||
-            _animation == null;
-
-        if (needsUpdate) {
-          _lastOverflow = overflow;
-          _lastPauseDuration = pauseDuration;
-          _lastVelocity = velocity;
-          _lastCurve = widget.curve;
-
-          _controller.duration = moveDuration;
-          _animation = Tween<double>(begin: 0, end: -overflow)
-              .chain(CurveTween(curve: widget.curve))
-              .animate(_controller);
-
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (!mounted) return;
-            _startCycle();
-          });
+        if (_controller.duration != duration) {
+          _controller.duration = duration;
         }
+        if (!_controller.isAnimating) {
+          _controller.repeat();
+        }
+
+        final piece = SizedBox(
+          width: textWidth,
+          child: Text.rich(
+            widget.textSpan,
+            style: widget.style,
+            maxLines: 1,
+            softWrap: false,
+          ),
+        );
 
         return ClipRect(
           child: OverflowBox(
             alignment: Alignment.centerLeft,
-            // deferToChild：自身尺寸跟随子项（有限文本高），再用父级约束
-            // constrain。默认 fit:max 会 size=constraints.biggest——播放栏
-            // 左区 Column(mainAxisSize.min) 给的是无界高度，biggest 高度
-            // 为 Infinity，触发 RenderBox 断言崩溃。
+            // deferToChild：无界高度场景（播放栏左区）不能取 biggest。
             fit: OverflowBoxFit.deferToChild,
-            minWidth: textWidth,
-            maxWidth: textWidth,
+            minWidth: textWidth * 2,
+            maxWidth: textWidth * 2,
             child: AnimatedBuilder(
               animation: _controller,
-              builder: (context, child) {
-                final offset = _animation?.value ?? 0.0;
-                return Transform.translate(
-                  offset: Offset(offset, 0),
-                  child: child,
-                );
-              },
-              child: Text.rich(
-                widget.textSpan,
-                style: widget.style,
-                maxLines: 1,
-                softWrap: false,
+              builder: (context, child) => Transform.translate(
+                // 0 → -w：第二份就位即回跳，内容相同所以无缝。
+                offset: Offset(-textWidth * _controller.value, 0),
+                child: child,
+              ),
+              child: SizedBox(
+                width: textWidth * 2,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [piece, piece],
+                ),
               ),
             ),
           ),
