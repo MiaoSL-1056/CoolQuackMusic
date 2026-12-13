@@ -1,24 +1,60 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:shared_preferences/shared_preferences.dart';
+
 import '../adapter/audio_source_adapter.dart';
 import '../models.dart';
-import 'wbi.dart';
 
-/// B 站内置音源：原生解析（搜索 → cid → WBI playurl → DASH 音频流）。
+/// B 站内置音源。
 ///
-/// 不依赖任何第三方脚本，作为 `sourceId = bilibili` 注册到统一管理器。
+/// 走自建解析服务 `blm.wisp.uno`（备用 `78.154.103.35:14887`），
+/// 服务端已处理 WBI 签名与 DASH 提取，客户端只做三件事：
+/// 1. `GET /api/bili/search?keyword=` 搜索；
+/// 2. `GET /api/bili/play?bvid=` 取 `dash.bestAudio`；
+/// 3. 主地址失败时自动切备用地址重试一次。
+///
+/// 鉴权：请求头 `X-Access-Key`（密钥由用户在音源管理页填写）。
 class BilibiliSource implements AudioSourceAdapter {
   BilibiliSource({HttpClient? client}) : _client = client ?? HttpClient();
 
   final HttpClient _client;
 
+  /// 主地址。
+  static const primaryBase = 'https://blm.wisp.uno';
+
+  /// 备用地址（主地址不可达时使用）。
+  static const fallbackBase = 'http://78.154.103.35:14887';
+
+  /// 运行时可改的访问密钥（由 UI 注入并持久化）。
+  ///
+  /// 默认内置作者提供的公共密钥，用户可在音源管理页替换。
+  static String accessKey = 'wisp-7a3f6b51c1a63793a4df6a61';
+
+  static const _keyPrefsKey = 'bilibili_access_key';
+
+  /// 读取持久化密钥（无则用默认值）。
+  static Future<void> loadAccessKey() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final stored = prefs.getString(_keyPrefsKey);
+      if (stored != null) accessKey = stored;
+    } catch (_) {}
+  }
+
+  /// 保存密钥。
+  static Future<void> saveAccessKey(String value) async {
+    accessKey = value;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_keyPrefsKey, value);
+    } catch (_) {}
+  }
+
   static const _ua =
       'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
       '(KHTML, like Gecko) Chrome/122.0 Safari/537.36';
-
-  WbiSigner? _signer;
-  DateTime? _signerAt;
 
   SourceHealth _health = SourceHealth.unknown;
 
@@ -39,75 +75,84 @@ class BilibiliSource implements AudioSourceAdapter {
     recommend: false,
   );
 
-  Map<String, String> get _baseHeaders => {
+  Map<String, String> get _headers => {
     'User-Agent': _ua,
-    'Referer': 'https://www.bilibili.com',
     'Accept': 'application/json',
+    if (accessKey.isNotEmpty) 'X-Access-Key': accessKey,
   };
 
-  Future<Map<String, dynamic>> _getJson(
-    String url, {
-    Map<String, String>? headers,
-  }) async {
-    final req = await _client.getUrl(Uri.parse(url));
-    (_baseHeaders.entries.fold(headers ?? <String, String>{}, (m, e) {
-      m[e.key] = e.value;
-      return m;
-    })).forEach(req.headers.set);
-    final resp = await req.close().timeout(const Duration(seconds: 8));
-    final body = await resp.transform(utf8.decoder).join();
-    final decoded = jsonDecode(body);
-    if (decoded is! Map<String, dynamic>) {
-      throw SourceException(sourceId, '返回格式异常');
+  /// 依次尝试主地址与备用地址；全部失败才抛错。
+  Future<Map<String, dynamic>> _getJson(String path) async {
+    Object? lastError;
+    for (final base in const [primaryBase, fallbackBase]) {
+      try {
+        final req = await _client
+            .getUrl(Uri.parse('$base$path'))
+            .timeout(const Duration(seconds: 6));
+        _headers.forEach(req.headers.set);
+        final resp = await req.close().timeout(const Duration(seconds: 8));
+        final body = await resp.transform(utf8.decoder).join();
+        final decoded = jsonDecode(body);
+        if (decoded is! Map<String, dynamic>) {
+          lastError = '返回格式异常';
+          continue;
+        }
+        if (decoded['ok'] == false) {
+          final msg = decoded['msg']?.toString() ?? '请求被拒绝';
+          lastError = msg;
+          // 密钥错误时不必再试备用地址。
+          if (msg.contains('密钥')) break;
+          continue;
+        }
+        return decoded;
+      } on TimeoutException {
+        lastError = '请求超时';
+      } catch (e) {
+        lastError = '$e';
+      }
     }
-    return decoded;
+    throw SourceException(sourceId, lastError?.toString() ?? '请求失败');
   }
 
   @override
   Future<void> initialize() async {
     _health = SourceHealth.initializing;
     try {
-      await _ensureSigner();
-      _health = SourceHealth.ready;
+      final health = await _getJson('/api/health');
+      final data = health['data'];
+      final ready = data is Map && data['service'] != null;
+      _health = ready ? SourceHealth.ready : SourceHealth.failed;
     } catch (_) {
-      // B 站搜索本身不强制签名，签名字段失败也允许使用。
-      _health = SourceHealth.ready;
+      _health = SourceHealth.failed;
     }
   }
 
-  Future<WbiSigner> _ensureSigner() async {
-    final cached = _signer;
-    final at = _signerAt;
-    if (cached != null &&
-        at != null &&
-        DateTime.now().difference(at) < const Duration(hours: 6)) {
-      return cached;
+  /// 时长解析：服务端可能给 "419:2"（分:秒）或纯秒数。
+  Duration? _parseDuration(Object? raw) {
+    if (raw == null) return null;
+    final text = raw.toString();
+    if (text.contains(':')) {
+      final parts = text.split(':');
+      if (parts.length == 2) {
+        final m = int.tryParse(parts[0]);
+        final s = int.tryParse(parts[1]);
+        if (m != null && s != null) return Duration(minutes: m, seconds: s);
+      }
+      return null;
     }
-    final nav = await _getJson('https://api.bilibili.com/x/web-interface/nav');
-    final data = nav['data'];
-    final wbi = data is Map ? data['wbi_img'] : null;
-    final img = (wbi is Map ? wbi['img_url'] : null)?.toString() ?? '';
-    final sub = (wbi is Map ? wbi['sub_url'] : null)?.toString() ?? '';
-    if (img.isEmpty || sub.isEmpty) {
-      throw SourceException(sourceId, '未能获取 WBI 密钥');
-    }
-    final signer = WbiSigner(WbiSigner.mixinKeyFrom(img, sub));
-    _signer = signer;
-    _signerAt = DateTime.now();
-    return signer;
+    final seconds = int.tryParse(text);
+    return seconds == null ? null : Duration(seconds: seconds);
   }
 
   @override
   Future<List<SongResult>> search(String keyword, {int page = 1}) async {
-    final uri = Uri.https('api.bilibili.com', '/x/web-interface/search/type', {
-      'search_type': 'video',
-      'keyword': keyword,
-      'page': '$page',
-    });
-    final json = await _getJson(uri.toString());
-    final list = (json['data'] is Map ? json['data']['result'] : null) as List?;
-    if (list == null) return const [];
-    return list.whereType<Map>().map((e) {
+    final json = await _getJson(
+      '/api/bili/search?keyword=${Uri.encodeQueryComponent(keyword)}'
+      '&page=$page',
+    );
+    final data = json['data'];
+    if (data is! List) return const [];
+    return data.whereType<Map>().map((e) {
       final title = (e['title'] ?? '').toString().replaceAll(
         RegExp(r'<[^>]+>'),
         '',
@@ -118,7 +163,7 @@ class BilibiliSource implements AudioSourceAdapter {
         artist: (e['author'] ?? '').toString(),
         album: '',
         sourceId: sourceId,
-        coverUrl: (e['pic'] ?? '').toString().replaceFirst('http://', 'https://'),
+        coverUrl: (e['cover'] ?? '').toString().replaceFirst('http://', 'https://'),
         duration: _parseDuration(e['duration']),
         isVideo: true,
         upName: (e['author'] ?? '').toString(),
@@ -128,65 +173,54 @@ class BilibiliSource implements AudioSourceAdapter {
     }).where((s) => s.id.isNotEmpty).toList();
   }
 
-  Duration? _parseDuration(Object? raw) {
-    final text = (raw ?? '').toString();
-    final parts = text.split(':');
-    if (parts.length == 2) {
-      final m = int.tryParse(parts[0]);
-      final s = int.tryParse(parts[1]);
-      if (m != null && s != null) return Duration(minutes: m, seconds: s);
-    }
-    return null;
-  }
-
-  /// 从 bvid 取 cid。
-  Future<int> _cidOf(String bvid) async {
-    final json = await _getJson(
-      'https://api.bilibili.com/x/web-interface/view?bvid=$bvid',
-    );
-    final cid = (json['data'] is Map ? json['data']['cid'] : null);
-    final value = cid is int ? cid : int.tryParse('$cid');
-    if (value == null) throw SourceException(sourceId, '未取到 cid');
-    return value;
-  }
-
   @override
   Future<MediaUrl> resolveMediaUrl(SongResult song, {String? quality}) async {
-    final bvid = song.id;
-    final cid = await _cidOf(bvid);
-    final signer = await _ensureSigner();
-    final signed = signer.sign({
-      'bvid': bvid,
-      'cid': '$cid',
-      'fnval': '4048',
-      'fourk': '1',
-      'platform': 'web',
-    });
-    final query = signed.entries
-        .map((e) => '${e.key}=${Uri.encodeQueryComponent(e.value)}')
-        .join('&');
     final json = await _getJson(
-      'https://api.bilibili.com/x/player/playurl?$query',
+      '/api/bili/play?bvid=${Uri.encodeQueryComponent(song.id)}',
     );
     final data = json['data'];
-    final dash = data is Map ? data['dash'] : null;
-    final audios = (dash is Map ? dash['audio'] : null) as List?;
-    if (audios == null || audios.isEmpty) {
-      throw SourceException(sourceId, '该视频没有可用的音频流');
+    if (data is! Map) {
+      throw SourceException(sourceId, '未返回播放信息');
     }
-    // 按 bandwidth 降序取最高码率。
-    final best = audios.whereType<Map>().toList()
-      ..sort(
-        (a, b) => (int.tryParse('${b['bandwidth'] ?? 0}') ?? 0)
-            .compareTo(int.tryParse('${a['bandwidth'] ?? 0}') ?? 0),
+    // 优先 dash.bestAudio（最高码率音频流）。
+    final dash = data['dash'];
+    final bestAudio = dash is Map ? dash['bestAudio'] : null;
+    final url = bestAudio is Map ? bestAudio['url']?.toString() : null;
+    if (url != null && url.isNotEmpty) {
+      return MediaUrl(
+        url: url,
+        userAgent: _ua,
+        headers: {'Referer': 'https://www.bilibili.com', 'User-Agent': _ua},
       );
-    final url = (best.first['baseUrl'] ?? best.first['base_url'] ?? '').toString();
-    if (url.isEmpty) throw SourceException(sourceId, '未取到音频地址');
-    return MediaUrl(
-      url: url,
-      userAgent: _ua,
-      headers: {'Referer': 'https://www.bilibili.com', 'User-Agent': _ua},
-    );
+    }
+    // 退化：dash.audio 数组按 bandwidth 降序。
+    final audios = dash is Map ? dash['audio'] : null;
+    if (audios is List && audios.isNotEmpty) {
+      final sorted = audios.whereType<Map>().toList()
+        ..sort(
+          (a, b) => (int.tryParse('${b['bandwidth'] ?? 0}') ?? 0)
+              .compareTo(int.tryParse('${a['bandwidth'] ?? 0}') ?? 0),
+        );
+      final first = sorted.first['url']?.toString();
+      if (first != null && first.isNotEmpty) {
+        return MediaUrl(
+          url: first,
+          userAgent: _ua,
+          headers: {'Referer': 'https://www.bilibili.com', 'User-Agent': _ua},
+        );
+      }
+    }
+    // 再退化：combined（音视频合流）。
+    final combined = data['combined'];
+    final combinedUrl = combined is Map ? combined['url']?.toString() : null;
+    if (combinedUrl != null && combinedUrl.isNotEmpty) {
+      return MediaUrl(
+        url: combinedUrl,
+        userAgent: _ua,
+        headers: {'Referer': 'https://www.bilibili.com', 'User-Agent': _ua},
+      );
+    }
+    throw SourceException(sourceId, '该视频没有可用的音频流');
   }
 
   @override

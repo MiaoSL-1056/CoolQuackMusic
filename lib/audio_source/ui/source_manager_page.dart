@@ -3,8 +3,10 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../adapter/audio_source_adapter.dart';
+import '../bilibili/bilibili_source.dart';
 import '../manager/source_manager.dart';
 import '../models.dart';
 
@@ -74,6 +76,7 @@ class _SourceManagerPageState extends State<SourceManagerPage> {
               enabled: _manager.isEnabled(adapter.sourceId),
               onToggle: (v) => _manager.setEnabled(adapter.sourceId, v),
               onDelete: () => _manager.remove(adapter.sourceId),
+              onEditKey: _editBiliKey,
             ),
           const SizedBox(height: 12),
           OutlinedButton.icon(
@@ -158,6 +161,58 @@ class _SourceManagerPageState extends State<SourceManagerPage> {
     }
   }
 
+  /// B 站访问密钥：输入框 + 「获取密钥」跳转。
+  Future<void> _editBiliKey() async {
+    final controller = TextEditingController(text: BilibiliSource.accessKey);
+    final result = await showDialog<String>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('B站访问密钥'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: controller,
+              autofocus: true,
+              decoration: const InputDecoration(
+                hintText: 'wisp-xxxxxxxxxxxxxxxx',
+              ),
+            ),
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () async {
+                  final uri = Uri.parse(
+                    'https://miaosl-1056.github.io/pw/blm.html',
+                  );
+                  await launchUrl(uri, mode: LaunchMode.externalApplication);
+                },
+                icon: const Icon(Icons.open_in_new, size: 18),
+                label: const Text('获取密钥'),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(controller.text.trim()),
+            child: const Text('保存'),
+          ),
+        ],
+      ),
+    );
+    if (result == null) return;
+    await BilibiliSource.saveAccessKey(result);
+    // 重新初始化以带上新密钥。
+    await _manager.reinitialize(SourceId.bilibili);
+    if (mounted) _toast(result.isEmpty ? '已清除密钥' : '密钥已保存');
+  }
+
   void _toast(String text) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
@@ -169,12 +224,16 @@ class _SourceTile extends StatelessWidget {
     required this.enabled,
     required this.onToggle,
     required this.onDelete,
+    required this.onEditKey,
   });
 
   final AudioSourceAdapter adapter;
   final bool enabled;
   final ValueChanged<bool> onToggle;
   final VoidCallback onDelete;
+
+  /// 设置访问密钥（仅 B 站源使用）。
+  final VoidCallback onEditKey;
 
   @override
   Widget build(BuildContext context) {
@@ -237,6 +296,30 @@ class _SourceTile extends StatelessWidget {
                 _CapChip(label: '推荐', on: caps.recommend, scheme: scheme),
               ],
             ),
+            // B站源需要访问密钥。
+            if (adapter.sourceId == SourceId.bilibili) ...[
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      BilibiliSource.accessKey.isEmpty
+                          ? '未设置访问密钥'
+                          : '密钥已设置',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: BilibiliSource.accessKey.isEmpty
+                            ? scheme.error
+                            : scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: onEditKey,
+                    child: const Text('设置密钥'),
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
       ),

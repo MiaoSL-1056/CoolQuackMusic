@@ -64,6 +64,7 @@ class SourceManager extends ChangeNotifier {
   Future<void> bootstrap() async {
     if (_bootstrapped) return;
     _bootstrapped = true;
+    await BilibiliSource.loadAccessKey();
     final bili = BilibiliSource();
     _adapters.add(bili);
     await bili.initialize();
@@ -104,6 +105,14 @@ class SourceManager extends ChangeNotifier {
     final adapter = _adapters.removeAt(i);
     _enabled.remove(sourceId);
     await adapter.dispose();
+    notifyListeners();
+  }
+
+  /// 重新初始化某个源（例如改了访问密钥后）。
+  Future<void> reinitialize(String sourceId) async {
+    final adapter = registry.byId(sourceId);
+    if (adapter == null) return;
+    await adapter.initialize();
     notifyListeners();
   }
 
