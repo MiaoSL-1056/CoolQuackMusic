@@ -55,7 +55,7 @@ class AppUpdateService {
 
   /// 官方包名（applicationId）。渠道构建会用 customPackageName 覆盖它。
   @visibleForTesting
-  static const String officialPackageName = 'shiyin.famlife.top';
+  static const String officialPackageName = 'kggm.miaosl.cxy';
 
   /// 包名查询结果缓存：一次进程内 applicationId 不会变，避免每次自动
   /// 检查都往平台通道跑一趟。

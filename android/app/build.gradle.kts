@@ -67,7 +67,7 @@ android {
         val customPkg =
             (project.findProperty("customPackageName") as? String)?.trim()
         applicationId =
-            if (!customPkg.isNullOrEmpty()) customPkg else "shiyin.famlife.top"
+            if (!customPkg.isNullOrEmpty()) customPkg else "kggm.miaosl.cxy"
         // You may update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         // 车载歌词依赖 SuperLyricApi 3.4 声明 minSdk 26，原 flutter.minSdkVersion(24) 会在 Manifest 合并失败
