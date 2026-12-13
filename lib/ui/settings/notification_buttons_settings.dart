@@ -161,7 +161,7 @@ class _NotificationButtonsSettingsState
       builder: (context, slots, _) => SettingsTile(
         icon: Icons.notifications_rounded,
         title: '通知栏按钮',
-        subtitle: '左侧：${slots.left.label} · 右侧：${slots.right.label}',
+        subtitle: '左侧：${slots.left.label}  右侧：${slots.right.label}',
         loading: _saving,
         onTap: _pick,
       ),

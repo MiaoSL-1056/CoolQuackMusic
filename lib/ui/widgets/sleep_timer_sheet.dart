@@ -92,7 +92,7 @@ class _DesktopSleepTimerMenuState extends State<_DesktopSleepTimerMenu> {
     final remaining = formatSleepRemaining(player.sleepTimerRemaining);
 
     return DesktopPopupMenuPanel(
-      title: isActive && remaining.isNotEmpty ? '定时 · $remaining' : '定时播放',
+      title: isActive && remaining.isNotEmpty ? '定时  $remaining' : '定时播放',
       width: 220,
       trailing: isActive
           ? TextButton(

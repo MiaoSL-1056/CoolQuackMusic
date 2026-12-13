@@ -341,7 +341,7 @@ class _ImportPlaylistSheetState extends State<ImportPlaylistSheet> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${tracks.length} 首曲目 · ${_platformLabel(result.sourcePlatform)}',
+                      '${tracks.length} 首曲目  ${_platformLabel(result.sourcePlatform)}',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: colors.onSurfaceVariant,
                       ),
@@ -487,8 +487,8 @@ class _ImportPlaylistSheetState extends State<ImportPlaylistSheet> {
             ),
             const SizedBox(height: 4),
             Text(
-              '新增 ${_progress.added} · 已存在 ${_progress.duplicates} · '
-              '未匹配 ${_progress.unmatched.length} · '
+              '新增 ${_progress.added}  已存在 ${_progress.duplicates}  '
+              '未匹配 ${_progress.unmatched.length}  '
               '失败 ${_progress.failed.length}',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 fontWeight: FontWeight.w700,

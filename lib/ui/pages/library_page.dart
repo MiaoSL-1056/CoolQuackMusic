@@ -221,7 +221,7 @@ class LibraryPageState extends State<LibraryPage> {
               children: [
                 ListTile(
                   leading: Icon(expanded ? Icons.expand_less : Icons.expand_more),
-                  title: Text('$title${count > 0 ? ' · $count' : ''}'),
+                  title: Text('$title${count > 0 ? '  $count' : ''}'),
                   onTap: onToggle,
                   trailing: trailingActions.isEmpty
                       ? null

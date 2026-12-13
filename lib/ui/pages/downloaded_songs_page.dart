@@ -828,7 +828,7 @@ class _PlayCacheList extends StatelessWidget {
               child: Row(
                 children: [
                   Text(
-                    '缓存 ${entries.length} 首 · ${_formatBytes(totalBytes)}',
+                    '缓存 ${entries.length} 首  ${_formatBytes(totalBytes)}',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
@@ -854,7 +854,7 @@ class _PlayCacheList extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
                 subtitle: Text(
-                  '${entry.song.artist} · ${_formatBytes(entry.size)}',
+                  '${entry.song.artist}  ${_formatBytes(entry.size)}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.bodySmall,

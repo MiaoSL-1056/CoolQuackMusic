@@ -188,7 +188,7 @@ class _DiagnosticsLogPageState extends State<DiagnosticsLogPage> {
             if (!filteredOnly && stats != null) ...[
               const SizedBox(height: 6),
               Text(
-                '共 ${stats.fileCount} 个文件 · ${stats.formattedSize}',
+                '共 ${stats.fileCount} 个文件  ${stats.formattedSize}',
                 style: TextStyle(
                   fontSize: 12,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,

@@ -127,5 +127,5 @@ class LocalSongIdentity {
   static String _normalize(String value) => value
       .replaceAll(RegExp(r'<[^>]*>'), '')
       .toLowerCase()
-      .replaceAll(RegExp(r'''[\s\-_.·,，。:：'"“”‘’!！?？()（）\[\]【】]'''), '');
+      .replaceAll(RegExp(r'''[\s\-_.  ,，。:：'"“”‘’!！?？()（）\[\]【】]'''), '');
 }

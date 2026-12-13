@@ -90,10 +90,10 @@ class SettingsPage extends StatelessWidget {
       // 旧实现：AppBar + ListView + 自绘 SectionHeader（主色粗体小标题）
       // + 一堆圆角卡片。
       // 新实现用 M3 的 setting 语义：
-      // · 顶部 AppBar（small）只放标题与返回；
-      // · 内容限宽 800（M3 表单/设置推荐的 expanded 内容宽度），顺序仍是
+      //  顶部 AppBar（small）只放标题与返回；
+      //  内容限宽 800（M3 表单/设置推荐的 expanded 内容宽度），顺序仍是
       //   账号 → 播放 → 存储 → 外观 → 关于；
-      // · 分区标题由 M3 `labelLarge` + secondary 色承担，不再用主色加粗
+      //  分区标题由 M3 `labelLarge` + secondary 色承担，不再用主色加粗
       //   制造「主色滥用」。
       child: Scaffold(
         appBar: AppBar(title: const Text('设置')),
@@ -128,7 +128,7 @@ class SettingsPage extends StatelessWidget {
                       icon: Icons.play_circle_outline_rounded,
                       title: '播放设置',
                       subtitle:
-                          '${player.audioQuality.label} · '
+                          '${player.audioQuality.label}  '
                           '智能音质${player.smartQualityEnabled ? '开' : '关'}',
                       onTap: () => _openPlaybackSettings(context),
                     ),
@@ -150,7 +150,7 @@ class SettingsPage extends StatelessWidget {
                       icon: Icons.palette_rounded,
                       title: '主题与显示',
                       subtitle:
-                          '${theme.themeModeLabel} · '
+                          '${theme.themeModeLabel}  '
                           '${fontScaleLabel(theme.fontScale)}字号',
                       onTap: () => _openPersonalizationSettings(context),
                     ),

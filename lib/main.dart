@@ -42,6 +42,7 @@ import 'ui/desktop/lyrics_overlay_window.dart';
 import 'ui/app_theme.dart';
 import 'ui/m3/interaction.dart';
 import 'ui/m3/m3_theme.dart';
+import 'audio_source/manager/source_manager.dart';
 import 'ui/m3/monet_scheme_controller.dart';
 import 'ui/form_factor.dart';
 import 'ui/global_shortcuts.dart';
@@ -581,6 +582,8 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
     // 莫奈取色读盘：本地缓存过种子色时首帧即用，没缓存过则异步补取
     // （系统壁纸色 > 封面色 > 品牌默认色的降级链在控制器内）。
     unawaited(_monet.load());
+    // 音源管理：启动时注册内置源（B站），脚本源后续按需加载。
+    unawaited(SourceManager.instance.bootstrap());
     // 用户手动配色（外观与个性化里的预设/自定义种子色）优先于 Monet：
     // 之前主题只读 _monet，导致设置里的配色项点了没反应，这里补上同步。
     _theme.addListener(_syncManualSeedToMonet);

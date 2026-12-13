@@ -472,7 +472,7 @@ class _WindowsUpdateDialogState extends State<_WindowsUpdateDialog> {
         const SizedBox(height: 10),
         Text(
           hasTotal
-              ? '${(percent! * 100).toStringAsFixed(0)}% · ${_mb(_received)} / ${_mb(_total)} MB'
+              ? '${(percent! * 100).toStringAsFixed(0)}%  ${_mb(_received)} / ${_mb(_total)} MB'
               : '正在连接…',
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
             color: colorScheme.onSurfaceVariant,

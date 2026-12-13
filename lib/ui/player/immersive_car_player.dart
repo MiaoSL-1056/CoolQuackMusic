@@ -17,7 +17,7 @@ import 'square_cover_art.dart';
 ///
 /// 与分栏版式的差别都在这层壳上：
 /// - 顶栏只剩返回 + 音质胶囊 + 更多，歌名不在顶部重复出现；
-/// - 左栏是一张完整播放卡：方形封面 + 歌名/歌手·专辑 + 进度 + 控制，
+/// - 左栏是一张完整播放卡：方形封面 + 歌名/歌手  专辑 + 进度 + 控制，
 ///   自上而下排开（issue #42 复核：控制不再横在右栏底部，封面也不再
 ///   吃掉大半屏高）；
 /// - 歌词独占右栏整列；
@@ -197,7 +197,7 @@ class _ImmersiveCarPlayerContentState extends State<ImmersiveCarPlayerContent> {
 double immersiveLeftColumnWidth({required double availableWidth}) =>
     math.min(availableWidth * .46, 640.0);
 
-/// 沉浸版式左栏播放卡：方形封面 + 居中歌名/歌手·专辑 + 进度 + 控制。
+/// 沉浸版式左栏播放卡：方形封面 + 居中歌名/歌手  专辑 + 进度 + 控制。
 ///
 /// 封面放在 Expanded 里，自动让位给下方固定高度的进度/控制区（issue #42
 /// 复核：原先把进度/控制横在右栏底部，封面能长到行高的 83%，头重脚轻）。
@@ -231,7 +231,7 @@ class _ImmersivePlayerColumn extends StatelessWidget {
     final album = song.albumName?.trim();
     final subtitle = (album == null || album.isEmpty)
         ? song.artist
-        : '${song.artist} · $album';
+        : '${song.artist}  $album';
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,

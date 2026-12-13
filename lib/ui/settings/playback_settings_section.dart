@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 
+import '../../audio_source/manager/source_manager.dart';
+import '../../audio_source/ui/source_manager_page.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/player_controller.dart';
 import '../../controllers/theme_controller.dart';
@@ -19,12 +21,12 @@ import 'notification_buttons_settings.dart';
 import 'settings_widgets.dart';
 import 'startup_play_picker.dart';
 
-/// 「歌词样式」瓦片副标题：字重 · 对齐 · 行距（issue #42）。
+/// 「歌词样式」瓦片副标题：字重  对齐  行距（issue #42）。
 ///
 /// 抽成纯函数便于单测（本分节构建一次要拉十几个控制器字段，单测成本过高）。
 String lyricAppearanceSummary(LyricAppearance appearance) =>
-    '${appearance.fontWeight.label} · '
-    '${appearance.alignment.label} · '
+    '${appearance.fontWeight.label}  '
+    '${appearance.alignment.label}  '
     '行距${appearance.lineSpacing.label}';
 
 /// 设置页「播放」二级页的内容分节。
@@ -72,7 +74,7 @@ class PlaybackSettingsSection extends StatelessWidget {
     if (!player.audioInterruptionEnabled) parts.add('已阻止打断');
     if (player.autoResumeAfterInterruption) parts.add('自动恢复');
     if (player.autoPauseOnDeviceDisconnect) parts.add('断开即停');
-    return parts.isEmpty ? '未开启' : parts.join(' · ');
+    return parts.isEmpty ? '未开启' : parts.join('  ');
   }
 
   /// 当前环境是否会往通知栏注入自定义按钮。与 MusicAudioHandler 的判定同
@@ -137,6 +139,26 @@ class PlaybackSettingsSection extends StatelessWidget {
   Widget build(BuildContext context) {
     // ---- 音质与音效 ----
     final qualityTiles = <Widget>[
+      // 音乐源：副标题实时显示当前正在使用的源。
+      AnimatedBuilder(
+        animation: SourceManager.instance,
+        builder: (context, _) {
+          final manager = SourceManager.instance;
+          final active = manager.activeSources;
+          final label = active.isEmpty
+              ? '未启用任何音源'
+              : active.map((a) => a.displayName).join('  ');
+          return SettingsTile(
+            icon: Icons.hub_rounded,
+            title: '音乐源',
+            subtitle: label,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const SourceManagerPage()),
+            ),
+          );
+        },
+      ),
+      const SettingsDivider(),
       SettingsTile(
         icon: Icons.high_quality_rounded,
         title: '默认音质',
@@ -327,7 +349,7 @@ class PlaybackSettingsSection extends StatelessWidget {
         icon: Icons.animation_rounded,
         title: '歌词动效',
         subtitle:
-            '${player.lyricMotionStyle.label} · '
+            '${player.lyricMotionStyle.label}  '
             '${player.lyricMotionStyle.description}',
         onTap: onSelectLyricMotionStyle,
       ),
@@ -415,7 +437,7 @@ class PlaybackSettingsSection extends StatelessWidget {
           icon: Icons.vertical_align_top_rounded,
           title: '状态栏歌词',
           subtitle: player.statusBarLyricsSettings.enabled
-              ? '已开启 · 贴顶悬浮显示'
+              ? '已开启  贴顶悬浮显示'
               : '在屏幕顶部悬浮显示歌词',
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(

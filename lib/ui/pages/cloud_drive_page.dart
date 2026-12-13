@@ -373,7 +373,7 @@ class _CapacityBar extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           '${_formatBytes(info.usedBytes ?? 0)} / ${_formatBytes(info.maxBytes ?? 0)}'
-          '${info.availableBytes != null ? '  ·  剩余 ${_formatBytes(info.availableBytes!)}' : ''}',
+          '${info.availableBytes != null ? '  剩余 ${_formatBytes(info.availableBytes!)}' : ''}',
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
             color: colorScheme.onSurfaceVariant,
             fontWeight: FontWeight.w600,

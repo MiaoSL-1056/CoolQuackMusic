@@ -1,0 +1,235 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import '../adapter/audio_source_adapter.dart';
+import '../bilibili/bilibili_source.dart';
+import '../models.dart';
+
+/// 聚合搜索结果里的一组（按源分组）。
+class SourceResultGroup {
+  SourceResultGroup({
+    required this.sourceId,
+    required this.sourceName,
+    required this.items,
+    this.failed = false,
+    this.timedOut = false,
+  });
+
+  final String sourceId;
+  final String sourceName;
+  final List<SongResult> items;
+  final bool failed;
+  final bool timedOut;
+
+  bool get isEmpty => items.isEmpty;
+}
+
+/// 播放回退链结果。
+class ResolvedPlayback {
+  const ResolvedPlayback({
+    required this.media,
+    required this.sourceId,
+    required this.switched,
+  });
+
+  final MediaUrl media;
+  final String sourceId;
+
+  /// 是否发生了「换源播放」（UI 据此提示已切换至 XX 源）。
+  final bool switched;
+}
+
+/// 音源管理器：注册内置源 + 脚本源，提供聚合搜索与播放回退链。
+class SourceManager extends ChangeNotifier {
+  SourceManager._();
+
+  static final SourceManager instance = SourceManager._();
+
+  final List<AudioSourceAdapter> _adapters = [];
+
+  /// 已启用的脚本源 id（持久化由调用方负责）。
+  final Set<String> _enabled = {};
+
+  bool _bootstrapped = false;
+
+  SourceRegistry get registry => SourceRegistry(_adapters);
+
+  List<AudioSourceAdapter> get adapters => List.unmodifiable(_adapters);
+
+  bool isEnabled(String sourceId) =>
+      sourceId == SourceId.bilibili || _enabled.contains(sourceId);
+
+  Future<void> bootstrap() async {
+    if (_bootstrapped) return;
+    _bootstrapped = true;
+    final bili = BilibiliSource();
+    _adapters.add(bili);
+    await bili.initialize();
+    notifyListeners();
+  }
+
+  void register(AudioSourceAdapter adapter, {bool enabled = true}) {
+    _adapters.removeWhere((a) => a.sourceId == adapter.sourceId);
+    _adapters.add(adapter);
+    if (enabled) _enabled.add(adapter.sourceId);
+    notifyListeners();
+  }
+
+  Future<void> remove(String sourceId) async {
+    final i = _adapters.indexWhere((a) => a.sourceId == sourceId);
+    if (i < 0) return;
+    final adapter = _adapters.removeAt(i);
+    _enabled.remove(sourceId);
+    await adapter.dispose();
+    notifyListeners();
+  }
+
+  void setEnabled(String sourceId, bool value) {
+    if (value) {
+      _enabled.add(sourceId);
+    } else {
+      _enabled.remove(sourceId);
+    }
+    notifyListeners();
+  }
+
+  /// 参与搜索的源：已启用且 health == ready。
+  List<AudioSourceAdapter> get activeSources => _adapters
+      .where((a) => isEnabled(a.sourceId) && a.health == SourceHealth.ready)
+      .toList(growable: false);
+
+  /// 多源聚合搜索。
+  ///
+  /// - 总超时 [totalTimeout]（默认 6s）；
+  /// - 每个源单独 try-catch，超时/异常不阻塞其它源；
+  /// - 跨源按 dedupeKey 去重，保留优先级最高的源（主源优先）。
+  Future<List<SourceResultGroup>> aggregateSearch(
+    String keyword, {
+    Duration totalTimeout = const Duration(seconds: 6),
+    Set<String>? onlySourceIds,
+  }) async {
+    final sources = activeSources
+        .where(
+          (a) =>
+              a.capabilities.search &&
+              (onlySourceIds == null || onlySourceIds.contains(a.sourceId)),
+        )
+        .toList(growable: false);
+    if (sources.isEmpty) return const [];
+
+    final futures = <Future<SourceResultGroup>>[];
+    for (final source in sources) {
+      futures.add(
+        source
+            .search(keyword)
+            .timeout(totalTimeout)
+            .then(
+              (items) => SourceResultGroup(
+                sourceId: source.sourceId,
+                sourceName: source.displayName,
+                items: items,
+              ),
+            )
+            .catchError((Object e) {
+              final timeout = e is TimeoutException;
+              return SourceResultGroup(
+                sourceId: source.sourceId,
+                sourceName: source.displayName,
+                items: const [],
+                failed: !timeout,
+                timedOut: timeout,
+              );
+            }),
+      );
+    }
+    final groups = await Future.wait(futures);
+
+    // 去重：优先级 主源 > 其余（保持注册顺序）。
+    final seen = <String>{};
+    final ordered = groups.toList()
+      ..sort((a, b) {
+        final ap = a.sourceId == SourceId.primary ? 0 : 1;
+        final bp = b.sourceId == SourceId.primary ? 0 : 1;
+        return ap.compareTo(bp);
+      });
+    final kept = <String, List<SongResult>>{};
+    for (final g in ordered) {
+      final bucket = kept.putIfAbsent(g.sourceId, () => []);
+      for (final item in g.items) {
+        if (seen.add(item.dedupeKey)) bucket.add(item);
+      }
+    }
+    return groups
+        .map(
+          (g) => SourceResultGroup(
+            sourceId: g.sourceId,
+            sourceName: g.sourceName,
+            items: kept[g.sourceId] ?? const [],
+            failed: g.failed,
+            timedOut: g.timedOut,
+          ),
+        )
+        .toList(growable: false);
+  }
+
+  /// 播放回退链。
+  ///
+  /// 1. 先用歌曲原本的源；
+  /// 2. 失败则按「歌名 + 歌手」在其他已启用源里重新搜索并取第一条；
+  /// 3. 总超时 [totalTimeout]（默认 10s），最多尝试 [maxFallback] 个源。
+  Future<ResolvedPlayback> resolvePlayback(
+    SongResult song, {
+    Duration totalTimeout = const Duration(seconds: 10),
+    int maxFallback = 3,
+  }) async {
+    final deadline = DateTime.now().add(totalTimeout);
+
+    final primaryAdapter = _adapters
+        .where((a) => a.sourceId == song.sourceId)
+        .cast<AudioSourceAdapter?>()
+        .firstWhere((a) => a != null, orElse: () => null);
+    if (primaryAdapter != null) {
+      try {
+        final media = await primaryAdapter
+            .resolveMediaUrl(song)
+            .timeout(const Duration(seconds: 8));
+        return ResolvedPlayback(
+          media: media,
+          sourceId: song.sourceId,
+          switched: false,
+        );
+      } catch (_) {
+        // 落到回退链。
+      }
+    }
+
+    final others = activeSources
+        .where(
+          (a) => a.sourceId != song.sourceId && a.capabilities.search,
+        )
+        .take(maxFallback)
+        .toList(growable: false);
+
+    for (final source in others) {
+      if (DateTime.now().isAfter(deadline)) break;
+      try {
+        final found = await source
+            .search('${song.name} ${song.artist}'.trim())
+            .timeout(const Duration(seconds: 5));
+        if (found.isEmpty) continue;
+        final media = await source
+            .resolveMediaUrl(found.first)
+            .timeout(const Duration(seconds: 5));
+        return ResolvedPlayback(
+          media: media,
+          sourceId: source.sourceId,
+          switched: true,
+        );
+      } catch (_) {
+        continue;
+      }
+    }
+    throw SourceException(song.sourceId, '所有音源都无法播放该歌曲');
+  }
+}

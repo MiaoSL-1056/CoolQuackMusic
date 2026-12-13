@@ -1339,7 +1339,7 @@ class _RankDetailPageState extends State<RankDetailPage> {
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
-                        '${_songs.length} 首歌曲 · $updateFreq',
+                        '${_songs.length} 首歌曲  $updateFreq',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(

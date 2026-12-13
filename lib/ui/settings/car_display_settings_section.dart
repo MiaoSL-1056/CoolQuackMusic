@@ -69,7 +69,7 @@ class CarDisplaySettingsSection extends StatelessWidget {
                   icon: Icons.fullscreen_rounded,
                   title: '播放页版式',
                   subtitle:
-                      '${player!.carPlayerLayout.label} · '
+                      '${player!.carPlayerLayout.label}  '
                       '${player!.carPlayerLayout.description}',
                   onTap: () => _selectLayout(context),
                 ),
@@ -189,8 +189,8 @@ class CarDisplaySettingsSection extends StatelessWidget {
 
   /// 留白瓦片副标题：0 时明确「不额外留白」，避免 0 dp 被误解为未生效。
   String _marginSubtitle(double margin, String purpose) {
-    if (margin <= 0) return '0 dp · 不额外留白';
-    return '${margin.round()} dp · $purpose';
+    if (margin <= 0) return '0 dp  不额外留白';
+    return '${margin.round()} dp  $purpose';
   }
 
   /// 底部弹窗选择界面缩放档位。

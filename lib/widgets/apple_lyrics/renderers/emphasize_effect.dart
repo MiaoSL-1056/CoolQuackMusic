@@ -5,7 +5,7 @@
 /// - 逐字符波浪：每个字符按 `wordDe = de + (du/2.5/anchorCharCount)*wordIndex` 从左到右依次启动，
 ///   字符内进度 t∈[0,1] 前段用 bezIn 渐入（放大、上浮、辉光增强），后段用 bezOut 渐出（回落、衰减），
 ///   形成"依次放大上浮再下落"的海浪般视觉效果。
-/// - 正弦浮层：另叠加 `-sin(π·x)×0.05em` 的起伏（提前 400ms、时长 1.4×du），增强海浪脊感。
+/// - 正弦浮层：另叠加 `-sin(π  x)×0.05em` 的起伏（提前 400ms、时长 1.4×du），增强海浪脊感。
 /// - 末尾字（isLastWord）amount/blur 加强 1.6/1.5 倍。
 library;
 
@@ -218,7 +218,7 @@ class EmphasizeEffect {
   /// 水平外扩系数（AMLL：offsetX = -transX * 0.03 * amount * (n/2 - i)）
   static const double _offsetXFactor = 0.03;
 
-  /// 正弦浮层幅度（em，AMLL：y = -sin(π·x) * 0.05em）
+  /// 正弦浮层幅度（em，AMLL：y = -sin(π  x) * 0.05em）
   static const double _floatAmpEm = 0.05;
 
   /// 正弦浮层相对凸起的提前量（ms，AMLL：delay = wordDe - 400）
@@ -429,7 +429,7 @@ class EmphasizeEffect {
   /// 由【已推进的相位】计算某字符的辉光状态（逐字符波浪，自驱动核心）。
   ///
   /// [bumpPhase] 凸起进度（0~1 窗口内激活，t<0.5 用 bezIn 渐入、t>=0.5 用 bezOut 渐出）。
-  /// [floatPhase] 正弦浮层进度（-sin(π·x)·0.05em，与凸起独立）。
+  /// [floatPhase] 正弦浮层进度（-sin(π  x)  0.05em，与凸起独立）。
   /// [charScaleEnabled] 字符放大与水平外扩开关；null 时取
   /// [LyricPreferences.useGlowCharScale]（供测试显式传入）。关闭时 `scale` 恒 1.0、
   /// `offsetXEm` 恒 0，上浮 / 浮层 / 辉光亮度不受影响。

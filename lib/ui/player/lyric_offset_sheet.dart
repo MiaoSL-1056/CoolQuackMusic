@@ -6,7 +6,7 @@
 ///
 /// 视觉走酷狗「调整歌词进度」式的极简三键：居中标题 + 一行三枚白底圆角方钮
 /// （`− 0.5 秒` / `重置` / `+ 0.5 秒`，标签在钮下），无大读数、无说明长文；
-/// 仅在**已调偏移**时在标题下亮一行短状态（`+0.5 秒 · 已为本首歌记忆`）。
+/// 仅在**已调偏移**时在标题下亮一行短状态（`+0.5 秒  已为本首歌记忆`）。
 ///
 /// 入口：移动端播放页「详情」弹层与长按歌词行；PC 端封面开关列 `调` 按钮、
 /// 歌词列表右键、桌面歌词悬浮窗快捷菜单。
@@ -127,7 +127,7 @@ class LyricOffsetControl extends StatelessWidget {
               child: Padding(
                 padding: EdgeInsets.only(bottom: compact ? 10 : 14),
                 child: Text(
-                  '${PlayerLyricOffsetLogic.formatSigned(offset)} · 已为本首歌记忆',
+                  '${PlayerLyricOffsetLogic.formatSigned(offset)}  已为本首歌记忆',
                   textAlign: TextAlign.center,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -431,7 +431,7 @@ class _LyricOffsetSheet extends StatelessWidget {
             Text(
               target == null || target.artist.isEmpty
                   ? '校准结果按歌曲单独记忆'
-                  : '${target.artist} · ${target.title}',
+                  : '${target.artist}  ${target.title}',
               textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,

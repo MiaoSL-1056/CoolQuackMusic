@@ -336,7 +336,7 @@ class _BackgroundCropPageState extends State<BackgroundCropPage> {
             ),
             const SizedBox(height: 2),
             Text(
-              '拖动调整位置 · 双指或滚轮缩放',
+              '拖动调整位置  双指或滚轮缩放',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 12,

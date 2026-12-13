@@ -1444,7 +1444,7 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     try {
       songs = await widget.api.personalFm();
     } catch (_) {
-      // 预览失败静默：卡片保留「红心 Radio · 根据口味」文案，点按时再拉。
+      // 预览失败静默：卡片保留「红心 Radio  根据口味」文案，点按时再拉。
       if (serial == _previewRequestSerial) {
         _hasRequestedPersonalFmPreview = false;
       }

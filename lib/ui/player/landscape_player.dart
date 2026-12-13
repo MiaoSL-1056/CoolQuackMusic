@@ -394,7 +394,7 @@ class LandscapeHeader extends StatelessWidget {
         SongSheetAction(
           icon: Icons.info_outline_rounded,
           title: '歌曲信息',
-          subtitle: '歌手 · 专辑 · 发行年份',
+          subtitle: '歌手  专辑  发行年份',
           onTap: () => showSongInfoSheet(
             context: context,
             player: player,
@@ -409,8 +409,8 @@ class LandscapeHeader extends StatelessWidget {
             icon: Icons.translate_rounded,
             title: '歌词翻译',
             subtitle: showTranslation
-                ? '翻译已开启 · 点击关闭'
-                : '翻译已关闭 · 点击开启',
+                ? '翻译已开启  点击关闭'
+                : '翻译已关闭  点击开启',
             active: showTranslation,
             onTap: () => onToggleTranslation?.call(!showTranslation),
           ),
@@ -419,8 +419,8 @@ class LandscapeHeader extends StatelessWidget {
             icon: Icons.record_voice_over_rounded,
             title: '歌词音译',
             subtitle: showRomanization
-                ? '音译已开启 · 点击关闭'
-                : '音译已关闭 · 点击开启',
+                ? '音译已开启  点击关闭'
+                : '音译已关闭  点击开启',
             active: showRomanization,
             onTap: () => onToggleRomanization?.call(!showRomanization),
           ),

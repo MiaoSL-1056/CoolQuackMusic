@@ -338,8 +338,8 @@ class _DownloadLocationSettingsState extends State<DownloadLocationSettings> {
         ? '正在读取当前下载位置...'
         : switch (effective) {
             null => '当前下载位置不可用',
-            _ when custom == null => '默认 · $effective',
-            _ when customActive => '自定义 · $effective',
+            _ when custom == null => '默认  $effective',
+            _ when customActive => '自定义  $effective',
             _ =>
               '自定义目录不可用：${_unavailableReason ?? '未知原因'}'
                   '\n目标：$custom\n暂用默认：$effective',

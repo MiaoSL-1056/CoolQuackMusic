@@ -633,7 +633,7 @@ class _ArtistDetailPageState extends State<ArtistDetailPage> {
                                     song.artist,
                                     if (song.albumName?.isNotEmpty == true)
                                       song.albumName!,
-                                  ].join(' · '),
+                                  ].join('  '),
                                   onTap: () {
                                     if (openPlayerIfSameSong(
                                       context,
@@ -1125,8 +1125,8 @@ class _DesktopArtistHeroHeader extends StatelessWidget {
     final artistName = detail?.name ?? fallback.name;
 
     final statText = hasMore
-        ? '已加载 $songsCount 首热门单曲${albumsCount > 0 ? ' · $albumsCount 张专辑' : ''}'
-        : '共 $songsCount 首热门单曲${albumsCount > 0 ? ' · $albumsCount 张专辑' : ''}';
+        ? '已加载 $songsCount 首热门单曲${albumsCount > 0 ? '  $albumsCount 张专辑' : ''}'
+        : '共 $songsCount 首热门单曲${albumsCount > 0 ? '  $albumsCount 张专辑' : ''}';
 
     return DecoratedBox(
       decoration: BoxDecoration(

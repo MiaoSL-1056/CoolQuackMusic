@@ -25,7 +25,7 @@ class RecommendedSongCard {
   String get songSummary {
     if (songs.isEmpty) return '推荐歌曲';
     final first = songs.first;
-    return '${first.title} · ${first.artist}';
+    return '${first.title}  ${first.artist}';
   }
 
   factory RecommendedSongCard.fromJson({

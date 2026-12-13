@@ -2121,7 +2121,7 @@ class _AlbumResults extends StatelessWidget {
                         [
                           if (album.artistName.isNotEmpty) album.artistName,
                           if (album.songCount > 0) '${album.songCount} 首',
-                        ].join(' · '),
+                        ].join('  '),
                         style: TextStyle(
                           fontSize: 12,
                           color: colorScheme.onSurfaceVariant,
@@ -2172,7 +2172,7 @@ class _PlaylistResults extends StatelessWidget {
         final subtitle = [
           if (playlist.subtitle?.isNotEmpty == true) playlist.subtitle!,
           if ((playlist.songCount ?? 0) > 0) '${playlist.songCount} 首',
-        ].join(' · ');
+        ].join('  ');
         return MouseRegion(
           cursor: isDesktopFormFactor
               ? SystemMouseCursors.click

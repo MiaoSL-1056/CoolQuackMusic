@@ -279,7 +279,7 @@ class _LocalSongsPageState extends State<LocalSongsPage> {
                                     ),
                                   ),
                                   subtitle: Text(
-                                    '$folder · ${entry.count} 首',
+                                    '$folder  ${entry.count} 首',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: Theme.of(sheetContext)

@@ -339,7 +339,7 @@ class LyricLayout {
   /// 处干净落位，剩下的进度只影响 alpha 与位置，不再拖尾。
   static const double sublineFlipSettleCut = 0.15;
 
-  /// 翻转透视强度（`Matrix4.setEntry(3, 2, ·)`）。
+  /// 翻转透视强度（`Matrix4.setEntry(3, 2,  )`）。
   ///
   /// 以像素为单位的深度倒数权重：副行文字高约 18~30px，翻转中离轴端 z 最大
   /// ≈ 该高度，0.006 → 近/远端 w ≈ 1∓0.11（约 ±11% 缩放），有立体感但不夸张。
@@ -375,7 +375,7 @@ class LyricLayout {
 
   /// 副行翻转的锚点：**既是旋转锚线，也是透视的投影中心**。
   ///
-  /// - x = 副行水平中点：透视除法（`w = 1 + perspective·z`）绕该 x 进行。
+  /// - x = 副行水平中点：透视除法（`w = 1 + perspective  z`）绕该 x 进行。
   ///   不平移 x 的话，投影中心会落在画布原点（左上角），副行在翻转中会整体
   ///   向左漂移（w≈1.11 时 x=250 处偏移可达 25px，真机观感「偏左」）；
   /// - y = 旋转锚线：入场取副行**底边**（`transY + 副行高`）从下翻出；
@@ -397,7 +397,7 @@ class LyricLayout {
   }
 
   /// 副行翻转的画布变换矩阵：
-  /// `T(anchor) · P · Rx(angle) · T(-anchor)`。
+  /// `T(anchor)  P  Rx(angle)  T(-anchor)`。
   ///
   /// 即以 [anchor] 为轴心做 3D 旋转（角度由 [sublineFlipAngle] 给出），
   /// [perspective] 为透视强度。**锚点必须同时给出 x**：透视除法绕锚点进行，

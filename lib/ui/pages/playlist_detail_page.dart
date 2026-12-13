@@ -1870,17 +1870,17 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
         ? _songs.length
         : (_info?.songCount ?? _songs.length);
     final stickyTitle = _searchQuery.isNotEmpty
-        ? '搜索结果 · ${_visibleSongs.length} 首'
+        ? '搜索结果  ${_visibleSongs.length} 首'
         : _allSongsLoaded || !_hasMore
             ? '${_songs.length} 首歌曲'
-            : '共 $totalCount 首 · 已加载 ${_songs.length} 首';
+            : '共 $totalCount 首  已加载 ${_songs.length} 首';
     final stickySubtitle = _isLoadingAllSongs
         ? '正在加载全部歌曲…'
         : _searchQuery.isNotEmpty
             ? _sortModeLabel
             : _allSongsLoaded || !_hasMore
                 ? _sortModeLabel
-                : '$_sortModeLabel · 继续下滑加载更多';
+                : '$_sortModeLabel  继续下滑加载更多';
 
     return PopScope(
       canPop: !_isSelecting,
@@ -3875,7 +3875,7 @@ String _detailMeta(PlaylistSummary info) {
   if (info.playCount != null) {
     parts.add(_playCount(info.playCount));
   }
-  return parts.isEmpty ? '来自 ${AppConfig.appName}' : parts.join(' · ');
+  return parts.isEmpty ? '来自 ${AppConfig.appName}' : parts.join('  ');
 }
 
 String _playCount(int? value) {

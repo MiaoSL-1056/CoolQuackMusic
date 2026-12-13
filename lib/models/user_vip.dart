@@ -85,7 +85,7 @@ class MobileLoginAccount {
     if (values.isEmpty) {
       return null;
     }
-    return values.join(' · ');
+    return values.join('  ');
   }
 
   factory MobileLoginAccount.fromJson(Map<String, dynamic> json) {

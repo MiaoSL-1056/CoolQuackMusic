@@ -59,9 +59,9 @@ class StartupPlaySelection {
       case StartupPlaySource.liked:
         return '我喜欢的音乐';
       case StartupPlaySource.playlist:
-        return targetName == null ? '指定歌单' : '歌单 · $targetName';
+        return targetName == null ? '指定歌单' : '歌单  $targetName';
       case StartupPlaySource.rank:
-        return targetName == null ? '指定排行榜' : '排行榜 · $targetName';
+        return targetName == null ? '指定排行榜' : '排行榜  $targetName';
       case StartupPlaySource.personalFm:
         return '猜你喜欢';
     }

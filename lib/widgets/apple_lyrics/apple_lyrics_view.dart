@@ -3347,7 +3347,7 @@ class _AppleLyricsViewState extends State<AppleLyricsView>
       for (int i = springStartI; i < springEndI; i++) {
         // 关闭模式补偿：到达锚行时先一次性前移 currentCompMs（使锚行延迟
         // 等于 (anchor−start)×步长×scale），再参与本行的释放判定；锚行
-        // 以下以补偿后的基准继续累加，相对节奏不变（上限 min(·, maxDelay)
+        // 以下以补偿后的基准继续累加，相对节奏不变（上限 min(  , maxDelay)
         // 照常作用于补偿后的值）。开启模式 currentCompMs=0，减法恒等。
         if (i == anchorLine) {
           delayMs -= currentCompMs;
