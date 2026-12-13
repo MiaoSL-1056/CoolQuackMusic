@@ -233,7 +233,7 @@ mixin _PlayerSettings on _PlayerControllerBase {
         // 解析耗时数秒，期间用户可能已切歌：旧音质不得抢引擎
       if (currentSong?.hash != song.hash ||
           (resumePlayback && intentSerial != _playbackIntentSerial)) {
-        debugPrint('[KGGGB][player] 切音质解析期间已切歌/暂停，丢弃旧结果');
+        debugPrint('[KGGM][player] 切音质解析期间已切歌/暂停，丢弃旧结果');
         return;
       }
         if (playUrl.url.isEmpty) {
@@ -250,7 +250,7 @@ mixin _PlayerSettings on _PlayerControllerBase {
         // （对齐上方解析期守卫的 hash 维度；intentSerial 维度由加载后的
         // 既有守卫收口，这里保持最小修复）。
         if (currentSong?.hash != song.hash) {
-          debugPrint('[KGGGB][player] 切音质预检期间已切歌，丢弃旧结果');
+          debugPrint('[KGGM][player] 切音质预检期间已切歌，丢弃旧结果');
           return;
         }
       }
@@ -276,7 +276,7 @@ mixin _PlayerSettings on _PlayerControllerBase {
       // 加载期间同样可能被切歌/暂停抢先：旧音质的 seek/play 全部作废
       if (currentSong?.hash != song.hash ||
           (resumePlayback && intentSerial != _playbackIntentSerial)) {
-        debugPrint('[KGGGB][player] 切音质加载期间已切歌/暂停，中止旧后续动作');
+        debugPrint('[KGGM][player] 切音质加载期间已切歌/暂停，中止旧后续动作');
         return;
       }
       // 音源已换成这首歌：后续进度写盘才归属它（与 playSong 同一判据）。
@@ -297,7 +297,7 @@ mixin _PlayerSettings on _PlayerControllerBase {
           // 同 playSong：音源已归属/已定位，落一次盘避免残留旧位置。
           // 此刻 isPreparing 仍为 true（finally 还没跑），需要显式豁免。
           unawaited(_saveCurrentPosition(allowWhilePreparing: true));
-          debugPrint('[KGGGB][player] 切音质起播被状态机拒绝: ${song.title}');
+          debugPrint('[KGGM][player] 切音质起播被状态机拒绝: ${song.title}');
           return;
         }
       }
@@ -324,7 +324,7 @@ mixin _PlayerSettings on _PlayerControllerBase {
         if (outcome == VipRetryOutcome.resumed) return;
       }
       if (currentSong?.hash != song.hash) {
-        debugPrint('[KGGGB][player] 切音质失败时歌曲已切换，跳过错误态');
+        debugPrint('[KGGM][player] 切音质失败时歌曲已切换，跳过错误态');
         return;
       }
       errorMessage = switch (error) {
@@ -450,7 +450,7 @@ mixin _PlayerSettings on _PlayerControllerBase {
       await _savePlaybackState();
       return true;
     } catch (error) {
-      debugPrint('[KGGGB][player] 播放状态写盘失败（忽略本次）: $error');
+      debugPrint('[KGGM][player] 播放状态写盘失败（忽略本次）: $error');
       return false;
     }
   }
@@ -830,7 +830,7 @@ mixin _PlayerSettings on _PlayerControllerBase {
     } catch (error) {
       // 恢复失败不阻断启动，但持久化数据半损坏（字段类型变化等）时必须
       // 留有线索，否则"重启后队列静默丢失"无从排查。
-      debugPrint('[KGGGB][player] 播放状态恢复失败（跳过）: $error');
+      debugPrint('[KGGM][player] 播放状态恢复失败（跳过）: $error');
     }
   }
 
@@ -915,7 +915,7 @@ mixin _PlayerSettings on _PlayerControllerBase {
       // 位置证据成立：这段是真实播放（不丢数），锚点/余量都不用动，
       // 下一次 flush 会把整段正常结算。
       debugPrint(
-        '[KGGGB][listen-time] 空档有播放位置证据，照常计入 ${gap.inSeconds}s',
+        '[KGGM][listen-time] 空档有播放位置证据，照常计入 ${gap.inSeconds}s',
       );
       return;
     }
@@ -935,7 +935,7 @@ mixin _PlayerSettings on _PlayerControllerBase {
       _listenTimeStartedAt = now;
     }
     debugPrint(
-      '[KGGGB][listen-time] 跳过未观测空档 ${gap.inSeconds}s'
+      '[KGGM][listen-time] 跳过未观测空档 ${gap.inSeconds}s'
       '（休眠/长卡顿/时钟跳变）',
     );
   }
@@ -1049,7 +1049,7 @@ mixin _PlayerSettings on _PlayerControllerBase {
       // 上报成功后余量（可能不足 5min）同样落盘：下次启动接着累计。
       unawaited(_savePendingListenTime());
     } catch (error) {
-      debugPrint('[KGGGB][listen-time] report failed: $error');
+      debugPrint('[KGGM][listen-time] report failed: $error');
     } finally {
       _isReportingListenTime = false;
     }

@@ -81,7 +81,7 @@ class LocalLyricsService {
     // 一行诊断：本地歌词"没有"时，先要能分清是四种来源全空，还是播放都没
     // 起来（歌词只在起播成功后加载）。issue #32 这类反馈靠这一行定位。
     final future = _load(song).then((lines) {
-      debugPrint('[KGGGB][歌词] 本地歌词就绪: ${song.title} → ${lines.length} 行');
+      debugPrint('[KGGM][歌词] 本地歌词就绪: ${song.title} → ${lines.length} 行');
       return lines;
     });
     _inFlight[key] = future;
@@ -110,7 +110,7 @@ class LocalLyricsService {
         plainEmbeddedLyrics = embedded.trim();
       }
     } catch (error) {
-      debugPrint('[KGGGB][歌词] 读取本地内嵌歌词失败: $error');
+      debugPrint('[KGGM][歌词] 读取本地内嵌歌词失败: $error');
     }
 
     // 3. 本地缓存：路径 + 文件签名都对上才算命中。
@@ -133,7 +133,7 @@ class LocalLyricsService {
         return cached.data;
       }
     } catch (error) {
-      debugPrint('[KGGGB][歌词] 读取本地歌词缓存失败: $error');
+      debugPrint('[KGGM][歌词] 读取本地歌词缓存失败: $error');
     }
 
     // 4. 在线匹配：元数据搜索 → 同名匹配 → 逐个拉歌词，首个非空即缓存返回。
@@ -156,12 +156,12 @@ class LocalLyricsService {
             return lines;
           } catch (error) {
             // 单个候选失败（无版权/VIP 限制/网络抖动）继续下一个。
-            debugPrint('[KGGGB][歌词] 拉取匹配候选歌词失败: $error');
+            debugPrint('[KGGM][歌词] 拉取匹配候选歌词失败: $error');
           }
         }
       } catch (error) {
         // 搜索失败/超时静默：不影响播放，下次播放会重试。
-        debugPrint('[KGGGB][歌词] 本地歌曲在线匹配失败（静默降级）: $error');
+        debugPrint('[KGGM][歌词] 本地歌曲在线匹配失败（静默降级）: $error');
       }
     }
 
@@ -182,7 +182,7 @@ class LocalLyricsService {
           continue;
         }
         if (await sidecar.length() > _maxSidecarBytes) {
-          debugPrint('[KGGGB][歌词] 跳过超过 2MB 的歌词文件: ${sidecar.path}');
+          debugPrint('[KGGM][歌词] 跳过超过 2MB 的歌词文件: ${sidecar.path}');
           continue;
         }
         final content = decodeLocalLyricBytes(await sidecar.readAsBytes());
@@ -192,7 +192,7 @@ class LocalLyricsService {
         }
       } catch (error) {
         // 编码损坏/无权限等：记录后继续下一个来源。
-        debugPrint('[KGGGB][歌词] 读取同名 .lrc 失败: $error');
+        debugPrint('[KGGM][歌词] 读取同名 .lrc 失败: $error');
       }
     }
     return const [];
@@ -210,7 +210,7 @@ class LocalLyricsService {
       fileSize = stat.size;
       fileModifiedMs = stat.modified.millisecondsSinceEpoch;
     } catch (error) {
-      debugPrint('[KGGGB][歌词] 读取本地音频文件信息失败（按未知签名处理）: $error');
+      debugPrint('[KGGM][歌词] 读取本地音频文件信息失败（按未知签名处理）: $error');
     }
     return jsonEncode([
       song.title,
@@ -241,7 +241,7 @@ class LocalLyricsService {
       });
     } catch (error) {
       // 写缓存失败只影响下次播放的命中率，不能影响本次歌词展示。
-      debugPrint('[KGGGB][歌词] 写入本地歌词缓存失败: $error');
+      debugPrint('[KGGM][歌词] 写入本地歌词缓存失败: $error');
     }
   }
 

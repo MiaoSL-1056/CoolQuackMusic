@@ -823,7 +823,7 @@ void _debugLyricLog(String message) {
   if (!AppConfig.debugLyrics || !kDebugMode) {
     return;
   }
-  debugPrint('[KGGGB][lyrics] $message');
+  debugPrint('[KGGM][lyrics] $message');
 }
 
 void _debugLyricLogObject(String label, Object? value) {
@@ -838,11 +838,11 @@ void _debugLyricContent(String label, String content) {
   if (!AppConfig.debugLyrics || !kDebugMode) {
     return;
   }
-  debugPrint('[KGGGB][lyrics] ==== $label ====');
+  debugPrint('[KGGM][lyrics] ==== $label ====');
   const chunkSize = 1800;
   for (var start = 0; start < content.length; start += chunkSize) {
     final end = (start + chunkSize).clamp(0, content.length);
     debugPrint(content.substring(start, end));
   }
-  debugPrint('[KGGGB][lyrics] ==== end $label ====');
+  debugPrint('[KGGM][lyrics] ==== end $label ====');
 }

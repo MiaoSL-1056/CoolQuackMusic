@@ -381,7 +381,7 @@ class DownloadController extends ChangeNotifier {
       }
     }
     if (dropped > 0) {
-      debugPrint('[KGGGB][download] 索引裁剪 $dropped 条坏数据并回写');
+      debugPrint('[KGGM][download] 索引裁剪 $dropped 条坏数据并回写');
       await _persistDownloads();
     }
   }
@@ -434,7 +434,7 @@ class DownloadController extends ChangeNotifier {
       }
     }
     if (dropped > 0) {
-      debugPrint('[KGGGB][download] 播放缓存裁剪 $dropped 条坏数据并回写');
+      debugPrint('[KGGM][download] 播放缓存裁剪 $dropped 条坏数据并回写');
       await _persistPlayCache();
     }
   }
@@ -777,7 +777,7 @@ class DownloadController extends ChangeNotifier {
         if (playUrl.url.isNotEmpty) {
           if (quality != requested) {
             debugPrint(
-              '[KGGGB][download] 音质降级 ${requested.badge} → '
+              '[KGGM][download] 音质降级 ${requested.badge} → '
               '${quality.badge}: ${song.hash}',
             );
           }
@@ -845,7 +845,7 @@ class DownloadController extends ChangeNotifier {
         },
       );
       if (gen != _generation || _disposed) {
-        debugPrint('[KGGGB][download] 代际过期，丢弃传输结果: ${song.title}');
+        debugPrint('[KGGM][download] 代际过期，丢弃传输结果: ${song.title}');
         return;
       }
       // 元数据与歌词写进音频文件（MP3 → ID3v2，FLAC → Vorbis comment），
@@ -854,7 +854,7 @@ class DownloadController extends ChangeNotifier {
       // 的窗口，第三方扫描也会把半成品当成品。
       final enrichedPath = await _enrichDownload(path, song);
       if (gen != _generation || _disposed) {
-        debugPrint('[KGGGB][download] 元数据期间代际过期，丢弃结果: ${song.title}');
+        debugPrint('[KGGM][download] 元数据期间代际过期，丢弃结果: ${song.title}');
         return;
       }
       _downloads[downloadKey] = DownloadEntry(
@@ -915,7 +915,7 @@ class DownloadController extends ChangeNotifier {
         final text = downloadLyricsText(lines);
         if (text.isNotEmpty) lyricsText = text;
       } catch (error) {
-        debugPrint('[KGGGB][download] 拉取歌词失败（已忽略）: ${song.title} $error');
+        debugPrint('[KGGM][download] 拉取歌词失败（已忽略）: ${song.title} $error');
       }
       if (_disposed) return path;
       try {
@@ -926,7 +926,7 @@ class DownloadController extends ChangeNotifier {
           saveLyricsFile: _saveLyricsFile,
         );
       } catch (error) {
-        debugPrint('[KGGGB][download] 写入元数据失败（已忽略）: ${song.title} $error');
+        debugPrint('[KGGM][download] 写入元数据失败（已忽略）: ${song.title} $error');
       }
       // Android：按路径写进公共目录的文件不会自动进系统媒体库。扫描必须在
       // **标签写入尝试之后**——MediaStore 在扫描当刻快照艺人/专辑/封面，
@@ -953,7 +953,7 @@ class DownloadController extends ChangeNotifier {
           .scanForMediaLibrary(path)
           .timeout(const Duration(seconds: 5));
     } catch (error) {
-      debugPrint('[KGGGB][download] 媒体库扫描失败（已忽略）: $error');
+      debugPrint('[KGGM][download] 媒体库扫描失败（已忽略）: $error');
     }
   }
 
@@ -1195,7 +1195,7 @@ class DownloadController extends ChangeNotifier {
       }
     }
     debugPrint(
-      '[KGGGB][download] 对账完成：搬移/采用 ${rewrites.length} 条，'
+      '[KGGM][download] 对账完成：搬移/采用 ${rewrites.length} 条，'
       '移除 $removed 条',
     );
     notifyListeners();
@@ -1236,7 +1236,7 @@ class DownloadController extends ChangeNotifier {
       try {
         await source.copy(retryPath);
       } catch (error) {
-        debugPrint('[KGGGB][download] 历史目录文件跨盘复制失败（保留原路径）: $error');
+        debugPrint('[KGGM][download] 历史目录文件跨盘复制失败（保留原路径）: $error');
         try {
           final partial = File(retryPath);
           if (partial.existsSync()) await partial.delete();
@@ -1249,11 +1249,11 @@ class DownloadController extends ChangeNotifier {
         await source.delete();
       } catch (error) {
         // 删源失败：目标已完整落地，索引指向新路径，源残留由用户清理。
-        debugPrint('[KGGGB][download] 跨盘搬移删源失败（源残留）: $error');
+        debugPrint('[KGGM][download] 跨盘搬移删源失败（源残留）: $error');
       }
       return retryPath;
     } catch (error) {
-      debugPrint('[KGGGB][download] 历史目录文件搬移失败（保留原路径）: $error');
+      debugPrint('[KGGM][download] 历史目录文件搬移失败（保留原路径）: $error');
       return null;
     }
   }
@@ -1334,7 +1334,7 @@ class DownloadController extends ChangeNotifier {
       // 一直没有对应的清理器，公共「下载」目录里会一直堆着几十 MB 的残片。
       await _sweepStaleTagTempFiles(snapshot);
       debugPrint(
-        '[KGGGB][download] 修复完成：共 $total 首，修复 $repaired'
+        '[KGGM][download] 修复完成：共 $total 首，修复 $repaired'
         '（改名 $renamed），跳过 $skipped，失败 $failed',
       );
       return DownloadRepairResult(
@@ -1365,13 +1365,13 @@ class DownloadController extends ChangeNotifier {
     // 否则改名会落在新下载正在用的目标路径上，索引还因 identity 守卫不更新，
     // 变成「文件换了名字、索引还指旧名」。
     if (!identical(_downloads[_downloadKey(entry.song)], entry)) {
-      debugPrint('[KGGGB][download] 修复跳过（条目已变化）: ${entry.song.title}');
+      debugPrint('[KGGM][download] 修复跳过（条目已变化）: ${entry.song.title}');
       return (repaired: false, renamed: false, failed: false);
     }
     // 在播文件：rename 会让正在播放的 Range 请求 404，整文件重写更会直接
     // 把文件短暂替换掉，留到下次（与删下载/历史目录搬移同一条保护口径）。
     if (_isPlayingFile(path)) {
-      debugPrint('[KGGGB][download] 修复跳过（正在播放）: ${entry.song.title}');
+      debugPrint('[KGGM][download] 修复跳过（正在播放）: ${entry.song.title}');
       return (repaired: false, renamed: false, failed: false);
     }
     if (!await File(path).exists()) {
@@ -1384,7 +1384,7 @@ class DownloadController extends ChangeNotifier {
       // 避免在真正的音频数据中间下刀。
       final format = await inspectAudioFile(path);
       if (format.format == AudioFileFormat.unsupported) {
-        debugPrint('[KGGGB][download] 修复跳过（编码不支持）: $path');
+        debugPrint('[KGGM][download] 修复跳过（编码不支持）: $path');
         return (repaired: false, renamed: false, failed: false);
       }
       var finalPath = path;
@@ -1399,7 +1399,7 @@ class DownloadController extends ChangeNotifier {
         await _relocateLyricsSidecar(path, corrected);
         await _updateRepairedPath(entry, corrected);
         debugPrint(
-          '[KGGGB][download] 修复：扩展名已纠正 '
+          '[KGGM][download] 修复：扩展名已纠正 '
           '${_basenameOf(path)} -> ${_basenameOf(corrected)}',
         );
       }
@@ -1415,7 +1415,7 @@ class DownloadController extends ChangeNotifier {
         saveLyricsFile: _saveLyricsFile,
       );
       if (!metadata.tagsWritten) {
-        debugPrint('[KGGGB][download] 修复未生效（标签没写进去）: $finalPath');
+        debugPrint('[KGGM][download] 修复未生效（标签没写进去）: $finalPath');
         return (repaired: false, renamed: false, failed: true);
       }
       // 3) 只对公共目录重扫媒体库：应用专属目录系统不索引，扫了没意义。
@@ -1429,7 +1429,7 @@ class DownloadController extends ChangeNotifier {
       }
       return (repaired: true, renamed: renamed, failed: false);
     } catch (error) {
-      debugPrint('[KGGGB][download] 修复失败（保留原文件）: ${entry.song.title} $error');
+      debugPrint('[KGGM][download] 修复失败（保留原文件）: ${entry.song.title} $error');
       return (repaired: false, renamed: false, failed: true);
     } finally {
       _releaseMetadataSlot();
@@ -1466,7 +1466,7 @@ class DownloadController extends ChangeNotifier {
       await source.rename(target);
     } catch (error) {
       // 边文件只是可移植副本：搬不动不影响音频与标签，下次写 `.lrc` 会覆盖。
-      debugPrint('[KGGGB][download] 迁移 LRC 边文件失败（已忽略）: $error');
+      debugPrint('[KGGM][download] 迁移 LRC 边文件失败（已忽略）: $error');
     }
   }
 
@@ -1499,7 +1499,7 @@ class DownloadController extends ChangeNotifier {
       try {
         await _service.cleanStaleTagTempFilesIn(dir);
       } catch (error) {
-        debugPrint('[KGGGB][download] 清理标签临时文件失败（已忽略）: $error');
+        debugPrint('[KGGM][download] 清理标签临时文件失败（已忽略）: $error');
       }
     }
   }

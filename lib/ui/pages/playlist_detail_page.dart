@@ -675,7 +675,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
         _unavailableSongCount = unavailableCount;
       });
     } catch (error) {
-      debugPrint('[KGGGB][playlist] 全量歌曲加载失败: $error');
+      debugPrint('[KGGM][playlist] 全量歌曲加载失败: $error');
       // 异常复位同样只允许拥有者：新代际在途时旧任务的异常不得清新标记。
       _releaseAllSongsFlags(gen, silent: silent);
     }

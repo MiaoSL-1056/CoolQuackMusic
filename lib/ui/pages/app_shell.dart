@@ -762,7 +762,7 @@ class AppShortcutScope extends StatelessWidget {
                   // 仅日志吞掉，避免未处理异步异常上报
                   unawaited(
                     player.seek(target).catchError((Object error) {
-                      debugPrint('[KGGGB][shortcut] seek 失败已忽略: $error');
+                      debugPrint('[KGGM][shortcut] seek 失败已忽略: $error');
                     }),
                   );
                 }

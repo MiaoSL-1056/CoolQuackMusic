@@ -102,26 +102,6 @@ class _AboutPageState extends State<AboutPage> {
               ],
             ),
           ),
-          // 项目信息（含参考项目地址）
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(22, 18, 22, 8),
-              child: _InfoSection(
-                children: [
-                  const _InfoRow(label: '项目名称', value: AppConfig.appName),
-                  const _InfoRow(label: '作者', value: 'MiaoSL'),
-                  const _InfoRow(
-                    label: '参考项目',
-                    value: 'https://github.com/umr-xiaomai/kgka_Music_hl',
-                  ),
-                  const _InfoRow(
-                    label: '',
-                    value: 'https://github.com/bamboostrip/shiyin-music',
-                  ),
-                ],
-              ),
-            ),
-          ),
           // 技术更新摘要（不含任何项目/软件名称）
           SliverToBoxAdapter(
             child: Padding(
@@ -150,6 +130,20 @@ class _AboutPageState extends State<AboutPage> {
                     '承担赔偿责任；开源许可证"AS IS"条款亦构成约定免责基础。用户应'
                     '自行确保使用行为合法合规，严禁商用、二次分发或绕过付费机制。'
                     '权利人可提交权属证明通知移除。使用即视为知悉并同意本声明。',
+              ),
+            ),
+          ),
+          // 参考项目（独立成框，置于免责声明下方）
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(22, 16, 22, 8),
+              child: _LinkCard(
+                icon: Icons.link_rounded,
+                title: '参考项目',
+                links: const [
+                  'https://github.com/umr-xiaomai/kgka_Music_hl',
+                  'https://github.com/bamboostrip/shiyin-music',
+                ],
               ),
             ),
           ),
@@ -671,5 +665,73 @@ class _TextCard extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// 参考项目卡片（标题 + 一组可点击链接）。
+class _LinkCard extends StatelessWidget {
+  const _LinkCard({
+    required this.icon,
+    required this.title,
+    required this.links,
+  });
+
+  final IconData icon;
+  final String title;
+  final List<String> links;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 20, color: scheme.primary),
+              const SizedBox(width: 8),
+              Text(
+                title,
+                style: textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          for (final link in links)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => _open(context, link),
+                child: Text(
+                  link,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: scheme.primary,
+                    height: 1.5,
+                    decoration: TextDecoration.underline,
+                    decorationColor: scheme.primary.withValues(alpha: .4),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  static Future<void> _open(BuildContext context, String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri != null) await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 }

@@ -414,7 +414,7 @@ class ShortcutController extends ChangeNotifier {
         _bindings = decoded ?? _defaults();
       }
     } catch (error) {
-      debugPrint('[KGGGB][shortcuts] 读取快捷键配置失败（回退默认）: $error');
+      debugPrint('[KGGM][shortcuts] 读取快捷键配置失败（回退默认）: $error');
       _bindings = _defaults();
     }
     notifyListeners();
@@ -513,7 +513,7 @@ class ShortcutController extends ChangeNotifier {
       );
     } catch (error) {
       // 写盘失败只影响「下次启动是否记得」，本次会话已生效。
-      debugPrint('[KGGGB][shortcuts] 保存快捷键配置失败（忽略）: $error');
+      debugPrint('[KGGM][shortcuts] 保存快捷键配置失败（忽略）: $error');
     }
   }
 }

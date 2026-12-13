@@ -184,7 +184,7 @@ class LocalArtworkService {
       }
     } catch (error) {
       // 读取失败不进负缓存：外接盘慢挂载/瞬时 IO 错误后，挂载完成即可恢复。
-      debugPrint('[KGGGB][artwork] 读取本地封面失败(不缓存): $source ($error)');
+      debugPrint('[KGGM][artwork] 读取本地封面失败(不缓存): $source ($error)');
       return (kind: _ArtworkRead.failed, bytes: null);
     }
     // avFoundation 等暂未接读取通道的平台：按无图处理（iOS/macOS 本地音乐扫描尚未支持，进负缓存无害）。
@@ -209,7 +209,7 @@ class LocalArtworkService {
     try {
       base = await (debugSystemArtRootOverride ?? getTemporaryDirectory)();
     } catch (error) {
-      debugPrint('[KGGGB][artwork] 取缓存目录失败: $error');
+      debugPrint('[KGGM][artwork] 取缓存目录失败: $error');
       return null;
     }
     // 文件名 = 读取目标的哈希 + 按魔数识别的扩展名：同一个文件（无论按
@@ -236,7 +236,7 @@ class LocalArtworkService {
       await temp.writeAsBytes(bytes, flush: true);
       await temp.rename(target.path);
     } catch (error) {
-      debugPrint('[KGGGB][artwork] 系统封面落盘失败: $source ($error)');
+      debugPrint('[KGGM][artwork] 系统封面落盘失败: $source ($error)');
       return null;
     }
     // 淘汰同步等完：目录里最多 65 个文件，列目录 + stat 是毫秒级的事，
@@ -314,7 +314,7 @@ class LocalArtworkService {
         } catch (_) {}
       }
     } catch (error) {
-      debugPrint('[KGGGB][artwork] 清理落盘封面失败(忽略): $error');
+      debugPrint('[KGGM][artwork] 清理落盘封面失败(忽略): $error');
     }
   }
 

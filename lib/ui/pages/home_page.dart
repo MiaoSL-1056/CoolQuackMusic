@@ -970,7 +970,7 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
       await widget.cache.remove(cacheKey);
     } catch (error) {
       // 删缓存失败（平台异常）不影响重载：内存态已清、网络会覆盖写。
-      debugPrint('[KGGGB][home] 清理首页缓存失败: $error');
+      debugPrint('[KGGM][home] 清理首页缓存失败: $error');
       wiped = false;
     }
     await reloadForIdentityChange(skipDisk: !wiped);
@@ -1014,7 +1014,7 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
       // 今天的播。不消费本次机会，等网络刷新后的 onDataArrived 再触发。
       if (selection.source == StartupPlaySource.dailyRecommend &&
           !data.daily.isForToday) {
-        debugPrint('[KGGGB][home] 开机自启待今日每日推荐：当前数据非今日拉取');
+        debugPrint('[KGGM][home] 开机自启待今日每日推荐：当前数据非今日拉取');
         return;
       }
       // 数据未就绪（无恢复状态且每日推荐为空，如上次会话接口失败留下的
@@ -1026,11 +1026,11 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
         // 只在启动窗口打几次：实机排查「自启不播」时，必须先能分清
         // 「自启没触发」和「触发了但起播被状态机拒绝」（后者见 player 的
         // 「起播被拒绝: …」日志）。
-        debugPrint('[KGGGB][home] 开机自启待数据：恢复未完成且每日推荐为空');
+        debugPrint('[KGGM][home] 开机自启待数据：恢复未完成且每日推荐为空');
         return;
       }
       _hasAutoPlayed = true;
-      debugPrint('[KGGGB][home] 开机自启消费本次机会: ${selection.summary}');
+      debugPrint('[KGGM][home] 开机自启消费本次机会: ${selection.summary}');
 
       // 必须推迟到首帧构建完成后执行：_checkAndAutoPlay 会在 initState
       // 阶段被同步调用，此时直接调用 playSong 会触发 notifyListeners()，
@@ -1117,13 +1117,13 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
           break;
       }
     } catch (error) {
-      debugPrint('[KGGGB][home] 启动播放来源失败，回退: $error');
+      debugPrint('[KGGM][home] 启动播放来源失败，回退: $error');
     }
     if (started) return;
 
     // 等待接口期间用户可能已经手动起播：回退分支同样不能顶掉用户操作。
     if (widget.player.isPlaying) {
-      debugPrint('[KGGGB][home] 用户已起播，放弃启动来源回退');
+      debugPrint('[KGGM][home] 用户已起播，放弃启动来源回退');
       return;
     }
 
@@ -1848,11 +1848,11 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
                           visible: showRefreshEqualizer,
                         ),
                       ),
-                    // 猜你喜欢：推荐页首屏第一块内容（随内容滚动），
-                    // 紧接分类栏下方，消除顶部大片空白。
+                    // 猜你喜欢：推荐页首屏第一块内容（随内容滚动）。
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                        // 与分类栏拉开一点距离（原来贴太近）。
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
                         child: ConstrainedBox(
                           constraints: BoxConstraints(
                             maxWidth:

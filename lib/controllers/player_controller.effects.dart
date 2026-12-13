@@ -307,7 +307,7 @@ mixin _PlayerEffects on _PlayerControllerBase {
         await player.setAudioEffectFilters(filters);
       }
     } catch (error) {
-      debugPrint('[KGGGB][audio-effects] Desktop filters failed: $error');
+      debugPrint('[KGGM][audio-effects] Desktop filters failed: $error');
     }
   }
 

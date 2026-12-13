@@ -78,7 +78,7 @@ class PrefsCompaction {
       if (decoded is! Map<String, dynamic>) return null;
       return _apply(file, decoded, originalBytes);
     } catch (error, stack) {
-      debugPrint('[KGGGB][prefs] 启动瘦身失败（已跳过）: $error\n$stack');
+      debugPrint('[KGGM][prefs] 启动瘦身失败（已跳过）: $error\n$stack');
       return null;
     }
   }
@@ -98,7 +98,7 @@ class PrefsCompaction {
     await tmp.rename(file.path);
 
     debugPrint(
-      '[KGGGB][prefs] 启动瘦身完成: '
+      '[KGGM][prefs] 启动瘦身完成: '
       '${(originalBytes / (1024 * 1024)).toStringAsFixed(1)}MB → '
       '${(compactedText.length / (1024 * 1024)).toStringAsFixed(1)}MB'
       '（删除歌词缓存 ${result.droppedLyricKeys} 条，'

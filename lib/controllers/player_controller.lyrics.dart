@@ -282,7 +282,7 @@ mixin _PlayerLyrics on _PlayerControllerBase {
         }
       }
     } catch (error) {
-      debugPrint('[KGGGB][歌词] 歌词进度偏移恢复失败（跳过）: $error');
+      debugPrint('[KGGM][歌词] 歌词进度偏移恢复失败（跳过）: $error');
     }
   }
 

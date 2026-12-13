@@ -98,7 +98,7 @@ class LegacyMigration {
       try {
         await _migratePlatformDataDirs();
       } catch (error, stack) {
-        debugPrint('[KGGGB][migration] 平台数据目录迁移异常（已跳过）: $error\n$stack');
+        debugPrint('[KGGM][migration] 平台数据目录迁移异常（已跳过）: $error\n$stack');
       }
       debugPrint(
         '[startup] 迁移-平台目录 +${platformWatch.elapsedMilliseconds}ms',
@@ -132,19 +132,19 @@ class LegacyMigration {
         '[startup] 迁移-旧键扫描 +${keyMigrationWatch.elapsedMilliseconds}ms',
       );
     } catch (error, stack) {
-      debugPrint('[KGGGB][migration] 旧键迁移异常（已跳过）: $error\n$stack');
+      debugPrint('[KGGM][migration] 旧键迁移异常（已跳过）: $error\n$stack');
     }
     if (prefs == null) return;
     // 下载/播放缓存目录迁移彼此独立，任一失败不影响另一个。
     try {
       await _migrateDownloadsDir(prefs);
     } catch (error, stack) {
-      debugPrint('[KGGGB][migration] 下载目录迁移异常（已跳过）: $error\n$stack');
+      debugPrint('[KGGM][migration] 下载目录迁移异常（已跳过）: $error\n$stack');
     }
     try {
       await _migratePlayCacheDir(prefs);
     } catch (error, stack) {
-      debugPrint('[KGGGB][migration] 播放缓存目录迁移异常（已跳过）: $error\n$stack');
+      debugPrint('[KGGM][migration] 播放缓存目录迁移异常（已跳过）: $error\n$stack');
     }
     debugPrint('[startup] 迁移总计 +${migrationWatch.elapsedMilliseconds}ms');
   }
@@ -192,7 +192,7 @@ class LegacyMigration {
     if (ok) {
       await prefs.remove(from);
     } else {
-      debugPrint('[KGGGB][migration] 迁移键 $from → $to 写入失败，保留旧键');
+      debugPrint('[KGGM][migration] 迁移键 $from → $to 写入失败，保留旧键');
     }
   }
 
@@ -266,7 +266,7 @@ class LegacyMigration {
     if (await newDir.exists() && await _directoryHasEntries(newDir)) {
       // 新旧目录都非空：不做合并（避免同名覆盖），旧索引路径继续有效，
       // 新下载自然落到新目录。
-      debugPrint('[KGGGB][migration] $oldName 与 $newName 并存，跳过目录合并');
+      debugPrint('[KGGM][migration] $oldName 与 $newName 并存，跳过目录合并');
       return;
     }
     try {
@@ -275,10 +275,10 @@ class LegacyMigration {
       if (await newDir.exists()) await newDir.delete();
       await oldDir.rename(newPath);
       await _rewriteIndex(prefs, indexKey, oldName, newName);
-      debugPrint('[KGGGB][migration] 已迁移目录 $oldName → $newName');
+      debugPrint('[KGGM][migration] 已迁移目录 $oldName → $newName');
     } catch (error) {
       // 跨卷 rename 等失败：保持旧路径可用，不重写索引。
-      debugPrint('[KGGGB][migration] 目录 $oldName 迁移失败（保留旧路径）: $error');
+      debugPrint('[KGGM][migration] 目录 $oldName 迁移失败（保留旧路径）: $error');
     }
   }
 
@@ -417,10 +417,10 @@ class LegacyMigration {
     try {
       if (await oldPlist.exists() && !await newPlist.exists()) {
         await oldPlist.copy(newPlist.path);
-        debugPrint('[KGGGB][migration] 已复制 macOS 偏好域 $_oldMacosBundleId → $_newMacosBundleId');
+        debugPrint('[KGGM][migration] 已复制 macOS 偏好域 $_oldMacosBundleId → $_newMacosBundleId');
       }
     } catch (error) {
-      debugPrint('[KGGGB][migration] macOS 偏好域复制失败: $error');
+      debugPrint('[KGGM][migration] macOS 偏好域复制失败: $error');
     }
   }
 
@@ -452,7 +452,7 @@ class LegacyMigration {
     try {
       if (await newDir.exists()) {
         if (await _directoryHasEntries(newDir)) {
-          debugPrint('[KGGGB][migration] $label：目标已存在且非空，跳过合并');
+          debugPrint('[KGGM][migration] $label：目标已存在且非空，跳过合并');
           return;
         }
         // rename 要求目标不存在：空壳目录先删。
@@ -462,9 +462,9 @@ class LegacyMigration {
       final parent = newDir.parent;
       if (!await parent.exists()) await parent.create(recursive: true);
       await oldDir.rename(newPath);
-      debugPrint('[KGGGB][migration] 已迁移 $label');
+      debugPrint('[KGGM][migration] 已迁移 $label');
     } catch (error) {
-      debugPrint('[KGGGB][migration] $label 迁移失败（保留旧路径）: $error');
+      debugPrint('[KGGM][migration] $label 迁移失败（保留旧路径）: $error');
     }
   }
 }

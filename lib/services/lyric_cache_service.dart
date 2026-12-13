@@ -87,7 +87,7 @@ class LyricCacheService {
       }
       return lines;
     } catch (error) {
-      debugPrint('[KGGGB][lyric-cache] 读取失败（忽略）hash=$hash: $error');
+      debugPrint('[KGGM][lyric-cache] 读取失败（忽略）hash=$hash: $error');
       return null;
     }
   }
@@ -104,7 +104,7 @@ class LyricCacheService {
       };
       await file.writeAsString(jsonEncode(payload), flush: true);
     } catch (error) {
-      debugPrint('[KGGGB][lyric-cache] 写入失败（忽略）hash=$hash: $error');
+      debugPrint('[KGGM][lyric-cache] 写入失败（忽略）hash=$hash: $error');
     }
   }
 
@@ -149,7 +149,7 @@ class LyricCacheService {
         } catch (_) {}
       }
     } catch (error) {
-      debugPrint('[KGGGB][lyric-cache] 清空失败（忽略）: $error');
+      debugPrint('[KGGM][lyric-cache] 清空失败（忽略）: $error');
     }
   }
 
@@ -207,12 +207,12 @@ class LyricCacheService {
       }
       if (removed > 0) {
         debugPrint(
-          '[KGGGB][lyric-cache] 容量裁剪：删除 $removed 条，'
+          '[KGGM][lyric-cache] 容量裁剪：删除 $removed 条，'
           '剩余 ${(total / (1024 * 1024)).toStringAsFixed(1)}MB',
         );
       }
     } catch (error) {
-      debugPrint('[KGGGB][lyric-cache] 裁剪失败（忽略）: $error');
+      debugPrint('[KGGM][lyric-cache] 裁剪失败（忽略）: $error');
     }
   }
 
@@ -240,7 +240,7 @@ class LyricCacheService {
     } catch (error) {
       // 拿不到目录就彻底关闭，避免每次加载歌词都重试一遍。
       _disabled = true;
-      debugPrint('[KGGGB][lyric-cache] 初始化目录失败（本次会话关闭）: $error');
+      debugPrint('[KGGM][lyric-cache] 初始化目录失败（本次会话关闭）: $error');
       return null;
     }
   }

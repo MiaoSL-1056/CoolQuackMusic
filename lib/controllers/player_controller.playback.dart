@@ -72,7 +72,7 @@ mixin _PlayerPlayback on _PlayerControllerBase {
     // playing 状态，AudioFocus/WakeLock 才不会在后台切歌时被系统收回。
     unawaited(audioPlayer.setVolume(0.0));
     debugPrint(
-      '[KGGGB][player] 切歌静音旧音频(代际=$generation): '
+      '[KGGM][player] 切歌静音旧音频(代际=$generation): '
       '${from.title} → ${to.title}（不 pause，保持焦点/WakeLock）',
     );
     return generation;
@@ -92,7 +92,7 @@ mixin _PlayerPlayback on _PlayerControllerBase {
       return;
     }
     _engineMutedForSwitch = false;
-    debugPrint('[KGGGB][player] 解除切歌静音(代际=$generation, 原因=$reason)');
+    debugPrint('[KGGM][player] 解除切歌静音(代际=$generation, 原因=$reason)');
     await _applyLoudnessGain(instant: true);
   }
 
@@ -231,7 +231,7 @@ mixin _PlayerPlayback on _PlayerControllerBase {
         // 旧实现在这里无条件 pause()；completed/已暂停时那次 pause 反而会让
         // audio_service 释放 WakeLock（黑屏后台自动切歌失败的主因），必须跳过。
         debugPrint(
-          '[KGGGB][player] 切歌不静音不暂停: isPlaying=$isPlaying '
+          '[KGGM][player] 切歌不静音不暂停: isPlaying=$isPlaying '
           'state=${audioPlayer.processingState.name} '
           'handlingCompletion=$_isHandlingCompletion',
         );
@@ -310,7 +310,7 @@ mixin _PlayerPlayback on _PlayerControllerBase {
         // mediaItem 抢回去，歌词/高潮等已有 hash 序号守卫，唯独主播放
         // 路径此前没有。
         if (currentSong?.hash != song.hash) {
-          debugPrint('[KGGGB][player] 地址解析期间已切歌，丢弃旧结果: ${song.title}');
+          debugPrint('[KGGM][player] 地址解析期间已切歌，丢弃旧结果: ${song.title}');
           _nextLog('playSong 放弃(解析期间已切歌): ${song.title}');
           return;
         }
@@ -341,7 +341,7 @@ mixin _PlayerPlayback on _PlayerControllerBase {
         // 存在性探测（NAS 失联可挂数秒）与上面的网络解析同为挂起点：
         // 期间用户可能已切歌，旧歌不得继续 loadSong 抢回引擎与媒体会话。
         if (currentSong?.hash != song.hash) {
-          debugPrint('[KGGGB][player] 预检期间已切歌，丢弃旧结果: ${song.title}');
+          debugPrint('[KGGM][player] 预检期间已切歌，丢弃旧结果: ${song.title}');
           _nextLog('playSong 放弃(预检期间已切歌): ${song.title}');
           return;
         }
@@ -382,7 +382,7 @@ mixin _PlayerPlayback on _PlayerControllerBase {
       // 旧歌的 seek/play/缓存后置动作全部作废，避免新歌被旧歌的
       // 播放指令打回。
       if (currentSong?.hash != song.hash) {
-        debugPrint('[KGGGB][player] 加载期间已切歌，中止旧歌后续动作: ${song.title}');
+        debugPrint('[KGGM][player] 加载期间已切歌，中止旧歌后续动作: ${song.title}');
         _nextLog('playSong 放弃(加载期间已切歌): ${song.title}');
         return;
       }
@@ -461,7 +461,7 @@ mixin _PlayerPlayback on _PlayerControllerBase {
       if (networkUrl != null && isAudioPrecacheAllowed) {
         _schedulePlayCache(song, audioQuality, networkUrl);
       } else if (networkUrl != null) {
-        debugPrint('[KGGGB][player] 蜂窝网络跳过播后缓存: ${song.title}');
+        debugPrint('[KGGM][player] 蜂窝网络跳过播后缓存: ${song.title}');
       }
     } catch (error) {
       if (_disposed) return;
@@ -511,7 +511,7 @@ mixin _PlayerPlayback on _PlayerControllerBase {
           _autoSkippedInStreak == 0) {
         // 等待期间用户可能已切歌：旧歌的自动重试不得抢回播放权。
         if (currentSong?.hash != song.hash) {
-          debugPrint('[KGGGB][player] 重试前歌曲已切换，放弃重试: ${song.title}');
+          debugPrint('[KGGM][player] 重试前歌曲已切换，放弃重试: ${song.title}');
           return;
         }
         errorMessage = '播放失败，正在重试...';
@@ -519,10 +519,10 @@ mixin _PlayerPlayback on _PlayerControllerBase {
         await Future<void>.delayed(const Duration(seconds: 2));
         if (_disposed) return;
         if (currentSong?.hash != song.hash) {
-          debugPrint('[KGGGB][player] 重试等待期间歌曲已切换，放弃重试: ${song.title}');
+          debugPrint('[KGGM][player] 重试等待期间歌曲已切换，放弃重试: ${song.title}');
           return;
         }
-        debugPrint('[KGGGB][player] 播放失败，自动重试: ${song.title} ($error)');
+        debugPrint('[KGGM][player] 播放失败，自动重试: ${song.title} ($error)');
         await playSong(
           song,
           queue: queue,
@@ -542,7 +542,7 @@ mixin _PlayerPlayback on _PlayerControllerBase {
       // 确定性失败落错误态前同样确认仍是当前歌：切歌后的旧错误不得
       // 覆盖新歌的加载/播放状态。
       if (currentSong?.hash != song.hash) {
-        debugPrint('[KGGGB][player] 失败落错误态前歌曲已切换，跳过: ${song.title}');
+        debugPrint('[KGGM][player] 失败落错误态前歌曲已切换，跳过: ${song.title}');
         return;
       }
       unawaited(_audioHandler.pause(userInitiated: false));
@@ -695,7 +695,7 @@ mixin _PlayerPlayback on _PlayerControllerBase {
       _consecutiveNearEndSkips = 0;
       _nearEndSkipStreakSince = null;
       debugPrint(
-        '[KGGGB][player] 曲末解码失败，按播完自动切歌: ${song.title} '
+        '[KGGM][player] 曲末解码失败，按播完自动切歌: ${song.title} '
         '(${errorPosition.inMilliseconds}/${songDuration.inMilliseconds}ms, $error)',
       );
       _nextLog(
@@ -707,7 +707,7 @@ mixin _PlayerPlayback on _PlayerControllerBase {
       return;
     }
 
-    debugPrint('[KGGGB][player] 播放中出错: ${song.title} ($error)');
+    debugPrint('[KGGM][player] 播放中出错: ${song.title} ($error)');
     _nextLog(
       '引擎错误 → 非曲末，落"播放中断"失败路径: ${song.title} '
       'errorPos=${errorPosition.inMilliseconds}ms '
@@ -765,7 +765,7 @@ mixin _PlayerPlayback on _PlayerControllerBase {
         DateTime.now().difference(since) >= _kAutoSkipWallClockBudget;
     if (_consecutiveNearEndSkips >= effectiveLimit || overBudget) {
       debugPrint(
-        '[KGGGB][player] 曲末跳过已达上限 '
+        '[KGGM][player] 曲末跳过已达上限 '
         '($_consecutiveNearEndSkips/$effectiveLimit'
         '${overBudget ? '，已超墙钟预算' : ''})，停止自动切歌: ${song.title}',
       );
@@ -784,7 +784,7 @@ mixin _PlayerPlayback on _PlayerControllerBase {
       '曲末跳过计入预算 ($_consecutiveNearEndSkips/$effectiveLimit): ${song.title}',
     );
     debugPrint(
-      '[KGGGB][player] 曲末失败计入跳过预算 '
+      '[KGGM][player] 曲末失败计入跳过预算 '
       '($_consecutiveNearEndSkips/$effectiveLimit): ${song.title}',
     );
     return true;
@@ -839,7 +839,7 @@ mixin _PlayerPlayback on _PlayerControllerBase {
       // 失败 streak：那些路径每 5s 就重试一次，10s 内就会打满 3 次阈值，
       // 触发自动跳过并连环跳（隧道/坏 CDN 下把队列静默推走 3~5 首）。
       // 只留日志：错误态由起播失败路径自己写，watchdog 的次数上限负责收敛。
-      debugPrint('[KGGGB][player] 自动续播失败（不计入失败阈值）: ${song.title}');
+      debugPrint('[KGGM][player] 自动续播失败（不计入失败阈值）: ${song.title}');
       return;
     }
     if (localIssue == LocalPlaybackIssue.missing) {
@@ -876,7 +876,7 @@ mixin _PlayerPlayback on _PlayerControllerBase {
         DateTime.now().difference(since) >= _kAutoSkipWallClockBudget;
     if (skipped >= skipLimit || overBudget) {
       debugPrint(
-        '[KGGGB][player] ${noSource ? '无音源' : '连续失败 $_consecutivePlayFailures 次'}'
+        '[KGGM][player] ${noSource ? '无音源' : '连续失败 $_consecutivePlayFailures 次'}'
         '，本轮已自动跳过 $skipped 首（上限 $skipLimit'
         '${overBudget ? '，已超墙钟预算 $_kAutoSkipWallClockBudget' : ''}），停止跳转',
       );
@@ -900,7 +900,7 @@ mixin _PlayerPlayback on _PlayerControllerBase {
       _autoSkippedInStreak++;
     }
     debugPrint(
-      '[KGGGB][player] ${noSource ? '无音源' : '连续失败 $_consecutivePlayFailures 次'}'
+      '[KGGM][player] ${noSource ? '无音源' : '连续失败 $_consecutivePlayFailures 次'}'
       '，自动跳过: ${song.title}',
     );
     final toastMessage = noSource
@@ -927,7 +927,7 @@ mixin _PlayerPlayback on _PlayerControllerBase {
       // 流程已经切走。此刻 currentSong 不再是失败的那首就放弃，否则会连跳
       // 两首——把本来可播的下一首也丢掉。
       if (!_isSameSongIdentity(currentSong, song)) {
-        debugPrint('[KGGGB][player] 自动跳过放弃(已切歌): ${song.title}');
+        debugPrint('[KGGM][player] 自动跳过放弃(已切歌): ${song.title}');
         return;
       }
       unawaited(_advanceToNext());
@@ -1009,7 +1009,7 @@ mixin _PlayerPlayback on _PlayerControllerBase {
         );
         if (retryUrl.url.isNotEmpty) {
           debugPrint(
-            '[KGGGB][smart-quality] ${audioQuality.badge} 失败，'
+            '[KGGM][smart-quality] ${audioQuality.badge} 失败，'
             '已降级为 ${fallback.badge}',
           );
           return retryUrl;
@@ -1039,7 +1039,7 @@ mixin _PlayerPlayback on _PlayerControllerBase {
           result.status == VipClaimStatus.success ||
           result.status == VipClaimStatus.alreadyClaimed;
       if (!claimed) return VipRetryOutcome.failed;
-      debugPrint('[KGGGB][player] VIP 已领取，重试播放: ${song.title}');
+      debugPrint('[KGGM][player] VIP 已领取，重试播放: ${song.title}');
       final PlayUrl playUrl;
       try {
         playUrl = await _api.songUrl(
@@ -1052,7 +1052,7 @@ mixin _PlayerPlayback on _PlayerControllerBase {
         // 今天早已领过、接口仍说需要 VIP，说明这个账号今天就是播不了这首
         // （领取档位不覆盖/需购买专辑），等价无音源。
         if (result.status == VipClaimStatus.alreadyClaimed) {
-          debugPrint('[KGGGB][player] 今日已领 VIP 仍被拒，按无音源处理: ${song.title}');
+          debugPrint('[KGGM][player] 今日已领 VIP 仍被拒，按无音源处理: ${song.title}');
           return VipRetryOutcome.noSource;
         }
         rethrow;
@@ -1061,7 +1061,7 @@ mixin _PlayerPlayback on _PlayerControllerBase {
         // 领取成功（或今日已领）却仍然没有地址：这不是「等 VIP 恢复」能解决的，
         // 对播放器来说等价于无音源。旧实现统一返回 false → 落到连续失败阈值
         // → 同样卡住不跳（issue #25）。
-        debugPrint('[KGGGB][player] VIP 已领取但仍无地址，按无音源处理: ${song.title}');
+        debugPrint('[KGGM][player] VIP 已领取但仍无地址，按无音源处理: ${song.title}');
         return VipRetryOutcome.noSource;
       }
       errorMessage = null;
@@ -1083,7 +1083,7 @@ mixin _PlayerPlayback on _PlayerControllerBase {
       );
       return VipRetryOutcome.resumed;
     } catch (e) {
-      debugPrint('[KGGGB][player] VIP 领取/重试失败: $e');
+      debugPrint('[KGGM][player] VIP 领取/重试失败: $e');
       return VipRetryOutcome.failed;
     }
   }
@@ -1248,7 +1248,7 @@ mixin _PlayerPlayback on _PlayerControllerBase {
         // UI 调用方（歌词行点击等）丢弃本 Future：seek 在非 idle 引擎错误
         // （蓝牙断开/后端抖动）下会故意 rethrow（见 seek 注释），这里不接住
         // 就成了未捕获异步异常。与 queue.dart 的 _seekToStartSafe 同理。
-        debugPrint('[KGGGB][player] seekToAndPlay 失败: $error');
+        debugPrint('[KGGM][player] seekToAndPlay 失败: $error');
         return;
       }
       // 调用方（歌词点击等）常丢弃本 Future，起播失败必须就地接住，
@@ -1256,7 +1256,7 @@ mixin _PlayerPlayback on _PlayerControllerBase {
       try {
         await _ensurePlaying();
       } catch (error) {
-        debugPrint('[KGGGB][player] seekToAndPlay 起播失败: $error');
+        debugPrint('[KGGM][player] seekToAndPlay 起播失败: $error');
       }
     }
   }
@@ -1329,7 +1329,7 @@ mixin _PlayerPlayback on _PlayerControllerBase {
     }
     if (_isHandlingCompletion) {
       // 不同歌说明用户已切走且新歌又播完，放行新歌，旧流程自弃
-      debugPrint('[KGGGB][player] 上一首完成处理中，新歌又完成，直接处理新歌');
+      debugPrint('[KGGM][player] 上一首完成处理中，新歌又完成，直接处理新歌');
     }
     _isHandlingCompletion = true;
     _handlingCompletedHash = song.hash;
@@ -1396,7 +1396,7 @@ mixin _PlayerPlayback on _PlayerControllerBase {
     } catch (error) {
       // playSong 内部不抛；这里只可能是 seek/play 引擎异常，记日志
       // 落错误态，避免 unawaited 调用方的未处理异常
-      debugPrint('[KGGGB][player] 完成处理失败: $error');
+      debugPrint('[KGGM][player] 完成处理失败: $error');
       _nextLog('完成处理异常: ${song.title} → $error');
       if (currentSong?.hash == song.hash) {
         errorMessage = error.toString();

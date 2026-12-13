@@ -341,7 +341,7 @@ class PlayerController extends _PlayerControllerBase
           // 恢复内部若把异常抛出来（prefs 平台异常），不能让它变成未处理的
           // 异步错误：startupRestored 的等待方只看「完成」信号。
           .catchError((Object error) {
-            debugPrint('[KGGGB][player] 设置恢复失败（忽略）: $error');
+            debugPrint('[KGGM][player] 设置恢复失败（忽略）: $error');
           }),
     );
     unawaited(
@@ -352,7 +352,7 @@ class PlayerController extends _PlayerControllerBase
             }
           })
           .catchError((Object error) {
-            debugPrint('[KGGGB][player] 播放状态恢复失败（忽略）: $error');
+            debugPrint('[KGGM][player] 播放状态恢复失败（忽略）: $error');
           }),
     );
     // 车机切网（WiFi ↔ 蜂窝 ↔ 离线）后恢复网络时，若上一首因断网停在
@@ -376,7 +376,7 @@ class PlayerController extends _PlayerControllerBase
         // 链路真断这条路由本钩子负责，watchdog 该收手——两路同时续播会
         // 互相打断（后发起的那次会顶掉前一次的加载）。
         _cancelNetworkRecovery();
-        debugPrint('[KGGGB][player] 网络已恢复，自动重播: ${song.title}');
+        debugPrint('[KGGM][player] 网络已恢复，自动重播: ${song.title}');
         // 自动重播是流程续跑，不是新的用户意图：不能借它解除
         // 「蓝牙断开停止播放」的保护，否则断网重连后会自己播到扬声器。
         // 走 _playAutomaticRecovery 而不是裸 playSong：这条路径的失败同样
@@ -1688,7 +1688,7 @@ abstract class _PlayerControllerBase extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_currentPositionKey, payload);
     } catch (error) {
-      debugPrint('[KGGGB][player] 播放进度写盘失败（忽略）: $error');
+      debugPrint('[KGGM][player] 播放进度写盘失败（忽略）: $error');
     }
   }
 

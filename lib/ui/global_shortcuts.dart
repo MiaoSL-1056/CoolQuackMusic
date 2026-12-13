@@ -133,7 +133,7 @@ class GlobalShortcutController extends ChangeNotifier {
         _enabled = prefs.getBool(enabledPrefsKey) ?? true;
       }
     } catch (error) {
-      debugPrint('[KGGGB][global-shortcuts] 读取全局快捷键配置失败（回退默认）: $error');
+      debugPrint('[KGGM][global-shortcuts] 读取全局快捷键配置失败（回退默认）: $error');
       _bindings = _defaults();
       _enabled = true;
     }
@@ -150,7 +150,7 @@ class GlobalShortcutController extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(enabledPrefsKey, value);
     } catch (error) {
-      debugPrint('[KGGGB][global-shortcuts] 保存总开关失败（忽略）: $error');
+      debugPrint('[KGGM][global-shortcuts] 保存总开关失败（忽略）: $error');
     }
   }
 
@@ -245,7 +245,7 @@ class GlobalShortcutController extends ChangeNotifier {
         }),
       );
     } catch (error) {
-      debugPrint('[KGGGB][global-shortcuts] 保存全局快捷键配置失败（忽略）: $error');
+      debugPrint('[KGGM][global-shortcuts] 保存全局快捷键配置失败（忽略）: $error');
     }
   }
 }

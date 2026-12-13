@@ -604,7 +604,7 @@ class AuthController extends ChangeNotifier {
           // 标记就崩了」，甚至是同一个账号后来又被重新登录（那时它在列表里），
           // 都不该把用户踢下线。
           savedAccountFor(storedUserId) == null) {
-        debugPrint('[KGGGB][auth] 账号已移除但活动键残留，补完登出清理');
+        debugPrint('[KGGM][auth] 账号已移除但活动键残留，补完登出清理');
         // 先把会话摆好再清：_clearSession 靠 session.userId 决定要清哪个
         // 账号的分键数据，直接清会把它的数据留在盘上。
         session = restored;
@@ -962,7 +962,7 @@ class AuthController extends ChangeNotifier {
       // 这类逃逸异常（prefs 写盘异常）。绝不能让它冒到 UI——面板的
       // `await switchAccount()` 没有 try/catch，一冒就变成「点了没反应」，
       // 连失败 toast 都不会弹。
-      debugPrint('[KGGGB][auth] 切号异常（已按失败处理）: $error');
+      debugPrint('[KGGM][auth] 切号异常（已按失败处理）: $error');
       if (errorMessage == null || errorMessage!.isEmpty) {
         errorMessage = _errorText(error);
       }
@@ -1115,7 +1115,7 @@ class AuthController extends ChangeNotifier {
           errorMessage = '该账号登录态已失效，请重新登录';
           return false;
         }
-        debugPrint('[KGGGB][auth] 切号时刷新 token 失败，按离线处理: $error');
+        debugPrint('[KGGM][auth] 切号时刷新 token 失败，按离线处理: $error');
         refreshed = null;
       }
       if (myGen != _accountGeneration) return false;
@@ -1214,7 +1214,7 @@ class AuthController extends ChangeNotifier {
       try {
         await rollback();
       } catch (rollbackError) {
-        debugPrint('[KGGGB][auth] 切号回滚失败（保留失败结论）: $rollbackError');
+        debugPrint('[KGGM][auth] 切号回滚失败（保留失败结论）: $rollbackError');
       }
       errorMessage = _errorText(error);
       return false;
@@ -1352,7 +1352,7 @@ class AuthController extends ChangeNotifier {
         try {
           await _api.logout();
         } catch (error) {
-          debugPrint('[KGGGB][auth] 移除当前账号时服务端登出失败: $error');
+          debugPrint('[KGGM][auth] 移除当前账号时服务端登出失败: $error');
         }
         await _clearSession();
         // 清理完成才摘标记：中途失败/被杀时标记仍在，下次 restore 会补完。
@@ -1377,7 +1377,7 @@ class AuthController extends ChangeNotifier {
         try {
           await _api.logout();
         } catch (error) {
-          debugPrint('[KGGGB][auth] 服务端登出失败（本地照常清理）: $error');
+          debugPrint('[KGGM][auth] 服务端登出失败（本地照常清理）: $error');
         }
         final uid = session?.userId;
         if (uid != null && uid.isNotEmpty) {
@@ -1727,7 +1727,7 @@ class AuthController extends ChangeNotifier {
       // 写回主键——用户本机的其它账号就此永久消失，且没有任何现场可查。
       // 备份后至少还能人工/后续版本恢复，并留一条日志说明发生过什么。
       savedAccounts = const [];
-      debugPrint('[KGGGB][auth] 保存账号列表损坏，已按空处理并备份: $error');
+      debugPrint('[KGGM][auth] 保存账号列表损坏，已按空处理并备份: $error');
       try {
         await prefs.setString('${_savedAccountsKey}_corrupt', raw);
       } catch (_) {}
@@ -1857,7 +1857,7 @@ class AuthController extends ChangeNotifier {
     try {
       await _cacheService.remove(CacheService.homeCacheKey);
     } catch (error) {
-      debugPrint('[KGGGB][auth] 清理首页缓存失败: $error');
+      debugPrint('[KGGM][auth] 清理首页缓存失败: $error');
     }
   }
 
@@ -1871,7 +1871,7 @@ class AuthController extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       await prefs.removeIfExists(_pendingRemovalKey);
     } catch (error) {
-      debugPrint('[KGGGB][auth] 清理移除标记失败: $error');
+      debugPrint('[KGGM][auth] 清理移除标记失败: $error');
     }
   }
 
@@ -1940,7 +1940,7 @@ class AuthController extends ChangeNotifier {
       if (!silent) {
         errorMessage = _errorText(error);
       } else {
-        debugPrint('[KGGGB][auth] 静默操作失败（不写入 UI 错误）: $error');
+        debugPrint('[KGGM][auth] 静默操作失败（不写入 UI 错误）: $error');
       }
     } finally {
       // 只有「本次真的置了 loading」才允许清：silent 操作（网络恢复自动刷新、

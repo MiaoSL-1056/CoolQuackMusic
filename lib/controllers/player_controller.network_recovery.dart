@@ -127,7 +127,7 @@ mixin _PlayerNetworkRecovery on _PlayerControllerBase {
       (_) => unawaited(_probeNetworkRecovery()),
     );
     debugPrint(
-      '[KGGGB][player] 断网恢复 watchdog 武装: ${song.title} '
+      '[KGGM][player] 断网恢复 watchdog 武装: ${song.title} '
       'pos=${at.inMilliseconds}ms',
     );
   }
@@ -166,7 +166,7 @@ mixin _PlayerNetworkRecovery on _PlayerControllerBase {
       _networkRecoveryTimer = null;
       final resumeAt = _resumableRecoveryPosition(song);
       debugPrint(
-        '[KGGGB][player] 外网可达，从断点自动续播: ${song.title} '
+        '[KGGM][player] 外网可达，从断点自动续播: ${song.title} '
         'pos=${resumeAt?.inMilliseconds ?? 0}ms '
         '(第 $_networkRecoveryAttempts/$_kNetworkRecoveryMaxAttempts 次)',
       );
@@ -182,7 +182,7 @@ mixin _PlayerNetworkRecovery on _PlayerControllerBase {
       // 而断连保护/打断闩锁会让它直接返回——既没恢复播放、也没留下错误态。
       // watchdog 已在起播前自停，不补这一手用户就永远等不到下一次自愈。
       if (!isPlaying && !isPreparing && errorMessage == null) {
-        debugPrint('[KGGGB][player] 断网续播被状态机拦下，重新武装: ${song.title}');
+        debugPrint('[KGGM][player] 断网续播被状态机拦下，重新武装: ${song.title}');
         errorMessage = '播放中断，请稍后重试';
         notifyListeners();
         _armNetworkRecovery(song, _networkRecoveryPosition);

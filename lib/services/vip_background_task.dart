@@ -174,7 +174,7 @@ class VipBackgroundTask extends ChangeNotifier {
         // loadPrefsOnce 抛错（磁盘异常/平台异常）若不兜：_isClaiming 永久
         // true、[_claimIdle] 永不完成——之后每次切号都要白等满 12s 超时，
         // 自动领取在本会话里彻底失效。
-        debugPrint('[KGGGB][vip-task] 自动领取启动失败: $error');
+        debugPrint('[KGGM][vip-task] 自动领取启动失败: $error');
         debugPrintStack(stackTrace: stackTrace);
       } finally {
         // 正常路径 _performClaim 的 finally 已经收过尾（_isClaiming=false）；
@@ -281,7 +281,7 @@ class VipBackgroundTask extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setStringIfChanged(_displayOwnerKey, uid);
     } catch (error) {
-      debugPrint('[KGGGB][vip-task] persist display owner failed: $error');
+      debugPrint('[KGGM][vip-task] persist display owner failed: $error');
     }
   }
 
@@ -422,7 +422,7 @@ class VipBackgroundTask extends ChangeNotifier {
         }
       } catch (error, stackTrace) {
         result = VipClaimResult(VipClaimStatus.failed, '领取异常：$error');
-        debugPrint('[KGGGB][vip-task] claim failed: $error');
+        debugPrint('[KGGM][vip-task] claim failed: $error');
         debugPrintStack(stackTrace: stackTrace);
       }
 
@@ -479,7 +479,7 @@ class VipBackgroundTask extends ChangeNotifier {
   /// 不写状态/文案（UI 会把旧账号的结果显示成新账号的）、不触发
   /// [onClaimSuccess]（那是旧账号的刷新信号），只留一条日志。
   VipClaimResult _discardClaim(String stage) {
-    debugPrint('[KGGGB][vip-task] 领取期间身份已切换，丢弃本次结果（$stage）');
+    debugPrint('[KGGM][vip-task] 领取期间身份已切换，丢弃本次结果（$stage）');
     return VipClaimResult.empty;
   }
 
@@ -505,7 +505,7 @@ class VipBackgroundTask extends ChangeNotifier {
         await prefs.setString(_lastRunKeyKey, _lastRunKey!);
       }
     } catch (error) {
-      debugPrint('[KGGGB][vip-task] persist state failed: $error');
+      debugPrint('[KGGM][vip-task] persist state failed: $error');
     }
   }
 
