@@ -224,7 +224,12 @@ class _LyricPlayerPageState extends State<LyricPlayerPage>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    widget.player.isPreparing ? '正在准备音乐...' : '暂无歌词',
+                    widget.player.isPreparing
+                        ? '正在准备音乐...'
+                        : (widget.player.currentSong?.source ==
+                                  SongSource.kugou
+                              ? '暂无歌词'
+                              : '该源不提供歌词'),
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                       color: Colors.white,
                       fontWeight: FontWeight.w800,
