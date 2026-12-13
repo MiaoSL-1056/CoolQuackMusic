@@ -18,7 +18,6 @@
 |---|---|
 | 项目名称 | **KGGM** |
 | 作者 | **MiaoSL** |
-| 参考项目 | <https://github.com/umr-xiaomai/kgka_Music_hl> <br> <https://github.com/bamboostrip/shiyin-music> |
 | 许可证 | [MIT](LICENSE) |
 
 ## 更新日志
