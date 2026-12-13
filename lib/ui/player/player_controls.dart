@@ -177,9 +177,12 @@ class _ProgressState extends State<Progress> {
                 trackHeight: widget.compact ? 4 : 6,
                 // 视觉仍无圆点，但把命中半径放大到 12（原来 0，
                 // 手指很难点在进度条上）。
+                // 完全不可见的圆点：视觉消失，只留命中半径。
                 thumbShape: const RoundSliderThumbShape(
                   enabledThumbRadius: 12,
                   disabledThumbRadius: 12,
+                  elevation: 0,
+                  pressedElevation: 0,
                 ),
                 overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
                 rangeThumbShape: const RoundRangeSliderThumbShape(
@@ -195,6 +198,8 @@ class _ProgressState extends State<Progress> {
                 thumbColor: Colors.transparent,
                 disabledThumbColor: Colors.transparent,
                 overlayColor: Colors.transparent,
+                activeTickMarkColor: Colors.transparent,
+                inactiveTickMarkColor: Colors.transparent,
                 trackShape: _ClimaxSliderTrackShape(
                   climaxStart: climaxStart,
                   markerColor: widget.bright

@@ -475,10 +475,12 @@ class _PlayerBodyState extends State<_PlayerBody>
                                         width: _page == i ? 18 : 6,
                                         height: 6,
                                         decoration: BoxDecoration(
+                                          // 当前页白色，另一页灰色。
                                           color: _page == i
-                                              ? scheme.primary
-                                              : scheme.onSurfaceVariant
-                                                  .withValues(alpha: .4),
+                                              ? Colors.white
+                                              : Colors.white.withValues(
+                                                  alpha: .38,
+                                                ),
                                           borderRadius:
                                               BorderRadius.circular(3),
                                         ),

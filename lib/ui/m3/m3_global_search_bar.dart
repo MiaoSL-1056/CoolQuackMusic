@@ -145,29 +145,31 @@ class _M3GlobalSearchBarState extends State<M3GlobalSearchBar>
             child: Row(
               children: [
                 if (widget.onIdentify != null) ...[
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 5),
+                  // 圆形主题色底 + 内部音符与弯声波（简洁为主）。
                   GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: widget.onIdentify,
-                    child: SizedBox(
-                      width: 40,
-                      height: 40,
+                    child: Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: scheme.primary,
+                        shape: BoxShape.circle,
+                      ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.music_note, size: 20, color: scheme.primary),
-                          const SizedBox(width: 1),
-                          // 三道递增声波：暗示「正在听」。
-                          for (final h in const [6.0, 11.0, 15.0])
-                            Container(
-                              width: 2,
-                              height: h,
-                              margin: const EdgeInsets.symmetric(horizontal: 0.8),
-                              decoration: BoxDecoration(
-                                color: scheme.primary,
-                                borderRadius: BorderRadius.circular(1),
-                              ),
-                            ),
+                          Icon(
+                            Icons.music_note,
+                            size: 17,
+                            color: scheme.onPrimary,
+                          ),
+                          const SizedBox(width: 2),
+                          CustomPaint(
+                            size: const Size(12, 14),
+                            painter: _WavePainter(color: scheme.onPrimary),
+                          ),
                         ],
                       ),
                     ),
@@ -330,4 +332,28 @@ abstract final class M3Spacing {
 
   /// 内容区块之间。
   static const EdgeInsets block = EdgeInsets.fromLTRB(md, md, md, 0);
+}
+
+/// 三道弯声波（弧形），用于搜索框里的听歌识曲入口。
+class _WavePainter extends CustomPainter {
+  const _WavePainter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round;
+    for (var i = 0; i < 3; i++) {
+      final inset = 1.0 + i * 3.2;
+      final rect = Rect.fromLTWH(inset - 3, inset, 9, size.height - inset * 2);
+      canvas.drawArc(rect, -1.1, 2.2, false, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _WavePainter old) => old.color != color;
 }

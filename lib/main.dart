@@ -848,8 +848,19 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
         final darkScheme = google
             ? _monet.dark
             : _vividScheme(seed, Brightness.dark);
-        final lightTheme = M3Theme.build(lightScheme, desktop: isDesktopFormFactor);
-        final darkTheme = M3Theme.build(darkScheme, desktop: isDesktopFormFactor);
+        var lightTheme = M3Theme.build(lightScheme, desktop: isDesktopFormFactor);
+        var darkTheme = M3Theme.build(darkScheme, desktop: isDesktopFormFactor);
+        // 启用自定义背景：所有 Scaffold 默认透明，否则会盖住背景图层。
+        if (_theme.backgroundEnabled) {
+          lightTheme = lightTheme.copyWith(
+            scaffoldBackgroundColor: Colors.transparent,
+            canvasColor: Colors.transparent,
+          );
+          darkTheme = darkTheme.copyWith(
+            scaffoldBackgroundColor: Colors.transparent,
+            canvasColor: Colors.transparent,
+          );
+        }
         if (!_loggedThemeBuild) {
           _loggedThemeBuild = true;
           debugPrint(
@@ -1045,16 +1056,7 @@ class _AppBackgroundState extends State<_AppBackground> {
     final overlayColor = isDark ? const Color(0xFF06070A) : Colors.white;
     final opacity = widget.themeController.backgroundOpacity;
 
-    // 关键：把 scaffoldBackgroundColor 覆盖为透明，
-    // 否则每个页面的 Scaffold 都会用不透明底色把背景图盖住。
-    final themed = Theme.of(context).copyWith(
-      scaffoldBackgroundColor: Colors.transparent,
-      canvasColor: Colors.transparent,
-    );
-
-    return Theme(
-      data: themed,
-      child: Stack(
+    return Stack(
       children: [
         // 背景图层：按裁剪参数等比绘制（focus + 相对缩放），永不拉伸
         Positioned.fill(
@@ -1076,7 +1078,6 @@ class _AppBackgroundState extends State<_AppBackground> {
         // 页面内容
         widget.child,
       ],
-      ),
     );
   }
 }

@@ -301,22 +301,30 @@ class PosterActionRail extends StatelessWidget {
         listenable: ctrl,
         builder: (context, _) {
           final downloaded = ctrl.isDownloaded(song);
+          if (downloaded) {
+            // 已下载：直接显示文字，不再用蓝色图标。
+            return TextButton(
+              onPressed: () => Toast.info('歌曲已下载'),
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.white.withValues(alpha: .9),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                minimumSize: const Size(48, 40),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: const Text(
+                '已下载',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+              ),
+            );
+          }
           return IconButton(
             iconSize: 24,
-            tooltip: downloaded ? '已下载' : '下载',
-            icon: Icon(
-              downloaded ? Icons.download_done_rounded : Icons.download_rounded,
-            ),
-            color: downloaded
-                ? Theme.of(context).colorScheme.primary
-                : Colors.white.withValues(alpha: .85),
+            tooltip: '下载',
+            icon: const Icon(Icons.download_rounded),
+            color: Colors.white.withValues(alpha: .85),
             onPressed: () {
-              if (downloaded) {
-                Toast.info('歌曲已下载');
-              } else {
-                ctrl.download(song, player.audioQuality);
-                Toast.success('已加入下载队列');
-              }
+              ctrl.download(song, player.audioQuality);
+              Toast.success('已加入下载队列');
             },
           );
         },
