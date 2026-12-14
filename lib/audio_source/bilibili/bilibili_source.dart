@@ -286,6 +286,57 @@ class BilibiliSource implements AudioSourceAdapter {
     throw SourceException(sourceId, '该视频没有可用的视频流');
   }
 
+  /// 可选音频轨道（用于下载时选音质）。
+  Future<List<Map<String, dynamic>>> audioOptions(SongResult song) async {
+    final json = await _getJson(
+      '/api/bili/stream?bvid=${Uri.encodeQueryComponent(song.id)}',
+    );
+    final audios = json['audios'];
+    if (audios is! List) return const [];
+    final list = audios
+        .whereType<Map>()
+        .map((e) => e.cast<String, dynamic>())
+        .toList()
+      ..sort(
+        (a, b) => (int.tryParse('${b['bandwidth'] ?? 0}') ?? 0).compareTo(
+          int.tryParse('${a['bandwidth'] ?? 0}') ?? 0,
+        ),
+      );
+    return list;
+  }
+
+  /// 下载选中的音频轨道到 [targetPath]。
+  Future<void> downloadAudio(
+    SongResult song,
+    Map<String, dynamic> option,
+    String targetPath, {
+    void Function(int received, int total)? onProgress,
+  }) async {
+    final raw = (option['url'] ?? '').toString();
+    if (raw.isEmpty) throw SourceException(sourceId, '该音轨没有下载地址');
+    final kind = (option['kind'] ?? 'aac').toString();
+    final url = proxyUrl(raw, type: kind == 'flac' ? 'flac' : 'audio');
+    final req = await _client.getUrl(Uri.parse(url));
+    mediaHeaders.forEach(req.headers.set);
+    final resp = await req.close().timeout(const Duration(seconds: 15));
+    if (resp.statusCode < 200 || resp.statusCode >= 300) {
+      throw SourceException(sourceId, '下载失败（HTTP ${resp.statusCode}）');
+    }
+    final file = File(targetPath);
+    final sink = file.openWrite();
+    var received = 0;
+    final total = resp.contentLength > 0 ? resp.contentLength : 0;
+    try {
+      await for (final chunk in resp) {
+        sink.add(chunk);
+        received += chunk.length;
+        onProgress?.call(received, total);
+      }
+    } finally {
+      await sink.close();
+    }
+  }
+
   @override
   Future<String?> lyric(SongResult song) async => null;
 

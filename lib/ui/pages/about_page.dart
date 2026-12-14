@@ -94,7 +94,7 @@ class _AboutPageState extends State<AboutPage> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '一个第三方酷狗概念版应用的 v1.4 版本',
+                  '一个第三方酷狗概念版应用的 v1.5 版本',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
@@ -109,8 +109,14 @@ class _AboutPageState extends State<AboutPage> {
               child: _ChangelogCard(
                 versions: const [
                   _ChangelogVersion(
-                    tag: 'v1.4',
+                    tag: 'v1.5',
                     expanded: true,
+                    body: '新增 O7–O10 音源（网易云官方 Web API，已实测搜索/播放/歌词可用）；'
+                        'B站视频页新增「下载音频」并可选音质。',
+                  ),
+                  _ChangelogVersion(
+                    tag: 'v1.4',
+                    expanded: false,
                     body: '搜索结果支持「加载更多」（不再只有一页）；'
                         '下载可选同时保存封面；B站源支持视频播放与画质选择，'
                         '搜索页为 B站增加排序/时长筛选（其他源保持原样）；'

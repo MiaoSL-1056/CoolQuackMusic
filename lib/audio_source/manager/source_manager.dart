@@ -9,6 +9,7 @@ import '../adapter/audio_source_adapter.dart';
 import '../bilibili/bilibili_source.dart';
 import '../hoilai/hoilai_source.dart';
 import '../meting/meting_source.dart';
+import '../netease/netease_source.dart';
 import '../models.dart';
 
 /// 聚合搜索结果里的一组（按源分组）。
@@ -125,6 +126,29 @@ class SourceManager extends ChangeNotifier {
     for (final m in meting) {
       _adapters.add(m);
       await m.initialize();
+    }
+    // O7–O10：网易云官方 API（已实测搜索/播放/歌词可用）。
+    final netease = <NeteaseSource>[
+      NeteaseSource(sourceId: 'o7', displayName: 'O7 网易云 128K'),
+      NeteaseSource(
+        sourceId: 'o8',
+        displayName: 'O8 网易云 320K',
+        bitrate: 320000,
+      ),
+      NeteaseSource(
+        sourceId: 'o9',
+        displayName: 'O9 网易云 无损',
+        bitrate: 999000,
+      ),
+      NeteaseSource(
+        sourceId: 'o10',
+        displayName: 'O10 网易云 备用',
+        base: 'https://music.163.com',
+      ),
+    ];
+    for (final n in netease) {
+      _adapters.add(n);
+      await n.initialize();
     }
     // 内置示例脚本源：用于验证 JS 桥接链路（洛雪协议），可随时禁用。
     try {
