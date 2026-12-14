@@ -128,7 +128,7 @@ class _PosterPlayerPageState extends State<PosterPlayerPage>
                   Expanded(
                     child: Center(
                       child: FittedBox(
-                        fit: BoxFit.scaleDown,
+                        fit: BoxFit.contain,
                         child: SizedBox.square(
                           dimension: artworkMaxWidth,
                           child: cover,

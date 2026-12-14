@@ -49,6 +49,8 @@ class StorageSettingsSection extends StatelessWidget {
         // 同一个位置，缓存管理弹层不再重复出现。
         children.add(const SettingsDivider());
         children.add(_SaveLyricsFileTile(downloads: downloads));
+        children.add(const SettingsDivider());
+        children.add(_SaveCoverFileTile(downloads: downloads));
       }
       children.add(const SettingsDivider());
     }
@@ -95,6 +97,29 @@ class _SaveLyricsFileTile extends StatelessWidget {
           subtitle: '下载时额外保留一份同名歌词文件；内嵌失败会自动保存',
           value: downloads.saveLyricsFile,
           onChanged: downloads.setSaveLyricsFile,
+        );
+      },
+    );
+  }
+}
+
+/// 「同时保存封面」开关：下载时把专辑封面保存为同名图片。
+class _SaveCoverFileTile extends StatelessWidget {
+  const _SaveCoverFileTile({required this.downloads});
+
+  final DownloadController downloads;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: downloads,
+      builder: (context, _) {
+        return SettingsSwitchTile(
+          icon: Icons.image_outlined,
+          title: '同时保存封面',
+          subtitle: '下载时把歌曲封面保存为同名图片文件',
+          value: downloads.saveCoverFile,
+          onChanged: downloads.setSaveCoverFile,
         );
       },
     );

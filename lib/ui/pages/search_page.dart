@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../audio_source/adapter/audio_source_adapter.dart';
+import '../../audio_source/bilibili/bilibili_source.dart';
+import '../../audio_source/bilibili/bilibili_video_page.dart';
 import '../../audio_source/manager/source_manager.dart';
 import '../../audio_source/models.dart';
 import '../../audio_source/ui/source_badge.dart';
@@ -71,6 +73,11 @@ class _SearchPageState extends State<SearchPage> {
   var _hotFailed = false;
   List<String> _suggestions = const [];
   List<Song> _results = const [];
+
+  /// 搜索结果分页：默认只取第一页（20 条），可继续加载。
+  int _resultPage = 1;
+  bool _hasMoreResults = false;
+  bool _loadingMore = false;
   List<SearchArtistResult> _artistResults = const [];
   List<SearchAlbumResult> _albumResults = const [];
   List<PlaylistSummary> _playlistResults = const [];
@@ -79,6 +86,8 @@ class _SearchPageState extends State<SearchPage> {
 
   /// 当前选中的音源（null = 主源酷狗）。
   String? _searchSourceId;
+  String _biliOrder = '';
+  String _biliDuration = '';
 
   /// 外部源搜到的结果（按源分组）。
   List<SourceResultGroup> _externalGroups = const [];
@@ -243,6 +252,36 @@ class _SearchPageState extends State<SearchPage> {
     }
   }
 
+  /// 加载下一页搜索结果（首页只给 20 条，避免只能看到一页）。
+  Future<void> _loadMoreResults() async {
+    final keyword = _lastSearchedKeyword;
+    if (keyword.isEmpty || _loadingMore) return;
+    setState(() => _loadingMore = true);
+    try {
+      final next = await widget.api.searchSongs(
+        keyword,
+        page: _resultPage + 1,
+      );
+      if (!mounted) return;
+      setState(() {
+        if (next.isEmpty) {
+          _hasMoreResults = false;
+        } else {
+          _results = [..._results, ...next];
+          _resultPage += 1;
+          _hasMoreResults = next.length >= 20;
+        }
+        _loadingMore = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loadingMore = false;
+        _hasMoreResults = false;
+      });
+    }
+  }
+
   Future<void> _search(String keywords) async {
     if (keywords.isEmpty) return;
     // 收键盘放在 _search 本体，而不是只放在 _onSubmit：点热搜词
@@ -263,6 +302,13 @@ class _SearchPageState extends State<SearchPage> {
     // 选中了外部音源：走多源聚合，不调用酷狗搜索。
     final externalId = _searchSourceId;
     if (externalId != null && externalId != SourceId.primary) {
+      if (externalId == SourceId.bilibili) {
+        final src = SourceManager.instance.registry.byId(SourceId.bilibili);
+        if (src is BilibiliSource) {
+          src.searchOrder = _biliOrder;
+          src.searchDuration = _biliDuration;
+        }
+      }
       try {
         final groups = await SourceManager.instance.aggregateSearch(
           keywords,
@@ -291,7 +337,13 @@ class _SearchPageState extends State<SearchPage> {
       switch (_searchType) {
         case _SearchType.song:
           final songs = await widget.api.searchSongs(keywords);
-          if (mounted && seq == _searchSeq) setState(() => _results = songs);
+          if (mounted && seq == _searchSeq) {
+            setState(() {
+              _results = songs;
+              _resultPage = 1;
+              _hasMoreResults = songs.length >= 20;
+            });
+          }
         case _SearchType.artist:
           final artists = await widget.api.searchArtists(keywords);
           if (mounted && seq == _searchSeq) {
@@ -727,10 +779,26 @@ class _SearchPageState extends State<SearchPage> {
                 );
               },
             ),
-            _SearchTypeBar(
-              current: _searchType,
-              onChanged: _switchSearchType,
-            ),
+            if (_searchSourceId == SourceId.bilibili)
+              _BiliFilterBar(
+                order: _biliOrder,
+                duration: _biliDuration,
+                onOrder: (v) {
+                  setState(() => _biliOrder = v);
+                  final kw = _controller.text.trim();
+                  if (kw.isNotEmpty) _search(kw);
+                },
+                onDuration: (v) {
+                  setState(() => _biliDuration = v);
+                  final kw = _controller.text.trim();
+                  if (kw.isNotEmpty) _search(kw);
+                },
+              )
+            else
+              _SearchTypeBar(
+                current: _searchType,
+                onChanged: _switchSearchType,
+              ),
             Expanded(
               child: Center(
                 child: ConstrainedBox(
@@ -895,6 +963,13 @@ class _SearchPageState extends State<SearchPage> {
 
   /// 播外部源结果：解析出地址后注册给主播放器，用原播放界面播放。
   Future<void> _playExternal(SongResult item) async {
+    // B站源：进入视频播放页（可看画面、切画质）。
+    if (item.sourceId == SourceId.bilibili) {
+      await Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => BilibiliVideoPage(song: item)),
+      );
+      return;
+    }
     try {
       Toast.info('正在解析播放地址…');
       final resolved = await SourceManager.instance.resolvePlayback(item);
@@ -945,15 +1020,38 @@ class _SearchPageState extends State<SearchPage> {
         case _SearchType.song:
           return _results.isEmpty
               ? _EmptyResults(keyword: text)
-              : SearchSongResults(
-                  songs: _results,
-                  onPlay: _playSong,
-                  isLiked: (song) => widget.auth.isLiked(song),
-                  onLikeTap: (song) =>
-                      toggleLikeWithFeedback(widget.auth, song),
-                  auth: widget.auth,
-                  player: widget.player,
-                  onViewArtist: _openArtist,
+              : Column(
+                  children: [
+                    Expanded(
+                      child: SearchSongResults(
+                        songs: _results,
+                        onPlay: _playSong,
+                        isLiked: (song) => widget.auth.isLiked(song),
+                        onLikeTap: (song) =>
+                            toggleLikeWithFeedback(widget.auth, song),
+                        auth: widget.auth,
+                        player: widget.player,
+                        onViewArtist: _openArtist,
+                      ),
+                    ),
+                    if (_hasMoreResults)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: TextButton.icon(
+                          onPressed: _loadingMore ? null : _loadMoreResults,
+                          icon: _loadingMore
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.expand_more),
+                          label: Text(_loadingMore ? '加载中…' : '加载更多'),
+                        ),
+                      ),
+                  ],
                 );
         case _SearchType.artist:
           return _artistResults.isEmpty
@@ -2493,6 +2591,84 @@ class _PlaylistResults extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// B站搜索筛选条：排序 + 时长（替代默认的歌曲/歌手/专辑/歌单分类）。
+class _BiliFilterBar extends StatelessWidget {
+  const _BiliFilterBar({
+    required this.order,
+    required this.duration,
+    required this.onOrder,
+    required this.onDuration,
+  });
+
+  final String order;
+  final String duration;
+  final ValueChanged<String> onOrder;
+  final ValueChanged<String> onDuration;
+
+  static const _orders = <String, String>{
+    '': '综合排序',
+    'click': '最多播放',
+    'pubdate': '最新发布',
+    'dm': '最多弹幕',
+    'stow': '最多收藏',
+  };
+  static const _durations = <String, String>{
+    '': '全部时长',
+    '1': '10 分钟以下',
+    '2': '10-30 分钟',
+    '3': '30-60 分钟',
+    '4': '60 分钟以上',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: DropdownButtonFormField<String>(
+              initialValue: order,
+              isDense: true,
+              decoration: const InputDecoration(
+                border: OutlineInputBorder(),
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
+              ),
+              items: [
+                for (final e in _orders.entries)
+                  DropdownMenuItem(value: e.key, child: Text(e.value)),
+              ],
+              onChanged: (v) => onOrder(v ?? ''),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: DropdownButtonFormField<String>(
+              initialValue: duration,
+              isDense: true,
+              decoration: const InputDecoration(
+                border: OutlineInputBorder(),
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
+              ),
+              items: [
+                for (final e in _durations.entries)
+                  DropdownMenuItem(value: e.key, child: Text(e.value)),
+              ],
+              onChanged: (v) => onDuration(v ?? ''),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

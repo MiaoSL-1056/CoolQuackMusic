@@ -8,6 +8,7 @@ import '../adapter/adapter_factory.dart';
 import '../adapter/audio_source_adapter.dart';
 import '../bilibili/bilibili_source.dart';
 import '../hoilai/hoilai_source.dart';
+import '../meting/meting_source.dart';
 import '../models.dart';
 
 /// 聚合搜索结果里的一组（按源分组）。
@@ -112,6 +113,19 @@ class SourceManager extends ChangeNotifier {
     final hoilai = HoilaiSource();
     _adapters.add(hoilai);
     await hoilai.initialize();
+    // O 系列：公开 Meting 实例 + 各平台。用户可逐个测试。
+    final meting = <MetingSource>[
+      MetingSource(sourceId: 'o1', displayName: 'O1 网易云', platform: 'netease'),
+      MetingSource(sourceId: 'o2', displayName: 'O2 酷狗', platform: 'kugou'),
+      MetingSource(sourceId: 'o3', displayName: 'O3 QQ音乐', platform: 'tencent'),
+      MetingSource(sourceId: 'o4', displayName: 'O4 酷我', platform: 'kuwo'),
+      MetingSource(sourceId: 'o5', displayName: 'O5 咪咕', platform: 'migu'),
+      MetingSource(sourceId: 'o6', displayName: 'O6 百度', platform: 'baidu'),
+    ];
+    for (final m in meting) {
+      _adapters.add(m);
+      await m.initialize();
+    }
     // 内置示例脚本源：用于验证 JS 桥接链路（洛雪协议），可随时禁用。
     try {
       final script = await rootBundle.loadString(

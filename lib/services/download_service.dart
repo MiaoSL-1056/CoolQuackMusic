@@ -829,6 +829,7 @@ class DownloadService {
     required Song song,
     String? lyricsText,
     bool saveLyricsFile = false,
+    bool saveCoverFile = false,
   }) async {
     Uint8List? coverBytes;
     final coverUrl = song.coverUrl;
@@ -840,6 +841,7 @@ class DownloadService {
       song: song,
       lyricsText: lyricsText,
       saveLyricsFile: saveLyricsFile,
+      saveCoverFile: saveCoverFile,
       coverBytes: coverBytes,
     );
   }

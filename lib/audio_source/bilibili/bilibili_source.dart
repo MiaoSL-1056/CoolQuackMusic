@@ -167,11 +167,21 @@ class BilibiliSource implements AudioSourceAdapter {
     return seconds == null ? null : Duration(seconds: seconds);
   }
 
+  /// 搜索排序：totalrank（综合）/ click（最多播放）/ pubdate（最新）
+  /// / dm（最多弹幕）/ stow（最多收藏）。空串 = 综合。
+  String searchOrder = '';
+
+  /// 时长筛选：'' 全部 / 1 十分钟以下 / 2 十到三十分钟 / 3 三十到六十分钟
+  /// / 4 六十分钟以上。
+  String searchDuration = '';
+
   @override
   Future<List<SongResult>> search(String keyword, {int page = 1}) async {
+    final extra = '${searchOrder.isEmpty ? '' : '&order=$searchOrder'}'
+        '${searchDuration.isEmpty ? '' : '&duration=$searchDuration'}';
     final json = await _getJson(
       '/api/bili/search?keyword=${Uri.encodeQueryComponent(keyword)}'
-      '&page=$page',
+      '&page=$page$extra',
     );
     final data = json['data'];
     if (data is! List) return const [];
@@ -231,12 +241,24 @@ class BilibiliSource implements AudioSourceAdapter {
     );
   }
 
+  /// 可用画质列表（来自 /api/bili/play 的 qualities）。
+  Future<List<Map<String, dynamic>>> qualities(SongResult song) async {
+    final json = await _getJson(
+      '/api/bili/play?bvid=${Uri.encodeQueryComponent(song.id)}',
+    );
+    final data = json['data'];
+    final list = data is Map ? data['qualities'] : null;
+    if (list is! List) return const [];
+    return list.whereType<Map>().map((e) => e.cast<String, dynamic>()).toList();
+  }
+
   /// 取视频合流地址（音视频一体，供视频播放页使用）。
   ///
   /// 优先 `combined`（mp4 合流），没有则退回 `dash.bestVideo`（无音轨）。
-  Future<MediaUrl> resolveVideoUrl(SongResult song) async {
+  Future<MediaUrl> resolveVideoUrl(SongResult song, {int? qn}) async {
     final json = await _getJson(
-      '/api/bili/play?bvid=${Uri.encodeQueryComponent(song.id)}&qn=120',
+      '/api/bili/play?bvid=${Uri.encodeQueryComponent(song.id)}'
+      '&qn=${qn ?? 120}',
     );
     final data = json['data'];
     if (data is! Map) {

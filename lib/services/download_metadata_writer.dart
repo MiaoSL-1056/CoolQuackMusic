@@ -49,6 +49,7 @@ abstract final class DownloadMetadataWriter {
     required Song song,
     String? lyricsText,
     bool saveLyricsFile = false,
+    bool saveCoverFile = false,
     Uint8List? coverBytes,
   }) async {
     var tagsWritten = false;
@@ -81,6 +82,17 @@ abstract final class DownloadMetadataWriter {
       }
     } catch (error) {
       debugPrint('[Download] 嵌入元数据失败（已忽略）: $error');
+    }
+
+    // 同时保存封面（用户显式勾选才落文件）。
+    if (saveCoverFile && coverBytes != null) {
+      try {
+        final base = filePath.replaceFirst(RegExp(r'\.[^./\\]+$'), '');
+        final coverFile = File('$base.jpg');
+        await coverFile.writeAsBytes(coverBytes, flush: true);
+      } catch (error) {
+        debugPrint('[Download] 保存封面失败（已忽略）: $error');
+      }
     }
 
     var sidecarWritten = false;

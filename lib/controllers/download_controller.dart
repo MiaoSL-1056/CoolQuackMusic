@@ -157,6 +157,7 @@ class DownloadController extends ChangeNotifier {
   /// 关着也会在「标签写不进去」（不支持的编码/文件被占用）时兜底落 `.lrc`；
   /// 开着则无条件落一份，方便拷到车机/U 盘给第三方播放器用。
   static const _saveLyricsFileKey = 'settings.download_save_lyrics_file';
+  static const _saveCoverFileKey = 'settings.download_save_cover_file';
 
   /// 下载音质覆盖值：缺失或 `'follow'` = 跟随播放音质。
   ///
@@ -218,6 +219,17 @@ class DownloadController extends ChangeNotifier {
 
   bool _saveLyricsFile = false;
   bool get saveLyricsFile => _saveLyricsFile;
+
+  bool _saveCoverFile = false;
+  bool get saveCoverFile => _saveCoverFile;
+
+  Future<void> setSaveCoverFile(bool enabled) async {
+    if (_saveCoverFile == enabled) return;
+    _saveCoverFile = enabled;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_saveCoverFileKey, enabled);
+    notifyListeners();
+  }
 
   /// 设「同时保存 LRC 歌词」。
   ///
@@ -313,6 +325,7 @@ class DownloadController extends ChangeNotifier {
       prefs.getString(downloadQualityKey),
     );
     _saveLyricsFile = prefs.getBool(_saveLyricsFileKey) ?? false;
+    _saveCoverFile = prefs.getBool(_saveCoverFileKey) ?? false;
     await _loadDownloads();
     // 磁盘对账：历史目录迁移（桌面）+ 外部删除同步，随加载一次完成
     await reconcileDownloads();
