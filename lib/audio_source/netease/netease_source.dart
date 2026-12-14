@@ -73,6 +73,8 @@ class NeteaseSource implements AudioSourceAdapter {
     final result = data is Map ? data['result'] : null;
     final songs = result is Map ? result['songs'] : null;
     if (songs is! List) return const [];
+    // 搜索接口的 album 不带 picUrl，批量拉一次详情补封面。
+    final covers = await _coversOf(songs.whereType<Map>().toList());
     return songs.whereType<Map>().map((e) {
       final artists = e['artists'];
       final artist = artists is List
@@ -90,16 +92,44 @@ class NeteaseSource implements AudioSourceAdapter {
         artist: artist,
         album: albumMap?['name']?.toString() ?? '',
         sourceId: sourceId,
-        coverUrl: albumMap?['picUrl']?.toString()?.replaceFirst(
-          'http://',
-          'https://',
-        ),
+        coverUrl:
+            albumMap?['picUrl']?.toString()?.replaceFirst('http://', 'https://') ??
+            covers[e['id']],
         duration: e['duration'] is int
             ? Duration(milliseconds: e['duration'])
             : null,
         raw: e,
       );
     }).where((s) => s.id.isNotEmpty).toList();
+  }
+
+  /// 批量取封面（搜索接口不返回 album.picUrl）。
+  Future<Map<Object?, String>> _coversOf(List<Map> songs) async {
+    if (songs.isEmpty) return const {};
+    final ids = songs
+        .map((e) => e['id'])
+        .whereType<Object>()
+        .take(30)
+        .toList();
+    if (ids.isEmpty) return const {};
+    try {
+      final data = await _get(
+        '/api/song/detail?ids=[${ids.join(',')}]',
+      );
+      final list = data is Map ? data['songs'] : null;
+      if (list is! List) return const {};
+      final result = <Object?, String>{};
+      for (final s in list.whereType<Map>()) {
+        final album = s['album'];
+        final pic = album is Map ? album['picUrl']?.toString() : null;
+        if (pic != null && pic.isNotEmpty) {
+          result[s['id']] = pic.replaceFirst('http://', 'https://');
+        }
+      }
+      return result;
+    } catch (_) {
+      return const {};
+    }
   }
 
   @override

@@ -150,7 +150,7 @@ class SettingsPage extends StatelessWidget {
                               title: '其他音乐源',
                               subtitle: SourceManager.instance
                                       .otherSourcesEnabled
-                                  ? '已开启：搜索可用 B站与自定义源'
+                                  ? '已开启：搜索可用 bilibili源与自定义源'
                                   : '关闭时只使用默认音源',
                               value: SourceManager.instance
                                   .otherSourcesEnabled,

@@ -62,7 +62,7 @@ class BilibiliSource implements AudioSourceAdapter {
   String get sourceId => SourceId.bilibili;
 
   @override
-  String get displayName => '〇二 B站';
+  String get displayName => '〇一 bilibili源';
 
   @override
   SourceHealth get health => _health;
@@ -211,9 +211,14 @@ class BilibiliSource implements AudioSourceAdapter {
   /// 走 `/api/bili/stream`（返回 `url` + `audios[]`，与参考站点一致），
   /// 拿到直链后包成 `/api/bili/proxy?url=&type=audio&key=` 再交给播放器。
   @override
-  Future<MediaUrl> resolveMediaUrl(SongResult song, {String? quality}) async {
+  Future<MediaUrl> resolveMediaUrl(
+    SongResult song, {
+    String? quality,
+    int? cid,
+  }) async {
     final json = await _getJson(
-      '/api/bili/stream?bvid=${Uri.encodeQueryComponent(song.id)}',
+      '/api/bili/stream?bvid=${Uri.encodeQueryComponent(song.id)}'
+      '${cid == null ? '' : '&cid=$cid'}',
     );
     // 选码率最高的音轨。
     final audios = json['audios'];
@@ -241,6 +246,102 @@ class BilibiliSource implements AudioSourceAdapter {
     );
   }
 
+  /// B站视频评论（best-effort，用于播放页评论页）。
+  Future<List<Map<String, dynamic>>> comments(
+    SongResult song, {
+    int page = 1,
+  }) async {
+    final info = await videoInfo(song);
+    final aid = info['aid'];
+    if (aid == null) return const [];
+    final json = await _getBiliJson(
+      'https://api.bilibili.com/x/v2/reply?type=1&oid=$aid'
+      '&pn=$page&ps=30&sort=2',
+    );
+    final data = json['data'];
+    final replies = data is Map ? data['replies'] : null;
+    if (replies is! List) return const [];
+    return replies
+        .whereType<Map>()
+        .map((e) => e.cast<String, dynamic>())
+        .toList();
+  }
+
+  /// 带 UA/Referer 且支持 deflate/gzip 的 B站 JSON 请求。
+  Future<Map<String, dynamic>> _getBiliJson(String url) async {
+    final req = await _client.getUrl(Uri.parse(url));
+    req.headers
+      ..set('User-Agent', _ua)
+      ..set('Referer', 'https://www.bilibili.com')
+      ..set('Accept-Encoding', 'gzip, deflate');
+    final resp = await req.close().timeout(const Duration(seconds: 12));
+    final bytes = await resp.fold<List<int>>(
+      <int>[],
+      (a, b) => a..addAll(b),
+    );
+    final enc = resp.headers.value('content-encoding') ?? '';
+    List<int> raw = bytes;
+    if (enc.contains('deflate')) {
+      raw = ZLibDecoder(raw: true).convert(bytes);
+    } else if (enc.contains('gzip')) {
+      raw = gzip.decode(bytes);
+    }
+    final decoded = jsonDecode(utf8.decode(raw, allowMalformed: true));
+    return decoded is Map ? decoded.cast<String, dynamic>() : const {};
+  }
+
+  /// 视频信息（含分 P / 选集）：走服务端代理取 B站 view 接口。
+  Future<Map<String, dynamic>> videoInfo(SongResult song) async {
+    final target =
+        'https://api.bilibili.com/x/web-interface/view?bvid=${song.id}';
+    final json = await _getJson(
+      '/api/bili/proxy?url=${Uri.encodeComponent(target)}'
+      '${accessKey.isEmpty ? '' : '&key=$accessKey'}',
+    );
+    final data = json['data'];
+    return data is Map ? data.cast<String, dynamic>() : const {};
+  }
+
+  /// 弹幕列表（时间秒 + 文本）。
+  Future<List<({double time, String text})>> danmaku(
+    SongResult song, {
+    int? cid,
+  }) async {
+    var videoCid = cid;
+    if (videoCid == null) {
+      final info = await videoInfo(song);
+      videoCid = info['cid'] as int?;
+    }
+    if (videoCid == null) return const [];
+    final req = await _client.getUrl(
+      Uri.parse('https://api.bilibili.com/x/v1/dm/list.so?oid=$videoCid'),
+    );
+    req.headers
+      ..set('User-Agent', _ua)
+      ..set('Referer', 'https://www.bilibili.com')
+      ..set('Accept-Encoding', 'gzip, deflate');
+    final resp = await req.close().timeout(const Duration(seconds: 10));
+    final bytes = await resp.fold<List<int>>(
+      <int>[],
+      (a, b) => a..addAll(b),
+    );
+    final enc = resp.headers.value('content-encoding') ?? '';
+    List<int> raw = bytes;
+    if (enc.contains('deflate')) {
+      raw = ZLibDecoder(raw: true).convert(bytes);
+    } else if (enc.contains('gzip')) {
+      raw = gzip.decode(bytes);
+    }
+    final xml = utf8.decode(raw, allowMalformed: true);
+    final result = <({double time, String text})>[];
+    for (final m in RegExp(r'<d p="([^"]+)">([^<]*)</d>').allMatches(xml)) {
+      final parts = m.group(1)!.split(',');
+      final t = double.tryParse(parts.first) ?? 0;
+      result.add((time: t, text: m.group(2)!));
+    }
+    return result;
+  }
+
   /// 可用画质列表（来自 /api/bili/play 的 qualities）。
   Future<List<Map<String, dynamic>>> qualities(SongResult song) async {
     final json = await _getJson(
@@ -255,10 +356,10 @@ class BilibiliSource implements AudioSourceAdapter {
   /// 取视频合流地址（音视频一体，供视频播放页使用）。
   ///
   /// 优先 `combined`（mp4 合流），没有则退回 `dash.bestVideo`（无音轨）。
-  Future<MediaUrl> resolveVideoUrl(SongResult song, {int? qn}) async {
+  Future<MediaUrl> resolveVideoUrl(SongResult song, {int? qn, int? cid}) async {
     final json = await _getJson(
       '/api/bili/play?bvid=${Uri.encodeQueryComponent(song.id)}'
-      '&qn=${qn ?? 120}',
+      '&qn=${qn ?? 120}${cid == null ? '' : '&cid=$cid'}',
     );
     final data = json['data'];
     if (data is! Map) {

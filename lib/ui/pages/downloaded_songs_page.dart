@@ -12,6 +12,7 @@ import 'package:flutter/services.dart';
 
 import '../../controllers/auth_controller.dart';
 import '../../controllers/download_controller.dart';
+import '../player/bilibili_download.dart';
 import '../../controllers/player_controller.dart';
 import '../../models/music_models.dart';
 import '../../services/folder_launcher.dart';
@@ -113,7 +114,7 @@ class _DownloadedSongsPageState extends State<DownloadedSongsPage>
           controller: _tabController,
           tabs: const [
             Tab(text: '已下载'),
-            Tab(text: '播放缓存'),
+            Tab(text: '视频'),
           ],
         ),
       ),
@@ -131,7 +132,7 @@ class _DownloadedSongsPageState extends State<DownloadedSongsPage>
                   player: widget.player,
                   downloads: widget.downloads,
                 ),
-                _PlayCacheList(downloads: widget.downloads),
+                _VideoDownloadList(),
               ],
             ),
             Positioned(
@@ -923,4 +924,80 @@ String _formatBytes(int bytes) {
   if (bytes < 1024) return '$bytes B';
   if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
   return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+}
+
+/// 「视频」页签：B站下载的视频列表（替换原播放缓存栏）。
+class _VideoDownloadList extends StatefulWidget {
+  const _VideoDownloadList();
+
+  @override
+  State<_VideoDownloadList> createState() => _VideoDownloadListState();
+}
+
+class _VideoDownloadListState extends State<_VideoDownloadList> {
+  List<Map<String, dynamic>> _items = const [];
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final list = await BilibiliVideoStore.load();
+    if (!mounted) return;
+    setState(() {
+      _items = list;
+      _loading = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_items.isEmpty) {
+      return const Center(
+        child: Text('还没有下载的视频'),
+      );
+    }
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+      itemCount: _items.length,
+      itemBuilder: (context, i) {
+        final e = _items[i];
+        return ListTile(
+          leading: ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: SizedBox(
+              width: 72,
+              height: 48,
+              child: (e['cover'] ?? '').toString().isEmpty
+                  ? const ColoredBox(color: Colors.black12)
+                  : Image.network(
+                      e['cover'].toString(),
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) =>
+                          const ColoredBox(color: Colors.black12),
+                    ),
+            ),
+          ),
+          title: Text('${e['name'] ?? ''}'),
+          subtitle: Text(
+            '${e['artist'] ?? ''}  ${e['path'] ?? ''}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          trailing: IconButton(
+            tooltip: '删除',
+            icon: const Icon(Icons.delete_outline),
+            onPressed: () async {
+              await BilibiliVideoStore.removeAt(i);
+              _load();
+            },
+          ),
+        );
+      },
+    );
+  }
 }

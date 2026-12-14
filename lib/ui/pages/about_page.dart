@@ -94,7 +94,7 @@ class _AboutPageState extends State<AboutPage> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '一个第三方酷狗概念版应用的 v1.6 版本',
+                  '一个第三方酷狗概念版应用的 v1.7 版本',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
@@ -109,8 +109,19 @@ class _AboutPageState extends State<AboutPage> {
               child: _ChangelogCard(
                 versions: const [
                   _ChangelogVersion(
-                    tag: 'v1.6',
+                    tag: 'v1.7',
                     expanded: true,
+                    body: 'B站源播放页改为专用布局：标题在封面上方、封面/视频原比例贴边；'
+                        '去掉歌词块/收藏/四个功能键，进度条与上下曲上移，'
+                        '下方为清晰度、弹幕、选集、视频/音乐下载；右滑显示评论；'
+                        '播放视频按钮带灰色圆角遮罩；视频页简约化并可全屏；'
+                        '音频/视频切换保持进度；下载的视频出现在「已下载 → 视频」。'
+                        '音源行简化为 [选择框] 音乐源 [开关]，去掉 B站筛选框，'
+                        '编号改为 〇一 bilibili源 / 〇二 网易云；顶部把手改白色。',
+                  ),
+                  _ChangelogVersion(
+                    tag: 'v1.6',
+                    expanded: false,
                     body: '仅保留确定可用的音源，按 〇一、〇二 编号；'
                         'B站视频播放、画质与音频下载移入原播放页（点击封面角标切换）；'
                         '搜索栏下方音源行改为「图标 + 使用 + 选择框 + 音乐源 + 开关」；'

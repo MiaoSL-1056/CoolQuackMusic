@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
+import '../../audio_source/manager/source_manager.dart';
+import '../../audio_source/models.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/player_controller.dart';
 import '../../controllers/theme_controller.dart';
@@ -14,6 +16,7 @@ import '../m3/m3_tokens.dart';
 import '../widgets/background_crop_view.dart';
 import 'm3_player_bar.dart';
 import '../form_factor.dart';
+import '../player/bilibili_player_body.dart';
 import '../player/immersive_car_player.dart';
 import '../player/landscape_player.dart';
 import '../player/lyric_views.dart';
@@ -328,6 +331,8 @@ class _PlayerBodyState extends State<_PlayerBody>
     final useSplitLayout =
         isDesktopFormFactor ||
         (landscape && ThemeController.instance.carModeEnabled);
+    final biliSong = SourceManager.instance.externalSongOf(widget.song.hash);
+    final isBili = biliSong != null && biliSong.sourceId == SourceId.bilibili;
     final useImmersiveLayout = useImmersiveCarPlayerLayout(
       isDesktopFormFactor: isDesktopFormFactor,
       carModeEnabled: ThemeController.instance.carModeEnabled,
@@ -415,7 +420,14 @@ class _PlayerBodyState extends State<_PlayerBody>
                                 onVerticalDragCancel: _onVerticalDragCancel,
                               ),
                             Expanded(
-                              child: useSplitLayout
+                              child: isBili && !useSplitLayout
+                                  ? BilibiliPlayerBody(
+                                      player: widget.player,
+                                      song: widget.song,
+                                      bili: biliSong,
+                                      auth: widget.auth,
+                                    )
+                                  : useSplitLayout
                                   ? ExcludeSemantics(
                                       excluding: isDesktopPlatform,
                                       child: useImmersiveLayout
@@ -482,7 +494,7 @@ class _PlayerBodyState extends State<_PlayerBody>
                                     ),
                             ),
                             // 底部页签：一长一短两个点（当前页为长条）。
-                            if (!useSplitLayout)
+                            if (!useSplitLayout && !isBili)
                               Padding(
                                 padding: const EdgeInsets.fromLTRB(24, 4, 24, 8),
                                 child: Row(

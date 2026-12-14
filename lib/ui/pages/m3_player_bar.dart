@@ -54,7 +54,7 @@ class M3PlayerTopBar extends StatelessWidget {
             width: 32,
             height: 4,
             decoration: BoxDecoration(
-              color: scheme.onSurfaceVariant.withValues(alpha: .4),
+              color: Colors.white,
               borderRadius: BorderRadius.circular(2),
             ),
           ),

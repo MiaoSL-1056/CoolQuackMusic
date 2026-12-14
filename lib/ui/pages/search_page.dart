@@ -734,17 +734,6 @@ class _SearchPageState extends State<SearchPage> {
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
                   child: Row(
                     children: [
-                      Icon(
-                        Icons.music_note_rounded,
-                        size: 18,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        '使用',
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ),
-                      const SizedBox(width: 6),
                       Flexible(
                         flex: 2,
                         child: OutlinedButton(
@@ -781,7 +770,7 @@ class _SearchPageState extends State<SearchPage> {
                         '音乐源',
                         style: Theme.of(context).textTheme.bodyMedium,
                       ),
-                      const Spacer(),
+                      const SizedBox(width: 2),
                       Switch(
                         value: enabled,
                         onChanged: (v) async {
@@ -796,22 +785,6 @@ class _SearchPageState extends State<SearchPage> {
                 );
               },
             ),
-            if (_searchSourceId == SourceId.bilibili)
-              _BiliFilterBar(
-                order: _biliOrder,
-                duration: _biliDuration,
-                onOrder: (v) {
-                  setState(() => _biliOrder = v);
-                  final kw = _controller.text.trim();
-                  if (kw.isNotEmpty) _search(kw);
-                },
-                onDuration: (v) {
-                  setState(() => _biliDuration = v);
-                  final kw = _controller.text.trim();
-                  if (kw.isNotEmpty) _search(kw);
-                },
-              )
-            else
               _SearchTypeBar(
                 current: _searchType,
                 onChanged: _switchSearchType,
