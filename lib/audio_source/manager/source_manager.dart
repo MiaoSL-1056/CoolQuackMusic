@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../adapter/adapter_factory.dart';
 import '../adapter/audio_source_adapter.dart';
@@ -55,6 +56,32 @@ class SourceManager extends ChangeNotifier {
 
   bool _bootstrapped = false;
 
+  /// 「其他音乐源」总开关：关闭时只保留主源（酷狗），
+  /// 搜索页不显示源选择，B站/脚本源也不参与聚合。
+  bool _otherSourcesEnabled = false;
+  bool get otherSourcesEnabled => _otherSourcesEnabled;
+
+  static const _otherEnabledKey = 'other_sources_enabled';
+
+  Future<void> loadOtherSourcesEnabled() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _otherSourcesEnabled =
+          prefs.getBool(_otherEnabledKey) ?? false;
+    } catch (_) {}
+    notifyListeners();
+  }
+
+  Future<void> setOtherSourcesEnabled(bool value) async {
+    if (_otherSourcesEnabled == value) return;
+    _otherSourcesEnabled = value;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_otherEnabledKey, value);
+    } catch (_) {}
+    notifyListeners();
+  }
+
   SourceRegistry get registry => SourceRegistry(_adapters);
 
   List<AudioSourceAdapter> get adapters => List.unmodifiable(_adapters);
@@ -65,6 +92,7 @@ class SourceManager extends ChangeNotifier {
   Future<void> bootstrap() async {
     if (_bootstrapped) return;
     _bootstrapped = true;
+    await loadOtherSourcesEnabled();
     await BilibiliSource.loadAccessKey();
     final bili = BilibiliSource();
     _adapters.add(bili);
@@ -144,9 +172,18 @@ class SourceManager extends ChangeNotifier {
   }
 
   /// 参与搜索的源：已启用且 health == ready。
-  List<AudioSourceAdapter> get activeSources => _adapters
-      .where((a) => isEnabled(a.sourceId) && a.health == SourceHealth.ready)
-      .toList(growable: false);
+  /// 总开关关闭时只剩主源。
+  List<AudioSourceAdapter> get activeSources {
+    if (!_otherSourcesEnabled) {
+      final primary = registry.byId(SourceId.primary);
+      return primary != null && primary.health == SourceHealth.ready
+          ? [primary]
+          : const [];
+    }
+    return _adapters
+        .where((a) => isEnabled(a.sourceId) && a.health == SourceHealth.ready)
+        .toList(growable: false);
+  }
 
   /// 多源聚合搜索。
   ///

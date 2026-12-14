@@ -83,7 +83,11 @@ void main() {
   });
 
   group('SourceManager.aggregateSearch', () {
-    setUp(() => SourceManager.instance.resetForTest());
+    setUp(() {
+    SourceManager.instance.resetForTest();
+    // 聚合与回退测试需要「其他音乐源」开启。
+    SourceManager.instance.setOtherSourcesEnabled(true);
+  });
 
     test('跨源去重：同歌保留主源', () async {
       final primary = _FakeSource(
@@ -147,7 +151,11 @@ void main() {
   });
 
   group('SourceManager.resolvePlayback', () {
-    setUp(() => SourceManager.instance.resetForTest());
+    setUp(() {
+    SourceManager.instance.resetForTest();
+    // 聚合与回退测试需要「其他音乐源」开启。
+    SourceManager.instance.setOtherSourcesEnabled(true);
+  });
 
     test('原源可用时不走回退', () async {
       final src = _FakeSource(

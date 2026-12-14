@@ -143,15 +143,35 @@ class SettingsPage extends StatelessWidget {
                         final label = active.isEmpty
                             ? '未启用任何音源'
                             : active.map((a) => a.displayName).join('  ');
-                        return SettingsTile(
-                          icon: Icons.hub_rounded,
-                          title: '音乐源',
-                          subtitle: label,
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const SourceManagerPage(),
+                        return Column(
+                          children: [
+                            SettingsSwitchTile(
+                              icon: Icons.hub_rounded,
+                              title: '其他音乐源',
+                              subtitle: SourceManager.instance
+                                      .otherSourcesEnabled
+                                  ? '已开启：搜索可用 B站与自定义源'
+                                  : '关闭时只使用默认音源',
+                              value: SourceManager.instance
+                                  .otherSourcesEnabled,
+                              onChanged: (v) => SourceManager.instance
+                                  .setOtherSourcesEnabled(v),
                             ),
-                          ),
+                            if (SourceManager.instance.otherSourcesEnabled) ...[
+                              const SettingsDivider(),
+                              SettingsTile(
+                                icon: Icons.tune_rounded,
+                                title: '音乐源管理',
+                                subtitle: label,
+                                onTap: () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        const SourceManagerPage(),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
                         );
                       },
                     ),

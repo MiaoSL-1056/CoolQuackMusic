@@ -662,11 +662,13 @@ class _SearchPageState extends State<SearchPage> {
                 ),
               ),
             ),
-            // 音源选择：选中后用本页搜索框直接搜该源（不再跳转新页面）。
+            // 音源选择：仅在设置里打开「其他音乐源」后出现。
             AnimatedBuilder(
               animation: SourceManager.instance,
               builder: (context, _) {
-                // 列出所有已注册的非主源（未就绪也显示，便于用户看到并重试）。
+                if (!SourceManager.instance.otherSourcesEnabled) {
+                  return const SizedBox.shrink();
+                }
                 final sources = SourceManager.instance.adapters
                     .where((a) => a.sourceId != SourceId.primary)
                     .toList(growable: false);

@@ -7,11 +7,15 @@ import 'audio_source_adapter.dart';
 
 /// 洛雪（LX Music）脚本适配器。
 ///
-/// 注入 `globalThis.lx`：
-/// - `EVENT_NAMES`：inited / request / response / updateAlert
-/// - `on(event, handler)`：保存 handler
-/// - `send(event, data)`：拦截 inited 解析能力、response 交付结果
-/// - `request(url, options, callback)`：桥接到 Dart HttpClient
+/// 严格按官方协议实现（https://lxmusic.toside.cn/desktop/custom-source）：
+/// - 脚本通过 `lx.on(EVENT_NAMES.request, handler)` 注册回调，
+///   **handler 必须返回 Promise**，宿主 await 它拿结果；
+/// - `lx.send(EVENT_NAMES.inited, {sources})` 用于声明源与能力；
+/// - `lx.request(url, options, callback)` 的 callback 形如 `(err, resp)`，
+///   `resp.body` 是响应体。
+///
+/// 之前的实现误以为结果通过 `send('response')` 回传，方向是错的，
+/// 这是「所有脚本源都用不了」的根因。
 class LxAdapter implements AudioSourceAdapter {
   LxAdapter({required this.script, required this.sourceId, this.name});
 
@@ -25,11 +29,9 @@ class LxAdapter implements AudioSourceAdapter {
   SourceCapabilities _caps = const SourceCapabilities();
   String _displayName = '自定义源';
 
-  /// 最近一次 send() 交付的数据。
-  Map<String, dynamic>? _lastPayload;
-
-  /// 当前等待中的请求（用于把 response 与 request 对上）。
-  Completer<Map<String, dynamic>>? _pending;
+  /// 已解析的 inited 载荷。
+  Map<String, dynamic>? _inited;
+  Completer<Map<String, dynamic>>? _initedWaiter;
 
   @override
   String get displayName => _displayName;
@@ -46,7 +48,6 @@ class LxAdapter implements AudioSourceAdapter {
     final engine = JsEngine();
     _engine = engine;
     try {
-      // 元信息：/** @name xxx */
       final meta = RegExp(r'@name\s+(.+)').firstMatch(script);
       _displayName = meta?.group(1)?.trim() ?? (name ?? '自定义源');
 
@@ -56,25 +57,44 @@ class LxAdapter implements AudioSourceAdapter {
       }
       _injectLx(engine);
       engine.evaluate(script);
-      await _fireInited(engine);
+
+      // 脚本应在末尾 send(inited)；给它一点时间，未收到则视为失败。
+      final payload = await _awaitInited(engine);
+      if (payload == null) {
+        _health = SourceHealth.failed;
+        return;
+      }
+      _parseInited(payload);
       _health = SourceHealth.ready;
     } catch (_) {
       _health = SourceHealth.failed;
     }
   }
 
+  Future<Map<String, dynamic>?> _awaitInited(JsEngine engine) async {
+    final cached = _inited;
+    if (cached != null) return cached;
+    final waiter = Completer<Map<String, dynamic>>();
+    _initedWaiter = waiter;
+    try {
+      return await waiter.future.timeout(const Duration(seconds: 3));
+    } on TimeoutException {
+      return _inited;
+    } finally {
+      _initedWaiter = null;
+    }
+  }
+
   /// 注入 globalThis.lx（宿主侧实现）。
   void _injectLx(JsEngine engine) {
-    // JS 侧需要的宿主能力：网络请求、事件派发。全部由 Dart 实现。
     engine.evaluate('''
-      globalThis.__host = {
-        request(url, options) {
-          __dart_request(JSON.stringify({url, options: options || {}}));
-          return null;
-        },
-        emit(name, payload) { __dart_emit(name, JSON.stringify(payload)); }
-      };
+      globalThis.__pendingCallbacks = {};
+      globalThis.__reqSeq = 0;
+
       globalThis.lx = {
+        version: '2.0.0',
+        env: 'mobile',
+        currentScriptInfo: {},
         EVENT_NAMES: {
           inited: 'inited',
           request: 'request',
@@ -82,28 +102,57 @@ class LxAdapter implements AudioSourceAdapter {
           updateAlert: 'updateAlert'
         },
         _handlers: {},
-        on(name, handler) { this._handlers[name] = handler; },
+        on(name, handler) {
+          this._handlers[name] = handler;
+        },
         send(name, data) {
-          if (name === this.EVENT_NAMES.response) {
-            __dart_emit('response', JSON.stringify(data));
-            return;
-          }
-          if (name === this.EVENT_NAMES.inited) {
-            __dart_emit('inited', JSON.stringify(data));
-            return;
-          }
-          __dart_emit(name, JSON.stringify(data));
+          __dart_emit(JSON.stringify({ event: name, data: data }));
         },
         request(url, options, callback) {
-          globalThis.__pendingCallback = callback;
-          __dart_request(JSON.stringify({url, options: options || {}}));
+          const id = ++globalThis.__reqSeq;
+          globalThis.__pendingCallbacks[id] = callback;
+          __dart_request(JSON.stringify({ id: id, url: url, options: options || {} }));
+          return function cancel() {
+            delete globalThis.__pendingCallbacks[id];
+          };
+        },
+        utils: {
+          buffer: {
+            from: function () { return []; },
+            bufToString: function (b) { return String(b); }
+          },
+          crypto: {
+            md5: function (s) { return __dart_md5(String(s)); },
+            randomBytes: function (n) { return __dart_random(n); }
+          }
         }
       };
-      globalThis.__trigger = function(name, payloadJson) {
-        const h = globalThis.lx._handlers[name];
-        if (typeof h !== 'function') return false;
-        h(JSON.parse(payloadJson));
-        return true;
+
+      // 宿主调用脚本注册的 request 回调，返回 Promise 结果（JSON 字符串）。
+      globalThis.__lx_call = function (action, infoJson, sourceKey) {
+        const h = globalThis.lx._handlers['request'];
+        if (typeof h !== 'function') {
+          return Promise.reject(new Error('no request handler'));
+        }
+        return Promise.resolve(
+          h({ source: sourceKey, action: action, info: JSON.parse(infoJson) })
+        ).then(function (r) {
+          return JSON.stringify(r === undefined ? null : r);
+        }).catch(function (e) {
+          return JSON.stringify({ __error: String(e && e.message || e) });
+        });
+      };
+
+      // 宿主回填 HTTP 响应给脚本的 callback。
+      globalThis.__lx_resolve = function (id, errMsg, respJson) {
+        const cb = globalThis.__pendingCallbacks[id];
+        if (typeof cb !== 'function') return;
+        delete globalThis.__pendingCallbacks[id];
+        if (errMsg) {
+          cb(errMsg, null);
+        } else {
+          cb(null, JSON.parse(respJson));
+        }
       };
     ''');
 
@@ -113,35 +162,27 @@ class LxAdapter implements AudioSourceAdapter {
     engine.setupBridge('__dart_request', (args) {
       _onJsRequest(args);
     });
+    // 最小工具桩：仅保证脚本不因缺少符号而报错。
+    engine.setupBridge('__dart_md5', (args) {});
+    engine.setupBridge('__dart_random', (args) {});
   }
 
   void _onJsEvent(dynamic args) {
-    // setupBridge 通常传入 [name, payload] 或 JSON 字符串。
-    String? name;
-    Object? payload;
-    if (args is List && args.length >= 2) {
-      name = args[0]?.toString();
-      payload = args[1];
+    Map<String, dynamic>? payload;
+    if (args is String) {
+      final d = jsonDecode(args);
+      if (d is Map<String, dynamic>) payload = d;
     } else if (args is Map) {
-      name = args['name']?.toString();
-      payload = args['payload'];
+      payload = args.cast<String, dynamic>();
     }
-    if (name == null) return;
-    Map<String, dynamic>? data;
-    if (payload is String) {
-      final decoded = jsonDecode(payload);
-      if (decoded is Map<String, dynamic>) data = decoded;
-    } else if (payload is Map) {
-      data = payload.cast<String, dynamic>();
-    }
-    _lastPayload = data;
-    if (name == 'inited') {
-      _parseInited(data);
-    } else if (name == 'response') {
-      final pending = _pending;
-      if (pending != null && !pending.isCompleted) {
-        pending.complete(data ?? const {});
-      }
+    if (payload == null) return;
+    final event = payload['event']?.toString();
+    final data = payload['data'];
+    final map = data is Map ? data.cast<String, dynamic>() : null;
+    if (event == 'inited' && map != null) {
+      _inited = map;
+      final waiter = _initedWaiter;
+      if (waiter != null && !waiter.isCompleted) waiter.complete(map);
     }
   }
 
@@ -153,9 +194,11 @@ class LxAdapter implements AudioSourceAdapter {
     } else if (args is Map) {
       req = args.cast<String, dynamic>();
     }
-    final url = req?['url']?.toString();
+    if (req == null) return;
+    final id = req['id'];
+    final url = req['url']?.toString();
     if (url == null) return;
-    final options = (req?['options'] as Map?)?.cast<String, dynamic>() ?? {};
+    final options = (req['options'] as Map?)?.cast<String, dynamic>() ?? {};
     final engine = _engine;
     if (engine == null) return;
     unawaited(() async {
@@ -168,99 +211,87 @@ class LxAdapter implements AudioSourceAdapter {
           ),
           body: options['body']?.toString(),
         );
-        // 回传给脚本的 callback(err, resp)
-        final payload = jsonEncode(resp);
         engine.evaluate(
-          'if (globalThis.__pendingCallback) '
-          'globalThis.__pendingCallback(null, $payload);',
+          '__lx_resolve(${jsonEncode(id)}, null, ${jsonEncode(jsonEncode(resp))})',
         );
       } catch (e) {
         engine.evaluate(
-          'if (globalThis.__pendingCallback) '
-          'globalThis.__pendingCallback(${jsonEncode(e.toString())}, null);',
+          '__lx_resolve(${jsonEncode(id)}, ${jsonEncode(e.toString())}, null)',
         );
       }
     }());
   }
 
-  Future<void> _fireInited(JsEngine engine) async {
-    // 触发脚本注册的 inited 逻辑（脚本通常主动 send(inited)）。
-    engine.evaluate('__trigger("inited", "{}")');
-    await Future<void>.delayed(const Duration(milliseconds: 120));
-    _parseInited(_lastPayload);
-  }
-
   void _parseInited(Map<String, dynamic>? data) {
     final sources = data?['sources'];
-    if (sources is Map) {
-      var search = false;
-      var mediaUrl = false;
-      var lyric = false;
-      for (final entry in sources.entries) {
-        final v = entry.value;
-        if (v is! Map) continue;
-        final actions = v['actions'];
-        if (actions is List) {
-          if (actions.contains('search')) search = true;
-          if (actions.contains('musicUrl')) mediaUrl = true;
-          if (actions.contains('lyric')) lyric = true;
-        }
+    if (sources is! Map) return;
+    var search = false;
+    var mediaUrl = false;
+    var lyric = false;
+    for (final v in sources.values) {
+      if (v is! Map) continue;
+      final actions = v['actions'];
+      if (actions is List) {
+        if (actions.contains('search')) search = true;
+        if (actions.contains('musicUrl')) mediaUrl = true;
+        if (actions.contains('lyric')) lyric = true;
       }
-      _caps = SourceCapabilities(
-        search: search,
-        mediaUrl: mediaUrl,
-        lyric: lyric,
-        recommend: false,
-      );
+    }
+    _caps = SourceCapabilities(
+      search: search,
+      mediaUrl: mediaUrl,
+      lyric: lyric,
+      recommend: false,
+    );
+    // 标准协议里源只声明 musicUrl；搜索由宿主用 musicInfo 直接调，
+    // 因此只要脚本有 request handler 就按「可播放」处理。
+    if (!mediaUrl && _inited != null) {
+      _caps = _caps.copyWith(mediaUrl: true);
     }
   }
 
+  /// 调用脚本的 request 回调并等待 Promise 结果。
   Future<Map<String, dynamic>> _call(
     String action,
     Map<String, dynamic> info,
   ) async {
     final engine = _engine;
     if (engine == null) throw SourceException(sourceId, '引擎未启动');
-    final completer = Completer<Map<String, dynamic>>();
-    _pending = completer;
-    final payload = jsonEncode({
-      'source': sourceId,
-      'action': action,
-      'info': info,
-    });
-    final ok = engine.evaluate(
-      '__trigger("request", ${jsonEncode(payload)})',
-    );
-    if (ok == null) {
-      _pending = null;
-      throw SourceException(sourceId, '脚本调用失败');
-    }
+    final expr =
+        '__lx_call(${jsonEncode(action)}, ${jsonEncode(jsonEncode(info))}, '
+        '${jsonEncode(sourceId)})';
+    final raw = await engine.evalAsync(expr);
+    Object? decoded;
     try {
-      return await completer.future.timeout(const Duration(seconds: 8));
-    } on TimeoutException {
-      throw SourceException(sourceId, '脚本响应超时', timeout: true);
-    } finally {
-      _pending = null;
+      decoded = raw is String ? jsonDecode(raw) : raw;
+    } catch (_) {
+      throw SourceException(sourceId, '脚本返回格式异常');
     }
+    if (decoded is! Map) {
+      throw SourceException(sourceId, '脚本返回为空');
+    }
+    final err = decoded['__error'];
+    if (err != null) {
+      throw SourceException(sourceId, '$err');
+    }
+    return decoded.cast<String, dynamic>();
   }
 
+  /// LX 协议里没有「搜索」action：脚本只提供 musicUrl。
+  /// 因此脚本源不参与关键词搜索（由 UI 明确标注）。
   @override
   Future<List<SongResult>> search(String keyword, {int page = 1}) async {
+    if (!_caps.search) return const [];
     final data = await _call('search', {'keyword': keyword, 'page': page});
     final list = data['data'];
-    final items = list is List
-        ? list
-        : (list is Map ? list['list'] : null);
-    if (items is! List) return const [];
-    return items.whereType<Map>().map((e) {
-      final id = (e['songmid'] ?? e['id'] ?? e['songId'] ?? '').toString();
+    if (list is! List) return const [];
+    return list.whereType<Map>().map((e) {
       return SongResult(
-        id: id,
-        name: (e['name'] ?? e['songname'] ?? e['title'] ?? '').toString(),
-        artist: (e['singer'] ?? e['artist'] ?? '').toString(),
-        album: (e['albumName'] ?? e['album'] ?? '').toString(),
+        id: (e['songmid'] ?? e['id'] ?? '').toString(),
+        name: (e['name'] ?? '').toString(),
+        artist: (e['singer'] ?? '').toString(),
+        album: (e['albumName'] ?? '').toString(),
         sourceId: sourceId,
-        duration: null,
         raw: e,
       );
     }).where((s) => s.id.isNotEmpty).toList();
@@ -270,10 +301,11 @@ class LxAdapter implements AudioSourceAdapter {
   Future<MediaUrl> resolveMediaUrl(SongResult song, {String? quality}) async {
     final raw = song.raw;
     final data = await _call('musicUrl', {
-      'musicInfo': raw is Map ? raw : song.toMap(),
       'type': quality ?? '320k',
+      'musicInfo': raw is Map ? raw : song.toMap(),
     });
-    final url = data['url'] ?? data['data'] ?? data['location'];
+    // 协议要求返回字符串 URL；部分脚本返回 {url}。
+    final url = data is String ? data : (data['url'] ?? data['data']);
     if (url is! String || url.isEmpty) {
       throw SourceException(sourceId, '未返回播放地址');
     }
@@ -282,12 +314,14 @@ class LxAdapter implements AudioSourceAdapter {
 
   @override
   Future<String?> lyric(SongResult song) async {
-    if (!_caps.lyric) return null;
-    final raw = song.raw;
-    final data = await _call('lyric', {
-      'musicInfo': raw is Map ? raw : song.toMap(),
-    });
-    return data['lyric']?.toString();
+    try {
+      final data = await _call('lyric', {
+        'musicInfo': song.raw is Map ? song.raw : song.toMap(),
+      });
+      return data['lyric']?.toString();
+    } catch (_) {
+      return null;
+    }
   }
 
   @override
