@@ -332,7 +332,9 @@ class _PlayerBodyState extends State<_PlayerBody>
         isDesktopFormFactor ||
         (landscape && ThemeController.instance.carModeEnabled);
     final biliSong = SourceManager.instance.externalSongOf(widget.song.hash);
-    final isBili = biliSong != null && biliSong.sourceId == SourceId.bilibili;
+    final isBili = biliSong != null &&
+        biliSong.sourceId == SourceId.bilibili &&
+        SourceManager.instance.bilibiliVideoMode;
     final useImmersiveLayout = useImmersiveCarPlayerLayout(
       isDesktopFormFactor: isDesktopFormFactor,
       carModeEnabled: ThemeController.instance.carModeEnabled,

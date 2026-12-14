@@ -61,6 +61,30 @@ class SourceManager extends ChangeNotifier {
   bool _otherSourcesEnabled = false;
   bool get otherSourcesEnabled => _otherSourcesEnabled;
 
+  /// bilibili源是否使用视频播放样式（true）还是传统音乐播放界面（false）。
+  bool _bilibiliVideoMode = true;
+  bool get bilibiliVideoMode => _bilibiliVideoMode;
+
+  static const _biliVideoKey = 'bilibili_video_mode';
+
+  Future<void> loadBilibiliVideoMode() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _bilibiliVideoMode = prefs.getBool(_biliVideoKey) ?? true;
+    } catch (_) {}
+    notifyListeners();
+  }
+
+  Future<void> setBilibiliVideoMode(bool value) async {
+    if (_bilibiliVideoMode == value) return;
+    _bilibiliVideoMode = value;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_biliVideoKey, value);
+    } catch (_) {}
+    notifyListeners();
+  }
+
   /// 外部源歌曲（按 Song.hash 索引）：播放/下载时用原始 SongResult 重新解析。
   final Map<String, SongResult> _externalSongs = {};
 
@@ -102,6 +126,7 @@ class SourceManager extends ChangeNotifier {
     if (_bootstrapped) return;
     _bootstrapped = true;
     await loadOtherSourcesEnabled();
+    await loadBilibiliVideoMode();
     await BilibiliSource.loadAccessKey();
     // 仅保留确定可用的音源，按 〇一、〇二… 编号。
     // 〇一：网易云（官方 Web API，实测搜索/播放/歌词可用）

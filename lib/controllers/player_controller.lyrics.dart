@@ -90,7 +90,12 @@ mixin _PlayerLyrics on _PlayerControllerBase {
 
     // 2. 后台静默刷新
     try {
-      final fresh = await _api.lyrics(song);
+      // 外部音源（网易云 / bilibili）：走专用歌词源（B站本身不提供歌词）。
+      final external = SourceManager.instance.externalSongOf(song.hash);
+      final fresh = external != null
+          ? (await ExternalLyricsService.instance.lyrics(external) ??
+                const <LyricLine>[])
+          : await _api.lyrics(song);
       if (currentSong?.hash == song.hash && !listEquals(lyrics, fresh)) {
         lyrics = fresh;
         notifyListeners();

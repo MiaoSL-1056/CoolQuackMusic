@@ -345,6 +345,31 @@ class _SourceTile extends StatelessWidget {
                 ],
               ),
             ],
+            // bilibili源：视频播放样式 / 传统音乐播放界面切换。
+            if (adapter.sourceId == SourceId.bilibili) ...[
+              const SizedBox(height: 8),
+              AnimatedBuilder(
+                animation: SourceManager.instance,
+                builder: (context, _) => Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        SourceManager.instance.bilibiliVideoMode
+                            ? '播放器：视频样式'
+                            : '播放器：传统音乐样式（封面 1:1 裁切）',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                    Switch(
+                      value: SourceManager.instance.bilibiliVideoMode,
+                      onChanged: SourceManager.instance.setBilibiliVideoMode,
+                    ),
+                  ],
+                ),
+              ),
+            ],
             // B站源需要访问密钥。
             if (adapter.sourceId == SourceId.bilibili) ...[
               const SizedBox(height: 10),

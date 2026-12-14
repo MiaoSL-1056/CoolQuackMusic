@@ -94,7 +94,7 @@ class _AboutPageState extends State<AboutPage> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '一个第三方酷狗概念版应用的 v1.7 版本',
+                  '一个第三方酷狗概念版应用的 v1.8 版本',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
@@ -109,8 +109,15 @@ class _AboutPageState extends State<AboutPage> {
               child: _ChangelogCard(
                 versions: const [
                   _ChangelogVersion(
-                    tag: 'v1.7',
+                    tag: 'v1.8',
                     expanded: true,
+                    body: 'bilibili源新增「视频样式 / 传统音乐样式」开关（设置 → 音乐源）；'
+                        '传统音乐样式下封面按 1:1 裁切（不拉伸）；'
+                        '新增外部音源歌词源：网易云直取，bilibili 通过网易云检索匹配。',
+                  ),
+                  _ChangelogVersion(
+                    tag: 'v1.7',
+                    expanded: false,
                     body: 'B站源播放页改为专用布局：标题在封面上方、封面/视频原比例贴边；'
                         '去掉歌词块/收藏/四个功能键，进度条与上下曲上移，'
                         '下方为清晰度、弹幕、选集、视频/音乐下载；右滑显示评论；'

@@ -71,6 +71,7 @@ class _PosterPlayerPageState extends State<PosterPlayerPage>
   bool _showVideo = false;
 
   SongResult? get _biliSong {
+    if (!SourceManager.instance.bilibiliVideoMode) return null;
     final r = SourceManager.instance.externalSongOf(widget.song.hash);
     return r != null && r.sourceId == SourceId.bilibili ? r : null;
   }

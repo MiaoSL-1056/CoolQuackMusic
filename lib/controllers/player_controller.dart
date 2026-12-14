@@ -57,6 +57,8 @@ import 'shuffle_queue.dart';
 export '../models/audio_effect_presets.dart'
     show AudioEffectPreset, AudioEffectProfile;
 
+import '../audio_source/lyrics/external_lyrics.dart';
+import '../audio_source/manager/source_manager.dart';
 import '../audio_source/models.dart';
 
 part 'player_controller.playback.dart';
