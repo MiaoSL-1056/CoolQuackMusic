@@ -134,6 +134,14 @@ jobs:
               maven { url 'https://maven.aliyun.com/repository/public' }
               maven { url 'https://maven.aliyun.com/repository/google' }
             }
+            // 统一 NDK 版本：flutter_qjs_next 未指定 ndkVersion，会用默认的
+            // NDK 27（runner 上安装失败）。这里改用 Flutter 已装的 28。
+            p.plugins.withId('com.android.library') {
+              try { p.android.ndkVersion = '28.2.13676358' } catch (Throwable ignored) {}
+            }
+            p.plugins.withId('com.android.application') {
+              try { p.android.ndkVersion = '28.2.13676358' } catch (Throwable ignored) {}
+            }
           }
           INITEOF
 
