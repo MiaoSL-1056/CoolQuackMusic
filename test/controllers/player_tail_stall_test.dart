@@ -146,7 +146,8 @@ class _EngineAudioHandler extends Fake implements MusicAudioHandler {
     required Song song,
     required String url,
     required List<Song> queueSongs,
-    required int queueIndex,
+    required int queueIndex,    Map<String, String>? headers,
+
   }) async {
     loadedHashes.add(song.hash);
     engine.setState(ProcessingState.loading);

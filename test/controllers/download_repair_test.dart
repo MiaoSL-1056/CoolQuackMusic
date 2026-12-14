@@ -442,7 +442,8 @@ class _RepairService implements DownloadService {
     required String filePath,
     required Song song,
     String? lyricsText,
-    bool saveLyricsFile = false,
+    bool saveLyricsFile = false,    bool saveCoverFile = false,
+
   }) async {
     tagWrites.add(filePath);
     if (failTagWrite) throw StateError('模拟写标签失败');

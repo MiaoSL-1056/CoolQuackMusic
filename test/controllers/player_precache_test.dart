@@ -143,7 +143,8 @@ class _FakeMusicAudioHandler extends Fake implements MusicAudioHandler {
     required Song song,
     required String url,
     required List<Song> queueSongs,
-    required int queueIndex,
+    required int queueIndex,    Map<String, String>? headers,
+
   }) async {}
 
   @override

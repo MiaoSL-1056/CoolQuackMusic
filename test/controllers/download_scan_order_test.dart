@@ -176,7 +176,8 @@ class _RecordingService implements DownloadService {
     required String filePath,
     required Song song,
     String? lyricsText,
-    bool saveLyricsFile = false,
+    bool saveLyricsFile = false,    bool saveCoverFile = false,
+
   }) async {
     calls.add('writeDownloadMetadata');
     if (failTagWrite) throw StateError('模拟写标签失败');
