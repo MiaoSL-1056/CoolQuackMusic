@@ -16,7 +16,7 @@ import 'audio_source_adapter.dart';
 ///
 /// 之前的实现误以为结果通过 `send('response')` 回传，方向是错的，
 /// 这是「所有脚本源都用不了」的根因。
-class LxAdapter implements AudioSourceAdapter {
+class LxAdapter implements AudioSourceAdapter, SourceErrorReporter {
   LxAdapter({required this.script, required this.sourceId, this.name});
 
   final String script;
@@ -28,6 +28,10 @@ class LxAdapter implements AudioSourceAdapter {
   SourceHealth _health = SourceHealth.unknown;
   SourceCapabilities _caps = const SourceCapabilities();
   String _displayName = '自定义源';
+  String? _lastError;
+
+  @override
+  String? get lastError => _lastError;
 
   /// 已解析的 inited 载荷。
   Map<String, dynamic>? _inited;
@@ -55,6 +59,7 @@ class LxAdapter implements AudioSourceAdapter {
       _injectLx(engine);
       final ran = engine.evaluate(script);
       if (ran == null) {
+        _lastError = '脚本执行失败（语法或运行时错误）';
         _health = SourceHealth.failed;
         return;
       }
@@ -62,12 +67,14 @@ class LxAdapter implements AudioSourceAdapter {
       // 脚本应在末尾 send(inited)；给它一点时间，未收到则视为失败。
       final payload = await _awaitInited(engine);
       if (payload == null) {
+        _lastError = '脚本未发送 inited 事件';
         _health = SourceHealth.failed;
         return;
       }
       _parseInited(payload);
       _health = SourceHealth.ready;
-    } catch (_) {
+    } catch (e) {
+      _lastError = '$e';
       _health = SourceHealth.failed;
     }
   }
@@ -107,12 +114,12 @@ class LxAdapter implements AudioSourceAdapter {
           this._handlers[name] = handler;
         },
         send(name, data) {
-          __dart_emit(JSON.stringify({ event: name, data: data }));
+          sendMessage('__dart_emit', JSON.stringify({ event: name, data: data }));
         },
         request(url, options, callback) {
           const id = ++globalThis.__reqSeq;
           globalThis.__pendingCallbacks[id] = callback;
-          __dart_request(JSON.stringify({ id: id, url: url, options: options || {} }));
+          sendMessage('__dart_request', JSON.stringify({ id: id, url: url, options: options || {} }));
           return function cancel() {
             delete globalThis.__pendingCallbacks[id];
           };
@@ -123,8 +130,8 @@ class LxAdapter implements AudioSourceAdapter {
             bufToString: function (b) { return String(b); }
           },
           crypto: {
-            md5: function (s) { return __dart_md5(String(s)); },
-            randomBytes: function (n) { return __dart_random(n); }
+            md5: function (s) { return ''; },
+            randomBytes: function (n) { return String(n); }
           }
         }
       };

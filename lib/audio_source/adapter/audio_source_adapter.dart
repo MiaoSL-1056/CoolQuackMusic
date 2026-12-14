@@ -33,6 +33,11 @@ abstract class AudioSourceAdapter {
   Future<void> dispose();
 }
 
+/// 可选能力：暴露最近一次失败原因（脚本源实现）。
+mixin SourceErrorReporter {
+  String? get lastError;
+}
+
 /// 已启用音源的注册表快照（供搜索聚合使用）。
 class SourceRegistry {
   SourceRegistry(this._adapters);

@@ -279,12 +279,21 @@ class _SourceTile extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 4),
-            Text(
-              '状态：${_healthLabel(adapter.health)}',
+            Builder(builder: (_) {
+              final err = adapter is SourceErrorReporter
+                  ? (adapter as SourceErrorReporter).lastError
+                  : null;
+              return Text(
+              err != null && adapter.health == SourceHealth.failed
+                  ? '状态：${_healthLabel(adapter.health)}（$err）'
+                  : '状态：${_healthLabel(adapter.health)}',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: scheme.onSurfaceVariant,
+                color: adapter.health == SourceHealth.failed
+                    ? scheme.error
+                    : scheme.onSurfaceVariant,
               ),
-            ),
+              );
+            }),
             const SizedBox(height: 8),
             Wrap(
               spacing: 6,

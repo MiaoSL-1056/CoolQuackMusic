@@ -45,7 +45,7 @@ class MusicFreeAdapter implements AudioSourceAdapter {
         globalThis.module = { exports: {} };
         globalThis.exports = globalThis.module.exports;
         globalThis.__request = function(url) {
-          __dart_request(JSON.stringify({url: url}));
+          sendMessage('__dart_request', JSON.stringify({url: url}));
         };
       ''');
       engine.setupBridge('__dart_request', (args) {
