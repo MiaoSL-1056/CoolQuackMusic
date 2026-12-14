@@ -94,7 +94,7 @@ class _AboutPageState extends State<AboutPage> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '一个第三方酷狗概念版应用的 v1.0 版本',
+                  '一个第三方酷狗概念版应用的 v1.1 版本',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
@@ -109,8 +109,17 @@ class _AboutPageState extends State<AboutPage> {
               child: _ChangelogCard(
                 versions: const [
                   _ChangelogVersion(
-                    tag: 'v1.0',
+                    tag: 'v1.1',
                     expanded: true,
+                    body: '新增自定义音源系统：支持洛雪（LX Music）与 MusicFree '
+                        '脚本，内置 B站源（搜索 / 音频 / 视频），多源聚合搜索与'
+                        '播放回退链；音源管理页可导入、启停、查看能力；'
+                        '设置新增「其他音乐源」总开关（默认关闭）。'
+                        '修复 B站取流的请求头与代理问题。',
+                  ),
+                  _ChangelogVersion(
+                    tag: 'v1.0',
+                    expanded: false,
                     body: '正式版 1.0：独立包名与全新图标，版本号归位 1.0；'
                         '自定义背景改为全局生效并修复切换闪屏；'
                         '排行榜与电台在切页时释放图片缓存、封面未就绪先用音符占位，'
