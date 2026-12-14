@@ -196,7 +196,17 @@ class BilibiliSource implements AudioSourceAdapter {
     if (data is! Map) {
       throw SourceException(sourceId, '未返回播放信息');
     }
-    // 优先 dash.bestAudio（最高码率音频流）。
+    // 优先 combined：标准 mp4 容器，ExoPlayer 兼容性最好；
+    // DASH 的 .m4s 分片在部分设备上会直接 Source error。
+    final combined = data['combined'];
+    final combinedUrl = combined is Map ? combined['url']?.toString() : null;
+    if (combinedUrl != null && combinedUrl.isNotEmpty) {
+      return MediaUrl(
+        url: proxyUrl(combinedUrl),
+        userAgent: _ua,
+        headers: mediaHeaders,
+      );
+    }
     final dash = data['dash'];
     final bestAudio = dash is Map ? dash['bestAudio'] : null;
     final url = bestAudio is Map ? bestAudio['url']?.toString() : null;
@@ -223,16 +233,6 @@ class BilibiliSource implements AudioSourceAdapter {
           headers: mediaHeaders,
         );
       }
-    }
-    // 再退化：combined（音视频合流）。
-    final combined = data['combined'];
-    final combinedUrl = combined is Map ? combined['url']?.toString() : null;
-    if (combinedUrl != null && combinedUrl.isNotEmpty) {
-      return MediaUrl(
-        url: proxyUrl(combinedUrl),
-        userAgent: _ua,
-        headers: mediaHeaders,
-      );
     }
     throw SourceException(sourceId, '该视频没有可用的音频流');
   }

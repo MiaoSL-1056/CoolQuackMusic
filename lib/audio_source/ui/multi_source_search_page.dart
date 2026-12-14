@@ -121,7 +121,7 @@ class _MultiSourceSearchPageState extends State<MultiSourceSearchPage> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _audioBusy = false);
-      _toast('无法播放：$e');
+      _toast('无法播放（${item.sourceId}）：$e');
     }
   }
 
