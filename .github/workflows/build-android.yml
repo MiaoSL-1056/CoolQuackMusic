@@ -109,26 +109,51 @@ jobs:
         run: |
           mkdir -p ~/.gradle
           cat > ~/.gradle/init.gradle <<'INITEOF'
-          // 只覆盖 settings 的 pluginManagement（动态添加的 flutter-plugin-loader
-          // 在这里解析）。不要给 project 加 repositories：会与 settings 的
-          // PREFER_SETTINGS 策略冲突导致构建失败。
+          // 所有 build（含 Flutter SDK 的 included build）都改用国内镜像。
+          // 必须先允许 project 仓库，否则与 settings 的仓库策略冲突。
           settingsEvaluated { s ->
-            s.pluginManagement.repositories {
+            try {
+              s.dependencyResolutionManagement.repositoriesMode.set(
+                RepositoriesMode.PREFER_PROJECT)
+            } catch (Throwable ignored) {}
+            try {
+              s.pluginManagement.repositories {
+                maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
+                maven { url 'https://maven.aliyun.com/repository/public' }
+                maven { url 'https://maven.aliyun.com/repository/google' }
+              }
+            } catch (Throwable ignored) {}
+          }
+          allprojects { p ->
+            p.buildscript.repositories {
+              maven { url 'https://maven.aliyun.com/repository/public' }
+              maven { url 'https://maven.aliyun.com/repository/google' }
               maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
+            }
+            p.repositories {
               maven { url 'https://maven.aliyun.com/repository/public' }
               maven { url 'https://maven.aliyun.com/repository/google' }
             }
           }
           INITEOF
-          cat ~/.gradle/init.gradle
 
       - name: Build release APK (${{ matrix.abi }}, ${{ matrix.flavor }})
-        run: >-
-          flutter build apk --release
-          --target-platform ${{ matrix.flutter-target }}
-          --flavor ${{ matrix.flavor }}
-          --dart-define=APP_RENDERER=${{ matrix.flavor }}
-          --dart-define=APP_ABI=${{ matrix.abi }}
+        run: |
+          # Maven Central 对共享 runner IP 间歇 429：失败重试，最多 3 次
+          for attempt in 1 2 3; do
+            if flutter build apk --release \
+              --target-platform ${{ matrix.flutter-target }} \
+              --flavor ${{ matrix.flavor }} \
+              --dart-define=APP_RENDERER=${{ matrix.flavor }} \
+              --dart-define=APP_ABI=${{ matrix.abi }}; then
+              echo "build ok on attempt $attempt"
+              exit 0
+            fi
+            echo "attempt $attempt failed, retrying in 30s..."
+            sleep 30
+          done
+          echo "build failed after retries"
+          exit 1
 
       - name: Rename APK with flavor and abi
         id: apk
