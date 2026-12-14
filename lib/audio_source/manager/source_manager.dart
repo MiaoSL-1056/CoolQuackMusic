@@ -158,12 +158,11 @@ class SourceManager extends ChangeNotifier {
     Duration totalTimeout = const Duration(seconds: 6),
     Set<String>? onlySourceIds,
   }) async {
-    final sources = activeSources
-        .where(
-          (a) =>
-              a.capabilities.search &&
-              (onlySourceIds == null || onlySourceIds.contains(a.sourceId)),
-        )
+    final explicit = onlySourceIds != null;
+    final sources = (explicit
+            ? _adapters.where((a) => onlySourceIds.contains(a.sourceId))
+            : activeSources)
+        .where((a) => a.capabilities.search || a is BilibiliSource)
         .toList(growable: false);
     if (sources.isEmpty) return const [];
 

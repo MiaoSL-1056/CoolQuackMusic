@@ -139,26 +139,6 @@ class PlaybackSettingsSection extends StatelessWidget {
   Widget build(BuildContext context) {
     // ---- 音质与音效 ----
     final qualityTiles = <Widget>[
-      // 音乐源：副标题实时显示当前正在使用的源。
-      AnimatedBuilder(
-        animation: SourceManager.instance,
-        builder: (context, _) {
-          final manager = SourceManager.instance;
-          final active = manager.activeSources;
-          final label = active.isEmpty
-              ? '未启用任何音源'
-              : active.map((a) => a.displayName).join('  ');
-          return SettingsTile(
-            icon: Icons.hub_rounded,
-            title: '音乐源',
-            subtitle: label,
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const SourceManagerPage()),
-            ),
-          );
-        },
-      ),
-      const SettingsDivider(),
       SettingsTile(
         icon: Icons.high_quality_rounded,
         title: '默认音质',

@@ -666,10 +666,11 @@ class _SearchPageState extends State<SearchPage> {
             AnimatedBuilder(
               animation: SourceManager.instance,
               builder: (context, _) {
-                final sources = SourceManager.instance.activeSources
-                    .where((a) => a.capabilities.search)
-                    .toList();
-                if (sources.length <= 1) return const SizedBox.shrink();
+                // 列出所有已注册的非主源（未就绪也显示，便于用户看到并重试）。
+                final sources = SourceManager.instance.adapters
+                    .where((a) => a.sourceId != SourceId.primary)
+                    .toList(growable: false);
+                if (sources.isEmpty) return const SizedBox.shrink();
                 return SizedBox(
                   height: 40,
                   child: ListView(
@@ -680,10 +681,19 @@ class _SearchPageState extends State<SearchPage> {
                         Padding(
                           padding: const EdgeInsets.only(right: 8),
                           child: ChoiceChip(
-                            label: Text(src.displayName),
+                            label: Text(
+                              src.health == SourceHealth.ready
+                                  ? src.displayName
+                                  : '${src.displayName}（未就绪）',
+                            ),
                             selected: _searchSourceId == src.sourceId,
-                            onSelected: (_) {
+                            onSelected: (_) async {
                               setState(() => _searchSourceId = src.sourceId);
+                              if (src.health != SourceHealth.ready) {
+                                await SourceManager.instance.reinitialize(
+                                  src.sourceId,
+                                );
+                              }
                               final kw = _controller.text.trim();
                               if (kw.isNotEmpty) _search(kw);
                             },

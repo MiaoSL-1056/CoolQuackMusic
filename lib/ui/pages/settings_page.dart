@@ -12,6 +12,8 @@ import '../../services/vip_background_task.dart';
 import '../form_factor.dart';
 import '../settings/about_settings_section.dart';
 import '../settings/account_settings_section.dart';
+import '../../audio_source/ui/source_manager_page.dart';
+import '../../audio_source/manager/source_manager.dart';
 import '../settings/cache_management_sheet.dart';
 import '../settings/desktop_settings_section.dart';
 import '../settings/settings_widgets.dart';
@@ -131,6 +133,27 @@ class SettingsPage extends StatelessWidget {
                           '${player.audioQuality.label}  '
                           '智能音质${player.smartQualityEnabled ? '开' : '关'}',
                       onTap: () => _openPlaybackSettings(context),
+                    ),
+                    const SettingsDivider(),
+                    // 音乐源：放在播放设置下方（一级入口）。
+                    AnimatedBuilder(
+                      animation: SourceManager.instance,
+                      builder: (context, _) {
+                        final active = SourceManager.instance.activeSources;
+                        final label = active.isEmpty
+                            ? '未启用任何音源'
+                            : active.map((a) => a.displayName).join('  ');
+                        return SettingsTile(
+                          icon: Icons.hub_rounded,
+                          title: '音乐源',
+                          subtitle: label,
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const SourceManagerPage(),
+                            ),
+                          ),
+                        );
+                      },
                     ),
                   ],
                 ),
