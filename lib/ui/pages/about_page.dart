@@ -94,7 +94,7 @@ class _AboutPageState extends State<AboutPage> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '一个第三方酷狗概念版应用的 v1.1 版本',
+                  '一个第三方酷狗概念版应用的 v1.1.1 版本',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
@@ -109,8 +109,16 @@ class _AboutPageState extends State<AboutPage> {
               child: _ChangelogCard(
                 versions: const [
                   _ChangelogVersion(
-                    tag: 'v1.1',
+                    tag: 'v1.1.1',
                     expanded: true,
+                    body: '修复音源初始化顺序错误（宿主 API 注入早于脚本执行）；'
+                        '播放器代理转发外部音源的请求头，解决 B站音频加载失败；'
+                        '移除独立的多源搜索与视频页，统一使用原搜索与原播放界面；'
+                        '搜索页音源选择改为「开关 + 下拉框」；搜索结果封面右移。',
+                  ),
+                  _ChangelogVersion(
+                    tag: 'v1.1',
+                    expanded: false,
                     body: '新增自定义音源系统：支持洛雪（LX Music）与 MusicFree '
                         '脚本，内置 B站源（搜索 / 音频 / 视频），多源聚合搜索与'
                         '播放回退链；音源管理页可导入、启停、查看能力；'

@@ -38,11 +38,14 @@ const Duration _upstreamIdleTimeout = Duration(seconds: 20);
 /// 让旧 load 的请求吃到新歌字节（时长/元数据与实际音频不一致，甚至
 /// 标题 A 播出 B 的声音）。按 seq 隔离后每个请求拿到的是它自己的目标。
 class _ProxyRoute {
-  _ProxyRoute({this.url, this.localPath})
+  _ProxyRoute({this.url, this.localPath, this.headers})
       : assert((url != null) != (localPath != null), 'url 与 localPath 二选一');
 
   final String? url;
   final String? localPath;
+
+  /// 转发到上游时需要补的请求头（外部音源，如 B站 CDN 的 Referer）。
+  final Map<String, String>? headers;
 }
 
 /// 车机与手机通知渠道解析（车机使用专属静默渠道防弹窗，手机使用标准媒体渠道支持灵动岛与锁屏控制）。
@@ -446,6 +449,7 @@ class MusicAudioHandler extends BaseAudioHandler
     required String url,
     required List<Song> queueSongs,
     required int queueIndex,
+    Map<String, String>? headers,
   }) async {
     _hasLoadedMedia = true;
     // 同曲重载（切音质/失败重试/曲末重播）保留已发布的歌词快照：fork 在
@@ -472,7 +476,7 @@ class MusicAudioHandler extends BaseAudioHandler
 
     // 本地文件与远端 URL 统一经代理（Range/UA 处理一致），
     // 路由按 seq 注册见 [_loadViaProxy]。
-    await _loadViaProxy(url);
+    await _loadViaProxy(url, headers: headers);
   }
 
   Future<void> _ensureProxy() async {
@@ -527,6 +531,8 @@ class MusicAudioHandler extends BaseAudioHandler
       final targetUri = Uri.parse(target);
       final upstream = await client.openUrl(req.method, targetUri);
       upstream.headers.set(HttpHeaders.userAgentHeader, _kgUserAgent);
+      // 外部音源的自定义头（代理鉴权 / CDN Referer）。
+      route.headers?.forEach(upstream.headers.set);
       final range = req.headers.value(HttpHeaders.rangeHeader);
       if (range != null) {
         upstream.headers.set(HttpHeaders.rangeHeader, range);
@@ -896,7 +902,7 @@ class MusicAudioHandler extends BaseAudioHandler
     }
   }
 
-  Future<void> _loadViaProxy(String url) async {
+  Future<void> _loadViaProxy(String url, {Map<String, String>? headers}) async {
     // content:// 媒体库地址只能由平台播放器直读：ExoPlayer 有
     // ContentDataSource，本地文件代理只认真实路径（`File('content://…')`
     // 必然打不开）。Android 10 的分区存储会拒绝按裸路径读其它应用的媒体
@@ -917,7 +923,7 @@ class MusicAudioHandler extends BaseAudioHandler
     final seq = ++_loadSeq;
     final isRemote = url.startsWith('http://') || url.startsWith('https://');
     _proxyRoutes[seq] = isRemote
-        ? _ProxyRoute(url: url)
+        ? _ProxyRoute(url: url, headers: headers)
         : _ProxyRoute(localPath: url);
     // 只保留最近几个路由：后端换源后的旧请求应尽快失效，
     // 同时给在途的延迟 Range 补发留足窗口。

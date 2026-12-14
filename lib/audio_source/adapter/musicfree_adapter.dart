@@ -40,10 +40,6 @@ class MusicFreeAdapter implements AudioSourceAdapter {
       final meta = RegExp(r'@name\s+(.+)').firstMatch(script);
       _displayName = meta?.group(1)?.trim() ?? (name ?? 'MusicFree 源');
 
-      if (!engine.checkSyntax(script)) {
-        _health = SourceHealth.failed;
-        return;
-      }
       // CommonJS 垫片：这些脚本默认 module 存在。
       engine.evaluate('''
         globalThis.module = { exports: {} };
@@ -64,7 +60,11 @@ class MusicFreeAdapter implements AudioSourceAdapter {
           } catch (_) {}
         }());
       });
-      engine.evaluate(script);
+      final ran = engine.evaluate(script);
+      if (ran == null) {
+        _health = SourceHealth.failed;
+        return;
+      }
       // 探测方法
       final hasSearch = engine.evaluate(
         'typeof (globalThis.module.exports||{}).search === "function"',

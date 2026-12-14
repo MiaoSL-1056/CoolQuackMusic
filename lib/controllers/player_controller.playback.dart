@@ -299,6 +299,7 @@ mixin _PlayerPlayback on _PlayerControllerBase {
     try {
       String url;
       String? networkUrl;
+      Map<String, String>? playHeaders;
       if (local != null) {
         url = local;
       } else if (song.source == SongSource.local) {
@@ -326,6 +327,7 @@ mixin _PlayerPlayback on _PlayerControllerBase {
         }
         url = playUrl.url;
         networkUrl = playUrl.url;
+        playHeaders = playUrl.headers;
       }
       // 本地音源（自带库文件 / 已下载 / 播放缓存）在交给引擎前先做两项
       // 确定性检查：格式认不认、文件还在不在；裸路径读不到时回退媒体库的
@@ -377,6 +379,7 @@ mixin _PlayerPlayback on _PlayerControllerBase {
         url: url,
         queueSongs: this.queue,
         queueIndex: currentIndex,
+        headers: playHeaders,
       );
       // loadSong（setUrl 等待后端就绪）期间同样可能被更新的切歌抢先：
       // 旧歌的 seek/play/缓存后置动作全部作废，避免新歌被旧歌的
@@ -961,6 +964,18 @@ mixin _PlayerPlayback on _PlayerControllerBase {
     stream.addListener(listener);
   }
 
+  /// 外部音源（B站 / 脚本源）已解析好的播放地址，按歌曲 hash 暂存。
+  /// 在 [playSong] 之前注册，取用即删（一次性）。
+  final Map<String, MediaUrl> _externalUrls = {};
+
+  /// 注册外部音源的播放地址（本次播完即失效）。
+  void registerExternalUrl(Song song, MediaUrl media) {
+    _externalUrls[song.hash] = media;
+  }
+
+  /// 取出并移除外部播放地址；无则返回 null。
+  MediaUrl? takeExternalUrl(Song song) => _externalUrls.remove(song.hash);
+
   /// 解析播放地址。
   ///
   /// - 云盘歌曲走 [MusicApi.cloudSongUrl]
@@ -971,6 +986,16 @@ mixin _PlayerPlayback on _PlayerControllerBase {
   Future<PlayUrl> _resolvePlayUrl(Song song) async {
     if (song.source == SongSource.removed) {
       throw const NoPlayableSourceException('这首歌的来源已下线');
+    }
+    // 外部音源（B站 / 自定义脚本源）：播放地址由 SourceManager 预先解析并
+    // 注册在案，这里直接取用，不经过酷狗 API。
+    final external = takeExternalUrl(song);
+    if (external != null) {
+      return PlayUrl(
+        url: external.url,
+        hash: song.hash,
+        headers: external.headers.isEmpty ? null : external.headers,
+      );
     }
     if (song.source == SongSource.local) {
       return PlayUrl(url: song.id, hash: song.hash);

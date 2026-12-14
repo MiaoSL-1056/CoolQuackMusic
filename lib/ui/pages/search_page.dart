@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../audio_source/adapter/audio_source_adapter.dart';
 import '../../audio_source/manager/source_manager.dart';
 import '../../audio_source/models.dart';
-import '../../audio_source/ui/multi_source_search_page.dart';
 import '../../audio_source/ui/source_badge.dart';
 import '../m3/m3_global_search_bar.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey, KeyDownEvent;
@@ -662,45 +662,64 @@ class _SearchPageState extends State<SearchPage> {
                 ),
               ),
             ),
-            // 音源选择：仅在设置里打开「其他音乐源」后出现。
+            // 音源选择：一个总开关 + 一个下拉框（点击展开音源列表）。
             AnimatedBuilder(
               animation: SourceManager.instance,
               builder: (context, _) {
-                if (!SourceManager.instance.otherSourcesEnabled) {
-                  return const SizedBox.shrink();
-                }
-                final sources = SourceManager.instance.adapters
+                final manager = SourceManager.instance;
+                final others = manager.adapters
                     .where((a) => a.sourceId != SourceId.primary)
                     .toList(growable: false);
-                if (sources.isEmpty) return const SizedBox.shrink();
-                return SizedBox(
-                  height: 40,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                if (others.isEmpty) return const SizedBox.shrink();
+                final enabled = manager.otherSourcesEnabled;
+                // 关闭总开关时回到默认音源。
+                final current = _searchSourceId ?? SourceId.primary;
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                  child: Row(
                     children: [
-                      for (final src in sources)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: ChoiceChip(
-                            label: Text(
-                              src.health == SourceHealth.ready
-                                  ? src.displayName
-                                  : '${src.displayName}（未就绪）',
+                      Switch(
+                        value: enabled,
+                        onChanged: (v) async {
+                          await manager.setOtherSourcesEnabled(v);
+                          if (!v) {
+                            setState(() => _searchSourceId = null);
+                          }
+                        },
+                      ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Opacity(
+                          opacity: enabled ? 1 : .45,
+                          child: OutlinedButton(
+                            onPressed: enabled
+                                ? () => _pickSearchSource(others)
+                                : null,
+                            style: OutlinedButton.styleFrom(
+                              alignment: Alignment.centerLeft,
+                              minimumSize: const Size.fromHeight(40),
+                              shape: const StadiumBorder(),
                             ),
-                            selected: _searchSourceId == src.sourceId,
-                            onSelected: (_) async {
-                              setState(() => _searchSourceId = src.sourceId);
-                              if (src.health != SourceHealth.ready) {
-                                await SourceManager.instance.reinitialize(
-                                  src.sourceId,
-                                );
-                              }
-                              final kw = _controller.text.trim();
-                              if (kw.isNotEmpty) _search(kw);
-                            },
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    current == SourceId.primary
+                                        ? '默认音源'
+                                        : (manager.registry
+                                                  .byId(current)
+                                                  ?.displayName ??
+                                              '选择音源'),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                const Icon(Icons.expand_more, size: 20),
+                              ],
+                            ),
                           ),
                         ),
+                      ),
                     ],
                   ),
                 );
@@ -749,6 +768,47 @@ class _SearchPageState extends State<SearchPage> {
     return _buildContent(context, text);
   }
 
+  /// 弹出音源列表供选择。
+  Future<void> _pickSearchSource(List<AudioSourceAdapter> others) async {
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.music_note),
+              title: const Text('默认音源'),
+              trailing: _searchSourceId == null
+                  ? const Icon(Icons.check)
+                  : null,
+              onTap: () => Navigator.of(context).pop(SourceId.primary),
+            ),
+            for (final src in others)
+              ListTile(
+                leading: const Icon(Icons.hub_outlined),
+                title: Text(src.displayName),
+                subtitle: Text(
+                  src.health == SourceHealth.ready ? '可用' : '未就绪',
+                ),
+                trailing: _searchSourceId == src.sourceId
+                    ? const Icon(Icons.check)
+                    : null,
+                onTap: () => Navigator.of(context).pop(src.sourceId),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _searchSourceId = picked == SourceId.primary ? null : picked;
+    });
+    final kw = _controller.text.trim();
+    if (kw.isNotEmpty) _search(kw);
+  }
+
   /// 外部音源（B站 / 脚本源）的结果列表。
   Widget _buildExternalResults(BuildContext context) {
     if (_externalGroups.isEmpty) {
@@ -768,7 +828,7 @@ class _SearchPageState extends State<SearchPage> {
       );
     }
     return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 160),
+      padding: const EdgeInsets.fromLTRB(24, 8, 24, 160),
       itemCount: items.length,
       itemBuilder: (context, index) {
         final (sourceName, item) = items[index];
@@ -830,17 +890,27 @@ class _SearchPageState extends State<SearchPage> {
     );
   }
 
-  /// 播外部源结果：交给多源页的轻量播放器（复用同一套解析与回退）。
+  /// 播外部源结果：解析出地址后注册给主播放器，用原播放界面播放。
   Future<void> _playExternal(SongResult item) async {
     try {
-      await Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => MultiSourceSearchPage(
-            initialKeyword: _controller.text.trim(),
-            autoPlay: item,
-          ),
-        ),
+      Toast.info('正在解析播放地址…');
+      final resolved = await SourceManager.instance.resolvePlayback(item);
+      final song = Song(
+        id: item.id,
+        title: item.name,
+        artist: item.artist,
+        hash: 'ext_${item.sourceId}_${item.id}',
+        albumName: item.album.isEmpty ? null : item.album,
+        coverUrl: item.coverUrl,
+        duration: item.duration,
+        source: SongSource.kugou,
       );
+      widget.player.registerExternalUrl(song, resolved.media);
+      await widget.player.playSong(song, queue: [song]);
+      if (!mounted) return;
+      if (resolved.switched) {
+        Toast.success('已切换至 ${resolved.sourceId} 源播放');
+      }
     } catch (error) {
       if (!mounted) return;
       Toast.error('无法播放：$error');
@@ -1036,7 +1106,7 @@ class _SearchPageState extends State<SearchPage> {
       final isDark = Theme.of(context).brightness == Brightness.dark;
       final colorScheme = Theme.of(context).colorScheme;
       return ListView(
-        padding: const EdgeInsets.fromLTRB(20, 10, 20, 160),
+        padding: const EdgeInsets.fromLTRB(24, 10, 24, 160),
         children: [
           if (_searchHistory.isNotEmpty) ...[
             Container(

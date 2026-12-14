@@ -51,12 +51,13 @@ class LxAdapter implements AudioSourceAdapter {
       final meta = RegExp(r'@name\s+(.+)').firstMatch(script);
       _displayName = meta?.group(1)?.trim() ?? (name ?? '自定义源');
 
-      if (!engine.checkSyntax(script)) {
+      // 先注入宿主 API，再执行脚本（脚本一上来就会调用 lx.on）。
+      _injectLx(engine);
+      final ran = engine.evaluate(script);
+      if (ran == null) {
         _health = SourceHealth.failed;
         return;
       }
-      _injectLx(engine);
-      engine.evaluate(script);
 
       // 脚本应在末尾 send(inited)；给它一点时间，未收到则视为失败。
       final payload = await _awaitInited(engine);

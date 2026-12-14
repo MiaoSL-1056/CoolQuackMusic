@@ -901,10 +901,18 @@ List<ArtistRef> parseArtists(
 }
 
 class PlayUrl {
-  const PlayUrl({required this.url, required this.hash, this.privStatus = 0});
+  const PlayUrl({
+    required this.url,
+    required this.hash,
+    this.privStatus = 0,
+    this.headers,
+  });
 
   final String url;
   final String hash;
+
+  /// 外部音源需要的请求头（B站 CDN 等）；酷狗音源为 null。
+  final Map<String, String>? headers;
 
   /// 权限状态：1 = 需要 VIP，10 = 需要购买专辑。
   /// 上游可能返回 integer 或 string，统一用 asInt 解析。
