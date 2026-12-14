@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
+import '../../audio_source/bilibili/bilibili_video_box.dart';
+import '../../audio_source/manager/source_manager.dart';
+import '../../audio_source/models.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/download_controller.dart';
 import '../../controllers/player_controller.dart';
@@ -64,6 +67,23 @@ class _PosterPlayerPageState extends State<PosterPlayerPage>
   @override
   bool get wantKeepAlive => true;
 
+  /// B站歌曲：是否用视频播放框替换封面。
+  bool _showVideo = false;
+
+  SongResult? get _biliSong {
+    final r = SourceManager.instance.externalSongOf(widget.song.hash);
+    return r != null && r.sourceId == SourceId.bilibili ? r : null;
+  }
+
+  @override
+  void didUpdateWidget(covariant PosterPlayerPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.song.hash != widget.song.hash) {
+      // 换歌后回到封面形态。
+      _showVideo = false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
@@ -96,22 +116,61 @@ class _PosterPlayerPageState extends State<PosterPlayerPage>
             maxArtworkHeight,
           );
 
+          final biliSong = _biliSong;
+          final showVideo = _showVideo && biliSong != null;
           final cover = GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: () {
-              HapticFeedback.lightImpact();
-              widget.onCoverTap?.call();
-            },
-            child: Hero(
-              tag: 'player_cover',
-              child: Artwork(
-                url: widget.song.coverUrl,
-                size: double.infinity,
-                borderRadius: 8,
-                // 播放页海报大图：任何形态都保持 2x/600 解码档。
-                highRes: true,
-              ),
-            ),
+            onTap: showVideo
+                ? null
+                : () {
+                    HapticFeedback.lightImpact();
+                    widget.onCoverTap?.call();
+                  },
+            child: showVideo
+                ? BilibiliVideoBox(song: biliSong!)
+                : Hero(
+                    tag: 'player_cover',
+                    child: Artwork(
+                      url: widget.song.coverUrl,
+                      size: double.infinity,
+                      borderRadius: 8,
+                      // 播放页海报大图：任何形态都保持 2x/600 解码档。
+                      highRes: true,
+                    ),
+                  ),
+          );
+          // B站歌曲：封面右上角提供「看视频 / 返回封面」切换。
+          final coverArea = Stack(
+            fit: StackFit.expand,
+            children: [
+              cover,
+              if (biliSong != null)
+                Positioned(
+                  right: 6,
+                  top: 6,
+                  child: Material(
+                    color: Colors.black45,
+                    shape: const CircleBorder(),
+                    child: IconButton(
+                      tooltip: showVideo ? '返回封面' : '看视频',
+                      padding: EdgeInsets.zero,
+                      iconSize: 20,
+                      constraints: const BoxConstraints(
+                        minWidth: 34,
+                        minHeight: 34,
+                      ),
+                      icon: Icon(
+                        showVideo
+                            ? Icons.music_note_rounded
+                            : Icons.play_circle_fill_rounded,
+                        color: Colors.white,
+                      ),
+                      onPressed: () =>
+                          setState(() => _showVideo = !_showVideo),
+                    ),
+                  ),
+                ),
+            ],
           );
 
           return Padding(
@@ -131,7 +190,7 @@ class _PosterPlayerPageState extends State<PosterPlayerPage>
                         fit: BoxFit.contain,
                         child: SizedBox.square(
                           dimension: artworkMaxWidth,
-                          child: cover,
+                          child: coverArea,
                         ),
                       ),
                     ),
@@ -139,7 +198,7 @@ class _PosterPlayerPageState extends State<PosterPlayerPage>
                 else
                   ConstrainedBox(
                     constraints: BoxConstraints(maxWidth: artworkMaxWidth),
-                    child: AspectRatio(aspectRatio: 1, child: cover),
+                    child: AspectRatio(aspectRatio: 1, child: coverArea),
                   ),
                 SizedBox(height: compact ? 12 : 20),
                 PosterSongInfoRow(

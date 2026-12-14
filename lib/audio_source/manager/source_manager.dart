@@ -1,14 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart' show rootBundle;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../adapter/adapter_factory.dart';
 import '../adapter/audio_source_adapter.dart';
 import '../bilibili/bilibili_source.dart';
-import '../hoilai/hoilai_source.dart';
-import '../meting/meting_source.dart';
 import '../netease/netease_source.dart';
 import '../models.dart';
 
@@ -105,60 +102,20 @@ class SourceManager extends ChangeNotifier {
     if (_bootstrapped) return;
     _bootstrapped = true;
     await loadOtherSourcesEnabled();
-    await HoilaiSource.loadAuth();
     await BilibiliSource.loadAccessKey();
+    // 仅保留确定可用的音源，按 〇一、〇二… 编号。
+    // 〇一：网易云（官方 Web API，实测搜索/播放/歌词可用）
+    final netease = NeteaseSource(
+      sourceId: 'netease',
+      displayName: '〇一 网易云',
+      bitrate: 128000,
+    );
+    _adapters.add(netease);
+    await netease.initialize();
+    // 〇二：B站（自建解析服务）
     final bili = BilibiliSource();
     _adapters.add(bili);
     await bili.initialize();
-    // 内置花濑音乐源（纯 Dart，不依赖脚本引擎）。
-    final hoilai = HoilaiSource();
-    _adapters.add(hoilai);
-    await hoilai.initialize();
-    // O 系列：公开 Meting 实例 + 各平台。用户可逐个测试。
-    final meting = <MetingSource>[
-      MetingSource(sourceId: 'o1', displayName: 'O1 网易云', platform: 'netease'),
-      MetingSource(sourceId: 'o2', displayName: 'O2 酷狗', platform: 'kugou'),
-      MetingSource(sourceId: 'o3', displayName: 'O3 QQ音乐', platform: 'tencent'),
-      MetingSource(sourceId: 'o4', displayName: 'O4 酷我', platform: 'kuwo'),
-      MetingSource(sourceId: 'o5', displayName: 'O5 咪咕', platform: 'migu'),
-      MetingSource(sourceId: 'o6', displayName: 'O6 百度', platform: 'baidu'),
-    ];
-    for (final m in meting) {
-      _adapters.add(m);
-      await m.initialize();
-    }
-    // O7–O10：网易云官方 API（已实测搜索/播放/歌词可用）。
-    final netease = <NeteaseSource>[
-      NeteaseSource(sourceId: 'o7', displayName: 'O7 网易云 128K'),
-      NeteaseSource(
-        sourceId: 'o8',
-        displayName: 'O8 网易云 320K',
-        bitrate: 320000,
-      ),
-      NeteaseSource(
-        sourceId: 'o9',
-        displayName: 'O9 网易云 无损',
-        bitrate: 999000,
-      ),
-      NeteaseSource(
-        sourceId: 'o10',
-        displayName: 'O10 网易云 备用',
-        base: 'https://music.163.com',
-      ),
-    ];
-    for (final n in netease) {
-      _adapters.add(n);
-      await n.initialize();
-    }
-    // 内置示例脚本源：用于验证 JS 桥接链路（洛雪协议），可随时禁用。
-    try {
-      final script = await rootBundle.loadString(
-        'lib/assets/sources/demo_source.js',
-      );
-      await registerScript(script: script, sourceId: 'demo_lx');
-    } catch (_) {
-      // 脚本加载失败不影响内置 B 站源。
-    }
     notifyListeners();
   }
 

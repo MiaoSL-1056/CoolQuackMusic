@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'm3_tokens.dart';
+import 'm3_floating_nav_bar.dart';
 
 /// 全局搜索框（唯一实现，全站复用）。
 ///
@@ -141,7 +141,10 @@ class _M3GlobalSearchBarState extends State<M3GlobalSearchBar>
         child: SizedBox(
           height: 48,
           child: CustomPaint(
-            painter: _CapsuleOutlinePainter(color: scheme.primary, width: 3),
+            painter: _CapsuleOutlinePainter(
+              color: scheme.outlineVariant,
+              width: M3FloatingNavBar.borderWidth,
+            ),
             child: Row(
               children: [
                 if (widget.onIdentify != null) ...[

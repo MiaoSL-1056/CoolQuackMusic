@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 
 import '../../audio_source/adapter/audio_source_adapter.dart';
 import '../../audio_source/bilibili/bilibili_source.dart';
-import '../../audio_source/bilibili/bilibili_video_page.dart';
 import '../../audio_source/manager/source_manager.dart';
 import '../../audio_source/models.dart';
 import '../../audio_source/ui/source_badge.dart';
@@ -714,7 +713,7 @@ class _SearchPageState extends State<SearchPage> {
                 ),
               ),
             ),
-            // 音源选择：一个总开关 + 一个下拉框（点击展开音源列表）。
+            // 音乐源行：[图标] 使用 [选择框] 音乐源 [开关]
             AnimatedBuilder(
               animation: SourceManager.instance,
               builder: (context, _) {
@@ -726,12 +725,63 @@ class _SearchPageState extends State<SearchPage> {
                 final enabled = manager.otherSourcesEnabled;
                 // 关闭时不显示这一行（要去设置里打开）。
                 if (!enabled) return const SizedBox.shrink();
-                // 关闭总开关时回到默认音源。
                 final current = _searchSourceId ?? SourceId.primary;
+                final scheme = Theme.of(context).colorScheme;
+                final currentName = current == SourceId.primary
+                    ? '默认音源'
+                    : (manager.registry.byId(current)?.displayName ?? '选择音源');
                 return Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
                   child: Row(
                     children: [
+                      Icon(
+                        Icons.music_note_rounded,
+                        size: 18,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        '使用',
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        flex: 2,
+                        child: OutlinedButton(
+                          onPressed: enabled
+                              ? () => _pickSearchSource(others)
+                              : null,
+                          style: OutlinedButton.styleFrom(
+                            alignment: Alignment.centerLeft,
+                            minimumSize: const Size(0, 40),
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            side: BorderSide(
+                              color: scheme.outlineVariant,
+                              width: 3,
+                            ),
+                            shape: const StadiumBorder(),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  currentName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              const Icon(Icons.expand_more, size: 18),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        '音乐源',
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                      const Spacer(),
                       Switch(
                         value: enabled,
                         onChanged: (v) async {
@@ -740,39 +790,6 @@ class _SearchPageState extends State<SearchPage> {
                             setState(() => _searchSourceId = null);
                           }
                         },
-                      ),
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: Opacity(
-                          opacity: enabled ? 1 : .45,
-                          child: OutlinedButton(
-                            onPressed: enabled
-                                ? () => _pickSearchSource(others)
-                                : null,
-                            style: OutlinedButton.styleFrom(
-                              alignment: Alignment.centerLeft,
-                              minimumSize: const Size.fromHeight(40),
-                              shape: const StadiumBorder(),
-                            ),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    current == SourceId.primary
-                                        ? '默认音源'
-                                        : (manager.registry
-                                                  .byId(current)
-                                                  ?.displayName ??
-                                              '选择音源'),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                                const Icon(Icons.expand_more, size: 20),
-                              ],
-                            ),
-                          ),
-                        ),
                       ),
                     ],
                   ),
@@ -963,13 +980,6 @@ class _SearchPageState extends State<SearchPage> {
 
   /// 播外部源结果：解析出地址后注册给主播放器，用原播放界面播放。
   Future<void> _playExternal(SongResult item) async {
-    // B站源：进入视频播放页（可看画面、切画质）。
-    if (item.sourceId == SourceId.bilibili) {
-      await Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => BilibiliVideoPage(song: item)),
-      );
-      return;
-    }
     try {
       Toast.info('正在解析播放地址…');
       final resolved = await SourceManager.instance.resolvePlayback(item);
@@ -2627,47 +2637,88 @@ class _BiliFilterBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
       child: Row(
         children: [
-          Expanded(
-            child: DropdownButtonFormField<String>(
-              initialValue: order,
-              isDense: true,
-              decoration: const InputDecoration(
-                border: OutlineInputBorder(),
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 8,
-                ),
-              ),
-              items: [
-                for (final e in _orders.entries)
-                  DropdownMenuItem(value: e.key, child: Text(e.value)),
-              ],
-              onChanged: (v) => onOrder(v ?? ''),
-            ),
-          ),
+          Expanded(child: _menu(context, _orders, order, onOrder)),
           const SizedBox(width: 8),
-          Expanded(
-            child: DropdownButtonFormField<String>(
-              initialValue: duration,
-              isDense: true,
-              decoration: const InputDecoration(
-                border: OutlineInputBorder(),
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 8,
-                ),
-              ),
-              items: [
-                for (final e in _durations.entries)
-                  DropdownMenuItem(value: e.key, child: Text(e.value)),
-              ],
-              onChanged: (v) => onDuration(v ?? ''),
-            ),
-          ),
+          Expanded(child: _menu(context, _durations, duration, onDuration)),
         ],
+      ),
+    );
+  }
+
+  /// 大圆角的下拉菜单（菜单本体与内部选项都是圆角）。
+  Widget _menu(
+    BuildContext context,
+    Map<String, String> options,
+    String value,
+    ValueChanged<String> onChanged,
+  ) {
+    final scheme = Theme.of(context).colorScheme;
+    final label = options[value] ?? options.values.first;
+    return Builder(
+      builder: (ctx) => OutlinedButton(
+        style: OutlinedButton.styleFrom(
+          alignment: Alignment.centerLeft,
+          minimumSize: const Size.fromHeight(40),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          side: BorderSide(color: scheme.outlineVariant, width: 2),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+        ),
+        onPressed: () async {
+          final box = ctx.findRenderObject() as RenderBox;
+          final overlay =
+              Overlay.of(ctx).context.findRenderObject() as RenderBox;
+          final rect = Rect.fromPoints(
+            box.localToGlobal(Offset.zero, ancestor: overlay),
+            box.localToGlobal(
+              box.size.bottomRight(Offset.zero),
+              ancestor: overlay,
+            ),
+          );
+          final picked = await showMenu<String>(
+            context: ctx,
+            position: RelativeRect.fromRect(rect, Offset.zero & overlay.size),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(22),
+            ),
+            items: [
+              for (final e in options.entries)
+                PopupMenuItem<String>(
+                  value: e.key,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: e.key == value
+                          ? scheme.primary.withValues(alpha: .16)
+                          : null,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Text(e.value),
+                  ),
+                ),
+            ],
+          );
+          if (picked != null) onChanged(picked);
+        },
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const Icon(Icons.expand_more, size: 20),
+          ],
+        ),
       ),
     );
   }
