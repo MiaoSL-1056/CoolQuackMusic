@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../adapter/adapter_factory.dart';
 import '../adapter/audio_source_adapter.dart';
 import '../bilibili/bilibili_source.dart';
+import '../hoilai/hoilai_source.dart';
 import '../models.dart';
 
 /// 聚合搜索结果里的一组（按源分组）。
@@ -102,10 +103,15 @@ class SourceManager extends ChangeNotifier {
     if (_bootstrapped) return;
     _bootstrapped = true;
     await loadOtherSourcesEnabled();
+    await HoilaiSource.loadAuth();
     await BilibiliSource.loadAccessKey();
     final bili = BilibiliSource();
     _adapters.add(bili);
     await bili.initialize();
+    // 内置花濑音乐源（纯 Dart，不依赖脚本引擎）。
+    final hoilai = HoilaiSource();
+    _adapters.add(hoilai);
+    await hoilai.initialize();
     // 内置示例脚本源：用于验证 JS 桥接链路（洛雪协议），可随时禁用。
     try {
       final script = await rootBundle.loadString(

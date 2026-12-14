@@ -849,8 +849,8 @@ class _SearchPageState extends State<SearchPage> {
                         ? ColoredBox(color: scheme.surfaceContainerHighest)
                         : Image.network(
                             item.coverUrl!,
-                            // B站视频封面保留原始比例（不裁切压缩）。
-                            fit: BoxFit.contain,
+                            // 全部按 1:1 裁切显示（B站视频封面也裁成方形）。
+                            fit: BoxFit.cover,
                             errorBuilder: (_, _, _) => ColoredBox(
                               color: scheme.surfaceContainerHighest,
                             ),

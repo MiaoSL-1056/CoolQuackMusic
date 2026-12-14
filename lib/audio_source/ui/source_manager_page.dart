@@ -7,6 +7,8 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../adapter/audio_source_adapter.dart';
 import '../bilibili/bilibili_source.dart';
+import '../hoilai/hoilai_source.dart';
+import '../ui/hoilai_login_page.dart';
 import '../manager/source_manager.dart';
 import '../models.dart';
 
@@ -77,6 +79,7 @@ class _SourceManagerPageState extends State<SourceManagerPage> {
               onToggle: (v) => _manager.setEnabled(adapter.sourceId, v),
               onDelete: () => _manager.remove(adapter.sourceId),
               onEditKey: _editBiliKey,
+              onLoginHoilai: _loginHoilai,
             ),
           const SizedBox(height: 12),
           OutlinedButton.icon(
@@ -213,6 +216,17 @@ class _SourceManagerPageState extends State<SourceManagerPage> {
     if (mounted) _toast(result.isEmpty ? '已清除密钥' : '密钥已保存');
   }
 
+  Future<void> _loginHoilai() async {
+    final ok = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => const HoilaiLoginPage()),
+    );
+    if (!mounted) return;
+    if (ok == true) {
+      await _manager.reinitialize('hoilai');
+      _toast('花濑音乐登录成功');
+    }
+  }
+
   void _toast(String text) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
@@ -225,6 +239,7 @@ class _SourceTile extends StatelessWidget {
     required this.onToggle,
     required this.onDelete,
     required this.onEditKey,
+    required this.onLoginHoilai,
   });
 
   final AudioSourceAdapter adapter;
@@ -234,6 +249,9 @@ class _SourceTile extends StatelessWidget {
 
   /// 设置访问密钥（仅 B 站源使用）。
   final VoidCallback onEditKey;
+
+  /// 花濑音乐登录。
+  final VoidCallback onLoginHoilai;
 
   @override
   Widget build(BuildContext context) {
@@ -305,6 +323,28 @@ class _SourceTile extends StatelessWidget {
                 _CapChip(label: '推荐', on: caps.recommend, scheme: scheme),
               ],
             ),
+            // 花濑音乐需要登录后才能取播放地址。
+            if (adapter.sourceId == 'hoilai') ...[
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      HoilaiSource.isLoggedIn ? '已登录' : '未登录（只能搜索）',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: HoilaiSource.isLoggedIn
+                            ? scheme.onSurfaceVariant
+                            : scheme.error,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: onLoginHoilai,
+                    child: const Text('登录'),
+                  ),
+                ],
+              ),
+            ],
             // B站源需要访问密钥。
             if (adapter.sourceId == SourceId.bilibili) ...[
               const SizedBox(height: 10),

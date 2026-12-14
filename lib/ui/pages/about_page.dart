@@ -94,7 +94,7 @@ class _AboutPageState extends State<AboutPage> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '一个第三方酷狗概念版应用的 v1.2 版本',
+                  '一个第三方酷狗概念版应用的 v1.3 版本',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
@@ -109,8 +109,16 @@ class _AboutPageState extends State<AboutPage> {
               child: _ChangelogCard(
                 versions: const [
                   _ChangelogVersion(
-                    tag: 'v1.2',
+                    tag: 'v1.3',
                     expanded: true,
+                    body: '新增内置「花濑音乐」音源（music.api.hoilai.cn）：'
+                        '搜索 + 播放地址，复用酷狗登录凭证，无需重复登录；'
+                        '音源管理页可单独扫码登录。'
+                        'B站封面统一裁成 1:1 显示。',
+                  ),
+                  _ChangelogVersion(
+                    tag: 'v1.2',
+                    expanded: false,
                     body: 'B站源改用官方 stream 接口并按码率选轨，代理带上 '
                         'type 与访问密钥（与参考站点一致），修复无法播放与下载；'
                         '外部音源歌曲支持下载。'
