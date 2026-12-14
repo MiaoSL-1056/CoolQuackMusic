@@ -80,12 +80,21 @@ class BilibiliSource implements AudioSourceAdapter {
   /// B站 CDN 对缺 `Origin` 的请求返回 403，且直链会 302 到其它域名
   /// （headers 不跟随重定向）。走 `/api/bili/proxy` 后客户端只需带
   /// `X-Access-Key`，稳定得多（实测 206 video/mp4）。
-  static String proxyUrl(String raw, {String base = primaryBase}) =>
-      '$base/api/bili/proxy?url=${Uri.encodeComponent(raw)}';
+  static String proxyUrl(
+    String raw, {
+    String type = 'audio',
+    String base = primaryBase,
+  }) {
+    final keyPart = accessKey.isEmpty
+        ? ''
+        : '&key=${Uri.encodeComponent(accessKey)}';
+    return '$base/api/bili/proxy?url=${Uri.encodeComponent(raw)}'
+        '&type=$type$keyPart';
+  }
 
   /// 播放头：代理模式下只需要鉴权头。
   Map<String, String> get mediaHeaders => {
-    'X-Access-Key': accessKey,
+    if (accessKey.isNotEmpty) 'X-Access-Key': accessKey,
     'User-Agent': _ua,
   };
 
@@ -187,54 +196,39 @@ class BilibiliSource implements AudioSourceAdapter {
     }).where((s) => s.id.isNotEmpty).toList();
   }
 
+  /// 取音频流。
+  ///
+  /// 走 `/api/bili/stream`（返回 `url` + `audios[]`，与参考站点一致），
+  /// 拿到直链后包成 `/api/bili/proxy?url=&type=audio&key=` 再交给播放器。
   @override
   Future<MediaUrl> resolveMediaUrl(SongResult song, {String? quality}) async {
     final json = await _getJson(
-      '/api/bili/play?bvid=${Uri.encodeQueryComponent(song.id)}',
+      '/api/bili/stream?bvid=${Uri.encodeQueryComponent(song.id)}',
     );
-    final data = json['data'];
-    if (data is! Map) {
-      throw SourceException(sourceId, '未返回播放信息');
-    }
-    // 优先 combined：标准 mp4 容器，ExoPlayer 兼容性最好；
-    // DASH 的 .m4s 分片在部分设备上会直接 Source error。
-    final combined = data['combined'];
-    final combinedUrl = combined is Map ? combined['url']?.toString() : null;
-    if (combinedUrl != null && combinedUrl.isNotEmpty) {
-      return MediaUrl(
-        url: proxyUrl(combinedUrl),
-        userAgent: _ua,
-        headers: mediaHeaders,
-      );
-    }
-    final dash = data['dash'];
-    final bestAudio = dash is Map ? dash['bestAudio'] : null;
-    final url = bestAudio is Map ? bestAudio['url']?.toString() : null;
-    if (url != null && url.isNotEmpty) {
-      return MediaUrl(
-        url: proxyUrl(url),
-        userAgent: _ua,
-        headers: mediaHeaders,
-      );
-    }
-    // 退化：dash.audio 数组按 bandwidth 降序。
-    final audios = dash is Map ? dash['audio'] : null;
+    // 选码率最高的音轨。
+    final audios = json['audios'];
+    String? rawUrl;
+    var kind = 'audio';
     if (audios is List && audios.isNotEmpty) {
       final sorted = audios.whereType<Map>().toList()
         ..sort(
           (a, b) => (int.tryParse('${b['bandwidth'] ?? 0}') ?? 0)
               .compareTo(int.tryParse('${a['bandwidth'] ?? 0}') ?? 0),
         );
-      final first = sorted.first['url']?.toString();
-      if (first != null && first.isNotEmpty) {
-        return MediaUrl(
-          url: proxyUrl(first),
-          userAgent: _ua,
-          headers: mediaHeaders,
-        );
-      }
+      final best = sorted.first;
+      rawUrl = best['url']?.toString();
+      // flac 需要单独 type，其它按普通音频代理。
+      if (best['kind']?.toString() == 'flac') kind = 'flac';
     }
-    throw SourceException(sourceId, '该视频没有可用的音频流');
+    rawUrl ??= json['url']?.toString();
+    if (rawUrl == null || rawUrl.isEmpty) {
+      throw SourceException(sourceId, '该视频没有可用的音频流');
+    }
+    return MediaUrl(
+      url: proxyUrl(rawUrl, type: kind),
+      userAgent: _ua,
+      headers: mediaHeaders,
+    );
   }
 
   /// 取视频合流地址（音视频一体，供视频播放页使用）。
@@ -242,7 +236,7 @@ class BilibiliSource implements AudioSourceAdapter {
   /// 优先 `combined`（mp4 合流），没有则退回 `dash.bestVideo`（无音轨）。
   Future<MediaUrl> resolveVideoUrl(SongResult song) async {
     final json = await _getJson(
-      '/api/bili/play?bvid=${Uri.encodeQueryComponent(song.id)}',
+      '/api/bili/play?bvid=${Uri.encodeQueryComponent(song.id)}&qn=120',
     );
     final data = json['data'];
     if (data is! Map) {
@@ -252,7 +246,7 @@ class BilibiliSource implements AudioSourceAdapter {
     final combinedUrl = combined is Map ? combined['url']?.toString() : null;
     if (combinedUrl != null && combinedUrl.isNotEmpty) {
       return MediaUrl(
-        url: proxyUrl(combinedUrl),
+        url: proxyUrl(combinedUrl, type: 'video'),
         userAgent: _ua,
         headers: mediaHeaders,
       );
@@ -262,7 +256,7 @@ class BilibiliSource implements AudioSourceAdapter {
     final videoUrl = bestVideo is Map ? bestVideo['url']?.toString() : null;
     if (videoUrl != null && videoUrl.isNotEmpty) {
       return MediaUrl(
-        url: proxyUrl(videoUrl),
+        url: proxyUrl(videoUrl, type: 'video'),
         userAgent: _ua,
         headers: mediaHeaders,
       );

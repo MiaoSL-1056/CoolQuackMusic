@@ -45,7 +45,7 @@ class SearchSongResults extends StatelessWidget {
       animation: auth,
       builder: (context, _) {
         return ListView.separated(
-          padding: const EdgeInsets.fromLTRB(18, 4, 18, 160),
+          padding: const EdgeInsets.fromLTRB(24, 4, 18, 160),
           itemCount: songs.length,
           separatorBuilder: (_, _) => const SizedBox(height: 2),
           itemBuilder: (context, index) {

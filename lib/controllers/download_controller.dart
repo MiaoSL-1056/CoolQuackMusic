@@ -6,6 +6,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../audio_source/manager/source_manager.dart';
+
 import '../models/music_models.dart';
 import '../services/audio_file_format.dart';
 import '../services/desktop_system_integration.dart';
@@ -769,6 +771,18 @@ class DownloadController extends ChangeNotifier {
     // 其 ne_ hash 是假 hash，打酷狗 /song/url 只会拿到空地址并写失败条目。
     if (song.source == SongSource.removed) {
       throw const NoPlayableSourceException('这首歌的来源已下线，无法下载');
+    }
+    // 外部音源（B站 / 脚本源）：用登记的 SongResult 重新解析下载直链。
+    final external = SourceManager.instance.externalSongOf(song.hash);
+    if (external != null) {
+      try {
+        final resolved = await SourceManager.instance.resolvePlayback(external);
+        if (resolved.media.url.isNotEmpty) {
+          return (quality: requested, url: resolved.media.url);
+        }
+      } catch (error) {
+        throw Exception('该音源无法提供下载地址：$error');
+      }
     }
     Object? lastError;
     for (final quality in _downloadQualityFallbackChain(requested)) {

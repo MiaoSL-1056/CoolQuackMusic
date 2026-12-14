@@ -672,6 +672,8 @@ class _SearchPageState extends State<SearchPage> {
                     .toList(growable: false);
                 if (others.isEmpty) return const SizedBox.shrink();
                 final enabled = manager.otherSourcesEnabled;
+                // 关闭时不显示这一行（要去设置里打开）。
+                if (!enabled) return const SizedBox.shrink();
                 // 关闭总开关时回到默认音源。
                 final current = _searchSourceId ?? SourceId.primary;
                 return Padding(
@@ -841,13 +843,14 @@ class _SearchPageState extends State<SearchPage> {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: SizedBox(
-                    width: item.isVideo ? 72 : 48,
-                    height: 48,
+                    width: 56,
+                    height: 56,
                     child: item.coverUrl == null
                         ? ColoredBox(color: scheme.surfaceContainerHighest)
                         : Image.network(
                             item.coverUrl!,
-                            fit: BoxFit.cover,
+                            // B站视频封面保留原始比例（不裁切压缩）。
+                            fit: BoxFit.contain,
                             errorBuilder: (_, _, _) => ColoredBox(
                               color: scheme.surfaceContainerHighest,
                             ),
@@ -905,6 +908,7 @@ class _SearchPageState extends State<SearchPage> {
         duration: item.duration,
         source: SongSource.kugou,
       );
+      SourceManager.instance.registerExternalSong(song.hash, item);
       widget.player.registerExternalUrl(song, resolved.media);
       await widget.player.playSong(song, queue: [song]);
       if (!mounted) return;

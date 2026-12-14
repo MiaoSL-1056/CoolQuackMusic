@@ -61,6 +61,15 @@ class SourceManager extends ChangeNotifier {
   bool _otherSourcesEnabled = false;
   bool get otherSourcesEnabled => _otherSourcesEnabled;
 
+  /// 外部源歌曲（按 Song.hash 索引）：播放/下载时用原始 SongResult 重新解析。
+  final Map<String, SongResult> _externalSongs = {};
+
+  void registerExternalSong(String songHash, SongResult result) {
+    _externalSongs[songHash] = result;
+  }
+
+  SongResult? externalSongOf(String songHash) => _externalSongs[songHash];
+
   static const _otherEnabledKey = 'other_sources_enabled';
 
   Future<void> loadOtherSourcesEnabled() async {

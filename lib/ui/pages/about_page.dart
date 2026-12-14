@@ -94,7 +94,7 @@ class _AboutPageState extends State<AboutPage> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '一个第三方酷狗概念版应用的 v1.1.2 版本',
+                  '一个第三方酷狗概念版应用的 v1.2 版本',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
@@ -109,8 +109,17 @@ class _AboutPageState extends State<AboutPage> {
               child: _ChangelogCard(
                 versions: const [
                   _ChangelogVersion(
-                    tag: 'v1.1.2',
+                    tag: 'v1.2',
                     expanded: true,
+                    body: 'B站源改用官方 stream 接口并按码率选轨，代理带上 '
+                        'type 与访问密钥（与参考站点一致），修复无法播放与下载；'
+                        '外部音源歌曲支持下载。'
+                        '音源开关关闭时搜索页不再显示该行；B站封面按原比例显示；'
+                        '搜索结果封面右移。',
+                  ),
+                  _ChangelogVersion(
+                    tag: 'v1.1.2',
+                    expanded: false,
                     body: '修复脚本源桥接调用方式：JS 侧改用 sendMessage 通道，'
                         '此前直接调用宿主函数导致脚本一执行就报错、初始化失败；'
                         '音源管理页显示初始化失败的具体原因。',
