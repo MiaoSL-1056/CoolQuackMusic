@@ -8,7 +8,9 @@ import 'design_tokens.dart';
 import 'form_factor.dart';
 
 class AppTheme {
-  static const blue = Color(0xFF1478FF);
+  /// 默认主题色（CoolQuack 蓝 #6399FC），与 ThemeController.defaultSeedColor
+  /// 保持一致；旧版默认色 0xFF1478FF 已由 ThemeController 做读盘迁移。
+  static const blue = Color(0xFF6399FC);
   static const gold = Color(0xFFF6A200);
   static const musicRed = Color(0xFFFF2D55);
 
@@ -22,19 +24,19 @@ class AppTheme {
 
   static ThemeData light({Color? seedColor, bool transparentBackground = false}) {
     return _theme(Brightness.light,
-        seedColor: seedColor ?? gold,
+        seedColor: seedColor ?? blue,
         transparentBackground: transparentBackground);
   }
 
   static ThemeData dark({Color? seedColor, bool transparentBackground = false}) {
     return _theme(Brightness.dark,
-        seedColor: seedColor ?? gold,
+        seedColor: seedColor ?? blue,
         transparentBackground: transparentBackground);
   }
 
   static ThemeData _theme(
     Brightness brightness, {
-    Color seedColor = gold,
+    Color seedColor = blue,
     bool transparentBackground = false,
   }) {
     final isDark = brightness == Brightness.dark;

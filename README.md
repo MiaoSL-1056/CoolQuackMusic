@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/logo.png" alt="KGGM Logo" width="120" height="120" />
+  <img src="docs/logo.png" alt="CoolQuack 酷鸭 Logo" width="120" height="120" />
 </p>
 
-<h1 align="center">KGGM</h1>
+<h1 align="center">CoolQuack 酷鸭</h1>
 
 <p align="center">
   <strong>一个第三方酷狗概念版应用的客户端</strong>
@@ -16,17 +16,41 @@
 
 | 项目 | 内容 |
 |---|---|
-| 项目名称 | **KGGM** |
+| 项目名称 | **CoolQuack（酷鸭）** |
 | 作者 | **MiaoSL** |
 | 许可证 | [MIT](LICENSE) |
+| 包名 | `kggm.miaosl.cxy`（沿用原包名，可覆盖安装旧版本） |
+| 仓库 | [MiaoSL-1056/KGGMucic](https://github.com/MiaoSL-1056/KGGMucic) |
 
 ## 更新日志
 
-v1.0
-优化部分UI位置、调整部分圆角
+当前版本：**v1.9**
 
-v0.9
-完成 Material 3 重构：统一间距与圆角分级；搜索框统一为胶囊组件并加上移过渡；悬浮底栏支持跟手拖动与弹性落位；页面切换改为整页平移；新增动态取色与纯色主题开关；播放页重排按钮并改用亮暗双段进度条。
+- 应用更名为 CoolQuack / 酷鸭（包名 `kggm.miaosl.cxy` 保持不变）
+- 默认主题色改为 #6399FC，旧默认配色自动迁移；配色预设首位「蓝」同步更新
+- 关于页重排为「参考项目 → 免责声明 → 更新日志」，版本说明下方新增 GitHub 仓库入口
+- 关于页历史版本收起时标题栏高度降低，页面更紧凑
+- 重构 B站播放页：视频/封面切换与播放、弹幕、清晰度、选集、下载统一到 B站专用控制条，消除大片空白并支持全屏
+- B站视频加载与切换提速：一次解析同时取画质与视频地址并缓存/预取，视频直连 CDN 优先、失败自动回退代理；返回封面不重建播放器
+- 弹幕改用 canvas_danmaku 绘制（随视频暂停/拖动同步），修复乱闪；修复评论不显示（gzip 双重解压），新增失败重试与加载更多
+- 下载、清晰度、选集、样式切换、评论失败等操作补齐 Toast 提示
+
+更早版本（v1.0 – v1.8）的完整更新内容见 [update.md](update.md)。
+
+<details>
+<summary>历史版本摘要</summary>
+
+- **v1.8**：bilibili 源新增「视频样式 / 传统音乐样式」开关；传统音乐样式封面 1:1 裁切；新增外部音源歌词源。
+- **v1.7**：B站源专用播放页（标题/原比例封面/清晰度/弹幕/选集/下载/评论/进度同步）；音源行简化；编号与改名。
+- **v1.6**：仅保留可用音源（〇一网易云 / 〇二B站）；B站视频播放与下载移入原播放页；音源行与筛选菜单样式。
+- **v1.5**：新增 O7–O10 音源（网易云官方 Web API）；B站视频页支持下载音频。
+- **v1.4**：搜索结果支持加载更多；下载可同时保存封面；B站支持排序/时长筛选；新增 O1–O6 音源。
+- **v1.3**：新增内置「花濑音乐」音源；B站封面统一 1:1。
+- **v1.2**：B站源改用官方 stream 接口并按码率选轨；外部音源歌曲支持下载。
+- **v1.1 – v1.1.2**：自定义音源系统（洛雪 / MusicFree 脚本、B站源、多源聚合与回退链）；修复桥接与初始化顺序问题。
+- **v1.0**：正式版；独立包名与全新图标。
+
+</details>
 
 ## 主要特性
 
@@ -35,19 +59,25 @@ v0.9
 - **统一搜索体验**：全局胶囊搜索框，点击上移过渡后淡入搜索页
 - **整页平移切换**：首页与「我的」左右联动，弹簧曲线
 - **播放界面**：按钮分级统一、亮暗双段进度条、歌词点击定位
-- **主题系统**：纯色预设（可切换 Material You 动态取色）
+- **B站播放页**：视频 / 传统音乐样式切换、清晰度、弹幕、选集、评论、视频与音频下载、进度同步、全屏
+- **歌词**：内嵌歌词 + 外部音源歌词源（网易云直取，B站经网易云检索匹配）
+- **主题系统**：默认 CoolQuack 蓝 `#6399FC`，多种纯色预设（可切换 Material You 动态取色）
 - **多端适配**：手机 / 车机 / 平板 / 桌面
 - **自定义音源**：支持洛雪（LX Music）与 MusicFree 脚本，内置 B站源（搜索 / 音频 / 视频）
 - **多源聚合**：并行搜索全部启用源，跨源去重、按源分组，播放失败自动换源
 
 ## 下载
 
-最新版本：**v1.1**（新增自定义音源系统）
+最新版本：**v1.9**
 
 | 架构 | 文件 | 说明 |
 |---|---|---|
-| arm64 | [KGGM-v1.1-skia-arm64.apk](https://github.com/MiaoSL-1056/KGGMucic/releases/download/v1.1/KGGM-v1.1-skia-arm64.apk) | 推荐，最新版 |
-| arm64 | [KGGM-v1.0-skia-arm64.apk](https://github.com/MiaoSL-1056/KGGMucic/releases/download/v1.0/KGGM-v1.0-skia-arm64.apk) | 上一版 |
+| arm64 | [KGGM-v1.9-skia-arm64.apk](https://github.com/MiaoSL-1056/KGGMucic/releases/download/v1.9/KGGM-v1.9-skia-arm64.apk) | 推荐，Skia 渲染，兼容性优先 |
+| arm64 | [KGGM-v1.9-impeller-arm64.apk](https://github.com/MiaoSL-1056/KGGMucic/releases/download/v1.9/KGGM-v1.9-impeller-arm64.apk) | Impeller 渲染，新设备可选 |
+
+历史版本与 Windows / Linux / iOS 产物见 [Releases](https://github.com/MiaoSL-1056/KGGMucic/releases)。
+
+> 安装包文件名沿用历史命名 `KGGM-v…`，以保证与既有 Release 下载链接一致；应用内展示名为 CoolQuack / 酷鸭。
 
 安装说明：
 

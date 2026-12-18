@@ -1060,7 +1060,7 @@ class _LyricsPreviewCard extends StatelessWidget {
               final currentLine = Align(
                 alignment: lineAlignment,
                 child: LyricsKaraokeLine(
-                  text: 'KGGM 听我想听',
+                  text: '酷鸭 听我想听',
                   fontSize: settings.fontSize,
                   playedColor: playedColor,
                   unplayedColor: unplayedColor,
@@ -1125,7 +1125,7 @@ class _LyricsPreviewCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   previewLine(
-                    text: 'KGGM 听我想听',
+                    text: '酷鸭 听我想听',
                     active: true,
                     align: isSplit ? Alignment.centerLeft : lineAlignment,
                     align2: isSplit ? TextAlign.left : textAlign,

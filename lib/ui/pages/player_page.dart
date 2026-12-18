@@ -49,14 +49,23 @@ class _PlayerPageState extends State<PlayerPage> {
   void initState() {
     super.initState();
     widget.player.addListener(_syncKeepScreenOn);
+    // B站播放样式开关（更多弹层 / 音源管理页）切换后要立即重排本页：
+    // 视频样式 <-> 传统音乐样式。SourceManager 是 ChangeNotifier。
+    SourceManager.instance.addListener(_onSourceManagerChanged);
     _syncKeepScreenOn();
     // 不在此处调用 setPreferredOrientations：方向策略由 ThemeController 全局管理。
     // 如果这里解锁方向，即使用户在设置里没开横屏模式，旋转手机时播放页也会
     // 跟着旋转，影响竖屏体验。
   }
 
+  /// 音源/播放样式变化（仅 B站样式开关会真正影响本页）：重建以切换版式。
+  void _onSourceManagerChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    SourceManager.instance.removeListener(_onSourceManagerChanged);
     widget.player.removeListener(_syncKeepScreenOn);
     if (_isScreenOn) {
       _isScreenOn = false;

@@ -126,7 +126,7 @@ class _DesktopTitleBarState extends State<DesktopTitleBar> with WindowListener {
                       ),
                       const SizedBox(width: 10),
                       Text(
-                        'KGGM',
+                        '酷鸭',
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
                               fontWeight: FontWeight.bold,
                             ),

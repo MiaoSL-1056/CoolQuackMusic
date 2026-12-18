@@ -364,7 +364,19 @@ class _SourceTile extends StatelessWidget {
                     ),
                     Switch(
                       value: SourceManager.instance.bilibiliVideoMode,
-                      onChanged: SourceManager.instance.setBilibiliVideoMode,
+                      onChanged: (value) async {
+                        await SourceManager.instance.setBilibiliVideoMode(
+                          value,
+                        );
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              value ? '已切换为视频播放样式' : '已切换为传统音乐样式',
+                            ),
+                          ),
+                        );
+                      },
                     ),
                   ],
                 ),

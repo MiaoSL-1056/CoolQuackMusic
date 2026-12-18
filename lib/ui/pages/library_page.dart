@@ -787,7 +787,7 @@ class _UserProfileHeader extends StatelessWidget {
                   children: [
                     Flexible(
                       child: Text(
-                        profile?.nickname ?? 'KGGM 用户',
+                        profile?.nickname ?? '酷鸭 用户',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleMedium?.copyWith(

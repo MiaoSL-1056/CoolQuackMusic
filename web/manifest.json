@@ -1,11 +1,11 @@
 {
-    "name": "时音",
-    "short_name": "时音",
+    "name": "酷鸭",
+    "short_name": "酷鸭",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "时音 (Shiyin) Flutter music player.",
+    "description": "CoolQuack（酷鸭）Flutter 音乐客户端。",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

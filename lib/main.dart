@@ -179,7 +179,7 @@ Future<void> main(List<String> args) async {
     if (!kIsWeb && (Platform.isLinux || Platform.isWindows)) {
       // Windows 音量合成器/任务管理器里的进程显示名（mpv 原生侧使用，
       // Linux 忽略）；不设则显示默认的 "JustAudioMediaKit"。
-      if (Platform.isWindows) JustAudioMediaKit.title = 'KGGM';
+      if (Platform.isWindows) JustAudioMediaKit.title = AppConfig.appName;
       JustAudioMediaKit.ensureInitialized();
     }
 

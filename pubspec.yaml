@@ -1,7 +1,7 @@
 name: shiyin_music
 description: "KGM - Material 3 音乐客户端"
 publish_to: 'none'
-version: 1.8.0+180000
+version: 1.9.0+190000
 
 environment:
   sdk: ^3.11.5
@@ -92,6 +92,10 @@ dependencies:
   hotkey_manager: 0.2.3
   flutter_qjs_next: ^1.5.2
   video_player: ^2.14.1
+  # B站播放页弹幕渲染：CustomPainter 直绘 + 轨道排布 + 渲染缓存（PiliPala 等
+  # Flutter B站客户端同款方案，MIT）。替代旧实现「定时器每 200ms 整页
+  # setState + 手工算位置」，解决弹幕乱闪/重叠与整页重建卡顿。
+  canvas_danmaku: ^0.3.4
 
 dev_dependencies:
   flutter_test:
@@ -173,5 +177,6 @@ flutter:
     - update.md
     - lib/assets/sources/
     - lib/assets/logo_dark.png
+    - lib/assets/logo_light.png
     - lib/assets/logo_line.svg
     - lib/assets/app_icon.ico

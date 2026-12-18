@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../audio_source/manager/source_manager.dart';
+import '../../audio_source/models.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/player_controller.dart';
 import '../../controllers/player_logic.dart';
@@ -10,7 +12,6 @@ import '../form_factor.dart';
 import '../pages/desktop_lyrics_settings_page.dart';
 import '../widgets/audio_effects_sheet.dart';
 import '../widgets/desktop_anchored_menu.dart';
-import '../widgets/marquee_text.dart';
 import '../widgets/playback_speed_sheet.dart';
 import '../widgets/sleep_timer_sheet.dart';
 import '../widgets/song_action_sheets.dart';
@@ -241,6 +242,24 @@ void showPlayerMoreSheet({
         ),
       ),
       // List actions
+      // B站歌曲：在播放入口直接切换「视频样式 / 传统音乐样式」，
+      // 与音源管理页的开关共用 SourceManager 同一个状态，切完给 Toast 反馈。
+      if (SourceManager.instance.externalSongOf(song.hash)?.sourceId ==
+          SourceId.bilibili)
+        SongSheetAction(
+          icon: SourceManager.instance.bilibiliVideoMode
+              ? Icons.music_note_rounded
+              : Icons.video_library_rounded,
+          title: '播放样式',
+          subtitle: SourceManager.instance.bilibiliVideoMode
+              ? '视频样式'
+              : '传统音乐样式',
+          onTap: () async {
+            final next = !SourceManager.instance.bilibiliVideoMode;
+            await SourceManager.instance.setBilibiliVideoMode(next);
+            Toast.success(next ? '已切换为视频播放样式' : '已切换为传统音乐样式');
+          },
+        ),
       SongSheetAction(
         icon: Icons.auto_awesome_rounded,
         title: '高潮',

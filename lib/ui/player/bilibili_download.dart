@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../audio_source/bilibili/bilibili_source.dart';
 import '../../audio_source/models.dart';
 import '../../config/app_config.dart';
+import '../widgets/toast.dart';
 
 /// 已下载视频的记录（本地索引，供「我的 → 已下载」列表展示）。
 class BilibiliVideoStore {
@@ -20,7 +21,10 @@ class BilibiliVideoStore {
       if (raw == null) return const [];
       final list = jsonDecode(raw);
       if (list is! List) return const [];
-      return list.whereType<Map>().map((e) => e.cast<String, dynamic>()).toList();
+      return list
+          .whereType<Map>()
+          .map((e) => e.cast<String, dynamic>())
+          .toList();
     } catch (_) {
       return const [];
     }
@@ -43,12 +47,13 @@ class BilibiliVideoStore {
 }
 
 /// B站源的下载：视频 / 音乐。
+///
+/// 所有操作（开始 / 成功 / 失败）都用全局 Toast 提示，弹层之上也可见；
+/// 视频下载走「直连 CDN 优先、代理兜底」，与播放页同一套线路策略。
 class BilibiliDownload {
   static Future<String> _dir() async {
     final base = await getExternalStorageDirectory();
-    final dir = Directory(
-      '${base!.path}/${AppConfig.downloadDirName}',
-    );
+    final dir = Directory('${base!.path}/${AppConfig.downloadDirName}');
     await dir.create(recursive: true);
     return dir.path;
   }
@@ -56,18 +61,32 @@ class BilibiliDownload {
   static String _safe(String name) =>
       name.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_').trim();
 
+  static String _baseName(String path) {
+    final idx = path.lastIndexOf(Platform.pathSeparator);
+    return idx < 0 ? path : path.substring(idx + 1);
+  }
+
+  static String _friendly(Object e) {
+    var text = e.toString();
+    if (text.startsWith('Exception: ')) {
+      text = text.substring('Exception: '.length);
+    }
+    text = text.replaceFirst(RegExp(r'^\[bilibili\]\s*'), '');
+    if (text.length > 60) text = '${text.substring(0, 60)}…';
+    return text;
+  }
+
   static Future<void> downloadAudio({
     required BuildContext context,
     required SongResult song,
   }) async {
     final source = BilibiliSource();
     try {
+      Toast.info('正在获取音频列表…');
       final options = await source.audioOptions(song);
       if (!context.mounted) return;
       if (options.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('该视频没有可下载的音频')),
-        );
+        Toast.info('该视频没有可下载的音频');
         return;
       }
       final picked = await showModalBottomSheet<Map<String, dynamic>>(
@@ -81,7 +100,7 @@ class BilibiliDownload {
                 padding: EdgeInsets.all(12),
                 child: Text(
                   '选择下载音质',
-                  style: TextStyle(fontWeight: FontWeight.w700),
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
                 ),
               ),
               for (final o in options)
@@ -93,6 +112,7 @@ class BilibiliDownload {
                   ),
                   onTap: () => Navigator.of(context).pop(o),
                 ),
+              const SizedBox(height: 8),
             ],
           ),
         ),
@@ -104,20 +124,12 @@ class BilibiliDownload {
           ? 'flac'
           : (mime.contains('mpeg') ? 'mp3' : 'm4a');
       final name = _safe(song.name);
-      final target =
-          '$dir/${name.isEmpty ? song.id : name}.$ext';
+      final target = '$dir/${name.isEmpty ? song.id : name}.$ext';
+      Toast.info('开始下载音频：${_baseName(target)}');
       await source.downloadAudio(song, picked, target);
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('音频已保存：$target')),
-        );
-      }
+      Toast.success('音频已保存：${_baseName(target)}');
     } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('下载失败：$e')),
-        );
-      }
+      Toast.error('音频下载失败：${_friendly(e)}');
     } finally {
       await source.dispose();
     }
@@ -131,23 +143,55 @@ class BilibiliDownload {
   }) async {
     final source = BilibiliSource();
     try {
-      final media = await source.resolveVideoUrl(song, qn: quality, cid: cid);
-      final dir = await _dir();
       final name = _safe(song.name);
+      final dir = await _dir();
       final target = '$dir/${name.isEmpty ? song.id : name}.mp4';
-      final client = HttpClient();
-      final req = await client.getUrl(Uri.parse(media.url));
-      media.headers.forEach(req.headers.set);
-      final resp = await req.close();
-      if (resp.statusCode < 200 || resp.statusCode >= 300) {
-        throw Exception('HTTP ${resp.statusCode}');
+      Toast.info('开始下载视频：${_baseName(target)}');
+      final sources = await source.resolveVideoSources(
+        song,
+        qn: quality,
+        cid: cid,
+      );
+      Object? lastError;
+      var saved = false;
+      for (final media in sources) {
+        final client = HttpClient();
+        IOSink? sink;
+        try {
+          final req = await client
+              .getUrl(Uri.parse(media.url))
+              .timeout(const Duration(seconds: 10));
+          media.headers.forEach(req.headers.set);
+          final resp = await req.close().timeout(const Duration(seconds: 20));
+          if (resp.statusCode < 200 || resp.statusCode >= 300) {
+            throw Exception('HTTP ${resp.statusCode}');
+          }
+          sink = File(target).openWrite();
+          await for (final chunk in resp) {
+            sink.add(chunk);
+          }
+          await sink.flush();
+          await sink.close();
+          sink = null;
+          saved = true;
+          break;
+        } catch (e) {
+          lastError = e;
+          try {
+            await sink?.close();
+          } catch (_) {}
+          // 直连失败时清掉半截文件，换代理线路重下。
+          try {
+            final f = File(target);
+            if (await f.exists()) await f.delete();
+          } catch (_) {}
+        } finally {
+          client.close(force: true);
+        }
       }
-      final sink = File(target).openWrite();
-      await for (final chunk in resp) {
-        sink.add(chunk);
+      if (!saved) {
+        throw lastError ?? Exception('视频下载失败');
       }
-      await sink.close();
-      client.close();
       await BilibiliVideoStore.add({
         'name': song.name,
         'artist': song.artist,
@@ -156,17 +200,9 @@ class BilibiliDownload {
         'path': target,
         'quality': quality,
       });
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('视频已保存：$target')),
-        );
-      }
+      Toast.success('视频已保存：${_baseName(target)}');
     } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('视频下载失败：$e')),
-        );
-      }
+      Toast.error('视频下载失败：${_friendly(e)}');
     } finally {
       await source.dispose();
     }

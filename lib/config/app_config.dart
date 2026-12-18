@@ -1,12 +1,13 @@
 class AppConfig {
   const AppConfig._();
 
-  static const appName = 'KGGM';
-  static const appVersion = '1.8';
+  /// 应用可见名（中文）；英文名 CoolQuack，仓库名 KGGMucic。
+  static const appName = '酷鸭';
+  static const appVersion = '1.9';
 
   /// 版本码口径：major*1000000 + minor*1000 + patch（见 models/app_version.dart
   /// 的 semverToCode 与 docs/release-process.md）。3.0.16 → 3000016。
-  static const appVersionCode = '180000';
+  static const appVersionCode = '190000';
 
   /// 酷狗系接口/CDN 的 Android 客户端 UA（与 rust/src/kugou/config.rs 一致）。
   /// 播放走本机代理注入（music_audio_handler），歌曲下载由 dio 请求头携带；
@@ -51,6 +52,9 @@ class AppConfig {
   /// 见 services/image_disk_cache.dart）；数据缓存本身存在 SharedPreferences。
   static const cacheDirName = 'shiyin_cache';
   /// 默认下载目录（内部存储/KGGM）。
+  ///
+  /// 目录名保留旧品牌 KGGM：改名 CoolQuack 后若跟着改，老用户已下载的
+  /// 歌曲会「消失」，故作为数据兼容常量冻结。
   static const downloadDirName = 'KGGM';
   static const playCacheDirName = 'shiyin_play_cache';
 
@@ -151,8 +155,9 @@ class AppConfig {
 
   // ===== 检查更新（GitHub Releases，无后端） =====
   /// 托管 Release / APK 的 GitHub 仓库。CI 打 tag 时会在此发布带 APK 附件的 Release。
-  static const githubRepoOwner = 'bamboostrip';
-  static const githubRepoName = 'shiyin-music';
+  /// v1.9 起指向 CoolQuack（酷鸭）实际仓库：旧仓库链接 MiaoSL-1056/KGGMucic。
+  static const githubRepoOwner = 'MiaoSL-1056';
+  static const githubRepoName = 'KGGMucic';
 
   /// GitHub Releases 最新正式版接口（公开仓库无需鉴权，但必须带 User-Agent）。
   /// 注意：api.github.com 未鉴权限额 60 次/时/IP，超限返回 403。
@@ -179,7 +184,7 @@ class AppConfig {
   static const githubReleasesLatestPageUrl = '$githubRepoUrl/releases/latest';
 
   /// 请求 GitHub API 时的 User-Agent（GitHub 要求非空，否则 403）。
-  static const githubUpdateUserAgent = 'ShiYin-App/$appVersion';
+  static const githubUpdateUserAgent = 'CoolQuack-App/$appVersion';
 
   /// 启动时自动检查更新的最小间隔（手动检查不受此限制）。
   static const updateAutoCheckInterval = Duration(hours: 24);

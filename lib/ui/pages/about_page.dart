@@ -10,9 +10,9 @@ import '../adaptive_layout.dart';
 class AboutPage extends StatefulWidget {
   const AboutPage({super.key, required this.api});
 
-  static final Uri _repositoryUri = Uri.parse(
-    'https://github.com/bamboostrip/shiyin-music',
-  );
+  /// 应用仓库（CoolQuack 酷鸭）。GitHub 链接由 AppConfig 单点维护，
+  /// 与更新检查使用同一个仓库地址。
+  static final Uri _repositoryUri = Uri.parse(AppConfig.githubRepoUrl);
 
   final MusicApi api;
 
@@ -48,7 +48,7 @@ class _AboutPageState extends State<AboutPage> {
     }
   }
 
-  Future<void> _openRepository(BuildContext context) async {
+  Future<void> _openRepository() async {
     final opened = await launchUrl(
       AboutPage._repositoryUri,
       mode: LaunchMode.externalApplication,
@@ -94,119 +94,49 @@ class _AboutPageState extends State<AboutPage> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '一个第三方酷狗概念版应用的 v1.8 版本',
+                  '一个第三方酷狗概念版应用的 v${AppConfig.appVersion} 版本',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                // 版本说明下方：应用在 GitHub 的仓库链接（点击外部打开）。
+                TextButton.icon(
+                  onPressed: _openRepository,
+                  icon: const Icon(Icons.link_rounded, size: 16),
+                  label: Text(
+                    AppConfig.githubRepoUrl.replaceFirst('https://', ''),
+                  ),
+                  style: TextButton.styleFrom(
+                    foregroundColor: colorScheme.primary,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    minimumSize: const Size(0, 32),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    textStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      decoration: TextDecoration.underline,
+                      decorationColor: colorScheme.primary.withValues(
+                        alpha: .4,
+                      ),
+                    ),
                   ),
                 ),
               ],
             ),
           ),
-          // 技术更新摘要（不含任何项目/软件名称）
+          // 参考项目（独立成框，置于免责声明上方）
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(22, 16, 22, 0),
-              child: _ChangelogCard(
-                versions: const [
-                  _ChangelogVersion(
-                    tag: 'v1.8',
-                    expanded: true,
-                    body: 'bilibili源新增「视频样式 / 传统音乐样式」开关（设置 → 音乐源）；'
-                        '传统音乐样式下封面按 1:1 裁切（不拉伸）；'
-                        '新增外部音源歌词源：网易云直取，bilibili 通过网易云检索匹配。',
-                  ),
-                  _ChangelogVersion(
-                    tag: 'v1.7',
-                    expanded: false,
-                    body: 'B站源播放页改为专用布局：标题在封面上方、封面/视频原比例贴边；'
-                        '去掉歌词块/收藏/四个功能键，进度条与上下曲上移，'
-                        '下方为清晰度、弹幕、选集、视频/音乐下载；右滑显示评论；'
-                        '播放视频按钮带灰色圆角遮罩；视频页简约化并可全屏；'
-                        '音频/视频切换保持进度；下载的视频出现在「已下载 → 视频」。'
-                        '音源行简化为 [选择框] 音乐源 [开关]，去掉 B站筛选框，'
-                        '编号改为 〇一 bilibili源 / 〇二 网易云；顶部把手改白色。',
-                  ),
-                  _ChangelogVersion(
-                    tag: 'v1.6',
-                    expanded: false,
-                    body: '仅保留确定可用的音源，按 〇一、〇二 编号；'
-                        'B站视频播放、画质与音频下载移入原播放页（点击封面角标切换）；'
-                        '搜索栏下方音源行改为「图标 + 使用 + 选择框 + 音乐源 + 开关」；'
-                        '搜索框描边改为底栏胶囊同款灰色粗描边；'
-                        'B站筛选菜单改为大圆角。',
-                  ),
-                  _ChangelogVersion(
-                    tag: 'v1.5',
-                    expanded: false,
-                    body: '新增 O7–O10 音源（网易云官方 Web API，已实测搜索/播放/歌词可用）；'
-                        'B站视频页新增「下载音频」并可选音质。',
-                  ),
-                  _ChangelogVersion(
-                    tag: 'v1.4',
-                    expanded: false,
-                    body: '搜索结果支持「加载更多」（不再只有一页）；'
-                        '下载可选同时保存封面；B站源支持视频播放与画质选择，'
-                        '搜索页为 B站增加排序/时长筛选（其他源保持原样）；'
-                        '新增 O1–O6 系列音源（公开 Meting 实例）。',
-                  ),
-                  _ChangelogVersion(
-                    tag: 'v1.3',
-                    expanded: false,
-                    body: '新增内置「花濑音乐」音源（music.api.hoilai.cn）：'
-                        '搜索 + 播放地址，复用酷狗登录凭证，无需重复登录；'
-                        '音源管理页可单独扫码登录。'
-                        'B站封面统一裁成 1:1 显示。',
-                  ),
-                  _ChangelogVersion(
-                    tag: 'v1.2',
-                    expanded: false,
-                    body: 'B站源改用官方 stream 接口并按码率选轨，代理带上 '
-                        'type 与访问密钥（与参考站点一致），修复无法播放与下载；'
-                        '外部音源歌曲支持下载。'
-                        '音源开关关闭时搜索页不再显示该行；B站封面按原比例显示；'
-                        '搜索结果封面右移。',
-                  ),
-                  _ChangelogVersion(
-                    tag: 'v1.1.2',
-                    expanded: false,
-                    body: '修复脚本源桥接调用方式：JS 侧改用 sendMessage 通道，'
-                        '此前直接调用宿主函数导致脚本一执行就报错、初始化失败；'
-                        '音源管理页显示初始化失败的具体原因。',
-                  ),
-                  _ChangelogVersion(
-                    tag: 'v1.1.1',
-                    expanded: false,
-                    body: '修复音源初始化顺序错误（宿主 API 注入早于脚本执行）；'
-                        '播放器代理转发外部音源的请求头，解决 B站音频加载失败；'
-                        '移除独立的多源搜索与视频页，统一使用原搜索与原播放界面；'
-                        '搜索页音源选择改为「开关 + 下拉框」；搜索结果封面右移。',
-                  ),
-                  _ChangelogVersion(
-                    tag: 'v1.1',
-                    expanded: false,
-                    body: '新增自定义音源系统：支持洛雪（LX Music）与 MusicFree '
-                        '脚本，内置 B站源（搜索 / 音频 / 视频），多源聚合搜索与'
-                        '播放回退链；音源管理页可导入、启停、查看能力；'
-                        '设置新增「其他音乐源」总开关（默认关闭）。'
-                        '修复 B站取流的请求头与代理问题。',
-                  ),
-                  _ChangelogVersion(
-                    tag: 'v1.0',
-                    expanded: false,
-                    body: '正式版 1.0：独立包名与全新图标，版本号归位 1.0；'
-                        '自定义背景改为全局生效并修复切换闪屏；'
-                        '排行榜与电台在切页时释放图片缓存、封面未就绪先用音符占位，'
-                        '解决累积卡顿；分享文案去掉品牌行；'
-                        '清理全部历史品牌命名。',
-                  ),
-                  _ChangelogVersion(
-                    tag: 'v0.9',
-                    expanded: false,
-                    body: '完成 Material 3 重构：统一间距与圆角分级；搜索框统一为胶囊'
-                        '组件并加上移过渡；悬浮底栏支持跟手拖动与弹性落位；页面切换'
-                        '改为整页平移；新增动态取色与纯色主题开关；播放页重排按钮并'
-                        '改用亮暗双段进度条。',
-                  ),
+              padding: const EdgeInsets.fromLTRB(22, 16, 22, 8),
+              child: _LinkCard(
+                icon: Icons.link_rounded,
+                title: '参考项目',
+                links: const [
+                  'https://github.com/umr-xiaomai/kgka_Music_hl',
+                  'https://github.com/bamboostrip/shiyin-music',
                 ],
               ),
             ),
@@ -214,7 +144,7 @@ class _AboutPageState extends State<AboutPage> {
           // 免责声明（法务文本，勿改写措辞）
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(22, 16, 22, 8),
+              padding: const EdgeInsets.fromLTRB(22, 8, 22, 8),
               child: _TextCard(
                 icon: Icons.gavel_rounded,
                 title: '免责声明',
@@ -228,18 +158,11 @@ class _AboutPageState extends State<AboutPage> {
               ),
             ),
           ),
-          // 参考项目（独立成框，置于免责声明下方）
+          // 更新日志（置于免责声明与参考项目框下方；历史版本收起时标题栏压低）
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(22, 16, 22, 8),
-              child: _LinkCard(
-                icon: Icons.link_rounded,
-                title: '参考项目',
-                links: const [
-                  'https://github.com/umr-xiaomai/kgka_Music_hl',
-                  'https://github.com/bamboostrip/shiyin-music',
-                ],
-              ),
+              padding: const EdgeInsets.fromLTRB(22, 8, 22, 0),
+              child: _ChangelogCard(versions: _aboutChangelog),
             ),
           ),
           const SliverToBoxAdapter(child: SizedBox(height: 32)),
@@ -832,6 +755,124 @@ class _LinkCard extends StatelessWidget {
   }
 }
 
+/// 关于页展示的更新日志（新版本在前；首项默认展开，历史版本默认收起）。
+///
+/// 与根目录 [update.md] 同步维护：发版时两处都要加上本版条目。
+const List<_ChangelogVersion> _aboutChangelog = [
+  _ChangelogVersion(
+    tag: 'v1.9',
+    expanded: true,
+    body: '应用更名为 CoolQuack / 酷鸭（包名 kggm.miaosl.cxy 保持不变）；'
+        '默认主题色改为 #6399FC，旧默认配色自动跟随；'
+        '关于页重排为「参考项目 → 免责声明 → 更新日志」，版本说明下方新增'
+        'GitHub 仓库入口，历史版本收起时标题栏更紧凑；'
+        'B站播放页重构：视频/封面切换与播放、弹幕、清晰度、选集、下载统一到'
+        'B站专用控制条，消除大片空白并支持全屏；视频加载与切换提速（一次解析'
+        '同时取画质与视频地址并缓存/预取，直连 CDN 优先、失败自动回退代理）；'
+        '弹幕改用 canvas_danmaku 绘制并随视频同步，修复评论不显示（支持失败重试'
+        '与加载更多）；下载、清晰度、选集、样式切换、评论失败等操作补齐提示。',
+  ),
+  _ChangelogVersion(
+    tag: 'v1.8',
+    expanded: false,
+    body: 'bilibili源新增「视频样式 / 传统音乐样式」开关（设置 → 音乐源）；'
+        '传统音乐样式下封面按 1:1 裁切（不拉伸）；'
+        '新增外部音源歌词源：网易云直取，bilibili 通过网易云检索匹配。',
+  ),
+  _ChangelogVersion(
+    tag: 'v1.7',
+    expanded: false,
+    body: 'B站源播放页改为专用布局：标题在封面上方、封面/视频原比例贴边；'
+        '去掉歌词块/收藏/四个功能键，进度条与上下曲上移，'
+        '下方为清晰度、弹幕、选集、视频/音乐下载；右滑显示评论；'
+        '播放视频按钮带灰色圆角遮罩；视频页简约化并可全屏；'
+        '音频/视频切换保持进度；下载的视频出现在「已下载 → 视频」。'
+        '音源行简化为 [选择框] 音乐源 [开关]，去掉 B站筛选框，'
+        '编号改为 〇一 bilibili源 / 〇二 网易云；顶部把手改白色。',
+  ),
+  _ChangelogVersion(
+    tag: 'v1.6',
+    expanded: false,
+    body: '仅保留确定可用的音源，按 〇一、〇二 编号；'
+        'B站视频播放、画质与音频下载移入原播放页（点击封面角标切换）；'
+        '搜索栏下方音源行改为「图标 + 使用 + 选择框 + 音乐源 + 开关」；'
+        '搜索框描边改为底栏胶囊同款灰色粗描边；'
+        'B站筛选菜单改为大圆角。',
+  ),
+  _ChangelogVersion(
+    tag: 'v1.5',
+    expanded: false,
+    body: '新增 O7–O10 音源（网易云官方 Web API，已实测搜索/播放/歌词可用）；'
+        'B站视频页新增「下载音频」并可选音质。',
+  ),
+  _ChangelogVersion(
+    tag: 'v1.4',
+    expanded: false,
+    body: '搜索结果支持「加载更多」（不再只有一页）；'
+        '下载可选同时保存封面；B站源支持视频播放与画质选择，'
+        '搜索页为 B站增加排序/时长筛选（其他源保持原样）；'
+        '新增 O1–O6 系列音源（公开 Meting 实例）。',
+  ),
+  _ChangelogVersion(
+    tag: 'v1.3',
+    expanded: false,
+    body: '新增内置「花濑音乐」音源（music.api.hoilai.cn）：'
+        '搜索 + 播放地址，复用酷狗登录凭证，无需重复登录；'
+        '音源管理页可单独扫码登录。'
+        'B站封面统一裁成 1:1 显示。',
+  ),
+  _ChangelogVersion(
+    tag: 'v1.2',
+    expanded: false,
+    body: 'B站源改用官方 stream 接口并按码率选轨，代理带上 '
+        'type 与访问密钥（与参考站点一致），修复无法播放与下载；'
+        '外部音源歌曲支持下载。'
+        '音源开关关闭时搜索页不再显示该行；B站封面按原比例显示；'
+        '搜索结果封面右移。',
+  ),
+  _ChangelogVersion(
+    tag: 'v1.1.2',
+    expanded: false,
+    body: '修复脚本源桥接调用方式：JS 侧改用 sendMessage 通道，'
+        '此前直接调用宿主函数导致脚本一执行就报错、初始化失败；'
+        '音源管理页显示初始化失败的具体原因。',
+  ),
+  _ChangelogVersion(
+    tag: 'v1.1.1',
+    expanded: false,
+    body: '修复音源初始化顺序错误（宿主 API 注入早于脚本执行）；'
+        '播放器代理转发外部音源的请求头，解决 B站音频加载失败；'
+        '移除独立的多源搜索与视频页，统一使用原搜索与原播放界面；'
+        '搜索页音源选择改为「开关 + 下拉框」；搜索结果封面右移。',
+  ),
+  _ChangelogVersion(
+    tag: 'v1.1',
+    expanded: false,
+    body: '新增自定义音源系统：支持洛雪（LX Music）与 MusicFree '
+        '脚本，内置 B站源（搜索 / 音频 / 视频），多源聚合搜索与'
+        '播放回退链；音源管理页可导入、启停、查看能力；'
+        '设置新增「其他音乐源」总开关（默认关闭）。'
+        '修复 B站取流的请求头与代理问题。',
+  ),
+  _ChangelogVersion(
+    tag: 'v1.0',
+    expanded: false,
+    body: '正式版 1.0：独立包名与全新图标，版本号归位 1.0；'
+        '自定义背景改为全局生效并修复切换闪屏；'
+        '排行榜与电台在切页时释放图片缓存、封面未就绪先用音符占位，'
+        '解决累积卡顿；分享文案去掉品牌行；'
+        '清理全部历史品牌命名。',
+  ),
+  _ChangelogVersion(
+    tag: 'v0.9',
+    expanded: false,
+    body: '完成 Material 3 重构：统一间距与圆角分级；搜索框统一为胶囊'
+        '组件并加上移过渡；悬浮底栏支持跟手拖动与弹性落位；页面切换'
+        '改为整页平移；新增动态取色与纯色主题开关；播放页重排按钮并'
+        '改用亮暗双段进度条。',
+  ),
+];
+
 /// 更新日志条目。
 class _ChangelogVersion {
   const _ChangelogVersion({
@@ -857,17 +898,20 @@ class _ChangelogCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow,
+    // 用 Material 而不是带背景色的 Container：ExpansionTile 里的 ListTile
+    // 需要最近的 Material 承载水波纹，否则水波纹会被卡片背景盖住（调试期
+    // 还会报 "ListTile background color or ink splashes may be invisible"）。
+    return Material(
+      color: scheme.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: scheme.outlineVariant),
+        side: BorderSide(color: scheme.outlineVariant),
       ),
+      clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
             child: Row(
               children: [
                 Icon(Icons.auto_awesome_rounded, size: 20, color: scheme.primary),
@@ -887,6 +931,8 @@ class _ChangelogCard extends StatelessWidget {
               data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
               child: ExpansionTile(
                 initiallyExpanded: v.expanded,
+                // 历史版本收起时只占一行：默认 56 的标题栏偏高，压到 40。
+                minTileHeight: 40,
                 tilePadding: const EdgeInsets.symmetric(horizontal: 16),
                 childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
                 expandedCrossAxisAlignment: CrossAxisAlignment.start,

@@ -300,7 +300,7 @@ class HomeIdentifyButton extends StatelessWidget {
           width: size,
           height: size,
           colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
-          semanticsLabel: 'KGGM',
+          semanticsLabel: '酷鸭',
           placeholderBuilder: (_) => Icon(
             Icons.music_note_rounded,
             size: size,

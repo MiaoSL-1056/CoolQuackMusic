@@ -140,7 +140,8 @@ class ThemeController extends ChangeNotifier {
   /// 预设种子色列表（首位即默认配色）。
   static const presetColors = <_PresetColor>[
     // 名称统一为单字，纯色命名（非 Google 动态配色）。
-    _PresetColor(name: '蓝', color: Color(0xFF0066FF)),
+    // 首位「蓝」即默认配色，与 defaultSeedColor 保持一致（#6399FC）。
+    _PresetColor(name: '蓝', color: Color(0xFF6399FC)),
     _PresetColor(name: '红', color: Color(0xFFFF1744)),
     _PresetColor(name: '绿', color: Color(0xFF00C853)),
     _PresetColor(name: '紫', color: Color(0xFF7C4DFF)),
@@ -151,8 +152,14 @@ class ThemeController extends ChangeNotifier {
     _PresetColor(name: '灰', color: Color(0xFF546E7A)),
   ];
 
-  /// 项目默认种子色（新 Logo 金）。
-  static const defaultSeedColor = Color(0xFF1478FF);
+  /// 项目默认种子色（CoolQuack 蓝 #6399FC）。
+  static const defaultSeedColor = Color(0xFF6399FC);
+
+  /// v1.9 之前的默认种子色（0xFF1478FF）与旧默认预设「蓝」（0xFF0066FF）。
+  /// 读盘时命中这两个值的旧配置统一迁移到新默认色，避免老用户升级后
+  /// 出现「默认主题没变 + 配色圆点全不选中 + 显示恢复默认」。
+  static const _legacyDefaultSeedColor = Color(0xFF1478FF);
+  static const _legacyPresetBlue = Color(0xFF0066FF);
 
   Color _seedColor = defaultSeedColor;
   ThemeMode _themeMode = ThemeMode.system;
@@ -396,7 +403,11 @@ class ThemeController extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     final colorValue = prefs.getInt(_seedColorKey);
     if (colorValue != null) {
-      _seedColor = Color(colorValue);
+      final stored = Color(colorValue);
+      _seedColor = (stored == _legacyDefaultSeedColor ||
+              stored == _legacyPresetBlue)
+          ? defaultSeedColor
+          : stored;
     }
     _backgroundEnabled = prefs.getBool(_bgEnabledKey) ?? false;
     _googlePalette = prefs.getBool(_googlePaletteKey) ?? true;

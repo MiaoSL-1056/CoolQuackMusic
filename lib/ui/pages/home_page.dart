@@ -1340,20 +1340,17 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
   }
 
   /// 点「今日份的音乐推荐」卡片空白处：进入今日推荐播放列表。
-  void _openPersonalFmList() {
-    final queue = widget.player.queue;
-    if (queue.isEmpty) {
-      _playPersonalFmAndOpen();
-      return;
+  Future<void> _openPersonalFmList() async {
+    if (widget.player.queue.isEmpty) {
+      await _startPersonalFm();
+      if (!mounted) return;
     }
     showQueueSheet(context, widget.player);
   }
 
-  /// 点卡片播放按钮：开始播放并自动弹出播放页。
-  Future<void> _playPersonalFmAndOpen() async {
+  /// 点卡片播放按钮：只开始播放，不再自动弹出播放页。
+  Future<void> _playPersonalFm() async {
     await _startPersonalFm();
-    if (!mounted) return;
-    PlayerPageRoute.open(context, player: widget.player, auth: widget.auth);
   }
 
   void _openPlaylist(PlaylistSummary playlist) {
@@ -1888,7 +1885,7 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
                             player: widget.player,
                             onPersonalFmPlay: _startPersonalFm,
                             onOpenPersonalFmList: _openPersonalFmList,
-                            onPlayAndOpenPlayer: _playPersonalFmAndOpen,
+                            onPlayAndOpenPlayer: _playPersonalFm,
                             isPersonalFmLoading: _isStartingPersonalFm,
                             personalFmPreviewSong: _personalFmPreviewSongs.isEmpty
                                 ? null
@@ -2397,7 +2394,8 @@ class _FeatureShelf extends StatelessWidget {
   /// 点卡片空白处：进入今日推荐播放列表。
   final VoidCallback onOpenPersonalFmList;
 
-  /// 点播放按钮：播放并自动弹出播放页。
+  /// 点播放按钮：开始播放（不自动弹出播放页）。
+  /// 字段名为历史兼容保留，行为已改为仅播放。
   final VoidCallback onPlayAndOpenPlayer;
 
   /// 卡片内「每日推荐」次级入口；null = 无每日推荐数据。
@@ -2432,7 +2430,7 @@ class _FeatureShelf extends StatelessWidget {
           gradient: const [Color(0xFFFFD88E), Color(0xFFFF8DA2)],
           // 点框内其它区域：进入播放列表。
           onTap: onOpenPersonalFmList,
-          // 点播放按钮：播放并自动弹出播放页。
+          // 点播放按钮：只开始播放，不自动弹出播放页。
           onPlay: onPlayAndOpenPlayer,
           loading: loading,
           icon: isPlayingFm ? Icons.pause_rounded : Icons.play_arrow_rounded,

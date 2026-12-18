@@ -11,9 +11,10 @@ import 'package:material_color_utilities/material_color_utilities.dart';
 /// 不引入 `dynamic_color`：它 2.1.0 起依赖 `material_ui` 新包，与本仓库
 /// 仍在用的 `flutter/material.dart` 版本线冲突（见交付文档「依赖说明」）。
 abstract final class MonetColor {
-  /// 品牌默认种子色：沿用 Material 3 官方示例色板（Material Theme
-  /// Builder 默认的 `#6750A4` 紫色系），而不是自拟色。
-  static const Color fallbackSeed = Color(0xFF1478FF);
+  /// 品牌默认种子色：CoolQuack 蓝 `#6399FC`（与 ThemeController 的
+  /// defaultSeedColor、AppTheme.blue 保持一致）。仅在尚未拿到手动/自动
+  /// 种子色时兜底；正常运行时 main 会把 ThemeController.seedColor 注入。
+  static const Color fallbackSeed = Color(0xFF6399FC);
 
   /// 莫奈取色（MD3 `SchemeTonalSpot`）生成的整套角色色板，值取自
   /// Material Theme Builder 的默认输出（Light / Dark）。

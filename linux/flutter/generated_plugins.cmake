@@ -5,6 +5,7 @@
 list(APPEND FLUTTER_PLUGIN_LIST
   desktop_multi_window
   file_selector_linux
+  flutter_qjs_next
   hotkey_manager_linux
   local_notifier
   media_kit_libs_linux
