@@ -256,24 +256,6 @@ void showPlayerMoreSheet({
         ),
       ),
       // List actions
-      // B站歌曲：在播放入口直接切换「视频样式 / 传统音乐样式」，
-      // 与音源管理页的开关共用 SourceManager 同一个状态，切完给 Toast 反馈。
-      if (SourceManager.instance.externalSongForSong(song)?.sourceId ==
-          SourceId.bilibili)
-        SongSheetAction(
-          icon: SourceManager.instance.bilibiliVideoMode
-              ? Icons.music_note_rounded
-              : Icons.video_library_rounded,
-          title: '播放样式',
-          subtitle: SourceManager.instance.bilibiliVideoMode
-              ? '视频样式'
-              : '传统音乐样式',
-          onTap: () async {
-            final next = !SourceManager.instance.bilibiliVideoMode;
-            await SourceManager.instance.setBilibiliVideoMode(next);
-            Toast.success(next ? '已切换为视频播放样式' : '已切换为传统音乐样式');
-          },
-        ),
       SongSheetAction(
         icon: Icons.auto_awesome_rounded,
         title: '高潮',

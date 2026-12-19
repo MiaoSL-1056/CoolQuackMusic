@@ -160,7 +160,7 @@ class SourceManager extends ChangeNotifier {
     // 〇一：网易云（官方 Web API，实测搜索/播放/歌词可用）
     final netease = NeteaseSource(
       sourceId: 'netease',
-      displayName: '〇二 网易云',
+      displayName: '网易云',
       bitrate: 128000,
     );
     _adapters.add(netease);

@@ -193,8 +193,6 @@ class ThemeController extends ChangeNotifier {
   bool get googlePalette => _googlePalette;
 
   Future<void> setGooglePalette(bool value) async {
-    // CoolQuack 主题固定启用谷歌风格配色；切回默认后恢复原设置。
-    if (_uiStyle == UiStyle.coolQuack) return;
     if (_googlePalette == value) return;
     _googlePalette = value;
     try {
@@ -548,10 +546,10 @@ class ThemeController extends ChangeNotifier {
         _ => ThemeMode.system,
       };
       _googleBeforeCoolQuack = prefs.getBool(_uiStyleBeforeGoogleKey) ?? _googlePalette;
-      // CoolQuack 主题固定默认色 + 日间模式 + 谷歌风格配色，重启后也保持。
+      // CoolQuack 主题固定默认色 + 日间模式；谷歌风格配色由用户自行开启
+      //（默认关闭）。
       _seedColor = defaultSeedColor;
       _themeMode = ThemeMode.light;
-      _googlePalette = true;
     }
     applyOrientations(AdaptiveLayout.isTabletByPlatform());
     notifyListeners();
@@ -587,13 +585,14 @@ class ThemeController extends ChangeNotifier {
       _googleBeforeCoolQuack = _googlePalette;
       _seedColor = defaultSeedColor;
       _themeMode = ThemeMode.light;
-      _googlePalette = true;
+      // 进入 CoolQuack 默认关闭谷歌风格配色（仍可手动开启）；切回恢复。
+      _googlePalette = false;
       await prefs.setInt(_uiStyleBeforeSeedKey, _seedBeforeCoolQuack!.toARGB32());
       await prefs.setString(_uiStyleBeforeModeKey, _modeBeforeCoolQuack!.name);
       await prefs.setBool(_uiStyleBeforeGoogleKey, _googleBeforeCoolQuack!);
       await prefs.setInt(_seedColorKey, _seedColor.toARGB32());
       await prefs.setString(_themeModeKey, _themeMode.name);
-      await prefs.setBool(_googlePaletteKey, true);
+      await prefs.setBool(_googlePaletteKey, false);
     } else {
       _seedColor = _seedBeforeCoolQuack ?? defaultSeedColor;
       _themeMode = _modeBeforeCoolQuack ?? ThemeMode.system;

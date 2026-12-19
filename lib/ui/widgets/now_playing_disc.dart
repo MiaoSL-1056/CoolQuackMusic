@@ -15,9 +15,8 @@ Color discRingColor(ColorScheme scheme) {
   return Color.lerp(scheme.primary, Colors.white, isDark ? .30 : .16)!;
 }
 
-/// 进度环底环：主题色低透明度，保持整圈清晰可见（不再用 outlineVariant）。
-Color discRingTrackColor(ColorScheme scheme) =>
-    scheme.primary.withValues(alpha: .16);
+/// 进度环底环：透明（只画已播放弧线，避免唱片内出现多余细圈线）。
+Color discRingTrackColor(ColorScheme scheme) => Colors.transparent;
 
 /// 旋转唱片 + 外圈环形播放进度（对齐上游 3.2.0 的
 /// `MiniPlayer` / `_CenterPlayerDisc` 视觉与交互）。
@@ -293,10 +292,6 @@ class _LiquidGlassDisc extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: Colors.white.withValues(alpha: isDark ? .08 : .14),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: isDark ? .18 : .34),
-              width: .6,
-            ),
           ),
           child: const SizedBox.expand(),
         ),

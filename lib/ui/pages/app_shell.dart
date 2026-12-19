@@ -221,15 +221,12 @@ class _AppShellState extends State<AppShell>
     }
     _lastDoubleTapExecutedTime = now;
 
-    final needSwitch = _getPortraitIndex() != 0;
-    if (needSwitch) {
-      _setPortraitIndex(0);
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        unawaited(_homeKey.currentState?.scrollToTopAndRefresh());
-      });
-    } else {
-      unawaited(_homeKey.currentState?.scrollToTopAndRefresh());
+    // 「我的」页双击只回顶，不切回首页（旧逻辑会误切首页）。
+    if (_index == 0) {
+      unawaited(_libraryKey.currentState?.scrollToTop());
+      return;
     }
+    unawaited(_homeKey.currentState?.scrollToTopAndRefresh());
   }
 
   @override
@@ -400,6 +397,7 @@ class _AppShellState extends State<AppShell>
       theme: widget.theme,
       downloads: widget.downloads,
       localMusic: widget.localMusic,
+      fixedHeaderInShell: true,
       // 在「我的」页保持最后的首页子 tab，防止 HomePage 收到
       // sectionIndex 变化后动画回首页、经 onPageChanged 把用户弹回。
       sectionIndex: _index == 0 ? 0 : _index,
@@ -421,6 +419,7 @@ class _AppShellState extends State<AppShell>
       downloads: widget.downloads,
       theme: widget.theme,
       localMusic: widget.localMusic,
+      fixedHeaderInShell: true,
     );
 
     // 首页三 tab（推荐/排行榜/电台）共用 HomePage 实例（内部 PageView 承载）；
@@ -442,6 +441,41 @@ class _AppShellState extends State<AppShell>
               index: _index == 0 ? 1 : 0,
               progress: _pageProgress,
               children: [homePage, libraryPage],
+            ),
+          ),
+        ),
+        // 固定标题 + 设置：不随页面滑动，标题在首页/我的间淡入滑入。
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 24, 8, 12),
+              child: SizedBox(
+                height: 48,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: IgnorePointer(
+                        child: ValueListenableBuilder<double>(
+                          valueListenable: _pageProgress,
+                          builder: (context, p, _) => _FixedShellTitle(
+                            homeTitle: _homeTitle,
+                            progress: p,
+                          ),
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: '设置',
+                      onPressed: _openSettings,
+                      icon: const Icon(Icons.settings_outlined),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
@@ -514,6 +548,28 @@ class _AppShellState extends State<AppShell>
 
 
   /// shellIndex（0=我的，1/2/3=首页子 tab）→ 悬浮底栏索引（0=首页，1=我的）。
+  String get _homeTitle => switch (_lastHomeTab) {
+        2 => '排行榜',
+        3 => '电台',
+        _ => '推荐',
+      };
+
+  void _openSettings() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SettingsPage(
+          api: widget.api,
+          auth: widget.auth,
+          player: widget.player,
+          theme: widget.theme,
+          downloads: widget.downloads,
+          cache: widget.cache,
+          localMusic: widget.localMusic,
+        ),
+      ),
+    );
+  }
+
   int _navIndexFromShellIndex(int shellIndex) => shellIndex == 0 ? 1 : 0;
 
   /// 底栏索引 → shellIndex（首页=最近浏览的分区，我的=0）。
@@ -859,4 +915,65 @@ class _VolumeUpIntent extends Intent {
 
 class _VolumeDownIntent extends Intent {
   const _VolumeDownIntent();
+}
+
+/// 固定页标题：首页/我的之间左右淡入滑入；首页内部标题切换淡入。
+class _FixedShellTitle extends StatelessWidget {
+  const _FixedShellTitle({required this.homeTitle, required this.progress});
+
+  final String homeTitle;
+  final double progress;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final style = Theme.of(context).textTheme.headlineMedium?.copyWith(
+      fontSize: 30,
+      fontWeight: FontWeight.w500,
+      color: scheme.onSurface,
+    );
+    final p = progress.clamp(0.0, 1.0).toDouble();
+    return ClipRect(
+      child: Stack(
+        alignment: Alignment.centerLeft,
+        children: [
+          if (p < 1)
+            Opacity(
+              opacity: 1 - p,
+              child: Transform.translate(
+                offset: Offset(-36 * p, 0),
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 180),
+                  transitionBuilder: (child, animation) => FadeTransition(
+                    opacity: animation,
+                    child: SlideTransition(
+                      position: Tween<Offset>(
+                        begin: const Offset(0, .12),
+                        end: Offset.zero,
+                      ).animate(animation),
+                      child: child,
+                    ),
+                  ),
+                  child: Text(
+                    homeTitle,
+                    key: ValueKey(homeTitle),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: style,
+                  ),
+                ),
+              ),
+            ),
+          if (p > 0)
+            Opacity(
+              opacity: p,
+              child: Transform.translate(
+                offset: Offset(36 * (1 - p), 0),
+                child: Text('我的', maxLines: 1, style: style),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }

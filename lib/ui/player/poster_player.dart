@@ -293,39 +293,6 @@ class PosterSongInfoRow extends StatelessWidget {
                     ),
                   ),
                 ),
-              // B站源标识（即使外部映射丢失也能从 hash 识别）。
-              if (SourceManager.instance.externalSongForSong(song)?.sourceId ==
-                  SourceId.bilibili)
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF6399FC).withValues(alpha: .28),
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(
-                            color: const Color(0xFF9CC2FF).withValues(alpha: .7),
-                            width: .8,
-                          ),
-                        ),
-                        child: const Text(
-                          'B站源',
-                          style: TextStyle(
-                            color: Color(0xFFDCEAFF),
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
               const SizedBox(height: 4),
               Row(
                 mainAxisSize: MainAxisSize.min,

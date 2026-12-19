@@ -804,6 +804,10 @@ abstract class _PlayerControllerBase extends ChangeNotifier {
   /// 下载控制器（由 main.dart 在创建后注入，供 UI 访问下载功能）。
   DownloadController? downloadController;
 
+  /// B站播放页接管曲末处理（选集列表/单曲/停止）；返回 true 表示已处理，
+  /// 播放器不再自动切歌/重新解析（避免 B站音乐播完报无可用播放源）。
+  Future<bool> Function()? biliCompletionHandler;
+
   /// 缓存服务（由 main.dart 在创建后注入，用于歌词等缓存）。
   CacheService? cacheService;
 

@@ -25,6 +25,7 @@ class M3HomeSearchHeader extends StatelessWidget {
     this.titleAxis = Axis.vertical,
     this.showSearch = true,
     this.showTitle = true,
+    this.hideTitleRow = false,
   });
 
   final String title;
@@ -43,6 +44,9 @@ class M3HomeSearchHeader extends StatelessWidget {
   final bool showSearch;
   final bool showTitle;
 
+  /// 壳层已提供固定标题+设置时，隐藏本页标题行但保留占位高度。
+  final bool hideTitleRow;
+
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -51,23 +55,26 @@ class M3HomeSearchHeader extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              // 标题：切换分区上下滑入滑出，切页面时左右滑入滑出。
-              if (showTitle)
-                M3SectionTitle(title: title, axis: titleAxis)
-              else
+          if (hideTitleRow)
+            const SizedBox(height: 48)
+          else
+            Row(
+              children: [
+                // 标题：切换分区上下滑入滑出，切页面时左右滑入滑出。
+                if (showTitle)
+                  M3SectionTitle(title: title, axis: titleAxis)
+                else
+                  const Spacer(),
                 const Spacer(),
-              const Spacer(),
-              // 设置按钮固定在行尾右侧（与「我的」页一致）。
-              if (onSettings != null)
-                IconButton(
-                  tooltip: '设置',
-                  onPressed: onSettings,
-                  icon: const Icon(Icons.settings_outlined),
-                ),
-            ],
-          ),
+                // 设置按钮固定在行尾右侧（与「我的」页一致）。
+                if (onSettings != null)
+                  IconButton(
+                    tooltip: '设置',
+                    onPressed: onSettings,
+                    icon: const Icon(Icons.settings_outlined),
+                  ),
+              ],
+            ),
           if (showSearch) ...[
             // 搜索框下移：与标题拉开距离（原来几乎贴着标题行）。
             const SizedBox(height: 18),

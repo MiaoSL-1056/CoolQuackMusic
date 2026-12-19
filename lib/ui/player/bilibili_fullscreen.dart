@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../audio_source/bilibili/bilibili_source.dart';
+import '../../controllers/theme_controller.dart';
+import '../adaptive_layout.dart';
 import '../widgets/toast.dart';
 import 'bilibili_controls.dart';
 import 'bilibili_danmaku_overlay.dart';
@@ -42,6 +44,18 @@ class _BilibiliFullscreenPageState extends State<BilibiliFullscreenPage> {
     unawaited(
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky),
     );
+    // 横屏视频才转横屏；竖屏/1:1 视频保持当前方向。
+    final ratio = widget.video.value.isInitialized
+        ? widget.video.value.aspectRatio
+        : 0.0;
+    if (ratio > 1.05) {
+      unawaited(
+        SystemChrome.setPreferredOrientations(const [
+          DeviceOrientation.landscapeLeft,
+          DeviceOrientation.landscapeRight,
+        ]),
+      );
+    }
     _scheduleHide();
   }
 
@@ -49,6 +63,23 @@ class _BilibiliFullscreenPageState extends State<BilibiliFullscreenPage> {
   void dispose() {
     _hideTimer?.cancel();
     unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
+    // 按应用原方向设置恢复（默认仅竖屏，设置开启横屏/平板时允许横屏）。
+    final tc = ThemeController.instance;
+    final allowLandscape = tc.landscapeEnabled ||
+        tc.carModeEnabled ||
+        AdaptiveLayout.isTabletByPlatform();
+    unawaited(
+      SystemChrome.setPreferredOrientations(
+        allowLandscape
+            ? const [
+                DeviceOrientation.portraitUp,
+                DeviceOrientation.portraitDown,
+                DeviceOrientation.landscapeLeft,
+                DeviceOrientation.landscapeRight,
+              ]
+            : const [DeviceOrientation.portraitUp],
+      ),
+    );
     super.dispose();
   }
 

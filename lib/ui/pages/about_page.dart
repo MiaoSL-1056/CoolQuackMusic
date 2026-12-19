@@ -45,68 +45,85 @@ class _AboutPageState extends State<AboutPage> {
             backgroundColor: colorScheme.surface,
           ),
           SliverToBoxAdapter(
-            child: Column(
-              children: [
-                const SizedBox(height: 12),
-                _AppLogo(),
-                const SizedBox(height: 16),
-                Text(
-                  AppConfig.appName,
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  '作者 MiaoSL',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: colorScheme.primary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  '一个第三方音乐客户端 · v${AppConfig.appVersion}',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                // 版本说明下方：应用在 GitHub 的仓库链接（点击外部打开）。
-                TextButton.icon(
-                  onPressed: _openRepository,
-                  icon: const Icon(Icons.link_rounded, size: 16),
-                  label: Text(
-                    AppConfig.githubRepoUrl.replaceFirst('https://', ''),
-                  ),
-                  style: TextButton.styleFrom(
-                    foregroundColor: colorScheme.primary,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    minimumSize: const Size(0, 32),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    textStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      decoration: TextDecoration.underline,
-                      decorationColor: colorScheme.primary.withValues(
-                        alpha: .4,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const _AppLogo(),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              AppConfig.appName,
+                              style: Theme.of(context).textTheme.headlineSmall
+                                  ?.copyWith(fontWeight: FontWeight.w900),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '作者 MiaoSL',
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(
+                                    color: colorScheme.primary,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '一个第三方音乐客户端 · v${AppConfig.appVersion}',
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
+                            ),
+                          ],
+                        ),
                       ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  // 仓库链接：紧凑行，点击外部打开。
+                  TextButton.icon(
+                    onPressed: _openRepository,
+                    icon: const Icon(Icons.link_rounded, size: 16),
+                    label: Text(
+                      AppConfig.githubRepoUrl.replaceFirst('https://', ''),
+                    ),
+                    style: TextButton.styleFrom(
+                      foregroundColor: colorScheme.primary,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 2,
+                      ),
+                      minimumSize: const Size(0, 30),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      textStyle: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            decoration: TextDecoration.underline,
+                            decorationColor: colorScheme.primary.withValues(
+                              alpha: .4,
+                            ),
+                          ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           // 更新日志：当前版本 + 历史日志收纳框。
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(22, 8, 22, 0),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
               child: _ChangelogCard(versions: _aboutChangelog),
             ),
           ),
-          const SliverToBoxAdapter(child: SizedBox(height: 32)),
+          const SliverToBoxAdapter(child: SizedBox(height: 20)),
         ],
       ),
     ),
@@ -116,37 +133,39 @@ class _AboutPageState extends State<AboutPage> {
 
 /// 应用 Logo：亮色模式用 logo_light.png，暗色模式用 logo_dark.png。
 class _AppLogo extends StatelessWidget {
+  const _AppLogo();
+
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     // 明暗模式各用一张图：亮色模式用亮色 logo，暗色模式用暗色 logo。
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      width: 108,
-      height: 108,
+      width: 64,
+      height: 64,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: colorScheme.primary.withValues(alpha: .22),
-            blurRadius: 24,
-            offset: const Offset(0, 8),
+            color: colorScheme.primary.withValues(alpha: .18),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(16),
         child: Image.asset(
           isDark ? 'lib/assets/logo_dark.png' : 'lib/assets/logo_light.png',
           fit: BoxFit.cover,
-          width: 108,
-          height: 108,
+          width: 64,
+          height: 64,
           errorBuilder: (context, error, stackTrace) {
             return Container(
               color: colorScheme.primaryContainer,
               child: Icon(
                 Icons.music_note_rounded,
-                size: 56,
+                size: 36,
                 color: colorScheme.primary,
               ),
             );
@@ -265,8 +284,17 @@ class ChangelogVersion {
 /// 与根目录 [update.md] 同步维护：发版时两处都要加上本版条目。
 const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
-    tag: 'v1.13',
+    tag: 'v1.14',
     expanded: true,
+    body: 'CoolQuack 主题无黑框卡通化，谷歌风格配色默认关闭；首页/我的唱片固定、设置按钮固定、标题左右淡入滑入。'
+        '搜索按钮改图五原图大圆角并贴合搜索框；音乐源直接显示 bilibili/网易云，源切换改灰色短线 Tab；移除来源标识框。'
+        '唱片去高光/射线与两圈灰线；我的页图标大小回退、去灰色描边、云盘白底主题色大云；关于页紧凑化。'
+        'B站强制专属播放器，上一曲/暂停/下一曲左移并新增列表/单曲/停止切换；弹幕不常亮；全屏按比例横屏；'
+        '退后台音频续播并同步进度；修复播完报无源；网易云封面分批拉取；播放/暂停短淡入淡出；修复我的双击跳首页。',
+  ),
+  _ChangelogVersion(
+    tag: 'v1.13',
+    expanded: false,
     body: '应用名改为 CoolQuack，包名改为 coolquack.miaosl.cxy（仓库仍为 CoolQuackMusic）。'
         'CoolQuack 主题改为无黑框卡通风格，并固定启用谷歌风格配色；进度条回退到 v1.8 样式；'
         '搜索按钮改用图五鸭子（听歌识曲恢复原样）；唱片去掉高光/折射线只留毛玻璃，封面正确 1:1 裁剪；'

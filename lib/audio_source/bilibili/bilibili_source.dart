@@ -103,7 +103,7 @@ class BilibiliSource implements AudioSourceAdapter {
   String get sourceId => SourceId.bilibili;
 
   @override
-  String get displayName => '〇一 bilibili源';
+  String get displayName => 'bilibili';
 
   @override
   SourceHealth get health => _health;

@@ -24,21 +24,20 @@
 
 ## 更新日志
 
-当前版本：**v1.13**
+当前版本：**v1.14**
 
-- 应用名改为 **CoolQuack**，包名改为 `coolquack.miaosl.cxy`（仓库仍为 **CoolQuackMusic**；旧 KGGM 包需重新安装）
-- CoolQuack 主题重做：去掉黑色边框，按钮/分段/筛选/输入/卡片/弹窗/底部面板/开关等统一为圆角卡通风格；固定启用谷歌风格配色
-- 进度条回退到 v1.8 样式；首页搜索按钮改用图五鸭子（听歌识曲恢复原样）
-- 首页回退“音乐推荐 / 上划展开 / 回滑收起”，恢复“新歌速递”和原有显示；保留栏目间距缩减
-- 唱片：封面正确 1:1 裁切（修复解码压扁）；去掉高光/折射线只留毛玻璃；其他页面唱片右下对齐、定位按钮同尺寸置顶
-- 我的页四个图标放大；媒体保存路径修正为 `/storage/emulated/0/酷鸭音乐`，封面存 `Pictures/CoolQuack`
-- 关于页精简，新增“历史日志”收纳框；移除 GitHub 分支 `m3-expressive`
+- CoolQuack 主题无黑框卡通化；谷歌风格配色默认关闭；首页/我的设置按钮与唱片固定，标题左右淡入滑入
+- 搜索按钮用图五原图大圆角贴合搜索框；音乐源显示 bilibili / 网易云，源切换改灰色短线 Tab；移除来源标识框
+- 唱片去高光/射线与两圈灰线；我的页图标回退大小、去灰色描边、云盘白底主题色大云；关于页紧凑化
+- B站：专属播放器强制使用；上一曲/暂停/下一曲左移并新增列表/单曲/停止切换；弹幕不常亮；全屏按比例横屏；退后台音频续播并同步进度；播完不再报无源
+- 网易云封面分批拉取；播放/暂停短淡入淡出；修复“我的”双击跳首页；定位按钮上移
 
 更早版本的完整更新内容见 [update.md](update.md)。
 
 <details>
 <summary>历史版本摘要</summary>
 
+- **v1.13**：应用名 CoolQuack、包名 coolquack.miaosl.cxy；无黑框卡通主题；进度条/首页回退；封面裁剪与毛玻璃。
 - **v1.12**：CoolQuackMusic 更名与仓库更名；封面存相册、音乐存公共目录；B站源标记与专用播放器；历史日志与主题；后续在 v1.13 回退了进度条/首页等改动。
 - **v1.11**：移除 CoolQuack 主题；长按封面下载；自绘小圆头进度条；B站选集 cid 修复；唱片与底栏动画。
 - **v1.10**：更名 CoolQuack；新图标；B站播放页音乐模式重排；评论回到左滑第二页。
@@ -71,13 +70,13 @@
 
 ## 下载
 
-最新版本：**v1.13**
+最新版本：**v1.14**
 
 | 架构 | 文件 | 说明 |
 |---|---|---|
-| arm64 | [CoolQuackMusic-v1.13-skia-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v1.13/CoolQuackMusic-v1.13-skia-arm64.apk) | 推荐，Skia 渲染，兼容性优先 |
-| arm64 | [CoolQuackMusic-v1.13-impeller-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v1.13/CoolQuackMusic-v1.13-impeller-arm64.apk) | Impeller 渲染，新设备可选 |
-| arm32 | [CoolQuackMusic-v1.13-skia-arm32.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v1.13/CoolQuackMusic-v1.13-skia-arm32.apk) | 32 位老设备/车机可选 |
+| arm64 | [CoolQuackMusic-v1.14-skia-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v1.14/CoolQuackMusic-v1.14-skia-arm64.apk) | 推荐，Skia 渲染，兼容性优先 |
+| arm64 | [CoolQuackMusic-v1.14-impeller-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v1.14/CoolQuackMusic-v1.14-impeller-arm64.apk) | Impeller 渲染，新设备可选 |
+| arm32 | [CoolQuackMusic-v1.14-skia-arm32.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v1.14/CoolQuackMusic-v1.14-skia-arm32.apk) | 32 位老设备/车机可选 |
 
 历史版本与 Windows / Linux / iOS 产物见 [Releases](https://github.com/MiaoSL-1056/CoolQuackMusic/releases)。
 

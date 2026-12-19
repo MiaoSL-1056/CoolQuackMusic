@@ -6,7 +6,6 @@ import '../../audio_source/adapter/audio_source_adapter.dart';
 import '../../audio_source/bilibili/bilibili_source.dart';
 import '../../audio_source/manager/source_manager.dart';
 import '../../audio_source/models.dart';
-import '../../audio_source/ui/source_badge.dart';
 import '../m3/m3_global_search_bar.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey, KeyDownEvent;
 
@@ -735,33 +734,30 @@ class _SearchPageState extends State<SearchPage> {
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
                   child: Row(
                     children: [
-                      Flexible(
-                        flex: 2,
-                        child: OutlinedButton(
-                          onPressed: enabled
-                              ? () => _pickSearchSource(others)
-                              : null,
-                          style: OutlinedButton.styleFrom(
-                            alignment: Alignment.centerLeft,
-                            minimumSize: const Size(0, 40),
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            side: BorderSide(
-                              color: scheme.outlineVariant,
-                              width: 3,
-                            ),
-                            shape: const StadiumBorder(),
-                          ),
+                      Expanded(
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
                           child: Row(
-                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              Flexible(
-                                child: Text(
-                                  currentName,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
+                              _SourceTab(
+                                label: '默认',
+                                selected: current == SourceId.primary,
+                                onTap: () {
+                                  setState(() => _searchSourceId = null);
+                                  final kw = _controller.text.trim();
+                                  if (kw.isNotEmpty) _search(kw);
+                                },
                               ),
-                              const Icon(Icons.expand_more, size: 18),
+                              for (final src in others)
+                                _SourceTab(
+                                  label: src.displayName,
+                                  selected: current == src.sourceId,
+                                  onTap: () {
+                                    setState(() => _searchSourceId = src.sourceId);
+                                    final kw = _controller.text.trim();
+                                    if (kw.isNotEmpty) _search(kw);
+                                  },
+                                ),
                             ],
                           ),
                         ),
@@ -943,7 +939,6 @@ class _SearchPageState extends State<SearchPage> {
                     ],
                   ),
                 ),
-                SourceBadge(sourceId: item.sourceId, label: sourceName),
               ],
             ),
           ),
@@ -2250,6 +2245,56 @@ class _CarHotSearchColumn extends StatelessWidget {
 // ---------------------------------------------------------------------------
 // 搜索类型选择器
 // ---------------------------------------------------------------------------
+
+/// 音乐源 Tab：Google 风格下划线，但每项是独立灰色短线并留有间隙。
+class _SourceTab extends StatelessWidget {
+  const _SourceTab({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 9),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                color: selected ? scheme.primary : scheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 4),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              width: 24,
+              height: 6,
+              decoration: BoxDecoration(
+                color: selected
+                    ? scheme.outline
+                    : scheme.outlineVariant.withValues(alpha: .35),
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 /// M3 搜索结果类型切换：SegmentedButton（视图切换语义），
 /// 替代旧的自绘胶囊条（自绘 hover/focus/按压态不如组件语义可靠）。

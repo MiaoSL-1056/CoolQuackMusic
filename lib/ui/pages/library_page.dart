@@ -48,6 +48,7 @@ class LibraryPage extends StatefulWidget {
     required this.theme,
     required this.localMusic,
     this.initialFocus = LibraryFocus.overview,
+    this.fixedHeaderInShell = false,
   });
 
   final MusicApi api;
@@ -59,6 +60,9 @@ class LibraryPage extends StatefulWidget {
 
   /// 进入本页时的落点：曲库=歌单分组，我的=账号/入口网格。
   final LibraryFocus initialFocus;
+
+  /// 壳层固定标题/设置时隐藏页内标题行。
+  final bool fixedHeaderInShell;
 
   @override
   State<LibraryPage> createState() => LibraryPageState();
@@ -559,26 +563,30 @@ class LibraryPageState extends State<LibraryPage> {
             // 设计稿我的页：[50,49] 标题「我的」30px / w500 / onSurface。
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 24, 8, 12),
-              // 与首页一致：大标题在左，设置按钮固定在行尾右侧。
-              child: Row(
-                children: [
-                  Text(
-                    '我的',
-                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      fontSize: 30,
-                      fontWeight: FontWeight.w500,
-                      color: scheme.onSurface,
+              // 与首页一致：壳层固定标题+设置时只保留占位。
+              child: widget.fixedHeaderInShell
+                  ? const SizedBox(height: 48)
+                  : Row(
+                      children: [
+                        Text(
+                          '我的',
+                          style: Theme.of(context).textTheme.headlineMedium
+                              ?.copyWith(
+                                fontSize: 30,
+                                fontWeight: FontWeight.w500,
+                                color: scheme.onSurface,
+                              ),
+                        ),
+                        const Spacer(),
+                        if (!(_isLandscape(context) &&
+                            widget.theme.carModeEnabled))
+                          IconButton(
+                            tooltip: '设置',
+                            onPressed: _openSettings,
+                            icon: const Icon(Icons.settings_outlined),
+                          ),
+                      ],
                     ),
-                  ),
-                  const Spacer(),
-                  if (!(_isLandscape(context) && widget.theme.carModeEnabled))
-                    IconButton(
-                      tooltip: '设置',
-                      onPressed: _openSettings,
-                      icon: const Icon(Icons.settings_outlined),
-                    ),
-                ],
-              ),
             ),
             Expanded(
               child: Center(
@@ -1049,9 +1057,6 @@ class _QuickHubTileState extends State<_QuickHubTile> {
     final cardBgColor = _isHovered
         ? colorScheme.surfaceContainerHighest
         : colorScheme.surfaceContainerLow;
-    final cardBorderColor = _isHovered
-        ? colorScheme.outline
-        : colorScheme.outlineVariant;
 
     return MouseRegion(
       cursor: SystemMouseCursors.click,
@@ -1095,11 +1100,8 @@ class _QuickHubTileState extends State<_QuickHubTile> {
                   color: cardBgColor,
                   // iOS 风格大圆角 22，与内部图标块同心。
                   borderRadius: BorderRadius.circular(22),
-                  // 去掉阴影，靠边框与色阶表达层级；描边与底栏胶囊同粗（3）。
-                  border: Border.all(
-                    color: cardBorderColor,
-                    width: 3,
-                  ),
+                  // 无阴影、无描边：只靠底色色阶表达层级。
+                  border: null,
                 ),
                 child: useCompactLayout
                     ? _buildCompactContent(
@@ -1130,6 +1132,22 @@ class _QuickHubTileState extends State<_QuickHubTile> {
     required Color primaryColor,
     required ColorScheme colorScheme,
   }) {
+    // 云盘入口：白色底 + 主题色云，云朵放大。
+    if (widget.icon == Icons.cloud_rounded) {
+      return Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(radius),
+        ),
+        child: Icon(
+          Icons.cloud_rounded,
+          color: colorScheme.primary,
+          size: size * .78,
+        ),
+      );
+    }
     // CoolQuack 主题：我的页四个入口直接用原始鸭子图（不抠图），
     // 其余入口保持 Material 图标。图标容器不再带阴影（两个主题都去掉）。
     final cqAsset = ThemeController.instance.isCoolQuack
@@ -1142,17 +1160,13 @@ class _QuickHubTileState extends State<_QuickHubTile> {
           }
         : null;
     if (cqAsset != null) {
-      // 原图四周有白边，放大 1.2 倍裁掉部分空白，让鸭子主体看起来更大。
       return ClipRRect(
         borderRadius: BorderRadius.circular(radius),
-        child: Transform.scale(
-          scale: 1.2,
-          child: Image.asset(
-            cqAsset,
-            width: size,
-            height: size,
-            fit: BoxFit.cover,
-          ),
+        child: Image.asset(
+          cqAsset,
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
         ),
       );
     }
@@ -1362,25 +1376,13 @@ class _CloudDriveSectionItem extends StatelessWidget {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [Color(0xFF68B0FB), Color(0xFF3378FF)],
-                    ),
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF3378FF)
-                            .withValues(alpha: isDark ? .40 : .30),
-                        blurRadius: 8,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
-                  ),
-                  child: const Icon(
-                    Icons.cloud_rounded,
                     color: Colors.white,
-                    size: 22,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(
+                    Icons.cloud_rounded,
+                    color: colorScheme.primary,
+                    size: 38,
                   ),
                 ),
                 const SizedBox(width: 14),

@@ -26,6 +26,7 @@ class M3HomeScaffold extends StatelessWidget {
     this.onIdentify,
     this.onSearchWithQuery,
     this.pinnedUnderTabs,
+    this.showTitleRow = true,
   });
 
   final String title;
@@ -44,6 +45,9 @@ class M3HomeScaffold extends StatelessWidget {
 
   /// 固定在分类页签正下方、不参与滚动的区域（如「猜你喜欢」）。
   final Widget? pinnedUnderTabs;
+
+  /// 壳层提供固定标题/设置时隐藏页内标题行。
+  final bool showTitleRow;
 
   static const List<(String, IconData)> _sections = [
     ('推荐', Icons.auto_awesome_outlined),
@@ -74,6 +78,7 @@ class M3HomeScaffold extends StatelessWidget {
                 titleAxis: Axis.vertical,
                 onSearchWithQuery: onSearchWithQuery,
                 showSearch: true,
+                hideTitleRow: !showTitleRow,
               ),
               _SectionTabs(
                 sections: _sections,

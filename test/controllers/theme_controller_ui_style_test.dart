@@ -25,10 +25,10 @@ void main() {
     expect(theme.isCoolQuack, isTrue);
     expect(theme.seedColor, ThemeController.defaultSeedColor);
     expect(theme.themeMode, ThemeMode.light);
-    expect(theme.googlePalette, isTrue);
+    expect(theme.googlePalette, isFalse);
     await theme.setSeedColor(const Color(0xFF00C853));
     await theme.setThemeMode(ThemeMode.system);
-    await theme.setGooglePalette(false);
+    await theme.setGooglePalette(true);
     expect(theme.seedColor, ThemeController.defaultSeedColor);
     expect(theme.themeMode, ThemeMode.light);
     expect(theme.googlePalette, isTrue);

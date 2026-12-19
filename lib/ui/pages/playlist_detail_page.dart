@@ -2396,7 +2396,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                       : bottomInset + 10,
                   bottom: isDesktopFormFactor
                       ? bottomInset + 16
-                      : bottomInset + _miniPlayerExtent + 10 + 8,
+                      : bottomInset + _miniPlayerExtent + 10 + 26,
                   child: AnimatedBuilder(
                     animation: widget.player,
                     builder: (context, _) {

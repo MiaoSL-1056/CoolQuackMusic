@@ -94,7 +94,7 @@ class NeteaseSource implements AudioSourceAdapter {
         sourceId: sourceId,
         coverUrl:
             albumMap?['picUrl']?.toString()?.replaceFirst('http://', 'https://') ??
-            covers[e['id']],
+            covers['${e['id']}'],
         duration: e['duration'] is int
             ? Duration(milliseconds: e['duration'])
             : null,
@@ -104,7 +104,7 @@ class NeteaseSource implements AudioSourceAdapter {
   }
 
   /// 批量取封面（搜索接口不返回 album.picUrl）。
-  Future<Map<Object?, String>> _coversOf(List<Map> songs) async {
+  Future<Map<String, String>> _coversOf(List<Map> songs) async {
     if (songs.isEmpty) return const {};
     final ids = songs
         .map((e) => e['id'])
@@ -112,24 +112,28 @@ class NeteaseSource implements AudioSourceAdapter {
         .take(30)
         .toList();
     if (ids.isEmpty) return const {};
-    try {
-      final data = await _get(
-        '/api/song/detail?ids=[${ids.join(',')}]',
-      );
-      final list = data is Map ? data['songs'] : null;
-      if (list is! List) return const {};
-      final result = <Object?, String>{};
-      for (final s in list.whereType<Map>()) {
-        final album = s['album'];
-        final pic = album is Map ? album['picUrl']?.toString() : null;
-        if (pic != null && pic.isNotEmpty) {
-          result[s['id']] = pic.replaceFirst('http://', 'https://');
+    final result = <String, String>{};
+    // 一次请求 30 个 ID 在部分网络下会超时；按 10 个分批，失败不影响其它批。
+    for (var i = 0; i < ids.length; i += 10) {
+      final batch = ids.sublist(i, i + 10 > ids.length ? ids.length : i + 10);
+      try {
+        final data = await _get(
+          '/api/song/detail?ids=[${batch.join(',')}]',
+        );
+        final list = data is Map ? data['songs'] : null;
+        if (list is! List) continue;
+        for (final s in list.whereType<Map>()) {
+          final album = s['album'];
+          final pic = album is Map ? album['picUrl']?.toString() : null;
+          if (pic != null && pic.isNotEmpty) {
+            result['${s['id']}'] = pic.replaceFirst('http://', 'https://');
+          }
         }
+      } catch (_) {
+        // 这一批失败，继续下一批
       }
-      return result;
-    } catch (_) {
-      return const {};
     }
+    return result;
   }
 
   @override

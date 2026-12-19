@@ -38,7 +38,7 @@ void main() {
 
     // 更新日志：当前版本默认展开，历史日志默认收起。
     expect(find.text('更新日志'), findsOneWidget);
-    expect(find.text('v1.13'), findsOneWidget);
+    expect(find.text('v${AppConfig.appVersion}'), findsOneWidget);
     expect(find.text('历史日志'), findsOneWidget);
     expect(find.text('v1.8'), findsNothing);
 

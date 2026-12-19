@@ -430,7 +430,7 @@ class _PlayerBodyState extends State<_PlayerBody>
                                 onVerticalDragCancel: _onVerticalDragCancel,
                               ),
                             Expanded(
-                              child: isBili && !useSplitLayout
+                              child: isBili
                                   ? BilibiliPlayerBody(
                                       player: widget.player,
                                       song: widget.song,

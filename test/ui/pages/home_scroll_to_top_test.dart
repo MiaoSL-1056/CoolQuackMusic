@@ -417,12 +417,8 @@ void main() {
     await tester.tap(navDestination('我的'));
     await tester.pumpAndSettle();
 
-    // 我的页出现设置按钮，且能点开设置页。
-    // 注意：首页的设置按钮被平移到屏外但仍在树里，必须限定在 LibraryPage 内。
-    final settings = find.descendant(
-      of: find.byType(LibraryPage),
-      matching: find.byIcon(Icons.settings_outlined),
-    );
+    // 设置按钮现固定在壳层（不随页面滑动），我的页可见且能点开设置页。
+    final settings = find.byTooltip('设置');
     expect(settings, findsOneWidget);
     // 点击命中即证明「我的」页可交互：设置页构建会用到完整控制器，
     // fake 不全时会在 build 阶段抛异常——只要 handler 触发了，异常就会出现。

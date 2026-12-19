@@ -185,27 +185,13 @@ class M3SearchCapsuleState extends State<M3SearchCapsule> {
                 Padding(
                   padding: const EdgeInsets.only(right: 2),
                   child: SizedBox(
-                    width: 60,
-                    height: 48,
-                    child: OverflowBox(
-                      minWidth: 60,
-                      maxWidth: 60,
-                      minHeight: 60,
-                      maxHeight: 60,
-                      alignment: Alignment.center,
-                      child: Transform.translate(
-                        offset: const Offset(0, -7),
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: _submit,
-                          child: Image.asset(
-                            'lib/assets/coolquack/search.png',
-                            width: 60,
-                            height: 60,
-                            fit: BoxFit.contain,
-                          ),
-                        ),
-                      ),
+                    width: 44,
+                    height: 44,
+                    child: Image.asset(
+                      'lib/assets/coolquack/search.png',
+                      width: 44,
+                      height: 44,
+                      fit: BoxFit.contain,
                     ),
                   ),
                 )

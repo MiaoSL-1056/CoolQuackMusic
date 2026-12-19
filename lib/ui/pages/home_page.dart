@@ -56,6 +56,7 @@ class HomePage extends StatefulWidget {
     required this.localMusic,
     this.sectionIndex = 0,
     this.onTabSwitch,
+    this.fixedHeaderInShell = false,
   });
 
   final MusicApi api;
@@ -67,6 +68,9 @@ class HomePage extends StatefulWidget {
   final LocalMusicController localMusic;
   final int sectionIndex;
   final ValueChanged<int>? onTabSwitch;
+
+  /// 壳层固定标题/设置时隐藏页内标题行（独立使用时保留）。
+  final bool fixedHeaderInShell;
 
   @override
   State<HomePage> createState() => HomePageState();
@@ -2163,6 +2167,7 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
           // 设计稿搜索胶囊里的「♫」：支持识曲的平台才渲染入口。
           onIdentify: IdentifyService.isSupported ? _openIdentify : null,
           onSearchWithQuery: _openSearch,
+          showTitleRow: !widget.fixedHeaderInShell,
           body: safeContent,
         );
       },

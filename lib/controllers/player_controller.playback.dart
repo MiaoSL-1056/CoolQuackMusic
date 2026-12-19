@@ -1141,6 +1141,18 @@ mixin _PlayerPlayback on _PlayerControllerBase {
     notifyListeners();
   }
 
+  /// 播放/暂停时短暂淡入淡出（约 150ms），避免硬切音量。
+  Future<void> _fadeEngineTo(double target, {int durationMs = 150}) async {
+    final start = audioPlayer.volume;
+    if ((start - target).abs() < .01) return;
+    const steps = 6;
+    final step = Duration(milliseconds: durationMs ~/ steps);
+    for (var i = 1; i <= steps; i++) {
+      await Future<void>.delayed(step);
+      await audioPlayer.setVolume(start + (target - start) * i / steps);
+    }
+  }
+
   @override
   Future<void> togglePlay() async {
     // 以 controller 的 isPlaying 为 UI 真相源：completed 后它已收敛为
@@ -1155,7 +1167,11 @@ mixin _PlayerPlayback on _PlayerControllerBase {
       // 用户按下暂停 = 明确不要「自己接着播」：断网恢复 watchdog 一并收手
       // （错误态下点播放会走下面的起播分支，那条由 _handleManualPlay 收）。
       _cancelNetworkRecovery();
+      final targetVolume = audioPlayer.volume;
+      await _fadeEngineTo(0.0);
       await _audioHandler.pause(userInitiated: false);
+      // 恢复引擎音量（暂停时不发声），下次播放会从 0 淡入。
+      await audioPlayer.setVolume(targetVolume);
       // 暂停瞬间落盘一次进度：用户经常暂停后直接退出，周期任务可能还没轮到。
       // 这里不 await —— prefs 写盘不该挡住 UI 的播放/暂停图标切换；退出路径
       // 另有 flushPlaybackState() 会 await 同一份进度。
@@ -1166,6 +1182,10 @@ mixin _PlayerPlayback on _PlayerControllerBase {
     _handleManualPlay();
     final intentSerial = _playbackIntentSerial;
     _pendingPlaybackIntent = intentSerial;
+    // 起播从 0 音量淡入；先记下响度均衡后的目标音量。
+    await _applyLoudnessGain(instant: true);
+    final targetVolume = audioPlayer.volume;
+    await audioPlayer.setVolume(0.0);
     try {
       // 冷启动恢复播放状态后，音频引擎只恢复了队列/当前歌曲状态，
       // 尚未加载任何音频源（idle）。此时直接 play() 只是空转
@@ -1188,6 +1208,7 @@ mixin _PlayerPlayback on _PlayerControllerBase {
             initialPosition: initPos,
             userInitiated: false,
           );
+          await _fadeEngineTo(targetVolume);
           return;
         }
       }
@@ -1201,9 +1222,11 @@ mixin _PlayerPlayback on _PlayerControllerBase {
         await _audioHandler.pause(userInitiated: false);
         await _audioHandler.seek(Duration.zero);
         await _requestPlayback(expectedIntent: intentSerial);
+        await _fadeEngineTo(targetVolume);
         return;
       }
       await _requestPlayback(expectedIntent: intentSerial);
+      await _fadeEngineTo(targetVolume);
     } finally {
       if (_pendingPlaybackIntent == intentSerial) _pendingPlaybackIntent = null;
     }
@@ -1368,6 +1391,25 @@ mixin _PlayerPlayback on _PlayerControllerBase {
     );
 
     try {
+    // B站源：由 B站播放页决定下一集/单曲/停止；无选集时直接停住，
+    // 不再走通用自动切歌（否则会重新解析外部源并报无可用播放源）。
+    final biliHook = biliCompletionHandler;
+    if (song.hash.startsWith('ext_bilibili_')) {
+      if (biliHook != null) {
+        try {
+          final handled = await biliHook();
+          if (handled) {
+            _nextLog('完成处理分支: B站源交由播放页处理');
+            return;
+          }
+        } catch (e) {
+          debugPrint('[KGGM][player] B站完成处理异常: $e');
+        }
+      }
+      // 页面已退出或无接管：直接停住，绝不走通用自动切歌（会报无可用播放源）。
+      _nextLog('完成处理分支: B站源无页面接管 → 停止');
+      return;
+    }
       // 曲末推进同样登记企图：单曲循环重播要经过延时/定位，期间用户若
       // 暂停或断开蓝牙，这次重播必须失效（否则「挂断后自己开始播」会在
       // 曲末再演一遍）。

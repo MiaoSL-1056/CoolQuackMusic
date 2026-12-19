@@ -126,13 +126,7 @@ class _PersonalizationSettingsPageState
                     title: '谷歌风格配色',
                     subtitle: '关闭为纯色主题，打开用 Material You 动态取色',
                     value: tc.googlePalette,
-                    onChanged: (v) {
-                      if (tc.isCoolQuack) {
-                        Toast.info('CoolQuack 主题固定使用谷歌风格配色');
-                        return;
-                      }
-                      tc.setGooglePalette(v);
-                    },
+                    onChanged: (v) => tc.setGooglePalette(v),
                   ),
                   if (tc.hasCustomSeedColor) ...[
                     const SettingsDivider(),
