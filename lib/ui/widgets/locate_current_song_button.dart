@@ -9,10 +9,10 @@ class LocateCurrentSongButton extends StatelessWidget {
   const LocateCurrentSongButton({
     super.key,
     required this.onPressed,
-    this.size = 64,
+    this.size = 52,
   });
 
-  /// 与页面右下角唱片同尺寸（默认 64）。
+  /// 定位按钮尺寸（比唱片略小，默认 52）。
   final double size;
 
   /// 定位到当前播放歌曲；进行中时宿主可传 null 禁用。

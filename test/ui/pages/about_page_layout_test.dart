@@ -23,7 +23,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('一个第三方音乐客户端 · v${AppConfig.appVersion}'),
+      find.text('一个第三方音乐客户端 v${AppConfig.appVersion}'),
       findsOneWidget,
     );
     expect(
@@ -31,10 +31,10 @@ void main() {
       findsOneWidget,
     );
 
-    // 关于页不再展示致谢/参考项目/免责声明卡片。
+    // 关于页不展示致谢/免责声明；参考项目框放在更新日志下方。
     expect(find.text('致谢与上游关系'), findsNothing);
-    expect(find.text('参考项目'), findsNothing);
     expect(find.text('免责声明'), findsNothing);
+    expect(find.text('参考项目'), findsOneWidget);
 
     // 更新日志：当前版本默认展开，历史日志默认收起。
     expect(find.text('更新日志'), findsOneWidget);

@@ -1057,6 +1057,9 @@ class _QuickHubTileState extends State<_QuickHubTile> {
     final cardBgColor = _isHovered
         ? colorScheme.surfaceContainerHighest
         : colorScheme.surfaceContainerLow;
+    final cardBorderColor = _isHovered
+        ? colorScheme.outline
+        : colorScheme.outlineVariant;
 
     return MouseRegion(
       cursor: SystemMouseCursors.click,
@@ -1100,8 +1103,11 @@ class _QuickHubTileState extends State<_QuickHubTile> {
                   color: cardBgColor,
                   // iOS 风格大圆角 22，与内部图标块同心。
                   borderRadius: BorderRadius.circular(22),
-                  // 无阴影、无描边：只靠底色色阶表达层级。
-                  border: null,
+                  // 无阴影，保留与底栏胶囊同粗的描边。
+                  border: Border.all(
+                    color: cardBorderColor,
+                    width: 3,
+                  ),
                 ),
                 child: useCompactLayout
                     ? _buildCompactContent(
@@ -1133,16 +1139,20 @@ class _QuickHubTileState extends State<_QuickHubTile> {
     required ColorScheme colorScheme,
   }) {
     // 云盘入口：白色底 + 主题色云，云朵放大。
-    if (widget.icon == Icons.cloud_rounded) {
+    if (widget.icon == Icons.cloud_rounded ||
+        widget.icon == Icons.cloud_outlined) {
       return Container(
         width: size,
         height: size,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: Color.alphaBlend(
+            colorScheme.primary.withValues(alpha: .16),
+            colorScheme.surface,
+          ),
           borderRadius: BorderRadius.circular(radius),
         ),
         child: Icon(
-          Icons.cloud_rounded,
+          Icons.cloud_outlined,
           color: colorScheme.primary,
           size: size * .78,
         ),
@@ -1376,11 +1386,14 @@ class _CloudDriveSectionItem extends StatelessWidget {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: Color.alphaBlend(
+                      colorScheme.primary.withValues(alpha: .16),
+                      colorScheme.surface,
+                    ),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
-                    Icons.cloud_rounded,
+                    Icons.cloud_outlined,
                     color: colorScheme.primary,
                     size: 38,
                   ),

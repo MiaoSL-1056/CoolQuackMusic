@@ -89,12 +89,15 @@ class M3DiscWithProgress extends StatelessWidget {
                   },
             child: SizedBox.square(
               dimension: size,
-              child: NowPlayingDisc(
-                player: player,
-                ringSize: size,
-                coverSize: size - coverInset,
-                strokeWidth: 3,
-                includeSemantics: false,
+              child: Hero(
+                tag: 'coolquack_now_playing_disc',
+                child: NowPlayingDisc(
+                  player: player,
+                  ringSize: size,
+                  coverSize: size - coverInset,
+                  strokeWidth: 3,
+                  includeSemantics: false,
+                ),
               ),
             ),
           ),

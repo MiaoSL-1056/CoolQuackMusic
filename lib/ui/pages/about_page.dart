@@ -46,7 +46,7 @@ class _AboutPageState extends State<AboutPage> {
           ),
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -61,7 +61,7 @@ class _AboutPageState extends State<AboutPage> {
                           children: [
                             Text(
                               AppConfig.appName,
-                              style: Theme.of(context).textTheme.headlineSmall
+                              style: Theme.of(context).textTheme.headlineMedium
                                   ?.copyWith(fontWeight: FontWeight.w900),
                             ),
                             const SizedBox(height: 2),
@@ -75,7 +75,7 @@ class _AboutPageState extends State<AboutPage> {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              '一个第三方音乐客户端 · v${AppConfig.appVersion}',
+                              '一个第三方音乐客户端 v${AppConfig.appVersion}',
                               style: Theme.of(context).textTheme.bodySmall
                                   ?.copyWith(
                                     color: colorScheme.onSurfaceVariant,
@@ -123,7 +123,13 @@ class _AboutPageState extends State<AboutPage> {
               child: _ChangelogCard(versions: _aboutChangelog),
             ),
           ),
-          const SliverToBoxAdapter(child: SizedBox(height: 20)),
+          const SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(16, 10, 16, 0),
+              child: _ReferenceProjectsCard(),
+            ),
+          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 24)),
         ],
       ),
     ),
@@ -141,10 +147,10 @@ class _AppLogo extends StatelessWidget {
     // 明暗模式各用一张图：亮色模式用亮色 logo，暗色模式用暗色 logo。
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      width: 64,
-      height: 64,
+      width: 96,
+      height: 96,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(22),
         boxShadow: [
           BoxShadow(
             color: colorScheme.primary.withValues(alpha: .18),
@@ -154,18 +160,18 @@ class _AppLogo extends StatelessWidget {
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(22),
         child: Image.asset(
           isDark ? 'lib/assets/logo_dark.png' : 'lib/assets/logo_light.png',
           fit: BoxFit.cover,
-          width: 64,
-          height: 64,
+          width: 96,
+          height: 96,
           errorBuilder: (context, error, stackTrace) {
             return Container(
               color: colorScheme.primaryContainer,
               child: Icon(
                 Icons.music_note_rounded,
-                size: 36,
+                size: 48,
                 color: colorScheme.primary,
               ),
             );
@@ -284,8 +290,16 @@ class ChangelogVersion {
 /// 与根目录 [update.md] 同步维护：发版时两处都要加上本版条目。
 const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
-    tag: 'v1.14',
+    tag: 'v1.15',
     expanded: true,
+    body: '定位按钮缩小；B站控制栏回退居中并移除循环模式按钮（默认播完暂停）；搜索按钮放大为圆形并与搜索框圆角齐平；'
+        '关于页放大 Logo/名称并在更新日志下方加回参考项目框；界面中的分隔点替换为空格；云盘图标改浅主题色底+空心线云；'
+        '快捷卡片描边恢复；唱片恢复灰色未播放底轨；B站视频退后台/退出界面不暂停不切音乐，离开页面后继续、重进复用；'
+        '全屏弹幕开关与播放页双向同步；唱片通过 Hero 跨页面持续显示并带移动动画。',
+  ),
+  _ChangelogVersion(
+    tag: 'v1.14',
+    expanded: false,
     body: 'CoolQuack 主题无黑框卡通化，谷歌风格配色默认关闭；首页/我的唱片固定、设置按钮固定、标题左右淡入滑入。'
         '搜索按钮改图五原图大圆角并贴合搜索框；音乐源直接显示 bilibili/网易云，源切换改灰色短线 Tab；移除来源标识框。'
         '唱片去高光/射线与两圈灰线；我的页图标大小回退、去灰色描边、云盘白底主题色大云；关于页紧凑化。'
@@ -575,6 +589,85 @@ class _ChangelogCard extends StatelessWidget {
                     _body(context, history[i].body),
                   ],
                 ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 参考项目框：放在更新日志下方。
+class _ReferenceProjectsCard extends StatelessWidget {
+  const _ReferenceProjectsCard();
+
+  static const _links = <(String, String)>[
+    ('kgka_Music_hl', 'https://github.com/umr-xiaomai/kgka_Music_hl'),
+    ('shiyin-music', 'https://github.com/bamboostrip/shiyin-music'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.link_rounded, size: 20, color: scheme.primary),
+              const SizedBox(width: 8),
+              Text(
+                '参考项目',
+                style: textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          for (final (name, url) in _links)
+            InkWell(
+              onTap: () async {
+                final uri = Uri.tryParse(url);
+                if (uri == null) return;
+                final ok = await launchUrl(
+                  uri,
+                  mode: LaunchMode.externalApplication,
+                );
+                if (!ok && context.mounted) {
+                  Toast.error('无法打开链接');
+                }
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                child: Row(
+                  children: [
+                    Icon(Icons.open_in_new_rounded,
+                        size: 15, color: scheme.primary),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        name,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: scheme.primary,
+                          fontWeight: FontWeight.w700,
+                          decoration: TextDecoration.underline,
+                          decorationColor:
+                              scheme.primary.withValues(alpha: .4),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
         ],

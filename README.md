@@ -24,13 +24,14 @@
 
 ## 更新日志
 
-当前版本：**v1.14**
+当前版本：**v1.15**
 
-- CoolQuack 主题无黑框卡通化；谷歌风格配色默认关闭；首页/我的设置按钮与唱片固定，标题左右淡入滑入
-- 搜索按钮用图五原图大圆角贴合搜索框；音乐源显示 bilibili / 网易云，源切换改灰色短线 Tab；移除来源标识框
-- 唱片去高光/射线与两圈灰线；我的页图标回退大小、去灰色描边、云盘白底主题色大云；关于页紧凑化
-- B站：专属播放器强制使用；上一曲/暂停/下一曲左移并新增列表/单曲/停止切换；弹幕不常亮；全屏按比例横屏；退后台音频续播并同步进度；播完不再报无源
-- 网易云封面分批拉取；播放/暂停短淡入淡出；修复“我的”双击跳首页；定位按钮上移
+- 定位按钮缩小；B站控制栏恢复居中，移除循环模式按钮，B站源播完默认暂停
+- CoolQuack 搜索按钮图片放大并改圆形、与搜索框圆角齐平
+- 关于页放大 Logo 与名称，更新日志下方加回参考项目框
+- 界面文字中的“·”统一替换为空格；云盘图标改浅主题色底+深主题色空心线云；快捷卡片描边恢复
+- 唱片恢复灰色未播放进度，保留毛玻璃；唱片通过 Hero 跨页面持续显示并带移动动画
+- B站视频退后台/退出界面不暂停不切音乐，离开页面视频继续、重新进入复用；全屏弹幕开关双向同步
 
 更早版本的完整更新内容见 [update.md](update.md)。
 
@@ -70,13 +71,13 @@
 
 ## 下载
 
-最新版本：**v1.14**
+最新版本：**v1.15**
 
 | 架构 | 文件 | 说明 |
 |---|---|---|
-| arm64 | [CoolQuackMusic-v1.14-skia-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v1.14/CoolQuackMusic-v1.14-skia-arm64.apk) | 推荐，Skia 渲染，兼容性优先 |
-| arm64 | [CoolQuackMusic-v1.14-impeller-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v1.14/CoolQuackMusic-v1.14-impeller-arm64.apk) | Impeller 渲染，新设备可选 |
-| arm32 | [CoolQuackMusic-v1.14-skia-arm32.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v1.14/CoolQuackMusic-v1.14-skia-arm32.apk) | 32 位老设备/车机可选 |
+| arm64 | [CoolQuackMusic-v1.15-skia-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v1.15/CoolQuackMusic-v1.15-skia-arm64.apk) | 推荐，Skia 渲染，兼容性优先 |
+| arm64 | [CoolQuackMusic-v1.15-impeller-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v1.15/CoolQuackMusic-v1.15-impeller-arm64.apk) | Impeller 渲染，新设备可选 |
+| arm32 | [CoolQuackMusic-v1.15-skia-arm32.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v1.15/CoolQuackMusic-v1.15-skia-arm32.apk) | 32 位老设备/车机可选 |
 
 历史版本与 Windows / Linux / iOS 产物见 [Releases](https://github.com/MiaoSL-1056/CoolQuackMusic/releases)。
 

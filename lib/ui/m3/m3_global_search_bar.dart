@@ -244,18 +244,15 @@ class _M3GlobalSearchBarState extends State<M3GlobalSearchBar>
                     ),
                   ),
                 if (ThemeController.instance.isCoolQuack)
-                  // CoolQuack：图五原图 + 大圆角，收进搜索框内部，不碰边框。
-                  Padding(
-                    padding: const EdgeInsets.only(right: 2),
-                    child: SizedBox(
-                      width: 44,
-                      height: 44,
-                      child: Image.asset(
-                        'lib/assets/coolquack/search.png',
-                        width: 44,
-                        height: 44,
-                        fit: BoxFit.contain,
-                      ),
+                  // CoolQuack：图五原图圆形，与搜索框圆角齐平。
+                  SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: Image.asset(
+                      'lib/assets/coolquack/search.png',
+                      width: 48,
+                      height: 48,
+                      fit: BoxFit.contain,
                     ),
                   )
                 else

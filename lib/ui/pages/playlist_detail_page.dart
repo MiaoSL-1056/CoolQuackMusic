@@ -2393,7 +2393,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                   // 移动端与右下角唱片右边距/尺寸一致，居中悬在唱片正上方。
                   right: isDesktopFormFactor
                       ? 24.0
-                      : bottomInset + 10,
+                      : bottomInset + 10 + (MiniPlayer.podSize - 52) / 2,
                   bottom: isDesktopFormFactor
                       ? bottomInset + 16
                       : bottomInset + _miniPlayerExtent + 10 + 26,

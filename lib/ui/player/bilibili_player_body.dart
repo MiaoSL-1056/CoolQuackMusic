@@ -30,8 +30,6 @@ import '../widgets/cover_download.dart';
 /// 性能/稳定性要点见 [BilibiliSource]：一次 `/play` 同时取画质与地址并缓存，
 /// 进入视频不再二次解析；直连 CDN 失败自动回退代理；返回封面不销毁播放器；
 /// 弹幕交给 `canvas_danmaku` 自绘（不整页 setState）；评论/弹幕修复 gzip 双重解压。
-enum _BiliLoopMode { list, one, stop }
-
 class BilibiliPlayerBody extends StatefulWidget {
   const BilibiliPlayerBody({
     super.key,
@@ -52,8 +50,39 @@ class BilibiliPlayerBody extends StatefulWidget {
   State<BilibiliPlayerBody> createState() => _BilibiliPlayerBodyState();
 }
 
-class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody>
-    with WidgetsBindingObserver {
+class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody> {
+  /// 离开 B站页时仍在播放的视频：保留控制器继续播放，重新打开时复用；
+  /// 播放器切歌时自动停止（不切换成音乐模式）。
+  static VideoPlayerController? _detachedVideo;
+  static String? _detachedBvid;
+  static int? _detachedCid;
+  static int? _detachedQuality;
+  static PlayerController? _detachedPlayer;
+  static VoidCallback? _detachedListener;
+
+  static void _stopDetachedVideo() {
+    final v = _detachedVideo;
+    _detachedVideo = null;
+    _detachedBvid = null;
+    _detachedCid = null;
+    _detachedQuality = null;
+    final player = _detachedPlayer;
+    final listener = _detachedListener;
+    if (player != null && listener != null) {
+      player.removeListener(listener);
+    }
+    _detachedPlayer = null;
+    _detachedListener = null;
+    unawaited(() async {
+      try {
+        await v?.pause();
+      } catch (_) {}
+      try {
+        await v?.dispose();
+      } catch (_) {}
+    }());
+  }
+
   final _source = BilibiliSource();
 
   // —— 视频状态 ——
@@ -65,7 +94,6 @@ class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody>
   String? _error;
   String? _actualQualityLabel;
   bool _audioWasPlaying = false;
-  _BiliLoopMode _loopMode = _BiliLoopMode.list;
   bool _videoCompletionHandled = false;
   /// 音频播放器当前加载的选集 cid（用于视频切集后回音乐时判断是否重载）。
   int? _audioCid;
@@ -111,35 +139,28 @@ class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody>
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     widget.player.biliCompletionHandler = _handleBiliCompletion;
-    _bootstrap();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    // 退出应用时若在视频模式：视频播放器不能后台保活，切到音频继续播放，
-    // 并把音频进度对齐到视频当前位置（系统控件续播也从这里开始）。
-    if (state != AppLifecycleState.paused) return;
-    final v = _video;
-    if (_showVideo && v != null && v.value.isInitialized && v.value.isPlaying) {
-      final pos = v.value.position;
-      unawaited(() async {
-        try {
-          await v.pause();
-        } catch (_) {}
-        if (!mounted) return;
-        setState(() => _showVideo = false);
-        try {
-          if (_cid == _audioCid) {
-            await widget.player.seek(pos);
-            if (!widget.player.isPlaying) await widget.player.togglePlay();
-          } else {
-            await _playAudioAtCid(pos);
-          }
-        } catch (_) {}
-      }());
+    // 若上次离开时视频还在播：复用控制器，继续视频模式。
+    if (_detachedVideo != null && _detachedBvid == widget.bili.id) {
+      final v = _detachedVideo!;
+      _detachedVideo = null;
+      _detachedBvid = null;
+      _video = v;
+      _showVideo = true;
+      _cid = _detachedCid;
+      _videoCid = _detachedCid;
+      _videoQuality = _detachedQuality;
+      _detachedCid = null;
+      _detachedQuality = null;
+      final player = _detachedPlayer;
+      final listener = _detachedListener;
+      if (player != null && listener != null) player.removeListener(listener);
+      _detachedPlayer = null;
+      _detachedListener = null;
+      v.addListener(_onVideoValueChanged);
+      _videoCompletionHandled = v.value.isCompleted;
     }
+    _bootstrap();
   }
 
   @override
@@ -190,11 +211,31 @@ class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody>
   @override
   void dispose() {
     _videoToken++;
-    WidgetsBinding.instance.removeObserver(this);
     if (widget.player.biliCompletionHandler == _handleBiliCompletion) {
       widget.player.biliCompletionHandler = null;
     }
     _video?.removeListener(_onVideoValueChanged);
+    final leavingVideo = _video;
+    if (_showVideo &&
+        leavingVideo != null &&
+        leavingVideo.value.isInitialized &&
+        leavingVideo.value.isPlaying) {
+      // 保持视频播放，不暂停也不切音乐模式；重新打开页面时复用。
+      _video = null;
+      _detachedVideo = leavingVideo;
+      _detachedBvid = widget.bili.id;
+      _detachedCid = _cid;
+      _detachedQuality = _videoQuality;
+      final player = widget.player;
+      final songHash = widget.song.hash;
+      void listener() {
+        if (player.currentSong?.hash != songHash) _stopDetachedVideo();
+      }
+
+      _detachedPlayer = player;
+      _detachedListener = listener;
+      player.addListener(listener);
+    }
     BilibiliSource.selectCid(widget.bili.id, null);
     _pager.dispose();
     _handoffAudioOnDispose();
@@ -738,51 +779,13 @@ class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody>
   // 曲末接管（B站源）：列表播放=选集；单曲循环；播完停止。
   // ---------------------------------------------------------------------------
 
-  Future<bool> _handleBiliCompletion() async {
-    if (!mounted) return false;
-    if (_loopMode == _BiliLoopMode.one) {
-      try {
-        await widget.player.seek(Duration.zero);
-        if (!widget.player.isPlaying) await widget.player.togglePlay();
-      } catch (_) {}
-      return true;
-    }
-    if (_loopMode == _BiliLoopMode.list && _pages.length > 1) {
-      final next = (_pageIndex + 1) % _pages.length;
-      return _playAudioPageIndex(next);
-    }
-    // 停止 / 列表但无其他选集：播完即停，不再自动切歌解析。
-    return true;
-  }
+  // ---------------------------------------------------------------------------
+  // 曲末接管（B站源）：默认播完暂停，不自动切歌/不弹出无播放源错误。
+  // ---------------------------------------------------------------------------
 
-  Future<bool> _playAudioPageIndex(int index) async {
-    if (index < 0 || index >= _pages.length) return false;
-    final p = _pages[index];
-    final cid = _asInt(p['cid']);
-    setState(() {
-      _cid = cid == _defaultCid ? null : cid;
-      _danmaku = const [];
-      _danmakuError = null;
-    });
-    BilibiliSource.selectCid(widget.bili.id, _cid);
-    if (_danmakuOn) unawaited(_loadDanmaku());
-    try {
-      final media = await _source.resolveMediaUrl(widget.bili, cid: _cid);
-      if (!mounted) return false;
-      widget.player.registerExternalUrl(widget.song, media);
-      await widget.player.playSong(
-        widget.song,
-        queue: List<Song>.of(widget.player.queue),
-        initialPosition: Duration.zero,
-      );
-      _audioCid = _cid;
-      return true;
-    } catch (_) {
-      return false;
-    }
-  }
+  Future<bool> _handleBiliCompletion() async => true;
 
-  /// 以当前选集 cid 重新加载音频并从指定位置起播（视频切集后回音乐/退后台用）。
+  /// 以当前选集 cid 重新加载音频并从指定位置起播（视频切集后回音乐用）。
   Future<void> _playAudioAtCid(Duration pos) async {
     try {
       final media = await _source.resolveMediaUrl(widget.bili, cid: _cid);
@@ -812,50 +815,11 @@ class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody>
   }
 
   Future<void> _handleVideoCompletion() async {
-    if (!mounted) return;
-    final v = _video;
-    if (v == null) return;
-    switch (_loopMode) {
-      case _BiliLoopMode.one:
-        await v.seekTo(Duration.zero);
-        await v.play();
-        return;
-      case _BiliLoopMode.stop:
-        await v.pause();
-        return;
-      case _BiliLoopMode.list:
-        if (_pages.length > 1) {
-          final next = (_pageIndex + 1) % _pages.length;
-          final p = _pages[next];
-          final cid = _asInt(p['cid']);
-          setState(() {
-            _cid = cid == _defaultCid ? null : cid;
-            _danmaku = const [];
-            _danmakuError = null;
-          });
-          BilibiliSource.selectCid(widget.bili.id, _cid);
-          if (_danmakuOn) unawaited(_loadDanmaku());
-          await _startVideo(position: Duration.zero, play: true, entering: false);
-        } else {
-          await v.pause();
-        }
-        return;
-    }
-  }
-
-  void _cycleLoopMode() {
-    setState(() {
-      _loopMode = switch (_loopMode) {
-        _BiliLoopMode.list => _BiliLoopMode.one,
-        _BiliLoopMode.one => _BiliLoopMode.stop,
-        _BiliLoopMode.stop => _BiliLoopMode.list,
-      };
-    });
-    Toast.success(switch (_loopMode) {
-      _BiliLoopMode.list => '列表播放（选集）',
-      _BiliLoopMode.one => '单曲循环',
-      _BiliLoopMode.stop => '播完停止',
-    });
+    // 默认播完暂停，不自动切集/切歌。
+    try {
+      await _video?.pause();
+    } catch (_) {}
+    if (mounted) setState(() {});
   }
 
   Future<void> _pickPage() async {
@@ -896,7 +860,7 @@ class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody>
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
                   child: Text(
-                    '选集 · 共 ${_pages.length} 集',
+                    '选集  共 ${_pages.length} 集',
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
@@ -1083,6 +1047,13 @@ class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody>
           title: widget.song.title,
           danmaku: _danmaku,
           danmakuOn: _danmakuOn,
+          onDanmakuChanged: (v) {
+            if (mounted) setState(() => _danmakuOn = v);
+          },
+          loadDanmaku: () async {
+            if (_danmaku.isEmpty) await _loadDanmaku();
+            return _danmaku;
+          },
         ),
       ),
     );
@@ -1258,7 +1229,7 @@ class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody>
           if (parts.isNotEmpty) ...[
             const SizedBox(height: 4),
             Text(
-              parts.join(' · '),
+              parts.join('  '),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(color: Color(0xA6FFFFFF), fontSize: 11.5),
@@ -1536,51 +1507,24 @@ class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody>
           )
         : null;
 
-    final loopButton = SizedBox.square(
-      dimension: 48,
-      child: IconButton(
-        tooltip: switch (_loopMode) {
-          _BiliLoopMode.list => '列表播放',
-          _BiliLoopMode.one => '单曲循环',
-          _BiliLoopMode.stop => '播完停止',
-        },
-        padding: EdgeInsets.zero,
-        iconSize: 26,
-        color: Colors.white,
-        onPressed: _busy ? null : _cycleLoopMode,
-        icon: Icon(switch (_loopMode) {
-          _BiliLoopMode.list => Icons.playlist_play_rounded,
-          _BiliLoopMode.one => Icons.repeat_one_rounded,
-          _BiliLoopMode.stop => Icons.stop_circle_outlined,
-        }),
-      ),
-    );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 2, 8, 4),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final content = Row(
+      padding: const EdgeInsets.only(top: 2, bottom: 4),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               previousButton(),
               const SizedBox(width: 9),
               playButton,
               const SizedBox(width: 9),
               nextButton(),
-              const Spacer(),
-              loopButton,
-              if (fullscreenButton != null) fullscreenButton,
             ],
-          );
-          // 窄屏按 360 设计宽度整体等比缩小，避免固定尺寸按钮溢出。
-          final rowWidth = constraints.maxWidth < 360
-              ? 360.0
-              : constraints.maxWidth;
-          return FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: SizedBox(width: rowWidth, child: content),
-          );
-        },
+          ),
+          if (fullscreenButton != null)
+            Align(alignment: Alignment.centerRight, child: fullscreenButton),
+        ],
       ),
     );
   }

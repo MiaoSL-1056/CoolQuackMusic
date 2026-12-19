@@ -15,8 +15,9 @@ Color discRingColor(ColorScheme scheme) {
   return Color.lerp(scheme.primary, Colors.white, isDark ? .30 : .16)!;
 }
 
-/// 进度环底环：透明（只画已播放弧线，避免唱片内出现多余细圈线）。
-Color discRingTrackColor(ColorScheme scheme) => Colors.transparent;
+/// 进度环底环：灰色未播放进度（只保留这一圈，玻璃不再另画描边）。
+Color discRingTrackColor(ColorScheme scheme) =>
+    scheme.outlineVariant.withValues(alpha: .38);
 
 /// 旋转唱片 + 外圈环形播放进度（对齐上游 3.2.0 的
 /// `MiniPlayer` / `_CenterPlayerDisc` 视觉与交互）。

@@ -72,11 +72,14 @@ class MiniPlayer extends StatelessWidget {
                   HapticFeedback.lightImpact();
                   player.togglePlay();
                 },
-                child: NowPlayingDisc(
-                  player: player,
-                  ringSize: ringSize,
-                  coverSize: coverSize,
-                  strokeWidth: 3,
+                child: Hero(
+                  tag: 'coolquack_now_playing_disc',
+                  child: NowPlayingDisc(
+                    player: player,
+                    ringSize: ringSize,
+                    coverSize: coverSize,
+                    strokeWidth: 3,
+                  ),
                 ),
               ),
             ),

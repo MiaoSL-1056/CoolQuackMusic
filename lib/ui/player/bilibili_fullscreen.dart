@@ -21,12 +21,20 @@ class BilibiliFullscreenPage extends StatefulWidget {
     required this.title,
     required this.danmaku,
     required this.danmakuOn,
+    this.onDanmakuChanged,
+    this.loadDanmaku,
   });
 
   final VideoPlayerController video;
   final String title;
   final List<BiliDanmakuItem> danmaku;
   final bool danmakuOn;
+
+  /// 全屏内切换弹幕后回写播放页，保证两边开关状态一致。
+  final ValueChanged<bool>? onDanmakuChanged;
+
+  /// 全屏内首次开启弹幕时向播放页请求加载弹幕。
+  final Future<List<BiliDanmakuItem>> Function()? loadDanmaku;
 
   @override
   State<BilibiliFullscreenPage> createState() => _BilibiliFullscreenPageState();
@@ -35,12 +43,14 @@ class BilibiliFullscreenPage extends StatefulWidget {
 class _BilibiliFullscreenPageState extends State<BilibiliFullscreenPage> {
   bool _controlsVisible = true;
   late bool _danmakuOn;
+  late List<BiliDanmakuItem> _danmaku;
   Timer? _hideTimer;
 
   @override
   void initState() {
     super.initState();
     _danmakuOn = widget.danmakuOn;
+    _danmaku = widget.danmaku;
     unawaited(
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky),
     );
@@ -113,7 +123,17 @@ class _BilibiliFullscreenPageState extends State<BilibiliFullscreenPage> {
 
   void _toggleDanmaku() {
     setState(() => _danmakuOn = !_danmakuOn);
+    widget.onDanmakuChanged?.call(_danmakuOn);
     Toast.info(_danmakuOn ? '弹幕已开启' : '弹幕已关闭');
+    if (_danmakuOn && _danmaku.isEmpty) {
+      final loader = widget.loadDanmaku;
+      if (loader != null) {
+        unawaited(() async {
+          final list = await loader();
+          if (mounted) setState(() => _danmaku = list);
+        }());
+      }
+    }
     _scheduleHide();
   }
 
@@ -141,12 +161,12 @@ class _BilibiliFullscreenPageState extends State<BilibiliFullscreenPage> {
                       fit: StackFit.expand,
                       children: [
                         VideoPlayer(video),
-                        if (widget.danmaku.isNotEmpty)
+                        if (_danmaku.isNotEmpty)
                           Positioned.fill(
                             child: IgnorePointer(
                               child: BiliDanmakuOverlay(
                                 video: video,
-                                items: widget.danmaku,
+                                items: _danmaku,
                                 enabled: _danmakuOn,
                               ),
                             ),
