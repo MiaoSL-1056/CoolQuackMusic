@@ -1080,7 +1080,7 @@ class _UiStyleChoice extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Container(
-            height: 92,
+            constraints: const BoxConstraints(minHeight: 92),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),

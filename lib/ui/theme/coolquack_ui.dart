@@ -160,14 +160,21 @@ class CqIcon extends StatelessWidget {
       color: color,
       semanticLabel: semanticLabel,
     );
-    if (!ThemeController.instance.isCoolQuack) return fallback;
-    return Image.asset(
-      'lib/assets/coolquack/${_assetOf(kind)}.png',
-      width: size,
-      height: size,
-      fit: BoxFit.contain,
-      semanticLabel: semanticLabel,
-      errorBuilder: (_, _, _) => fallback,
+    // 主动监听主题控制器：切回默认 UI 时 CqIcon 自己也会立刻换回 Material 图标，
+    // 不依赖宿主页面是否被重建。
+    return AnimatedBuilder(
+      animation: ThemeController.instance,
+      builder: (context, _) {
+        if (!ThemeController.instance.isCoolQuack) return fallback;
+        return Image.asset(
+          'lib/assets/coolquack/${_assetOf(kind)}.png',
+          width: size,
+          height: size,
+          fit: BoxFit.contain,
+          semanticLabel: semanticLabel,
+          errorBuilder: (_, _, _) => fallback,
+        );
+      },
     );
   }
 }
