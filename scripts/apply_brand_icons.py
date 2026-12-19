@@ -115,10 +115,22 @@ def make_adaptive(img: Image.Image, bg: tuple[int, int, int]) -> tuple[Image.Ima
     foreground = base.copy()
     offset = (432 - inner) // 2
     foreground.alpha_composite(logo, (offset, offset))
-    # monochrome：用 alpha 作为形状，填白（系统会自己着色）。
-    alpha = logo.getchannel('A')
+    # monochrome：不透明图一没有 alpha 可用，用「与背景色差」抠出鸭子剪影，
+    # 避免主题图标变成一整块白色方块；透明图仍用自身 alpha。
+    if is_opaque(img):
+        mask = Image.new('L', (inner, inner), 0)
+        src = logo.convert('RGB')
+        mp = mask.load()
+        sp = src.load()
+        for yy in range(inner):
+            for xx in range(inner):
+                r, g, b = sp[xx, yy]
+                if max(abs(r - bg[0]), abs(g - bg[1]), abs(b - bg[2])) > 38:
+                    mp[xx, yy] = 255
+    else:
+        mask = logo.getchannel('A')
     mono_logo = Image.new('RGBA', (inner, inner), (255, 255, 255, 255))
-    mono_logo.putalpha(alpha)
+    mono_logo.putalpha(mask)
     monochrome = Image.new('RGBA', (432, 432), (0, 0, 0, 0))
     monochrome.alpha_composite(mono_logo, (offset, offset))
     return background, foreground, monochrome
