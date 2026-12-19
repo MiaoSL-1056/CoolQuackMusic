@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="docs/logo.png" alt="CoolQuack 酷鸭 Logo" width="120" height="120" />
+  <img src="docs/logo.png" alt="CoolQuackMusic Logo" width="120" height="120" />
 </p>
 
-<h1 align="center">CoolQuack 酷鸭</h1>
+<h1 align="center">CoolQuackMusic</h1>
 
 <p align="center">
-  <strong>一个第三方酷狗概念版应用的客户端</strong>
+  <strong>一个第三方音乐客户端（保留中文昵称“酷鸭”）</strong>
   <br />
   Material 3 界面 多端适配 本地 Rust 引擎 低内存占用
 </p>
@@ -16,31 +16,33 @@
 
 | 项目 | 内容 |
 |---|---|
-| 项目名称 | **CoolQuack（酷鸭）** |
+| 项目名称 | **CoolQuackMusic** |
 | 作者 | **MiaoSL** |
 | 许可证 | [MIT](LICENSE) |
 | 包名 | `kggm.miaosl.cxy`（沿用原包名，可覆盖安装旧版本） |
-| 仓库 | [MiaoSL-1056/KGGMucic](https://github.com/MiaoSL-1056/KGGMucic) |
+| 仓库 | [MiaoSL-1056/CoolQuackMusic](https://github.com/MiaoSL-1056/CoolQuackMusic) |
 
 ## 更新日志
 
-当前版本：**v1.11**
+当前版本：**v1.12**
 
-- 移除 CoolQuack 界面主题，恢复默认 Material 图标与配色交互（保留新图标与图二默认封面）
-- 长按播放页封面可下载封面图到下载目录
-- 播放进度条改为自绘小圆头：点击播放淡入、随进度向右伸长，修复 Impeller 半透明圆头
-- B站选集切换按所选 cid 重新解析视频/音频，修复切集后仍播第一集
-- 其他页面唱片放大到与首页一致并移到右下角；液态玻璃盘面 + 模式色进度环
-- 首页/我的底栏胶囊随页面滑动实时跟手、拉长回弹，图标与文字过渡动画
-- 应用图标自适应区域修正（去掉图一四周蓝边）
-- 保留 v1.10：关于页重排、更名 CoolQuack / 酷鸭、默认主题色 #6399FC、B站播放页音乐模式重排（评论左滑第二页、进度条在播放键上方、全屏下移、播放区无按钮）
+- 应用与 GitHub 仓库更名为 **CoolQuackMusic**（中文昵称“酷鸭”保留）
+- 重置 CoolQuack 主题：固定默认主题色与日间模式；我的页收藏/历史/本地/已下载使用图一–图四原图（无阴影、不抠图）；首页搜索按钮换为图五抠图并冒出搜索框；按钮统一卡通风格；切回默认全部复原
+- 唱片：液态玻璃外径扩展到进度环外沿；其他页面唱片与下边距右对齐；定位按钮与唱片同尺寸并悬在正上方；封面一律 1:1 裁切不拉伸
+- 进度条圆头直径与轨道宽度一致；首页“新歌速递”改为“音乐推荐”20 首列表，随首页刷新；推荐歌曲与音乐推荐随上划展开/回滑收起；缩减首页栏间距
+- B站源：不加载歌词、显示 B站源标记，重新打开始终进入 B站专用播放器
+- 长按播放页封面保存到系统相册 `Pictures/CoolQuackMusic`；音乐默认保存到 `/storage/emulated/0/酷鸭音乐`
+- 去掉歌单/收藏页“300 首歌 · X 次播放”的统计框
+- 底栏胶囊文字以渐隐代替硬切
+- 新增“致谢与上游关系”、MIT 声明并更新免责声明
 
 更早版本的完整更新内容见 [update.md](update.md)。
 
 <details>
 <summary>历史版本摘要</summary>
 
-- **v1.10**：更名 CoolQuack / 酷鸭；新图标；B站播放页音乐模式重排；评论回到左滑第二页。
+- **v1.11**：移除 CoolQuack 主题；长按封面下载；自绘小圆头进度条；B站选集 cid 修复；唱片与底栏动画。
+- **v1.10**：更名 CoolQuack；新图标；B站播放页音乐模式重排；评论回到左滑第二页。
 - **v1.9**：关于页重排与更新日志压紧；B站播放页重构；默认主题色 #6399FC。
 - **v1.8**：bilibili 源新增「视频样式 / 传统音乐样式」开关；传统音乐样式封面 1:1 裁切；新增外部音源歌词源。
 - **v1.7**：B站源专用播放页（标题/原比例封面/清晰度/弹幕/选集/下载/评论/进度同步）；音源行简化；编号与改名。
@@ -63,24 +65,24 @@
 - **播放界面**：按钮分级统一、亮暗双段进度条、歌词点击定位
 - **B站播放页**：视频 / 传统音乐样式切换、清晰度、弹幕、选集、评论、视频与音频下载、进度同步、全屏
 - **歌词**：内嵌歌词 + 外部音源歌词源（网易云直取，B站经网易云检索匹配）
-- **主题系统**：默认 CoolQuack 蓝 `#6399FC`，多种纯色预设（可切换 Material You 动态取色）
+- **主题系统**：默认蓝 `#6399FC` + 多种纯色预设（可切换 Material You 动态取色）；CoolQuack 卡通主题固定日间与默认色
 - **多端适配**：手机 / 车机 / 平板 / 桌面
 - **自定义音源**：内置 〇一 bilibili源（搜索 / 音频 / 视频 / 弹幕 / 选集 / 评论）与 〇二 网易云（搜索 / 播放 / 歌词 / 封面）；脚本音源导入为实验性功能
 - **多源聚合**：并行搜索已启用音源，跨源去重，播放失败自动换源
 
 ## 下载
 
-最新版本：**v1.11**
+最新版本：**v1.12**
 
 | 架构 | 文件 | 说明 |
 |---|---|---|
-| arm64 | [KGGM-v1.11-skia-arm64.apk](https://github.com/MiaoSL-1056/KGGMucic/releases/download/v1.11/KGGM-v1.11-skia-arm64.apk) | 推荐，Skia 渲染，兼容性优先 |
-| arm64 | [KGGM-v1.11-impeller-arm64.apk](https://github.com/MiaoSL-1056/KGGMucic/releases/download/v1.11/KGGM-v1.11-impeller-arm64.apk) | Impeller 渲染，新设备可选 |
-| arm32 | [KGGM-v1.11-skia-arm32.apk](https://github.com/MiaoSL-1056/KGGMucic/releases/download/v1.11/KGGM-v1.11-skia-arm32.apk) | 32 位老设备/车机可选 |
+| arm64 | [CoolQuackMusic-v1.12-skia-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v1.12/CoolQuackMusic-v1.12-skia-arm64.apk) | 推荐，Skia 渲染，兼容性优先 |
+| arm64 | [CoolQuackMusic-v1.12-impeller-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v1.12/CoolQuackMusic-v1.12-impeller-arm64.apk) | Impeller 渲染，新设备可选 |
+| arm32 | [CoolQuackMusic-v1.12-skia-arm32.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v1.12/CoolQuackMusic-v1.12-skia-arm32.apk) | 32 位老设备/车机可选 |
 
-历史版本与 Windows / Linux / iOS 产物见 [Releases](https://github.com/MiaoSL-1056/KGGMucic/releases)。
+历史版本与 Windows / Linux / iOS 产物见 [Releases](https://github.com/MiaoSL-1056/CoolQuackMusic/releases)。
 
-> 安装包文件名沿用历史命名 `KGGM-v…`，以保证与既有 Release 下载链接一致；应用内展示名为 CoolQuack / 酷鸭。
+> 安装包文件名改为 `CoolQuackMusic-v…`；应用内展示名为 CoolQuackMusic。
 
 安装说明：
 
@@ -95,6 +97,17 @@ flutter pub get
 flutter build apk --release --flavor skia --target-platform android-arm64
 ```
 
+## 致谢与上游关系
+
+本项目早期基于 [umr-xiaomai/kgka_Music_hl](https://github.com/umr-xiaomai/kgka_Music_hl) 与 [bamboostrip/shiyin-music](https://github.com/bamboostrip/shiyin-music) 二次开发，感谢原作者的卓越工作。
+
+经过 M3 界面重构、多音源聚合、B站播放页、桌面端适配、本地音频引擎等重构，本仓库架构已与上游显著分化，不再从上游同步，只围绕自己的多音乐源方向独立发展。
+
+本仓库中作者原创部分采用 MIT 许可证；上游代码及第三方接口、内容、商标等不属作者可授权范围，仍遵循原权利人条款。若本声明与 LICENSE 冲突，以 LICENSE 及原权利人授权条款为准。
+
 ## 免责声明
 
-本工具为独立第三方开源软件，按“现状”提供，不托管、不分发任何媒体内容，仅通过第三方接口解析。依据《民法典》第506条、第496条及第1165条过错责任原则，作者已以合理方式提示风险，不控制内容、不参与分发，对使用或无法使用本工具产生的任何直接、间接损害不承担赔偿责任；开源许可证“AS IS”条款亦构成约定免责基础。用户应自行确保使用行为合法合规，严禁商用、二次分发或绕过付费机制。权利人可提交权属证明通知移除。使用即视为知悉并同意本声明。
+本项目为独立第三方技术学习项目，按“现状”提供，不托管、不分发任何媒体内容，仅通过第三方接口解析。作者原创部分采用 MIT 许可证；上游代码、第三方接口、内容及商标仍受原权利人条款约束，本声明不修改仓库 LICENSE。
+
+使用者应自行确保行为合法合规，不得用于侵权、绕过付费或未经授权传播；商业使用、再分发前应自行取得必要授权。在适用法律允许范围内，作者不对使用或无法使用本项目产生的间接损害负责，但依法不能排除的责任除外。权利人可提交权属证明通知移除。使用即视为知悉上述风险并自行承担合规责任。本声明不构成法律意见。
+

@@ -42,6 +42,17 @@ class _PersonalizationSettingsPageState
   /// 出两张图，每次落盘都是新文件名，先完成的那张就成了文档目录里的孤儿。
   bool _pickingBackgroundImage = false;
 
+  Future<void> _applyUiStyle(UiStyle style) async {
+    final tc = widget.themeController;
+    if (tc.uiStyle == style) return;
+    await tc.setUiStyle(style);
+    if (!mounted) return;
+    Toast.show(
+      style == UiStyle.coolQuack ? '已切换到 CoolQuack 主题' : '已切回默认界面',
+      type: ToastType.success,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
@@ -62,7 +73,59 @@ class _PersonalizationSettingsPageState
                 children: [
                   ThemeModeSelector(
                     currentMode: tc.themeMode,
-                    onChanged: (mode) => tc.setThemeMode(mode),
+                    onChanged: (mode) {
+                      if (tc.isCoolQuack) {
+                        Toast.info('CoolQuack 主题固定使用日间模式');
+                        return;
+                      }
+                      tc.setThemeMode(mode);
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+              // ===== 界面主题 =====
+              SectionHeader(title: '界面主题'),
+              const SizedBox(height: 8),
+              SettingsCard(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _UiStyleChoice(
+                            label: '默认',
+                            subtitle: 'Material 图标',
+                            selected: tc.uiStyle == UiStyle.material,
+                            onTap: () => _applyUiStyle(UiStyle.material),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _UiStyleChoice(
+                            label: 'CoolQuack',
+                            subtitle: '鸭子卡通主题',
+                            image: 'lib/assets/coolquack/favorite.png',
+                            selected: tc.uiStyle == UiStyle.coolQuack,
+                            onTap: () => _applyUiStyle(UiStyle.coolQuack),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SettingsDivider(),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                    child: Text(
+                      tc.uiStyle == UiStyle.coolQuack
+                          ? 'CoolQuack 主题固定使用默认主题色 #6399FC 与日间模式；收藏/历史/本地/已下载图标与首页搜索按钮替换为鸭子素材，按钮改为卡通风格。切回默认后全部恢复。'
+                          : '切换后：收藏/历史/本地/已下载与首页搜索按钮换成鸭子图标，按钮改为卡通风格，主题色固定默认 #6399FC 并固定日间模式；切回默认界面后一切复原。',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                        height: 1.5,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -90,7 +153,13 @@ class _PersonalizationSettingsPageState
                           color: shown,
                           label: preset.name,
                           selected: selected,
-                          onTap: () => tc.setSeedColor(preset.color),
+                          onTap: () {
+                            if (tc.isCoolQuack) {
+                              Toast.info('CoolQuack 主题固定使用默认主题色');
+                              return;
+                            }
+                            tc.setSeedColor(preset.color);
+                          },
                         );
                       }).toList(),
                     ),
@@ -985,3 +1054,94 @@ class _FullBackgroundPreview extends StatelessWidget {
 
 
 
+
+
+/// 界面主题单选卡：默认 / CoolQuack（鸭子素材）。
+class _UiStyleChoice extends StatelessWidget {
+  const _UiStyleChoice({
+    required this.label,
+    required this.subtitle,
+    required this.selected,
+    required this.onTap,
+    this.image,
+  });
+
+  final String label;
+  final String subtitle;
+  final bool selected;
+  final VoidCallback onTap;
+  final String? image;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: '$label，$subtitle',
+      child: Material(
+        color: selected
+            ? scheme.primaryContainer
+            : scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 92),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: selected ? scheme.primary : scheme.outlineVariant,
+                width: selected ? 2.2 : 1,
+              ),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (image != null)
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.asset(
+                      image!,
+                      width: 34,
+                      height: 34,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, _, _) => Icon(
+                        Icons.auto_awesome_rounded,
+                        size: 30,
+                        color: scheme.primary,
+                      ),
+                    ),
+                  )
+                else
+                  Icon(
+                    Icons.palette_outlined,
+                    size: 30,
+                    color: scheme.primary,
+                  ),
+                const SizedBox(height: 5),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: scheme.onSurface,
+                  ),
+                ),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

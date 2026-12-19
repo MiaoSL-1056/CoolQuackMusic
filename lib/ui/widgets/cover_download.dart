@@ -2,9 +2,10 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
 
+import '../../config/app_config.dart';
 import '../../services/android_storage_access.dart';
-import '../../services/download_service.dart';
 import '../../services/image_disk_cache.dart';
 import 'toast.dart';
 
@@ -32,7 +33,11 @@ Future<void> downloadCoverToDownloads({
     }
     final ext = _imageExt(bytes);
     final base = _safeName(title);
-    final dir = await DownloadService().downloadDir();
+    final dir = await _coverAlbumDir();
+    if (dir == null) {
+      Toast.error('需要授予存储权限，封面才能保存到相册');
+      return;
+    }
     var file = File('${dir.path}/$base - 封面.$ext');
     var n = 2;
     while (file.existsSync()) {
@@ -45,6 +50,29 @@ Future<void> downloadCoverToDownloads({
   } catch (_) {
     Toast.error('封面下载失败');
   }
+}
+
+/// 封面保存目录：Android 为系统相册 Pictures/CoolQuackMusic；
+/// 桌面端落在文档目录 Pictures/CoolQuackMusic。
+Future<Directory?> _coverAlbumDir() async {
+  if (Platform.isAndroid) {
+    var granted = await AndroidStorageAccess.hasSharedStorageAccess();
+    if (!granted) {
+      granted = await AndroidStorageAccess.requestAccess();
+    }
+    if (!granted) return null;
+    final dir = Directory(
+      '/storage/emulated/0/Pictures/${AppConfig.coverAlbumDirName}',
+    );
+    await dir.create(recursive: true);
+    return dir;
+  }
+  final base = await getApplicationDocumentsDirectory();
+  final dir = Directory(
+    '${base.path}/Pictures/${AppConfig.coverAlbumDirName}',
+  );
+  await dir.create(recursive: true);
+  return dir;
 }
 
 Future<Uint8List?> _fetchCover(String url) async {

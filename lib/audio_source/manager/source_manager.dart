@@ -8,6 +8,7 @@ import '../adapter/audio_source_adapter.dart';
 import '../bilibili/bilibili_source.dart';
 import '../netease/netease_source.dart';
 import '../models.dart';
+import '../../models/music_models.dart';
 
 /// 聚合搜索结果里的一组（按源分组）。
 class SourceResultGroup {
@@ -93,6 +94,33 @@ class SourceManager extends ChangeNotifier {
   }
 
   SongResult? externalSongOf(String songHash) => _externalSongs[songHash];
+
+  /// 根据 Song 取外部源信息；B站歌曲 hash 为 `ext_bilibili_<bvid>`，
+  /// 即使外部映射在重启后丢失，也能识别为 B站源（修复再次打开退回
+  /// 默认播放器/加载歌词的问题）。
+  SongResult? externalSongForSong(Song song) {
+    final found = _externalSongs[song.hash];
+    if (found != null) return found;
+    if (song.hash.startsWith('ext_bilibili_')) {
+      final id = song.hash.substring('ext_bilibili_'.length);
+      if (id.isNotEmpty) {
+        final rebuilt = SongResult(
+          id: id,
+          name: song.title,
+          artist: song.artist,
+          sourceId: SourceId.bilibili,
+          album: song.albumName ?? '',
+          coverUrl: song.coverUrl,
+          duration: song.duration,
+          isVideo: true,
+          upName: song.artist,
+        );
+        _externalSongs[song.hash] = rebuilt;
+        return rebuilt;
+      }
+    }
+    return null;
+  }
 
   static const _otherEnabledKey = 'other_sources_enabled';
 

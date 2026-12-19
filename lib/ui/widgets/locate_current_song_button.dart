@@ -6,7 +6,14 @@ import 'package:flutter/material.dart';
 /// 配色走主题 token（surfaceContainerHigh + 阴影），悬停/长按显示
 /// Tooltip，语义标签「定位到当前播放」（桌面 hover 与读屏均可感知）。
 class LocateCurrentSongButton extends StatelessWidget {
-  const LocateCurrentSongButton({super.key, required this.onPressed});
+  const LocateCurrentSongButton({
+    super.key,
+    required this.onPressed,
+    this.size = 64,
+  });
+
+  /// 与页面右下角唱片同尺寸（默认 64）。
+  final double size;
 
   /// 定位到当前播放歌曲；进行中时宿主可传 null 禁用。
   final VoidCallback? onPressed;
@@ -29,11 +36,11 @@ class LocateCurrentSongButton extends StatelessWidget {
             onTap: onPressed,
             mouseCursor: SystemMouseCursors.click,
             child: SizedBox(
-              width: 46,
-              height: 46,
+              width: size,
+              height: size,
               child: Icon(
                 Icons.my_location_rounded,
-                size: 22,
+                size: size * .46,
                 color: colorScheme.onSurfaceVariant,
               ),
             ),

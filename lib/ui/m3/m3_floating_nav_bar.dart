@@ -327,22 +327,36 @@ class _NavItem extends StatelessWidget {
         children: [
           Icon(icon, size: 24 + 2 * w, color: fg),
           if (w > 0.001)
-            ClipRect(
-              child: Align(
-                alignment: Alignment.centerLeft,
-                widthFactor: w,
-                child: Opacity(
-                  opacity: w,
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: 8),
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      softWrap: false,
-                      style: textTheme.titleMedium?.copyWith(
-                        fontSize: 18 + 2 * w,
-                        fontWeight: FontWeight.w600,
-                        color: fg,
+            // 文字裁切边缘用 ShaderMask 渐隐，避免半截文字生硬切断。
+            ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (bounds) => LinearGradient(
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+                colors: [
+                  Colors.white,
+                  Colors.white,
+                  w >= 0.999 ? Colors.white : Colors.transparent,
+                ],
+                stops: [0.0, w >= 0.999 ? 1.0 : 0.82, 1.0],
+              ).createShader(bounds),
+              child: ClipRect(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: w,
+                  child: Opacity(
+                    opacity: w,
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 8),
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        softWrap: false,
+                        style: textTheme.titleMedium?.copyWith(
+                          fontSize: 18 + 2 * w,
+                          fontWeight: FontWeight.w600,
+                          color: fg,
+                        ),
                       ),
                     ),
                   ),

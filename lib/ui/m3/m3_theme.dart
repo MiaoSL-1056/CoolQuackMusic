@@ -304,6 +304,116 @@ abstract final class M3Theme {
   /// displayLarge 57 / displayMedium 45 / displaySmall 36 /
   /// headlineLarge 32 / headlineMedium 28 / headlineSmall 24 /
   /// titleLarge 22 / titleMedium 16 / titleSmall 14 /
+  /// CoolQuack 卡通按钮主题：粗描边、圆角、白底/主题蓝、加粗字。
+  /// 只覆盖按钮/输入/分段等控件，不改整体色板与页面布局。
+  static ThemeData cartoon(ThemeData base) {
+    final scheme = base.colorScheme;
+    const ink = Color(0xFF24324A);
+    const cream = Color(0xFFFFF8EC);
+    const shadow = Color(0x5524324A);
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(18),
+      side: const BorderSide(color: ink, width: 2.5),
+    );
+    ButtonStyle btn({Color? bg, Color? fg, bool border = true}) => ButtonStyle(
+      backgroundColor: bg == null ? null : WidgetStatePropertyAll(bg),
+      foregroundColor: fg == null ? null : WidgetStatePropertyAll(fg),
+      shape: WidgetStatePropertyAll(shape),
+      side: border
+          ? const WidgetStatePropertyAll(BorderSide(color: ink, width: 2.5))
+          : null,
+      elevation: const WidgetStatePropertyAll(2),
+      shadowColor: const WidgetStatePropertyAll(shadow),
+      minimumSize: const WidgetStatePropertyAll(Size(64, 44)),
+      padding: const WidgetStatePropertyAll(
+        EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+      ),
+      textStyle: const WidgetStatePropertyAll(
+        TextStyle(fontWeight: FontWeight.w800),
+      ),
+    );
+    return base.copyWith(
+      filledButtonTheme: FilledButtonThemeData(
+        style: btn(bg: scheme.primary, fg: Colors.white),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: btn(bg: Colors.white, fg: ink),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: btn(bg: Colors.white, fg: ink),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: ButtonStyle(
+          foregroundColor: const WidgetStatePropertyAll(ink),
+          shape: const WidgetStatePropertyAll(
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(14)),
+              side: BorderSide(color: ink, width: 2),
+            ),
+          ),
+          minimumSize: const WidgetStatePropertyAll(Size(48, 40)),
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          ),
+          textStyle: const WidgetStatePropertyAll(
+            TextStyle(fontWeight: FontWeight.w800),
+          ),
+        ),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          shape: const WidgetStatePropertyAll(
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(18)),
+              side: BorderSide(color: ink, width: 2.5),
+            ),
+          ),
+          side: const WidgetStatePropertyAll(BorderSide(color: ink, width: 2.5)),
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (states) =>
+                states.contains(WidgetState.selected) ? scheme.primary : Colors.white,
+          ),
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected) ? Colors.white : ink,
+          ),
+          textStyle: const WidgetStatePropertyAll(
+            TextStyle(fontWeight: FontWeight.w800),
+          ),
+        ),
+      ),
+      chipTheme: base.chipTheme.copyWith(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: const BorderSide(color: ink, width: 2),
+        ),
+        backgroundColor: Colors.white,
+        selectedColor: scheme.primary,
+        labelStyle: const TextStyle(fontWeight: FontWeight.w700, color: ink),
+        secondaryLabelStyle: const TextStyle(
+          fontWeight: FontWeight.w700,
+          color: Colors.white,
+        ),
+      ),
+      inputDecorationTheme: base.inputDecorationTheme.copyWith(
+        filled: true,
+        fillColor: cream,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: const BorderSide(color: ink, width: 2.5),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: const BorderSide(color: ink, width: 2.5),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: BorderSide(color: scheme.primary, width: 3),
+        ),
+      ),
+      splashFactory: NoSplash.splashFactory,
+    );
+  }
+
   /// bodyLarge 16 / bodyMedium 14 / bodySmall 12 /
   /// labelLarge 14 / labelMedium 12 / labelSmall 11。
   static TextTheme _textTheme() {

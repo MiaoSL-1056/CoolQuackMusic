@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../theme/coolquack_ui.dart';
+import '../../controllers/theme_controller.dart';
 
 /// 设计稿的搜索胶囊（自带输入能力）。
 ///
@@ -108,25 +108,50 @@ class M3SearchCapsuleState extends State<M3SearchCapsule> {
             children: [
               if (widget.onIdentify != null) ...[
                 const SizedBox(width: 5),
-                SizedBox.square(
-                  dimension: 38,
-                  child: IconButton(
-                    tooltip: '听歌识曲',
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints.tightFor(
-                      width: 38,
-                      height: 38,
+                if (ThemeController.instance.isCoolQuack)
+                  SizedBox(
+                    width: 54,
+                    height: 48,
+                    child: OverflowBox(
+                      minWidth: 54,
+                      maxWidth: 54,
+                      minHeight: 54,
+                      maxHeight: 54,
+                      alignment: Alignment.center,
+                      child: Transform.translate(
+                        offset: const Offset(0, -6),
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: widget.onIdentify,
+                          child: Image.asset(
+                            'lib/assets/coolquack/search.png',
+                            width: 54,
+                            height: 54,
+                            fit: BoxFit.contain,
+                          ),
+                        ),
+                      ),
                     ),
-                    visualDensity: VisualDensity.compact,
-                    onPressed: widget.onIdentify,
-                    icon: CqIcon(
-                      CqIconKind.search,
-                      icon: Icons.music_note,
-                      size: 20,
-                      color: scheme.primary,
+                  )
+                else
+                  SizedBox.square(
+                    dimension: 38,
+                    child: IconButton(
+                      tooltip: '听歌识曲',
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints.tightFor(
+                        width: 38,
+                        height: 38,
+                      ),
+                      visualDensity: VisualDensity.compact,
+                      onPressed: widget.onIdentify,
+                      icon: Icon(
+                        Icons.music_note,
+                        size: 20,
+                        color: scheme.primary,
+                      ),
                     ),
                   ),
-                ),
               ] else
                 const SizedBox(width: 18),
               Expanded(

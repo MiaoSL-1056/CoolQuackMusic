@@ -853,6 +853,11 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
             : _vividScheme(seed, Brightness.dark);
         var lightTheme = M3Theme.build(lightScheme, desktop: isDesktopFormFactor);
         var darkTheme = M3Theme.build(darkScheme, desktop: isDesktopFormFactor);
+        // CoolQuack 主题：按钮/输入改为卡通风格（固定日间由 ThemeController 保证）。
+        if (_theme.isCoolQuack) {
+          lightTheme = M3Theme.cartoon(lightTheme);
+          darkTheme = M3Theme.cartoon(darkTheme);
+        }
         // 启用自定义背景：所有 Scaffold 默认透明，否则会盖住背景图层。
         if (_theme.backgroundEnabled) {
           lightTheme = lightTheme.copyWith(

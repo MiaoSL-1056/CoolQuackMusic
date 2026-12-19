@@ -61,6 +61,17 @@ mixin _PlayerLyrics on _PlayerControllerBase {
     // 都要整文件 JSON 编解码，是启动/切歌卡顿的主因（详见 PrefsCompaction）。
     final lyricCache = LyricCacheService.instance;
 
+    // B站源不加载歌词（避免默认播放器/车机/桌面歌词拉取与展示）。
+    final biliExt = SourceManager.instance.externalSongForSong(song);
+    if (biliExt?.sourceId == SourceId.bilibili) {
+      if (lyrics.isNotEmpty) {
+        lyrics = const <LyricLine>[];
+        notifyListeners();
+        _syncDesktopLyrics();
+      }
+      return;
+    }
+
     if (song.source == SongSource.local) {
       // 本地歌：同名 .lrc → 音频内嵌歌词 → 本地缓存 → 元数据在线匹配缓存。
       // 空/无效 .lrc 不得抑制内嵌或在线歌词、失败静默返回空、同歌并发加载
@@ -91,7 +102,7 @@ mixin _PlayerLyrics on _PlayerControllerBase {
     // 2. 后台静默刷新
     try {
       // 外部音源（网易云 / bilibili）：走专用歌词源（B站本身不提供歌词）。
-      final external = SourceManager.instance.externalSongOf(song.hash);
+      final external = SourceManager.instance.externalSongForSong(song);
       final fresh = external != null
           ? (await ExternalLyricsService.instance.lyrics(external) ??
                 const <LyricLine>[])

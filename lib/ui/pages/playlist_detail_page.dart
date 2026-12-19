@@ -13,7 +13,6 @@ import '../../models/music_models.dart';
 import '../../services/cache_service.dart';
 import '../../services/music_api.dart';
 import '../widgets/app_dialog.dart';
-import '../widgets/app_search_field.dart';
 import '../widgets/app_song_row.dart';
 import '../widgets/app_section.dart';
 import '../widgets/artwork.dart';
@@ -2391,7 +2390,10 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
               // DesktopPlayerBar），贴底留常规边距即可。
               if (!_isSelecting)
                 Positioned(
-                  right: isDesktopFormFactor ? 24.0 : 16.0,
+                  // 移动端与右下角唱片右边距/尺寸一致，居中悬在唱片正上方。
+                  right: isDesktopFormFactor
+                      ? 24.0
+                      : bottomInset + 10,
                   bottom: isDesktopFormFactor
                       ? bottomInset + 16
                       : bottomInset + _miniPlayerExtent + 10 + 8,
@@ -2850,29 +2852,6 @@ class _HeroHeader extends StatelessWidget {
                           ),
                         ),
                       const SizedBox(height: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: colorScheme.primary.withValues(
-                            alpha: isDark ? .20 : .10,
-                          ),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          _detailMeta(info),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context)
-                              .textTheme
-                              .labelSmall
-                              ?.copyWith(
-                                color: colorScheme.primary,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 11.5,
-                              ),
-                        ),
-                      ),
                       const SizedBox(height: 12),
                       Row(
                         children: [
@@ -2979,26 +2958,6 @@ class _HeroHeader extends StatelessWidget {
                       ),
                 ),
               const SizedBox(height: 6),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: colorScheme.primary.withValues(
-                    alpha: isDark ? .20 : .10,
-                  ),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  _detailMeta(info),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: colorScheme.primary,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 11.5,
-                      ),
-                ),
-              ),
               const SizedBox(height: 12),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -3861,29 +3820,3 @@ class _SortOptionTile extends StatelessWidget {
   }
 }
 
-String _detailMeta(PlaylistSummary info) {
-  if (info.isCollectedAlbum) {
-    if (info.songCount != null) {
-      return '${info.songCount} 首歌';
-    }
-    return '新专辑';
-  }
-  final parts = <String>[];
-  if (info.songCount != null) {
-    parts.add('${info.songCount} 首歌');
-  }
-  if (info.playCount != null) {
-    parts.add(_playCount(info.playCount));
-  }
-  return parts.isEmpty ? '来自 ${AppConfig.appName}' : parts.join('  ');
-}
-
-String _playCount(int? value) {
-  if (value == null) {
-    return '精选歌单';
-  }
-  if (value >= 10000) {
-    return '${(value / 10000).toStringAsFixed(1)} 万次播放';
-  }
-  return '$value 次播放';
-}

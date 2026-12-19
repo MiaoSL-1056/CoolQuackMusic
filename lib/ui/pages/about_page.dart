@@ -10,7 +10,7 @@ import '../adaptive_layout.dart';
 class AboutPage extends StatefulWidget {
   const AboutPage({super.key, required this.api});
 
-  /// 应用仓库（CoolQuack 酷鸭）。GitHub 链接由 AppConfig 单点维护，
+  /// 应用仓库（CoolQuackMusic）。GitHub 链接由 AppConfig 单点维护，
   /// 与更新检查使用同一个仓库地址。
   static final Uri _repositoryUri = Uri.parse(AppConfig.githubRepoUrl);
 
@@ -127,10 +127,28 @@ class _AboutPageState extends State<AboutPage> {
               ],
             ),
           ),
-          // 参考项目（独立成框，置于免责声明上方）
+          // 致谢与上游关系（含 MIT/上游权利声明）
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(22, 16, 22, 8),
+              child: _TextCard(
+                icon: Icons.favorite_rounded,
+                title: '致谢与上游关系',
+                body: '本项目早期基于 umr-xiaomai/kgka_Music_hl 与 '
+                    'bamboostrip/shiyin-music 二次开发，感谢原作者的卓越工作。\n\n'
+                    '经过 M3 界面重构、多音源聚合、B站播放页、桌面端适配、'
+                    '本地音频引擎等重构，本仓库架构已与上游显著分化，'
+                    '不再从上游同步，只围绕自己的多音乐源方向独立发展。\n\n'
+                    '本仓库中作者原创部分采用 MIT 许可证；上游代码及第三方接口、'
+                    '内容、商标等不属作者可授权范围，仍遵循原权利人条款。'
+                    '若本声明与 LICENSE 冲突，以 LICENSE 及原权利人授权条款为准。',
+              ),
+            ),
+          ),
+          // 参考项目（独立成框，置于免责声明上方）
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(22, 8, 22, 8),
               child: _LinkCard(
                 icon: Icons.link_rounded,
                 title: '参考项目',
@@ -148,13 +166,14 @@ class _AboutPageState extends State<AboutPage> {
               child: _TextCard(
                 icon: Icons.gavel_rounded,
                 title: '免责声明',
-                body: '本工具为独立第三方开源软件，按"现状"提供，不托管、不分发任何'
-                    '媒体内容，仅通过第三方接口解析。依据《民法典》第506条、第496条'
-                    '及第1165条过错责任原则，作者已以合理方式提示风险，不控制内容、'
-                    '不参与分发，对使用或无法使用本工具产生的任何直接、间接损害不'
-                    '承担赔偿责任；开源许可证"AS IS"条款亦构成约定免责基础。用户应'
-                    '自行确保使用行为合法合规，严禁商用、二次分发或绕过付费机制。'
-                    '权利人可提交权属证明通知移除。使用即视为知悉并同意本声明。',
+                body: '本项目为独立第三方技术学习项目，按“现状”提供，不托管、不分发任何媒体内容，'
+                    '仅通过第三方接口解析。作者原创部分采用 MIT 许可证；上游代码、第三方接口、'
+                    '内容及商标仍受原权利人条款约束，本声明不修改仓库 LICENSE。\n\n'
+                    '使用者应自行确保行为合法合规，不得用于侵权、绕过付费或未经授权传播；'
+                    '商业使用、再分发前应自行取得必要授权。在适用法律允许范围内，作者不对'
+                    '使用或无法使用本项目产生的间接损害负责，但依法不能排除的责任除外。'
+                    '权利人可提交权属证明通知移除。使用即视为知悉上述风险并自行承担合规责任。'
+                    '本声明不构成法律意见。',
               ),
             ),
           ),
@@ -760,8 +779,18 @@ class _LinkCard extends StatelessWidget {
 /// 与根目录 [update.md] 同步维护：发版时两处都要加上本版条目。
 const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
-    tag: 'v1.11',
+    tag: 'v1.12',
     expanded: true,
+    body: '应用与 GitHub 仓库更名为 CoolQuackMusic。重置 CoolQuack 主题：固定默认主题色与日间模式，'
+        '收藏/历史/本地/已下载改用图一–图四原图（无阴影），首页搜索按钮图五抠图并冒出，'
+        '按钮改为卡通风格，切回默认全部复原。唱片玻璃外径至进度环外沿、其他页面右下对齐、'
+        '定位按钮同尺寸置顶、封面 1:1 裁切；圆头与轨道同宽。首页“新歌速递”改为“音乐推荐”'
+        '20 首，随上划展开/收起；B站源不加载歌词并始终使用 B站播放器；封面存相册，音乐存'
+        '“酷鸭音乐”；去掉歌单统计框；底栏文字渐隐；新增致谢与上游关系及新免责声明。',
+  ),
+  _ChangelogVersion(
+    tag: 'v1.11',
+    expanded: false,
     body: '移除 CoolQuack 界面主题，恢复默认 Material 图标；保留新图标与图二默认封面。'
         '长按播放页封面可下载封面图；进度条改为自绘小圆头（点击播放淡入、随进度伸长），'
         '修复 Impeller 半透明圆头；B站选集按所选 cid 解析，修复切集仍播第一集；'
@@ -780,7 +809,7 @@ const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
     tag: 'v1.9',
     expanded: false,
-    body: '应用更名为 CoolQuack / 酷鸭（包名 kggm.miaosl.cxy 保持不变）；'
+    body: '应用更名为 CoolQuack（现 CoolQuackMusic，包名 kggm.miaosl.cxy 保持不变）；'
         '默认主题色改为 #6399FC，旧默认配色自动跟随；'
         '关于页重排为「参考项目 → 免责声明 → 更新日志」，版本说明下方新增'
         'GitHub 仓库入口，历史版本收起时标题栏更紧凑；'

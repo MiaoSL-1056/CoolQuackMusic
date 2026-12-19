@@ -297,7 +297,7 @@ class HomeIdentifyButton extends StatelessWidget {
           width: size,
           height: size,
           fit: BoxFit.cover,
-          semanticLabel: '酷鸭',
+          semanticLabel: 'CoolQuackMusic',
           errorBuilder: (_, _, _) => Icon(
             Icons.music_note_rounded,
             size: size,

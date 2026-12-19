@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "shiyin" "\0"
-            VALUE "FileDescription", "酷鸭" "\0"
+            VALUE "FileDescription", "CoolQuackMusic" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "ShiYinMusic" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 bamboostrip. All rights reserved." "\0"
             VALUE "OriginalFilename", "ShiYinMusic.exe" "\0"
-            VALUE "ProductName", "酷鸭" "\0"
+            VALUE "ProductName", "CoolQuackMusic" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

@@ -23,7 +23,7 @@ class DesktopWindow {
 
   static const Size kMinSize = Size(960, 600);
   static const Size kDefaultSize = Size(1280, 800);
-  static const String kWindowTitle = '酷鸭';
+  static const String kWindowTitle = 'CoolQuackMusic';
 
   /// 初始化窗口：恢复上次几何 → 应用最小尺寸 → 设置最大化状态。
   ///
@@ -43,7 +43,7 @@ class DesktopWindow {
           const options = WindowOptions(
             size: Size(420, 860),
             minimumSize: Size(360, 520),
-            title: '酷鸭 (移动端调试)',
+            title: 'CoolQuackMusic (移动端调试)',
             titleBarStyle: TitleBarStyle.normal,
           );
           await windowManager.waitUntilReadyToShow(options, () async {

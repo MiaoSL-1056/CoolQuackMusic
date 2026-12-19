@@ -258,7 +258,7 @@ void showPlayerMoreSheet({
       // List actions
       // B站歌曲：在播放入口直接切换「视频样式 / 传统音乐样式」，
       // 与音源管理页的开关共用 SourceManager 同一个状态，切完给 Toast 反馈。
-      if (SourceManager.instance.externalSongOf(song.hash)?.sourceId ==
+      if (SourceManager.instance.externalSongForSong(song)?.sourceId ==
           SourceId.bilibili)
         SongSheetAction(
           icon: SourceManager.instance.bilibiliVideoMode

@@ -200,7 +200,7 @@ class _MusicProgressBarState extends State<MusicProgressBar> {
 }
 
 const double _horizontalPadding = 8;
-const double _headRadius = 4;
+const double _headRadius = 3;
 
 class _MusicProgressPainter extends CustomPainter {
   const _MusicProgressPainter({

@@ -76,6 +76,18 @@ class BackgroundImageException implements Exception {
 /// - 自定义全局背景图（开关 + 图片路径 + 透明度）
 ///
 /// 通过 SharedPreferences 持久化，通过 ChangeNotifier 驱动 UI 重建。
+/// 界面风格：默认 Material / CoolQuack（鸭子卡通主题，固定日间+默认色）。
+enum UiStyle {
+  material('material'),
+  coolQuack('cool_quack');
+
+  const UiStyle(this.storageValue);
+  final String storageValue;
+
+  static UiStyle fromStorage(String? raw) =>
+      raw == coolQuack.storageValue ? coolQuack : material;
+}
+
 class ThemeController extends ChangeNotifier {
   ThemeController() {
     _instance = this;
@@ -86,6 +98,9 @@ class ThemeController extends ChangeNotifier {
 
   // ===== SharedPreferences keys =====
   static const _seedColorKey = 'theme.seed_color';
+  static const _uiStyleKey = 'theme.ui_style';
+  static const _uiStyleBeforeSeedKey = 'theme.ui_style_before_seed';
+  static const _uiStyleBeforeModeKey = 'theme.ui_style_before_mode';
   static const _bgEnabledKey = 'theme.bg_enabled';
   static const _bgImagePathKey = 'theme.bg_image_path';
   static const _bgOpacityKey = 'theme.bg_opacity';
@@ -163,6 +178,9 @@ class ThemeController extends ChangeNotifier {
 
   Color _seedColor = defaultSeedColor;
   ThemeMode _themeMode = ThemeMode.system;
+  UiStyle _uiStyle = UiStyle.material;
+  Color? _seedBeforeCoolQuack;
+  ThemeMode? _modeBeforeCoolQuack;
   static const _googlePaletteKey = 'google_palette';
 
   bool _backgroundEnabled = false;
@@ -225,6 +243,8 @@ class ThemeController extends ChangeNotifier {
   bool? _lastAppliedCarModeEnabled;
 
   Color get seedColor => _seedColor;
+  UiStyle get uiStyle => _uiStyle;
+  bool get isCoolQuack => _uiStyle == UiStyle.coolQuack;
 
   /// 当前外观模式（跟随系统/浅色/深色）。
   ThemeMode get themeMode => _themeMode;
@@ -512,6 +532,21 @@ class ThemeController extends ChangeNotifier {
       'dark' => ThemeMode.dark,
       _ => ThemeMode.system,
     };
+    _uiStyle = UiStyle.fromStorage(prefs.getString(_uiStyleKey));
+    if (_uiStyle == UiStyle.coolQuack) {
+      final prevSeed = prefs.getInt(_uiStyleBeforeSeedKey);
+      final prevMode = prefs.getString(_uiStyleBeforeModeKey);
+      _seedBeforeCoolQuack =
+          prevSeed == null ? defaultSeedColor : Color(prevSeed);
+      _modeBeforeCoolQuack = switch (prevMode) {
+        'light' => ThemeMode.light,
+        'dark' => ThemeMode.dark,
+        _ => ThemeMode.system,
+      };
+      // CoolQuack 主题固定默认色 + 日间模式，重启后也保持。
+      _seedColor = defaultSeedColor;
+      _themeMode = ThemeMode.light;
+    }
     applyOrientations(AdaptiveLayout.isTabletByPlatform());
     notifyListeners();
 
@@ -528,6 +563,7 @@ class ThemeController extends ChangeNotifier {
 
   /// 设置全局种子色。
   Future<void> setSeedColor(Color color) async {
+    if (_uiStyle == UiStyle.coolQuack) return;
     if (_seedColor == color) return;
     _seedColor = color;
     final prefs = await SharedPreferences.getInstance();
@@ -535,8 +571,37 @@ class ThemeController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// 切换界面主题。CoolQuack：固定默认主题色 + 日间模式；切回默认时恢复。
+  Future<void> setUiStyle(UiStyle style) async {
+    if (_uiStyle == style) return;
+    final prefs = await SharedPreferences.getInstance();
+    if (style == UiStyle.coolQuack) {
+      _seedBeforeCoolQuack = _seedColor;
+      _modeBeforeCoolQuack = _themeMode;
+      _seedColor = defaultSeedColor;
+      _themeMode = ThemeMode.light;
+      await prefs.setInt(_uiStyleBeforeSeedKey, _seedBeforeCoolQuack!.toARGB32());
+      await prefs.setString(_uiStyleBeforeModeKey, _modeBeforeCoolQuack!.name);
+      await prefs.setInt(_seedColorKey, _seedColor.toARGB32());
+      await prefs.setString(_themeModeKey, _themeMode.name);
+    } else {
+      _seedColor = _seedBeforeCoolQuack ?? defaultSeedColor;
+      _themeMode = _modeBeforeCoolQuack ?? ThemeMode.system;
+      _seedBeforeCoolQuack = null;
+      _modeBeforeCoolQuack = null;
+      await prefs.setInt(_seedColorKey, _seedColor.toARGB32());
+      await prefs.setString(_themeModeKey, _themeMode.name);
+      await prefs.remove(_uiStyleBeforeSeedKey);
+      await prefs.remove(_uiStyleBeforeModeKey);
+    }
+    _uiStyle = style;
+    await prefs.setString(_uiStyleKey, style.storageValue);
+    notifyListeners();
+  }
+
   /// 设置外观模式（跟随系统/浅色/深色），持久化并通知 UI 重建。
   Future<void> setThemeMode(ThemeMode mode) async {
+    if (_uiStyle == UiStyle.coolQuack) return;
     if (_themeMode == mode) return;
     _themeMode = mode;
     final prefs = await SharedPreferences.getInstance();

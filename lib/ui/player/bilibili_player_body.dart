@@ -1071,15 +1071,44 @@ class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody> {
               fontWeight: FontWeight.w800,
             ),
           ),
-          if (parts.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(
-              parts.join(' · '),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Color(0xA6FFFFFF), fontSize: 11.5),
-            ),
-          ],
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF6399FC).withValues(alpha: .28),
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(
+                    color: const Color(0xFF9CC2FF).withValues(alpha: .7),
+                    width: .8,
+                  ),
+                ),
+                child: const Text(
+                  'B站源',
+                  style: TextStyle(
+                    color: Color(0xFFDCEAFF),
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              if (parts.isNotEmpty) ...[
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    parts.join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Color(0xA6FFFFFF),
+                      fontSize: 11.5,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
         ],
       ),
     );

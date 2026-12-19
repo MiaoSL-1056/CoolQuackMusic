@@ -73,7 +73,7 @@ class _PosterPlayerPageState extends State<PosterPlayerPage>
 
   SongResult? get _biliSong {
     if (!SourceManager.instance.bilibiliVideoMode) return null;
-    final r = SourceManager.instance.externalSongOf(widget.song.hash);
+    final r = SourceManager.instance.externalSongForSong(widget.song);
     return r != null && r.sourceId == SourceId.bilibili ? r : null;
   }
 
@@ -291,6 +291,39 @@ class PosterSongInfoRow extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                       color: Colors.white.withValues(alpha: .72),
                     ),
+                  ),
+                ),
+              // B站源标识（即使外部映射丢失也能从 hash 识别）。
+              if (SourceManager.instance.externalSongForSong(song)?.sourceId ==
+                  SourceId.bilibili)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF6399FC).withValues(alpha: .28),
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(
+                            color: const Color(0xFF9CC2FF).withValues(alpha: .7),
+                            width: .8,
+                          ),
+                        ),
+                        child: const Text(
+                          'B站源',
+                          style: TextStyle(
+                            color: Color(0xFFDCEAFF),
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               const SizedBox(height: 4),

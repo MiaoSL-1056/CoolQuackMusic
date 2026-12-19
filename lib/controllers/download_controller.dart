@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../audio_source/manager/source_manager.dart';
 
 import '../models/music_models.dart';
+import '../services/android_storage_access.dart';
 import '../services/audio_file_format.dart';
 import '../services/desktop_system_integration.dart';
 import '../services/download_metadata_writer.dart';
@@ -143,6 +144,8 @@ class PlayCacheEntry {
 /// 管理用户主动下载（持久目录）和播放缓存（临时目录）。
 /// 下载状态通过 [DownloadStatus] + [entryFor] 查询，UI 用 AnimatedBuilder 监听。
 class DownloadController extends ChangeNotifier {
+  static bool _storagePrompted = false;
+
   DownloadController(this._service, this._api);
 
   final DownloadService _service;
@@ -627,6 +630,18 @@ class DownloadController extends ChangeNotifier {
     final existing = _downloads[downloadKey];
     if (existing?.status == DownloadStatus.downloading) return;
     if (existing?.status == DownloadStatus.downloaded) return;
+    // 新版默认保存到公共目录 /storage/emulated/0/酷鸭音乐；未授权时在
+    // 本会话首次下载前引导授权（只询问一次，拒绝则回退应用专属目录）。
+    if (Platform.isAndroid && !_storagePrompted) {
+      _storagePrompted = true;
+      try {
+        final custom = await DownloadService.customDownloadDirOverride();
+        if (custom == null &&
+            !await AndroidStorageAccess.hasSharedStorageAccess()) {
+          await AndroidStorageAccess.requestAccess();
+        }
+      } catch (_) {}
+    }
     // 同键下载任务已在途/排队（service 按 kind:cacheKey 去重，此处为
     // 快速路径）：跳过。播放缓存与下载写不同目录，互不阻塞。
     if (_service.inFlightKeysFor(DownloadTaskKind.download).contains(key)) {
@@ -786,7 +801,7 @@ class DownloadController extends ChangeNotifier {
       throw const NoPlayableSourceException('这首歌的来源已下线，无法下载');
     }
     // 外部音源（B站 / 脚本源）：用登记的 SongResult 重新解析下载直链。
-    final external = SourceManager.instance.externalSongOf(song.hash);
+    final external = SourceManager.instance.externalSongForSong(song);
     if (external != null) {
       try {
         final resolved = await SourceManager.instance.resolvePlayback(external);

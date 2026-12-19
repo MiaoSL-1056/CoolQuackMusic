@@ -1,13 +1,13 @@
 class AppConfig {
   const AppConfig._();
 
-  /// 应用可见名（中文）；英文名 CoolQuack，仓库名 KGGMucic。
-  static const appName = '酷鸭';
-  static const appVersion = '1.11';
+  /// 应用可见名 CoolQuackMusic（中文昵称“酷鸭”）；仓库名 CoolQuackMusic。
+  static const appName = 'CoolQuackMusic';
+  static const appVersion = '1.12';
 
   /// 版本码口径：major*1000000 + minor*1000 + patch（见 models/app_version.dart
   /// 的 semverToCode 与 docs/release-process.md）。3.0.16 → 3000016。
-  static const appVersionCode = '1011000';
+  static const appVersionCode = '1012000';
 
   /// 酷狗系接口/CDN 的 Android 客户端 UA（与 rust/src/kugou/config.rs 一致）。
   /// 播放走本机代理注入（music_audio_handler），歌曲下载由 dio 请求头携带；
@@ -56,6 +56,12 @@ class AppConfig {
   /// 目录名保留旧品牌 KGGM：改名 CoolQuack 后若跟着改，老用户已下载的
   /// 歌曲会「消失」，故作为数据兼容常量冻结。
   static const downloadDirName = 'KGGM';
+
+  /// 新版 Android 默认音乐保存目录：/storage/emulated/0/酷鸭音乐
+  static const publicMusicDirName = '酷鸭音乐';
+
+  /// 长按下载的封面图存入系统相册目录：/storage/emulated/0/Pictures/CoolQuackMusic
+  static const coverAlbumDirName = 'CoolQuackMusic';
   static const playCacheDirName = 'shiyin_play_cache';
 
   /// 下载/播放缓存目录的改名前旧名（legacy_migration 与 DownloadService 的
@@ -155,9 +161,9 @@ class AppConfig {
 
   // ===== 检查更新（GitHub Releases，无后端） =====
   /// 托管 Release / APK 的 GitHub 仓库。CI 打 tag 时会在此发布带 APK 附件的 Release。
-  /// v1.9 起指向 CoolQuack（酷鸭）实际仓库：旧仓库链接 MiaoSL-1056/KGGMucic。
+  /// 指向 CoolQuackMusic 实际仓库（旧仓库 MiaoSL-1056/KGGMucic 已更名迁入）。
   static const githubRepoOwner = 'MiaoSL-1056';
-  static const githubRepoName = 'KGGMucic';
+  static const githubRepoName = 'CoolQuackMusic';
 
   /// GitHub Releases 最新正式版接口（公开仓库无需鉴权，但必须带 User-Agent）。
   /// 注意：api.github.com 未鉴权限额 60 次/时/IP，超限返回 403。

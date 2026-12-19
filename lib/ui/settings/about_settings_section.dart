@@ -33,7 +33,7 @@ class AboutSettingsSection extends StatelessWidget {
             const SettingsDivider(),
             SettingsTile(
               icon: Icons.info_outline_rounded,
-              title: '关于酷鸭',
+              title: '关于CoolQuackMusic',
               subtitle: '版本与更新日志',
               onTap: () => Navigator.of(
                 context,

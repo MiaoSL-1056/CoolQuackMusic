@@ -31,9 +31,6 @@ class MiniPlayer extends StatelessWidget {
   /// 内部旋转封面直径（64 盘体 → 58 玻璃盘 → 50 封面）。
   static const double coverSize = 50;
 
-  /// 距屏幕右缘的留白。
-  static const double rightInset = 16;
-
   void _openPlayer(BuildContext context) {
     PlayerPageRoute.open(context, player: player, auth: auth);
   }
@@ -63,8 +60,11 @@ class MiniPlayer extends StatelessWidget {
             // heightFactor: 1 —— 调用方常把它放进 Positioned 的宽松高度
             // 约束里；不收缩的话本组件会撑满整屏，点击热区与定位都会错。
             heightFactor: 1,
+            // 右边距 = 下边距（挂载页统一 bottomInset + 10），唱片向左收。
             child: Padding(
-              padding: const EdgeInsets.only(right: rightInset),
+              padding: EdgeInsets.only(
+                right: MediaQuery.paddingOf(context).bottom + 10,
+              ),
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () => _openPlayer(context),

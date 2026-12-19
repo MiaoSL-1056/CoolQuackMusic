@@ -788,7 +788,7 @@ class _UserProfileHeader extends StatelessWidget {
                   children: [
                     Flexible(
                       child: Text(
-                        profile?.nickname ?? '酷鸭 用户',
+                        profile?.nickname ?? 'CoolQuackMusic 用户',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleMedium?.copyWith(
@@ -1130,25 +1130,36 @@ class _QuickHubTileState extends State<_QuickHubTile> {
     required Color primaryColor,
     required ColorScheme colorScheme,
   }) {
+    // CoolQuack 主题：我的页四个入口直接用原始鸭子图（不抠图），
+    // 其余入口保持 Material 图标。图标容器不再带阴影（两个主题都去掉）。
+    final cqAsset = ThemeController.instance.isCoolQuack
+        ? switch (widget.cqIcon) {
+            CqIconKind.favorite => 'lib/assets/coolquack/favorite.png',
+            CqIconKind.recent => 'lib/assets/coolquack/recent.png',
+            CqIconKind.local => 'lib/assets/coolquack/local.png',
+            CqIconKind.downloaded => 'lib/assets/coolquack/downloaded.png',
+            _ => null,
+          }
+        : null;
+    if (cqAsset != null) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: Image.asset(
+          cqAsset,
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+        ),
+      );
+    }
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
         // 归一：不再每格一个饱和渐变，统一 secondaryContainer 底 +
-        // onSecondaryContainer 图标色（深浅色主题自动一致）。
+        // onSecondaryContainer 图标色（深浅色主题自动一致）；无阴影。
         color: colorScheme.secondaryContainer,
         borderRadius: BorderRadius.circular(radius),
-        boxShadow: [
-          BoxShadow(
-            color: primaryColor.withValues(
-              alpha: _isHovered
-                  ? (isDark ? .55 : .40)
-                  : (isDark ? .40 : .30),
-            ),
-            blurRadius: _isHovered ? 10 : 8,
-            offset: const Offset(0, 3),
-          ),
-        ],
       ),
       child: Builder(
         builder: (_) {

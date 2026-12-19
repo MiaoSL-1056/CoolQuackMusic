@@ -40,7 +40,7 @@ object CarMediaCenterBridge {
     const val SOURCE_ONLINE = 6
 
     /** 媒体中心卡片上显示的音源名。 */
-    const val APP_NAME = "酷鸭"
+    const val APP_NAME = "CoolQuackMusic"
 
     private var appCtx: Context? = null
     private var channel: MethodChannel? = null

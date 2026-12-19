@@ -145,11 +145,9 @@ class _NowPlayingDiscState extends State<NowPlayingDisc>
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final coverSize = widget.coverSize;
-    // 玻璃盘位于进度环以内、封面以外：外径 = 环外径 - 两侧环宽。
-    // 64 外环 / 3 环宽 → 58 玻璃盘；封面 50，玻璃盘露出一圈可见边缘。
-    final glassSize = (widget.ringSize - widget.strokeWidth * 2)
-        .clamp(coverSize, widget.ringSize)
-        .toDouble();
+    // 玻璃盘外边缘与进度环最外沿重合（64），进度环叠在玻璃盘上方；
+    // 封面 50，玻璃盘露出一圈可见边缘。
+    final glassSize = widget.ringSize;
 
     return AnimatedBuilder(
       animation: widget.player,

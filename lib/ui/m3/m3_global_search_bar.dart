@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'm3_floating_nav_bar.dart';
-import '../theme/coolquack_ui.dart';
+import '../../controllers/theme_controller.dart';
 
 /// 全局搜索框（唯一实现，全站复用）。
 ///
@@ -150,26 +150,51 @@ class _M3GlobalSearchBarState extends State<M3GlobalSearchBar>
               children: [
                 if (widget.onIdentify != null) ...[
                   const SizedBox(width: 5),
-                  // 圆形主题色底 + 内部音符与弯声波（简洁为主）。
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: widget.onIdentify,
-                    child: Container(
-                      width: 38,
-                      height: 38,
-                      decoration: BoxDecoration(
-                        color: scheme.primary,
-                        shape: BoxShape.circle,
+                  if (ThemeController.instance.isCoolQuack)
+                    // CoolQuack：图五抠图按钮，向外冒出头（不裁剪、不裁边）。
+                    SizedBox(
+                      width: 54,
+                      height: 48,
+                      child: OverflowBox(
+                        minWidth: 54,
+                        maxWidth: 54,
+                        minHeight: 54,
+                        maxHeight: 54,
+                        alignment: Alignment.center,
+                        child: Transform.translate(
+                          offset: const Offset(0, -6),
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: widget.onIdentify,
+                            child: Image.asset(
+                              'lib/assets/coolquack/search.png',
+                              width: 54,
+                              height: 54,
+                              fit: BoxFit.contain,
+                            ),
+                          ),
+                        ),
                       ),
-                      // 默认 UI 保留音符；CoolQuack 主题用鸭鸭搜索图标。
-                      child: CqIcon(
-                        CqIconKind.search,
-                        icon: Icons.music_note,
-                        size: 22,
-                        color: scheme.onPrimary,
+                    )
+                  else
+                    // 圆形主题色底 + 内部音符与弯声波（简洁为主）。
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: widget.onIdentify,
+                      child: Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: scheme.primary,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.music_note,
+                          size: 22,
+                          color: scheme.onPrimary,
+                        ),
                       ),
                     ),
-                  ),
                 ] else
                   const SizedBox(width: 18),
 

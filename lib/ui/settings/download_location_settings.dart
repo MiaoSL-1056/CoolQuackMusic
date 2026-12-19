@@ -105,7 +105,7 @@ class _DownloadLocationSettingsState extends State<DownloadLocationSettings> {
 
   /// 默认下载位置的用户可读称呼（Android 是应用专属目录，桌面是系统下载目录）。
   String get _defaultLocationLabel =>
-      Platform.isAndroid ? '应用专属目录' : '系统下载目录';
+      Platform.isAndroid ? '酷鸭音乐文件夹' : '系统下载目录';
 
   Future<void> _pick() async {
     final custom = _custom;
@@ -250,7 +250,7 @@ class _DownloadLocationSettingsState extends State<DownloadLocationSettings> {
     final confirmed = await _confirmPermissionDialog(needsAllFiles);
     if (!confirmed || !mounted) return false;
     Toast.info(
-      needsAllFiles ? '请在弹出的设置页开启「所有文件访问」' : '请允许酷鸭访问存储',
+      needsAllFiles ? '请在弹出的设置页开启「所有文件访问」' : '请允许CoolQuackMusic访问存储',
     );
     final granted = await AndroidStorageAccess.requestAccess().timeout(
       const Duration(minutes: 3),
@@ -282,11 +282,11 @@ class _DownloadLocationSettingsState extends State<DownloadLocationSettings> {
         title: Text(needsAllFiles ? '需要「所有文件访问」权限' : '需要存储权限'),
         content: Text(
           needsAllFiles
-              ? '把歌曲保存到系统文件夹（如「音乐」「下载」）需要授予酷鸭'
+              ? '把歌曲保存到系统文件夹（如「音乐」「下载」）需要授予CoolQuackMusic'
                   '「所有文件访问」权限。\n\n'
                   '授权后只会把下载的歌曲写入你选择的文件夹，不会读取其他文件；'
                   '也可以随时在系统设置里关闭。'
-              : '把歌曲保存到系统文件夹需要授予酷鸭存储权限。\n\n'
+              : '把歌曲保存到系统文件夹需要授予CoolQuackMusic存储权限。\n\n'
                   '授权后只会把下载的歌曲写入你选择的文件夹。',
         ),
         actions: [

@@ -418,7 +418,7 @@ class _IdentifyPageState extends State<IdentifyPage>
             Positioned(
               left: 0,
               right: 0,
-              bottom: MediaQuery.paddingOf(context).bottom + 8,
+              bottom: MediaQuery.paddingOf(context).bottom + 10,
               child: MiniPlayerSlot(player: widget.player, auth: _auth),
             ),
         ],

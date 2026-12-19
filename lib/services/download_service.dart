@@ -284,8 +284,18 @@ class DownloadService {
         final resolved = await _resolveAndroidCustomDir(custom);
         if (resolved != null) return resolved;
       }
-      // 默认落在应用专属外部目录下的 KGGM 子目录
-      //（不申请全盘存储权限，避免额外授权步骤）。
+      // 新版默认：/storage/emulated/0/酷鸭音乐（已授予共享存储权限时）。
+      // 未授权时回退应用专属目录，避免下载直接失败。
+      try {
+        if (await AndroidStorageAccess.hasSharedStorageAccess()) {
+          return _ensureDir(
+            Directory('/storage/emulated/0/${AppConfig.publicMusicDirName}'),
+          );
+        }
+      } catch (_) {
+        // 公共目录不可用时继续走应用专属目录
+      }
+      // 回退：应用专属外部目录下的 KGGM 子目录。
       try {
         final external = await getExternalStorageDirectory();
         if (external != null) {
@@ -515,6 +525,7 @@ class DownloadService {
           dirs.add(Directory('${base.path}/$name'));
         }
       }
+      dirs.add(Directory('/storage/emulated/0/${AppConfig.publicMusicDirName}'));
     }
     // 排除当前下载目录（macOS/Linux 下文档目录兜底路径可能与历史路径重合）
     Directory? current;

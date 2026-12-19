@@ -340,10 +340,9 @@ class _PlayerBodyState extends State<_PlayerBody>
     final useSplitLayout =
         isDesktopFormFactor ||
         (landscape && ThemeController.instance.carModeEnabled);
-    final biliSong = SourceManager.instance.externalSongOf(widget.song.hash);
-    final isBili = biliSong != null &&
-        biliSong.sourceId == SourceId.bilibili &&
-        SourceManager.instance.bilibiliVideoMode;
+    final biliSong = SourceManager.instance.externalSongForSong(widget.song);
+    // B站源歌曲始终使用 B站专用播放器（不加载歌词、不退回默认播放器）。
+    final isBili = biliSong != null && biliSong.sourceId == SourceId.bilibili;
     final useImmersiveLayout = useImmersiveCarPlayerLayout(
       isDesktopFormFactor: isDesktopFormFactor,
       carModeEnabled: ThemeController.instance.carModeEnabled,
