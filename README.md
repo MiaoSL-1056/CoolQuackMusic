@@ -74,6 +74,7 @@
 |---|---|---|
 | arm64 | [KGGM-v1.9-skia-arm64.apk](https://github.com/MiaoSL-1056/KGGMucic/releases/download/v1.9/KGGM-v1.9-skia-arm64.apk) | 推荐，Skia 渲染，兼容性优先 |
 | arm64 | [KGGM-v1.9-impeller-arm64.apk](https://github.com/MiaoSL-1056/KGGMucic/releases/download/v1.9/KGGM-v1.9-impeller-arm64.apk) | Impeller 渲染，新设备可选 |
+| arm32 | [KGGM-v1.9-skia-arm32.apk](https://github.com/MiaoSL-1056/KGGMucic/releases/download/v1.9/KGGM-v1.9-skia-arm32.apk) | 32 位老设备/车机可选 |
 
 历史版本与 Windows / Linux / iOS 产物见 [Releases](https://github.com/MiaoSL-1056/KGGMucic/releases)。
 
