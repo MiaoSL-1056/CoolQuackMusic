@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../controllers/player_controller.dart';
 import '../../services/identify_service.dart';
 import 'm3_search_capsule.dart';
 import '../theme/coolquack_ui.dart';
+import '../widgets/now_playing_disc.dart';
 
 /// 首页底部（悬浮底栏之上）的操作区：搜索胶囊。
 ///
@@ -45,13 +47,12 @@ class M3HomeBottomSearch extends StatelessWidget {
   }
 }
 
-/// 右下角圆形唱片：显示**封面** + 外圈**播放进度**。
+/// 右下角圆形唱片：首页底栏与其他页面的悬浮唱片共用同一实现。
 ///
-/// 取代旧版「播放/暂停图标」：中间是当前歌曲封面（无歌时音符占位），
-/// 外圈按 `position / duration` 画进度弧（primary 色，起于 12 点方向顺时
-/// 针），底环用 outlineVariant。进度订阅 `positionListenable`，只重绘
-/// 进度层，不重建整个底栏。
-class M3DiscWithProgress extends StatefulWidget {
+/// 64px 外圈环形播放进度（主题色加亮）+ 液态玻璃盘 + 旋转封面；
+/// 点击进播放器、长按播放/暂停。视觉与交互统一走 [NowPlayingDisc]，
+/// 其他页面由 `MiniPlayer` 以同样的 64/64/50 参数挂载，两处不再有差异。
+class M3DiscWithProgress extends StatelessWidget {
   const M3DiscWithProgress({
     super.key,
     required this.player,
@@ -63,57 +64,11 @@ class M3DiscWithProgress extends StatefulWidget {
   final VoidCallback onTap;
   final double size;
 
-  @override
-  State<M3DiscWithProgress> createState() => _M3DiscWithProgressState();
-}
-
-class _M3DiscWithProgressState extends State<M3DiscWithProgress>
-    with SingleTickerProviderStateMixin {
-  /// 唱片匀速旋转：播放时不停，暂停时停在当前角度（不归零）。
-  late final AnimationController _spin = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 12),
-  );
-
-  @override
-  void initState() {
-    super.initState();
-    widget.player.addListener(_syncSpin);
-    _syncSpin();
-  }
-
-  @override
-  void didUpdateWidget(M3DiscWithProgress oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.player != widget.player) {
-      oldWidget.player.removeListener(_syncSpin);
-      widget.player.addListener(_syncSpin);
-      _syncSpin();
-    }
-  }
-
-  void _syncSpin() {
-    final playing = widget.player.isPlaying && widget.player.currentSong != null;
-    if (playing && !_spin.isAnimating) {
-      _spin.repeat();
-    } else if (!playing && _spin.isAnimating) {
-      _spin.stop();
-    }
-  }
-
-  @override
-  void dispose() {
-    widget.player.removeListener(_syncSpin);
-    _spin.dispose();
-    super.dispose();
-  }
+  /// 封面直径 = 外径 - 14（64 → 50），与 MiniPlayer.coverSize 一致。
+  static const double coverInset = 14;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final player = widget.player;
-    final size = widget.size;
-    final onTap = widget.onTap;
     return AnimatedBuilder(
       animation: player,
       builder: (context, _) {
@@ -121,48 +76,25 @@ class _M3DiscWithProgressState extends State<M3DiscWithProgress>
         return Semantics(
           button: true,
           label: song == null ? '打开播放器' : '正在播放：${song.title}',
+          excludeSemantics: true,
+          onTap: onTap,
+          onLongPress: song == null ? null : player.togglePlay,
           child: GestureDetector(
             onTap: onTap,
-            onLongPress: song == null ? null : player.togglePlay,
+            onLongPress: song == null
+                ? null
+                : () {
+                    HapticFeedback.lightImpact();
+                    player.togglePlay();
+                  },
             child: SizedBox.square(
               dimension: size,
-              child: ValueListenableBuilder<Duration>(
-                valueListenable: player.positionListenable,
-                builder: (context, position, _) {
-                  final duration = player.duration;
-                  final ratio = duration.inMilliseconds <= 0
-                      ? 0.0
-                      : (position.inMilliseconds / duration.inMilliseconds)
-                          .clamp(0.0, 1.0);
-                  return CustomPaint(
-                    painter: _DiscRingPainter(
-                      base: scheme.outlineVariant,
-                      progress: scheme.primary,
-                      ratio: ratio,
-                      stroke: 3,
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(6),
-                      child: ClipOval(
-                        // 封面随播放状态旋转（有歌才转）。
-                        child: song == null
-                            ? ClipOval(
-                                child: CqDefaultCover(
-                                  size: 24,
-                                  iconSize: 16,
-                                ),
-                              )
-                            : RotationTransition(
-                                turns: _spin,
-                                child: CoverWidget(
-                                  url: song.coverUrl,
-                                  size: size - 12,
-                                ),
-                              ),
-                      ),
-                    ),
-                  );
-                },
+              child: NowPlayingDisc(
+                player: player,
+                ringSize: size,
+                coverSize: size - coverInset,
+                strokeWidth: 3,
+                includeSemantics: false,
               ),
             ),
           ),
@@ -172,48 +104,13 @@ class _M3DiscWithProgressState extends State<M3DiscWithProgress>
   }
 }
 
-class _DiscRingPainter extends CustomPainter {
-  _DiscRingPainter({
-    required this.base,
-    required this.progress,
-    required this.ratio,
-    required this.stroke,
-  });
-
-  final Color base;
-  final Color progress;
-  final double ratio;
-  final double stroke;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Rect.fromLTWH(
-      stroke / 2,
-      stroke / 2,
-      size.width - stroke,
-      size.height - stroke,
-    );
-    final basePaint = Paint()
-      ..color = base
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke;
-    canvas.drawArc(rect, 0, 6.283185307179586, false, basePaint);
-    if (ratio <= 0) return;
-    final progressPaint = Paint()
-      ..color = progress
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke
-      ..strokeCap = StrokeCap.round;
-    // 从 12 点方向开始顺时针。
-    canvas.drawArc(rect, -1.5707963267948966, 6.283185307179586 * ratio, false, progressPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _DiscRingPainter old) =>
-      old.ratio != ratio || old.base != base || old.progress != progress;
-}
-
-/// 封面（圆形裁切）；无封面时给占位色块。
+/// 封面（圆形裁切，按 cover 铺满正方形）；无封面时给默认封面。
+///
+/// 注意必须给 Image 一个正方形紧约束：只写 `fit: BoxFit.cover` 但让 Image
+/// 自己按原始宽高比布局时，B 站 16:9 横图会先变成一条横带，再被外层
+/// ClipOval 裁掉上下，视觉上像被压扁/缺一块。这里固定 `SizedBox.square`
+/// 并同时设置 width/height，`BoxFit.cover` 才会真正执行「等比放大铺满 +
+/// 居中裁掉两侧」。
 class CoverWidget extends StatelessWidget {
   const CoverWidget({super.key, required this.url, required this.size});
 
@@ -222,15 +119,23 @@ class CoverWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fallback = CqDefaultCover(size: size, iconSize: size * .4);
+    final Widget image;
     if (url == null || url!.isEmpty) {
-      return ClipOval(child: CqDefaultCover(size: size, iconSize: size * .4));
+      image = fallback;
+    } else {
+      image = Image.network(
+        url!,
+        fit: BoxFit.cover,
+        width: size,
+        height: size,
+        // 只指定宽度：高度按原图比例解码，横图不会被拉成正方形。
+        cacheWidth: (size * 3).round(),
+        errorBuilder: (_, _, _) => fallback,
+      );
     }
-    return Image.network(
-      url!,
-      fit: BoxFit.cover,
-      cacheWidth: (size * 3).round(),
-      errorBuilder: (_, _, _) =>
-          ClipOval(child: CqDefaultCover(size: size, iconSize: size * .4)),
+    return ClipOval(
+      child: SizedBox.square(dimension: size, child: image),
     );
   }
 }

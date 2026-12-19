@@ -77,6 +77,7 @@ class _AppShellState extends State<AppShell>
     _index = widget.startupPage.shellIndex;
     // 启动页是「我的」时没有首页子 tab 可记：回到首页默认落在推荐。
     _lastHomeTab = _index >= 1 && _index <= 3 ? _index : 1;
+    _pageProgress = ValueNotifier<double>(_index == 0 ? 1 : 0);
   }
 
   /// 车机顶栏点中当前 tab：直接回到顶部并刷新（含均衡器动画，
@@ -92,27 +93,37 @@ class _AppShellState extends State<AppShell>
   }
 
   // ===== 整页左右滑动切「首页 / 我的」 =====
-  final ValueNotifier<double> _pageProgress = ValueNotifier<double>(0);
+  /// 0=首页，1=我的。底栏胶囊、文字、页面平移全部读同一个 notifier。
+  /// 初始值必须与启动页一致（启动到「我的」时不能先显示首页再滑过去）。
+  late final ValueNotifier<double> _pageProgress;
   double _dragStartProgress = 0;
   double _dragAccum = 0;
-  int _dragStartIndex = 0;
+
+  /// 本次拖动「未达到切页阈值」时要回弹到的方向（进度空间：0=首页，1=我的）。
+  int _dragBaseTarget = 0;
 
   /// 整页是否正在被手指拖动（用于让底栏胶囊也跟手）。
   bool _pageDragging = false;
 
   void _onPageDragStart(DragStartDetails d) {
+    // 上一次切页动画可能还在跑：先停掉，再从当前真实进度接管，避免两套
+    // 时间线同时写 _pageProgress 造成抖动/跳回。
+    _pageAnim?.stop();
+    final current = _pageProgress.value.clamp(0.0, 1.0).toDouble();
+    _dragBaseTarget = _index == 0 ? 1 : 0;
+    _dragStartProgress = current;
+    _dragAccum = 0;
+    _pageProgress.value = current;
     // 必须 setState：pageDragging 是构造参数，不重建底栏就收不到。
     setState(() => _pageDragging = true);
-    _dragStartIndex = _index == 0 ? 1 : 0;
-    _dragStartProgress = _dragStartIndex.toDouble();
-    _dragAccum = 0;
-    _pageProgress.value = _dragStartProgress;
   }
 
   void _onPageDragUpdate(DragUpdateDetails d) {
     _dragAccum += d.delta.dx;
     final width = MediaQuery.sizeOf(context).width;
     if (width <= 0) return;
+    // 手指左滑（dx<0）→ 进度增加 → 去「我的」；右滑 → 回「首页」。
+    // 每帧直接写 notifier：M3PageSwitcher 与底栏胶囊同帧重建。
     final p = (_dragStartProgress - _dragAccum / width).clamp(0.0, 1.0);
     _pageProgress.value = p;
   }
@@ -120,10 +131,10 @@ class _AppShellState extends State<AppShell>
   void _onPageDragEnd() {
     final p = _pageProgress.value;
     final moved = (p - _dragStartProgress).abs();
-    // 位移 12% 屏宽或快速滑动即切页（原来 25% 太硬，滑一半会弹回）。
+    // 位移 12% 屏宽即切页（原来 25% 太硬，滑一半会弹回）。
     final target = moved > .12
         ? (p > _dragStartProgress ? 1 : 0)
-        : _dragStartIndex;
+        : _dragBaseTarget;
     // 松手后交回动画：胶囊从当前位置弹到目标（与页面同步）。
     setState(() => _pageDragging = false);
     _animatePageTo(target);
@@ -142,8 +153,10 @@ class _AppShellState extends State<AppShell>
 
   void _onPageAnimTick() {
     final t = Curves.easeOutBack.transform(_pageController.value);
-    _pageProgress.value =
-        (_animFrom + (_animTo - _animFrom) * t).clamp(0.0, 1.0);
+    // 故意不 clamp：easeOutBack 的过冲让底栏胶囊产生「弹性回弹」。
+    // 页面平移在 M3PageSwitcher 内自行 clamp 到 [0,1]，不会露出空白；
+    // 动画结束时由 _onPageAnimStatus 落回精确目标值。
+    _pageProgress.value = _animFrom + (_animTo - _animFrom) * t;
   }
 
   void _onPageAnimStatus(AnimationStatus status) {
@@ -445,9 +458,20 @@ class _AppShellState extends State<AppShell>
         onPageProgress: (p) => _pageProgress.value = p,
         pageProgress: _pageProgress,
         pageDragging: _pageDragging,
+        // 抓住底栏拖动时停掉正在跑的切页动画，交给手指接管进度。
+        onDragStateChanged: (dragging) {
+          if (dragging) _pageAnim?.stop();
+        },
         onDestinationSelected: (i) {
           final shellIndex = _shellIndexFromNavIndex(i);
           if (shellIndex == _index) {
+            // 底栏拖到一半松手（或动画中途点击）回到当前页：先弹性回弹到
+            // 当前页的进度，不记作双击/单击。
+            final targetProgress = i == 0 ? 0.0 : 1.0;
+            if ((_pageProgress.value - targetProgress).abs() > .001) {
+              _animateProgressTo(targetProgress);
+              return;
+            }
             // 已在当前目的地：单击不动作，350ms 内连点两次才回顶 + 刷新
             // （保持旧底栏语义；底栏本身用长按承担跟手拖动）。
             final now = appShellNow();

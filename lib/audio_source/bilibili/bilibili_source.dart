@@ -141,6 +141,14 @@ class BilibiliSource implements AudioSourceAdapter {
   /// 音频流解析结果，key = `bvid|cid`（切回同一首时少等一次 `/stream`）。
   static final _streamCache = _TtlCache<MediaUrl>(const Duration(minutes: 2));
 
+  /// 选集 cid 感知的 playurl 原始 JSON，key = `bvid|cid|qn|fnval`。
+  static final _playUrlCache = _TtlCache<Map<String, dynamic>>(
+    const Duration(minutes: 2),
+  );
+
+  /// 选集切换后的当前 cid（按 bvid）；供播放器重试/重解析时沿用。
+  static final Map<String, int> _selectedCid = {};
+
   /// 从 play/view 响应里顺手记下 aid / cid，评论与弹幕可直接复用，省一次 view。
   static final _aidCache = <String, int>{};
   static final _cidCache = <String, int>{};
@@ -153,9 +161,21 @@ class BilibiliSource implements AudioSourceAdapter {
     _viewInflight.clear();
     _danmakuCache.clear();
     _streamCache.clear();
+    _playUrlCache.clear();
+    _selectedCid.clear();
     _aidCache.clear();
     _cidCache.clear();
     _commentsUseProxy = false;
+  }
+
+  /// 记录/清除某视频的选集 cid（B站 /play、/stream 接口忽略 cid，
+  /// 选集必须走 cid 感知的 playurl；页面切走时清掉，避免影响下次起播）。
+  static void selectCid(String bvid, int? cid) {
+    if (cid == null) {
+      _selectedCid.remove(bvid);
+    } else {
+      _selectedCid[bvid] = cid;
+    }
   }
 
   static int? _asInt(Object? raw) {
@@ -323,12 +343,17 @@ class BilibiliSource implements AudioSourceAdapter {
     String? quality,
     int? cid,
   }) async {
-    final cacheKey = '${song.id}|${cid ?? ''}';
+    final realCid = cid ?? _selectedCid[song.id];
+    final cacheKey = '${song.id}|${realCid ?? ''}';
     final cached = _streamCache.get(cacheKey);
     if (cached != null) return cached;
+    if (realCid != null) {
+      final result = await _resolveAudioByCid(song, realCid);
+      _streamCache.set(cacheKey, result);
+      return result;
+    }
     final json = await _getJson(
-      '/api/bili/stream?bvid=${Uri.encodeQueryComponent(song.id)}'
-      '${cid == null ? '' : '&cid=$cid'}',
+      '/api/bili/stream?bvid=${Uri.encodeQueryComponent(song.id)}',
     );
     final video = json['video'];
     if (video is Map) _rememberIds(song, {'video': video});
@@ -482,8 +507,157 @@ class BilibiliSource implements AudioSourceAdapter {
     int? qn,
     int? cid,
   }) async {
+    if (cid != null) return _cidPlayData(song, cid: cid, qn: qn);
     final data = await _playRaw(song, qn: qn, cid: cid);
     return _parsePlay(data);
+  }
+
+  /// 选集用：cid 感知的 playurl 解析（服务端 /play、/stream 会忽略 cid，
+  /// 永远返回第一 P，正是「切选集仍播第一集」的根因）。
+  Future<Map<String, dynamic>> _fetchPlayUrl(
+    SongResult song, {
+    required int cid,
+    required int qn,
+    required int fnval,
+  }) async {
+    final key = '${song.id}|$cid|$qn|$fnval';
+    final cached = _playUrlCache.get(key);
+    if (cached != null) return cached;
+    final target =
+        'https://api.bilibili.com/x/player/playurl?bvid=${Uri.encodeQueryComponent(song.id)}'
+        '&cid=$cid&qn=$qn&fnval=$fnval&fourk=1';
+    Map<String, dynamic> json;
+    try {
+      json = await _getBiliJsonViaProxy(target);
+      final code = _asInt(json['code']) ?? -1;
+      if (code != 0) {
+        throw SourceException(sourceId, '选集解析失败（$code）');
+      }
+    } catch (e) {
+      // 代理失败再试直连（部分网络下直连可用）。
+      json = await _getBiliJson(target);
+      final code = _asInt(json['code']) ?? -1;
+      if (code != 0) {
+        throw SourceException(
+          sourceId,
+          '选集解析失败（$code）：${json['message'] ?? e}',
+        );
+      }
+    }
+    _playUrlCache.set(key, json);
+    return json;
+  }
+
+  List<Map<String, dynamic>> _qualitiesFromPlayUrl(Map<String, dynamic> data) {
+    final aq = data['accept_quality'];
+    final ad = data['accept_description'];
+    final result = <Map<String, dynamic>>[];
+    if (aq is List) {
+      for (var i = 0; i < aq.length; i++) {
+        final q = _asInt(aq[i]);
+        if (q == null) continue;
+        final label = ad is List && i < ad.length ? ad[i].toString() : '$q';
+        result.add({'quality': q, 'label': label});
+      }
+    }
+    final cur = _asInt(data['quality']);
+    if (result.isEmpty && cur != null) {
+      result.add({'quality': cur, 'label': '$cur'});
+    }
+    return result;
+  }
+
+  Future<BilibiliPlayData> _cidPlayData(
+    SongResult song, {
+    required int cid,
+    int? qn,
+  }) async {
+    final requested = qn ?? 80;
+    // fnval=1：返回音视频合流 mp4（video_player 可直接播放，且 cid 正确）。
+    final json = await _fetchPlayUrl(song, cid: cid, qn: requested, fnval: 1);
+    final raw = json['data'];
+    if (raw is! Map) {
+      throw SourceException(sourceId, '该选集未返回播放信息');
+    }
+    final data = raw.cast<String, dynamic>();
+    final qualities = _qualitiesFromPlayUrl(data);
+    String? url;
+    final durl = data['durl'];
+    if (durl is List && durl.isNotEmpty && durl.first is Map) {
+      final first = durl.first as Map;
+      url = (first['url'] ?? '').toString();
+    }
+    if (url == null || url.isEmpty) {
+      throw SourceException(sourceId, '该选集没有可用的视频流');
+    }
+    final quality = _asInt(data['quality']);
+    String? label;
+    for (final q in qualities) {
+      if (_asInt(q['quality']) == quality) label = q['label']?.toString();
+    }
+    final info = await videoInfo(song);
+    return BilibiliPlayData(
+      qualities: qualities,
+      combinedUrl: url,
+      combinedLabel: label ?? (quality == null ? null : '$quality'),
+      combinedQuality: quality,
+      cid: cid,
+      aid: _asInt(info['aid']),
+      title: info['title']?.toString(),
+      ownerName: info['owner'] is Map
+          ? (info['owner'] as Map)['name']?.toString()
+          : null,
+      duration: _asInt(info['duration']) == null
+          ? null
+          : Duration(seconds: _asInt(info['duration'])!),
+    );
+  }
+
+  /// cid 感知的音频解析：playurl 的 DASH 音频轨（或 durl mp4 兜底），
+  /// 包装为服务端代理地址，供 just_audio 播放。
+  Future<MediaUrl> _resolveAudioByCid(SongResult song, int cid) async {
+    final json = await _fetchPlayUrl(song, cid: cid, qn: 80, fnval: 16);
+    final rawData = json['data'];
+    if (rawData is! Map) {
+      throw SourceException(sourceId, '该选集未返回音频信息');
+    }
+    final data = rawData.cast<String, dynamic>();
+    String? rawUrl;
+    var kind = 'audio';
+    var best = -1;
+    final dash = data['dash'];
+    if (dash is Map && dash['audio'] is List) {
+      for (final a in (dash['audio'] as List).whereType<Map>()) {
+        final bw = _asInt(a['bandwidth']) ?? 0;
+        if (bw <= best) continue;
+        final url = (a['baseUrl'] ?? a['base_url'] ?? a['url'] ?? '')
+            .toString();
+        if (url.isEmpty) continue;
+        best = bw;
+        rawUrl = url;
+        final codecs = (a['codecs'] ?? '').toString().toLowerCase();
+        if (codecs.contains('flac')) kind = 'flac';
+      }
+    }
+    if (rawUrl == null || rawUrl.isEmpty) {
+      // 极少数视频没有 DASH 音频：退回合流 mp4 的 URL 作为音频源。
+      final mp4 = await _fetchPlayUrl(song, cid: cid, qn: 80, fnval: 1);
+      final d = mp4['data'];
+      if (d is Map) {
+        final durl = d['durl'];
+        if (durl is List && durl.isNotEmpty && durl.first is Map) {
+          rawUrl = ((durl.first as Map)['url'] ?? '').toString();
+        }
+      }
+    }
+    if (rawUrl == null || rawUrl.isEmpty) {
+      throw SourceException(sourceId, '该选集没有可用的音频流');
+    }
+    return MediaUrl(
+      url: proxyUrl(rawUrl, type: kind),
+      userAgent: _ua,
+      headers: mediaHeaders,
+    );
   }
 
   /// 可用画质列表（来自 /api/bili/play 的 qualities）。

@@ -1,7 +1,7 @@
 name: shiyin_music
 description: "KGM - Material 3 音乐客户端"
 publish_to: 'none'
-version: 1.10.0+1010000
+version: 1.11.0+1011000
 
 environment:
   sdk: ^3.11.5
@@ -180,4 +180,4 @@ flutter:
     - lib/assets/logo_light.png
     - lib/assets/logo_line.svg
     - lib/assets/app_icon.ico
-    - lib/assets/coolquack/
+    - lib/assets/default_cover.jpg

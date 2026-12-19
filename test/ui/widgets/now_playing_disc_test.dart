@@ -5,7 +5,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/controllers/auth_controller.dart';
-import 'package:shiyin_music/ui/pages/m3_player_bar.dart';
+import 'package:shiyin_music/ui/m3/m3_home_bottom_search.dart';
 import 'package:shiyin_music/controllers/player_controller.dart';
 import 'package:shiyin_music/models/music_models.dart';
 import 'package:shiyin_music/ui/pages/app_shell.dart';
@@ -86,7 +86,7 @@ double _turns(WidgetTester tester) => tester
     .value;
 
 void main() {
-  testWidgets('悬浮唱片：58/46/38 几何、无文字、无 BackdropFilter，进度环随进度刷新',
+  testWidgets('悬浮唱片：64/64/50 几何、无文字、液态玻璃，进度环随进度刷新',
       (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
@@ -98,13 +98,13 @@ void main() {
     );
     await tester.pump();
 
-    expect(tester.getSize(find.byType(NowPlayingDisc)), const Size(46, 46));
-    expect(tester.getSize(find.byType(MiniPlayer)).height, 58);
+    expect(tester.getSize(find.byType(NowPlayingDisc)), const Size(64, 64));
+    expect(tester.getSize(find.byType(MiniPlayer)).height, 64);
     final artwork = tester.widget<Artwork>(find.byType(Artwork).first);
-    expect(artwork.size, 38);
+    expect(artwork.size, 50);
 
-    // 性能红线：圆盘不允许 backdrop blur（车机/低端机离屏合成）。
-    expect(find.byType(BackdropFilter), findsNothing);
+    // 液态玻璃盘：小面积 BackdropFilter。
+    expect(find.byType(BackdropFilter), findsOneWidget);
     // 纯圆盘形态：不再有歌名/歌手文字。
     expect(find.byType(MarqueeText), findsNothing);
     expect(find.text('测试歌手'), findsNothing);
@@ -183,7 +183,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('首页底栏 CenterDisc 复用同一旋转唱片实现', (tester) async {
+  testWidgets('首页底栏 M3DiscWithProgress 复用同一旋转唱片实现', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -193,7 +193,11 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: Center(
-            child: CenterDisc(player: player, auth: _FakeAuthController()),
+            child: M3DiscWithProgress(
+              player: player,
+              onTap: () {},
+              size: 64,
+            ),
           ),
         ),
       ),

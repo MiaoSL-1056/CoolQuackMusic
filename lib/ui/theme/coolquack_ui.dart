@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../controllers/theme_controller.dart';
 
 /// CoolQuack 主题可用的鸭子图标（文件名见 lib/assets/coolquack/）。
 enum CqIconKind {
@@ -38,7 +37,7 @@ String _assetOf(CqIconKind kind) => switch (kind) {
     };
 
 /// 默认唱片/封面图（图二）。
-const cqDefaultCoverAsset = 'lib/assets/coolquack/default_cover.jpg';
+const cqDefaultCoverAsset = 'lib/assets/default_cover.jpg';
 
 /// 按 Material 图标语义映射到 CoolQuack 素材；无对应素材返回 null（保留原图标）。
 CqIconKind? cqKindForIcon(IconData icon) {
@@ -154,27 +153,11 @@ class CqIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fallback = Icon(
+    return Icon(
       icon,
       size: size,
       color: color,
       semanticLabel: semanticLabel,
-    );
-    // 主动监听主题控制器：切回默认 UI 时 CqIcon 自己也会立刻换回 Material 图标，
-    // 不依赖宿主页面是否被重建。
-    return AnimatedBuilder(
-      animation: ThemeController.instance,
-      builder: (context, _) {
-        if (!ThemeController.instance.isCoolQuack) return fallback;
-        return Image.asset(
-          'lib/assets/coolquack/${_assetOf(kind)}.png',
-          width: size,
-          height: size,
-          fit: BoxFit.contain,
-          semanticLabel: semanticLabel,
-          errorBuilder: (_, _, _) => fallback,
-        );
-      },
     );
   }
 }
@@ -240,23 +223,4 @@ class CqFallbackCover extends StatelessWidget {
       },
     );
   }
-}
-
-/// 图三第三行的 7 张鸭子封面（CoolQuack 主题里无封面歌曲的兜底背景）。
-const cqCoverAssets = <String>[
-  'lib/assets/coolquack/cover_default.png',
-  'lib/assets/coolquack/cover_scenery.png',
-  'lib/assets/coolquack/cover_gradient.png',
-  'lib/assets/coolquack/cover_music.png',
-  'lib/assets/coolquack/cover_night.png',
-  'lib/assets/coolquack/cover_space.png',
-  'lib/assets/coolquack/cover_nature.png',
-];
-
-String cqCoverAssetForSong(String title) {
-  final index = title.isEmpty
-      ? 0
-      : title.codeUnits.fold<int>(0, (a, b) => (a * 31 + b) & 0x7fffffff) %
-            cqCoverAssets.length;
-  return cqCoverAssets[index];
 }

@@ -50,6 +50,7 @@ class M3NavigationScaffold extends StatelessWidget {
     this.onPageProgress,
     this.pageProgress,
     this.pageDragging = false,
+    this.onDragStateChanged,
   });
 
   final int selectedIndex;
@@ -71,6 +72,9 @@ class M3NavigationScaffold extends StatelessWidget {
 
   /// 整页是否正在被拖动（底栏胶囊跟手用）。
   final bool pageDragging;
+
+  /// 底栏开始/结束拖动（上层用于停掉页面动画，避免两套时间线打架）。
+  final ValueChanged<bool>? onDragStateChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -107,6 +111,9 @@ class M3NavigationScaffold extends StatelessWidget {
           player: player,
           onOpenPlayer: onOpenPlayer,
           onPageProgress: onPageProgress,
+          pageProgress: pageProgress,
+          pageDragging: pageDragging,
+          onDragStateChanged: onDragStateChanged,
         );
       },
     );
@@ -124,6 +131,7 @@ class _BarLayout extends StatelessWidget {
     this.onPageProgress,
     this.pageProgress,
     this.pageDragging = false,
+    this.onDragStateChanged,
   });
 
   final int selectedIndex;
@@ -138,6 +146,9 @@ class _BarLayout extends StatelessWidget {
 
   /// 整页是否正在被拖动（底栏胶囊跟手用）。
   final bool pageDragging;
+
+  /// 底栏开始/结束拖动（上层用于停掉页面动画）。
+  final ValueChanged<bool>? onDragStateChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -161,6 +172,7 @@ class _BarLayout extends StatelessWidget {
               onPageProgress: onPageProgress,
               pageProgress: pageProgress,
               pageDragging: pageDragging,
+              onDragStateChanged: onDragStateChanged,
             ),
           ),
         ],

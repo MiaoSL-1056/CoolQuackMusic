@@ -3,11 +3,11 @@ class AppConfig {
 
   /// 应用可见名（中文）；英文名 CoolQuack，仓库名 KGGMucic。
   static const appName = '酷鸭';
-  static const appVersion = '1.10';
+  static const appVersion = '1.11';
 
   /// 版本码口径：major*1000000 + minor*1000 + patch（见 models/app_version.dart
   /// 的 semverToCode 与 docs/release-process.md）。3.0.16 → 3000016。
-  static const appVersionCode = '1010000';
+  static const appVersionCode = '1011000';
 
   /// 酷狗系接口/CDN 的 Android 客户端 UA（与 rust/src/kugou/config.rs 一致）。
   /// 播放走本机代理注入（music_audio_handler），歌曲下载由 dio 请求头携带；

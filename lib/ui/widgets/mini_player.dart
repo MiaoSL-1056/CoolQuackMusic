@@ -8,26 +8,31 @@ import '../form_factor.dart';
 import '../player/player_route.dart';
 import 'now_playing_disc.dart';
 
-/// 详情页底部悬浮唱片（对齐上游 3.2.0 的 Floating Disc Pod）。
+/// 详情页等页面右下角的悬浮唱片（与首页底栏唱片同款 64px）。
 ///
-/// 只保留一个圆盘：外圈环形播放进度 + 内部旋转封面；点击进播放页、
-/// 长按播放/暂停。上游用 BackdropFilter 做液态玻璃，本 fork 已在 388ad96
-/// 为车机/低端机移除迷你条的离屏 blur，这里用实色盘体 + 同款阴影/描边，
-/// 视觉语言与首页悬浮底栏一致且零离屏合成。
+/// 只保留一个圆盘：外圈环形播放进度 + 内嵌液态玻璃盘与旋转封面；点击进
+/// 播放页、长按播放/暂停。
+///
+/// 与首页底栏 [M3DiscWithProgress] 共用 [NowPlayingDisc]：尺寸、进度环颜色、
+/// 液态玻璃底与封面裁切完全一致。定位在右下角，右侧留 16px（底部间距由
+/// 各页面按安全区传入的 `bottom` 决定）。
 class MiniPlayer extends StatelessWidget {
   const MiniPlayer({super.key, required this.player, required this.auth});
 
   final PlayerController player;
   final AuthController auth;
 
-  /// 悬浮盘外径（与上游一致 58）。
-  static const double podSize = 58;
+  /// 悬浮唱片外径（与首页底栏唱片一致 64）。
+  static const double podSize = 64;
 
-  /// 外圈进度环直径。
-  static const double ringSize = 46;
+  /// 外圈进度环直径（与盘体同宽，贴合外缘）。
+  static const double ringSize = 64;
 
-  /// 内部封面直径（旋转部分）。
-  static const double coverSize = 38;
+  /// 内部旋转封面直径（64 盘体 → 58 玻璃盘 → 50 封面）。
+  static const double coverSize = 50;
+
+  /// 距屏幕右缘的留白。
+  static const double rightInset = 16;
 
   void _openPlayer(BuildContext context) {
     PlayerPageRoute.open(context, player: player, auth: auth);
@@ -53,46 +58,25 @@ class MiniPlayer extends StatelessWidget {
           if (song == null) {
             return const SizedBox.shrink();
           }
-          final colorScheme = Theme.of(context).colorScheme;
-          final isDark = Theme.of(context).brightness == Brightness.dark;
           return Align(
-            alignment: Alignment.bottomCenter,
-            // heightFactor: 1 —— 调用方常把它放进 Align/Positioned 的宽松
-            // 高度约束里；不收缩的话本组件会撑满整屏，点击热区与定位都会错。
+            alignment: Alignment.bottomRight,
+            // heightFactor: 1 —— 调用方常把它放进 Positioned 的宽松高度
+            // 约束里；不收缩的话本组件会撑满整屏，点击热区与定位都会错。
             heightFactor: 1,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => _openPlayer(context),
-              onLongPress: () {
-                HapticFeedback.lightImpact();
-                player.togglePlay();
-              },
-              child: Container(
-                width: podSize,
-                height: podSize,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: isDark ? const Color(0xFF1E2433) : Colors.white,
-                  border: Border.all(
-                    color: isDark
-                        ? Colors.white.withValues(alpha: .12)
-                        : colorScheme.outlineVariant.withValues(alpha: .5),
-                    width: 1,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: isDark ? .30 : .14),
-                      blurRadius: 18,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: Center(
-                  child: NowPlayingDisc(
-                    player: player,
-                    ringSize: ringSize,
-                    coverSize: coverSize,
-                  ),
+            child: Padding(
+              padding: const EdgeInsets.only(right: rightInset),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => _openPlayer(context),
+                onLongPress: () {
+                  HapticFeedback.lightImpact();
+                  player.togglePlay();
+                },
+                child: NowPlayingDisc(
+                  player: player,
+                  ringSize: ringSize,
+                  coverSize: coverSize,
+                  strokeWidth: 3,
                 ),
               ),
             ),

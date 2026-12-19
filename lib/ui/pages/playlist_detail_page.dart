@@ -96,7 +96,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
   static const _stickyHeaderHeight = 68.0;
 
   /// MiniPlayer 悬浮唱片直径（mini_player.dart 的 podSize），定位按钮悬浮其上方。
-  static const _miniPlayerExtent = 58.0;
+  static const _miniPlayerExtent = MiniPlayer.podSize;
 
   double get _heroExpandedHeight =>
       isDesktopFormFactor ? _heroExpandedHeightDesktop : _heroExpandedHeightMobile;

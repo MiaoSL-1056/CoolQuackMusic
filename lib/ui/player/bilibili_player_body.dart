@@ -14,8 +14,10 @@ import 'bilibili_controls.dart';
 import 'bilibili_danmaku_overlay.dart';
 import 'bilibili_download.dart';
 import 'bilibili_fullscreen.dart';
+import 'music_progress_bar.dart';
 import 'player_controls.dart';
 import '../theme/coolquack_ui.dart';
+import '../widgets/cover_download.dart';
 
 /// B站源的播放页（视频样式）。
 ///
@@ -151,6 +153,7 @@ class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody> {
   @override
   void dispose() {
     _videoToken++;
+    BilibiliSource.selectCid(widget.bili.id, null);
     _pager.dispose();
     _handoffAudioOnDispose();
     _source.dispose();
@@ -186,6 +189,8 @@ class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody> {
 
   void _bootstrap() {
     final token = ++_generation;
+    // 换歌/重进页面时回到默认第一 P，避免沿用上次选集的 cid。
+    BilibiliSource.selectCid(widget.bili.id, null);
     _metaLoading = true;
     _comments = const [];
     _commentsLoading = true;
@@ -785,6 +790,7 @@ class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody> {
     final name = part.isEmpty
         ? '第${_pages.indexWhere((p) => _asInt(p['cid']) == pickedCid) + 1}集'
         : part;
+    BilibiliSource.selectCid(widget.bili.id, _cid);
     if (wasShowing) {
       Toast.info('正在切换到选集：$name…');
       await _startVideo(
@@ -793,7 +799,22 @@ class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody> {
         entering: false,
       );
     } else {
-      Toast.success('已切换选集：$name（播放视频时生效）');
+      // 音乐/封面态切换选集：必须重新解析所选 cid 的音频并重载播放器，
+      // 否则播放器仍拿着第一 P 的外部 URL（旧版“切了仍播第一集”的根因）。
+      try {
+        Toast.info('正在切换选集：$name…');
+        final media = await _source.resolveMediaUrl(widget.bili, cid: _cid);
+        if (!mounted) return;
+        widget.player.registerExternalUrl(widget.song, media);
+        await widget.player.playSong(
+          widget.song,
+          queue: List<Song>.of(widget.player.queue),
+          initialPosition: Duration.zero,
+        );
+        if (mounted) Toast.success('已切换选集：$name');
+      } catch (e) {
+        if (mounted) Toast.error('切换选集失败：${_friendlyError(e)}');
+      }
     }
   }
 
@@ -942,10 +963,17 @@ class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody> {
       builder: (context, constraints) {
         final wide = constraints.maxWidth > constraints.maxHeight &&
             constraints.maxHeight < 560;
-        final stage = Center(
-          child: AspectRatio(
-            aspectRatio: ratio,
-            child: _buildStageSurface(context),
+        final stage = GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onLongPress: () => downloadCoverToDownloads(
+            coverUrl: widget.bili.coverUrl,
+            title: widget.song.title,
+          ),
+          child: Center(
+            child: AspectRatio(
+              aspectRatio: ratio,
+              child: _buildStageSurface(context),
+            ),
           ),
         );
         if (wide) {
@@ -1185,11 +1213,11 @@ class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody> {
         child: ValueListenableBuilder<VideoPlayerValue>(
           valueListenable: activeVideo,
           builder: (context, v, _) {
-            final buffered = v.buffered.isEmpty ? null : v.buffered.last.end;
-            return _BiliMusicProgress(
+            return MusicProgressBar(
               position: v.position,
               duration: v.duration,
-              buffered: buffered,
+              bright: true,
+              showHead: v.isPlaying || v.position > Duration.zero,
               onSeek: (d) => unawaited(activeVideo.seekTo(d)),
             );
           },
@@ -1488,90 +1516,3 @@ class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody> {
     return text;
   }
 }
-
-/// 视频模式的音乐风格进度条：与音乐模式 `Progress` 同样的无圆点 Slider +
-/// 时间行，只是数据源绑定 video 控制器（视频/音频切换时保持同一版式）。
-class _BiliMusicProgress extends StatefulWidget {
-  const _BiliMusicProgress({
-    required this.position,
-    required this.duration,
-    required this.onSeek,
-    this.buffered,
-  });
-
-  final Duration position;
-  final Duration duration;
-  final ValueChanged<Duration> onSeek;
-  final Duration? buffered;
-
-  @override
-  State<_BiliMusicProgress> createState() => _BiliMusicProgressState();
-}
-
-class _BiliMusicProgressState extends State<_BiliMusicProgress> {
-  double? _dragValue;
-
-  @override
-  Widget build(BuildContext context) {
-    final max = widget.duration.inMilliseconds <= 0
-        ? 1.0
-        : widget.duration.inMilliseconds.toDouble();
-    final value = (_dragValue ?? widget.position.inMilliseconds.toDouble())
-        .clamp(0.0, max)
-        .toDouble();
-    final shownPosition = _dragValue != null
-        ? Duration(milliseconds: _dragValue!.round())
-        : widget.position;
-    final textColor = Colors.white.withValues(alpha: .64);
-    return Column(
-      children: [
-        SliderTheme(
-          data: SliderTheme.of(context).copyWith(
-            trackHeight: 6,
-            thumbShape: const RoundSliderThumbShape(
-              enabledThumbRadius: 12,
-              disabledThumbRadius: 12,
-              elevation: 0,
-              pressedElevation: 0,
-            ),
-            overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
-            activeTrackColor: Colors.white.withValues(alpha: .86),
-            inactiveTrackColor: Colors.white.withValues(alpha: .25),
-            thumbColor: Colors.transparent,
-            disabledThumbColor: Colors.transparent,
-            overlayColor: Colors.transparent,
-            activeTickMarkColor: Colors.transparent,
-            inactiveTickMarkColor: Colors.transparent,
-          ),
-          child: Slider(
-            value: value,
-            max: max,
-            onChanged: (v) => setState(() => _dragValue = v),
-            onChangeEnd: (v) async {
-              final target = Duration(milliseconds: v.round());
-              if (mounted) setState(() => _dragValue = null);
-              widget.onSeek(target);
-            },
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Row(
-            children: [
-              Text(
-                formatDuration(shownPosition),
-                style: TextStyle(color: textColor),
-              ),
-              const Spacer(),
-              Text(
-                formatDuration(widget.duration),
-                style: TextStyle(color: textColor),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-

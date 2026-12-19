@@ -760,8 +760,17 @@ class _LinkCard extends StatelessWidget {
 /// 与根目录 [update.md] 同步维护：发版时两处都要加上本版条目。
 const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
-    tag: 'v1.10',
+    tag: 'v1.11',
     expanded: true,
+    body: '移除 CoolQuack 界面主题，恢复默认 Material 图标；保留新图标与图二默认封面。'
+        '长按播放页封面可下载封面图；进度条改为自绘小圆头（点击播放淡入、随进度伸长），'
+        '修复 Impeller 半透明圆头；B站选集按所选 cid 解析，修复切集仍播第一集；'
+        '其他页面唱片放大并移到右下角（液态玻璃盘面），底栏胶囊实时跟手与图标过渡；'
+        '应用图标自适应区域修正。',
+  ),
+  _ChangelogVersion(
+    tag: 'v1.10',
+    expanded: false,
     body: '新增「界面主题」：默认 / CoolQuack，CoolQuack 使用鸭子图标、按钮与封面素材，'
         '固定默认主题色 #6399FC，切回默认界面全部恢复；应用图标/关于页/GitHub Logo 换成新头像，'
         '默认唱片封面换成图二；B站播放页评论回到左滑第二页，第一页按音乐模式重排——进度条放到'

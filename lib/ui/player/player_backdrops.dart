@@ -8,8 +8,6 @@ import '../../models/music_models.dart';
 import '../../services/local_artwork_service.dart';
 import '../form_factor.dart';
 import '../widgets/artwork.dart';
-import '../../controllers/theme_controller.dart';
-import '../theme/coolquack_ui.dart';
 
 class ArtworkBackground extends StatefulWidget {
   const ArtworkBackground({
@@ -97,10 +95,6 @@ class _ArtworkBackgroundState extends State<ArtworkBackground>
   @override
   Widget build(BuildContext context) {
     final coverUrl = widget.song.coverUrl;
-    // CoolQuack 主题：没有封面的歌用图三里的鸭子封面图做背景兜底。
-    final cqCover = coverUrl == null && ThemeController.instance.isCoolQuack
-        ? cqCoverAssetForSong(widget.song.title)
-        : null;
     final size = MediaQuery.sizeOf(context);
     final maxDim = math.max(size.width, size.height);
     final squareSize = maxDim * 1.2;
@@ -116,7 +110,7 @@ class _ArtworkBackgroundState extends State<ArtworkBackground>
           children: [
             // 始终显示渐变兜底背景，避免封面加载期间出现纯黑背景
             const FallbackBackground(),
-            if (coverUrl != null || cqCover != null)
+            if (coverUrl != null)
               OverflowBox(
                 maxWidth: squareSize,
                 maxHeight: squareSize,
@@ -140,12 +134,10 @@ class _ArtworkBackgroundState extends State<ArtworkBackground>
                       // 本地歌的内嵌封面（localart://）不是网络图，走不了
                       // RetryableNetworkImage/DiskCachedImageProvider，
                       // 单独取字节后同样铺满+模糊。
-                      child: cqCover != null
-                          ? Image.asset(cqCover, fit: BoxFit.cover)
-                          : LocalArtworkService.isArtworkUrl(coverUrl!)
+                      child: LocalArtworkService.isArtworkUrl(coverUrl)
                           ? _LocalCoverBackdrop(url: coverUrl)
                           : RetryableNetworkImage(
-                              url: coverUrl!,
+                              url: coverUrl,
                               fit: BoxFit.cover,
                               cacheWidth: 100,
                               cacheHeight: 100,

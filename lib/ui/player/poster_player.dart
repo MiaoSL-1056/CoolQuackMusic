@@ -21,6 +21,7 @@ import '../widgets/toast.dart';
 import 'lyric_views.dart';
 import 'player_comment_button.dart';
 import 'player_controls.dart';
+import '../widgets/cover_download.dart';
 
 class PosterPlayerPage extends StatefulWidget {
   const PosterPlayerPage({
@@ -127,6 +128,10 @@ class _PosterPlayerPageState extends State<PosterPlayerPage>
                     HapticFeedback.lightImpact();
                     widget.onCoverTap?.call();
                   },
+            onLongPress: () => downloadCoverToDownloads(
+              coverUrl: widget.song.coverUrl,
+              title: widget.song.title,
+            ),
             child: showVideo
                 ? BilibiliVideoBox(song: biliSong!)
                 : Hero(

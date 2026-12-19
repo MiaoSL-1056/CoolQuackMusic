@@ -24,26 +24,24 @@
 
 ## 更新日志
 
-当前版本：**v1.10**
+当前版本：**v1.11**
 
-- 新增「界面主题」：默认 / CoolQuack；CoolQuack 使用鸭子图标、播放按钮与封面素材，固定默认主题色 #6399FC，切回默认界面恢复原样
-- 应用图标 / 关于页 Logo / GitHub README Logo 换成新头像；无封面默认唱片图换成图二
-- B站播放页：评论向左滑到第二页；第一页按音乐模式重排（进度条在播放键上方、全屏移入下方控件、播放区无按钮、看视频/听音乐按钮更显眼）
-- 应用更名为 CoolQuack / 酷鸭（包名 `kggm.miaosl.cxy` 保持不变）
-- 默认主题色改为 #6399FC，旧默认配色自动迁移；配色预设首位「蓝」同步更新
-- 关于页重排为「参考项目 → 免责声明 → 更新日志」，版本说明下方新增 GitHub 仓库入口
-- 关于页历史版本收起时标题栏高度降低，页面更紧凑
-- 重构 B站播放页：视频/封面切换与播放、弹幕、清晰度、选集、下载统一到 B站专用控制条，消除大片空白并支持全屏
-- B站视频加载与切换提速：一次解析同时取画质与视频地址并缓存/预取，视频直连 CDN 优先、失败自动回退代理；返回封面不重建播放器
-- 弹幕改用 canvas_danmaku 绘制（随视频暂停/拖动同步），修复乱闪；修复评论不显示（gzip 双重解压），新增失败重试与加载更多
-- 下载、清晰度、选集、样式切换、评论失败等操作补齐 Toast 提示
+- 移除 CoolQuack 界面主题，恢复默认 Material 图标与配色交互（保留新图标与图二默认封面）
+- 长按播放页封面可下载封面图到下载目录
+- 播放进度条改为自绘小圆头：点击播放淡入、随进度向右伸长，修复 Impeller 半透明圆头
+- B站选集切换按所选 cid 重新解析视频/音频，修复切集后仍播第一集
+- 其他页面唱片放大到与首页一致并移到右下角；液态玻璃盘面 + 模式色进度环
+- 首页/我的底栏胶囊随页面滑动实时跟手、拉长回弹，图标与文字过渡动画
+- 应用图标自适应区域修正（去掉图一四周蓝边）
+- 保留 v1.10：关于页重排、更名 CoolQuack / 酷鸭、默认主题色 #6399FC、B站播放页音乐模式重排（评论左滑第二页、进度条在播放键上方、全屏下移、播放区无按钮）
 
-更早版本（v1.0 – v1.8）的完整更新内容见 [update.md](update.md)。
+更早版本的完整更新内容见 [update.md](update.md)。
 
 <details>
 <summary>历史版本摘要</summary>
 
-- **v1.9**：改名 CoolQuack / 酷鸭；关于页重排与更新日志压紧；B站播放页重构；默认主题色 #6399FC。
+- **v1.10**：更名 CoolQuack / 酷鸭；新图标；B站播放页音乐模式重排；评论回到左滑第二页。
+- **v1.9**：关于页重排与更新日志压紧；B站播放页重构；默认主题色 #6399FC。
 - **v1.8**：bilibili 源新增「视频样式 / 传统音乐样式」开关；传统音乐样式封面 1:1 裁切；新增外部音源歌词源。
 - **v1.7**：B站源专用播放页（标题/原比例封面/清晰度/弹幕/选集/下载/评论/进度同步）；音源行简化；编号与改名。
 - **v1.6**：仅保留可用音源（〇一网易云 / 〇二B站）；B站视频播放与下载移入原播放页；音源行与筛选菜单样式。
@@ -65,20 +63,20 @@
 - **播放界面**：按钮分级统一、亮暗双段进度条、歌词点击定位
 - **B站播放页**：视频 / 传统音乐样式切换、清晰度、弹幕、选集、评论、视频与音频下载、进度同步、全屏
 - **歌词**：内嵌歌词 + 外部音源歌词源（网易云直取，B站经网易云检索匹配）
-- **主题系统**：默认 CoolQuack 蓝 `#6399FC`，多种纯色预设（可切换 Material You 动态取色）；支持「默认 / CoolQuack」界面主题
+- **主题系统**：默认 CoolQuack 蓝 `#6399FC`，多种纯色预设（可切换 Material You 动态取色）
 - **多端适配**：手机 / 车机 / 平板 / 桌面
 - **自定义音源**：内置 〇一 bilibili源（搜索 / 音频 / 视频 / 弹幕 / 选集 / 评论）与 〇二 网易云（搜索 / 播放 / 歌词 / 封面）；脚本音源导入为实验性功能
 - **多源聚合**：并行搜索已启用音源，跨源去重，播放失败自动换源
 
 ## 下载
 
-最新版本：**v1.10**
+最新版本：**v1.11**
 
 | 架构 | 文件 | 说明 |
 |---|---|---|
-| arm64 | [KGGM-v1.10-skia-arm64.apk](https://github.com/MiaoSL-1056/KGGMucic/releases/download/v1.10/KGGM-v1.10-skia-arm64.apk) | 推荐，Skia 渲染，兼容性优先 |
-| arm64 | [KGGM-v1.10-impeller-arm64.apk](https://github.com/MiaoSL-1056/KGGMucic/releases/download/v1.10/KGGM-v1.10-impeller-arm64.apk) | Impeller 渲染，新设备可选 |
-| arm32 | [KGGM-v1.10-skia-arm32.apk](https://github.com/MiaoSL-1056/KGGMucic/releases/download/v1.10/KGGM-v1.10-skia-arm32.apk) | 32 位老设备/车机可选 |
+| arm64 | [KGGM-v1.11-skia-arm64.apk](https://github.com/MiaoSL-1056/KGGMucic/releases/download/v1.11/KGGM-v1.11-skia-arm64.apk) | 推荐，Skia 渲染，兼容性优先 |
+| arm64 | [KGGM-v1.11-impeller-arm64.apk](https://github.com/MiaoSL-1056/KGGMucic/releases/download/v1.11/KGGM-v1.11-impeller-arm64.apk) | Impeller 渲染，新设备可选 |
+| arm32 | [KGGM-v1.11-skia-arm32.apk](https://github.com/MiaoSL-1056/KGGMucic/releases/download/v1.11/KGGM-v1.11-skia-arm32.apk) | 32 位老设备/车机可选 |
 
 历史版本与 Windows / Linux / iOS 产物见 [Releases](https://github.com/MiaoSL-1056/KGGMucic/releases)。
 

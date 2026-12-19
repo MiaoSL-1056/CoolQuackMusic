@@ -110,7 +110,9 @@ def make_adaptive(img: Image.Image, bg: tuple[int, int, int]) -> tuple[Image.Ima
                    img.getpixel((0, h - 1))[:3], img.getpixel((w - 1, h - 1))[:3]]
         bg = max(set(corners), key=corners.count)
     background = Image.new('RGBA', (432, 432), (*bg, 255))
-    inner = int(432 * 0.62)
+    # 可见遮罩是 72/108，正好用可见区尺寸，避免图一四周露出蓝边
+    # （62% 安全区会在图一底边露出 2.5dp 蓝线，看起来像把鸭子切断）。
+    inner = int(432 * 72 / 108)
     logo = resize(img, inner)
     foreground = base.copy()
     offset = (432 - inner) // 2

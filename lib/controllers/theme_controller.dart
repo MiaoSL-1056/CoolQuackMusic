@@ -76,18 +76,6 @@ class BackgroundImageException implements Exception {
 /// - 自定义全局背景图（开关 + 图片路径 + 透明度）
 ///
 /// 通过 SharedPreferences 持久化，通过 ChangeNotifier 驱动 UI 重建。
-/// 界面元素风格：默认 Material 图标，或 CoolQuack 鸭子主题 UI。
-enum UiStyle {
-  material('material'),
-  coolQuack('cool_quack');
-
-  const UiStyle(this.storageValue);
-  final String storageValue;
-
-  static UiStyle fromStorage(String? raw) =>
-      raw == coolQuack.storageValue ? coolQuack : material;
-}
-
 class ThemeController extends ChangeNotifier {
   ThemeController() {
     _instance = this;
@@ -98,8 +86,6 @@ class ThemeController extends ChangeNotifier {
 
   // ===== SharedPreferences keys =====
   static const _seedColorKey = 'theme.seed_color';
-  static const _uiStyleKey = 'theme.ui_style';
-  static const _uiStyleBeforeSeedKey = 'theme.ui_style_before_seed';
   static const _bgEnabledKey = 'theme.bg_enabled';
   static const _bgImagePathKey = 'theme.bg_image_path';
   static const _bgOpacityKey = 'theme.bg_opacity';
@@ -176,8 +162,6 @@ class ThemeController extends ChangeNotifier {
   static const _legacyPresetBlue = Color(0xFF0066FF);
 
   Color _seedColor = defaultSeedColor;
-  UiStyle _uiStyle = UiStyle.material;
-  Color? _seedBeforeCoolQuack;
   ThemeMode _themeMode = ThemeMode.system;
   static const _googlePaletteKey = 'google_palette';
 
@@ -241,8 +225,6 @@ class ThemeController extends ChangeNotifier {
   bool? _lastAppliedCarModeEnabled;
 
   Color get seedColor => _seedColor;
-  UiStyle get uiStyle => _uiStyle;
-  bool get isCoolQuack => _uiStyle == UiStyle.coolQuack;
 
   /// 当前外观模式（跟随系统/浅色/深色）。
   ThemeMode get themeMode => _themeMode;
@@ -427,14 +409,6 @@ class ThemeController extends ChangeNotifier {
           ? defaultSeedColor
           : stored;
     }
-    _uiStyle = UiStyle.fromStorage(prefs.getString(_uiStyleKey));
-    final beforeCool = prefs.getInt(_uiStyleBeforeSeedKey);
-    _seedBeforeCoolQuack = beforeCool == null ? null : Color(beforeCool);
-    if (_uiStyle == UiStyle.coolQuack) {
-      // 主题 UI 固定用默认主题色，避免重启后回到别的颜色。
-      _seedColor = defaultSeedColor;
-      _seedBeforeCoolQuack ??= defaultSeedColor;
-    }
     _backgroundEnabled = prefs.getBool(_bgEnabledKey) ?? false;
     _googlePalette = prefs.getBool(_googlePaletteKey) ?? true;
     final storedBgPath = prefs.getString(_bgImagePathKey);
@@ -554,33 +528,10 @@ class ThemeController extends ChangeNotifier {
 
   /// 设置全局种子色。
   Future<void> setSeedColor(Color color) async {
-    // CoolQuack 主题固定默认主题色；切回默认 UI 时会恢复之前的颜色。
-    if (_uiStyle == UiStyle.coolQuack) return;
     if (_seedColor == color) return;
     _seedColor = color;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_seedColorKey, color.toARGB32());
-    notifyListeners();
-  }
-
-  /// 切换界面元素风格。切到 CoolQuack 时保存当前种子色并强制默认色；
-  /// 切回默认 UI 时恢复——满足“切换回默认 UI 后全都换回原样”。
-  Future<void> setUiStyle(UiStyle style) async {
-    if (_uiStyle == style) return;
-    final prefs = await SharedPreferences.getInstance();
-    if (style == UiStyle.coolQuack) {
-      _seedBeforeCoolQuack = _seedColor;
-      _seedColor = defaultSeedColor;
-      await prefs.setInt(_uiStyleBeforeSeedKey, _seedBeforeCoolQuack!.toARGB32());
-      await prefs.setInt(_seedColorKey, _seedColor.toARGB32());
-    } else {
-      _seedColor = _seedBeforeCoolQuack ?? defaultSeedColor;
-      _seedBeforeCoolQuack = null;
-      await prefs.setInt(_seedColorKey, _seedColor.toARGB32());
-      await prefs.remove(_uiStyleBeforeSeedKey);
-    }
-    _uiStyle = style;
-    await prefs.setString(_uiStyleKey, style.storageValue);
     notifyListeners();
   }
 
