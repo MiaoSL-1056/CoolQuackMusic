@@ -84,52 +84,6 @@ class _PersonalizationSettingsPageState
                 ],
               ),
               const SizedBox(height: 24),
-              // ===== 界面主题 =====
-              SectionHeader(title: '界面主题'),
-              const SizedBox(height: 8),
-              SettingsCard(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: _UiStyleChoice(
-                            label: '默认',
-                            subtitle: 'Material 图标',
-                            selected: tc.uiStyle == UiStyle.material,
-                            onTap: () => _applyUiStyle(UiStyle.material),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: _UiStyleChoice(
-                            label: 'CoolQuack',
-                            subtitle: '鸭子卡通主题',
-                            image: 'lib/assets/coolquack/favorite.png',
-                            selected: tc.uiStyle == UiStyle.coolQuack,
-                            onTap: () => _applyUiStyle(UiStyle.coolQuack),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SettingsDivider(),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-                    child: Text(
-                      tc.uiStyle == UiStyle.coolQuack
-                          ? 'CoolQuack 主题固定使用默认主题色 #6399FC 与日间模式；收藏/历史/本地/已下载图标与首页搜索按钮替换为鸭子素材，按钮改为卡通风格。切回默认后全部恢复。'
-                          : '切换后：收藏/历史/本地/已下载与首页搜索按钮换成鸭子图标，按钮改为卡通风格，主题色固定默认 #6399FC 并固定日间模式；切回默认界面后一切复原。',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                        height: 1.5,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
               // ===== 配色方案 =====
               SectionHeader(title: '配色方案'),
               const SizedBox(height: 8),
@@ -250,6 +204,39 @@ class _PersonalizationSettingsPageState
                           : () => _confirmRemove(context),
                     ),
                   ],
+                ],
+              ),
+              const SizedBox(height: 24),
+              // ===== 界面主题 =====
+              SectionHeader(title: '界面主题'),
+              const SizedBox(height: 8),
+              SettingsCard(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _UiStyleChoice(
+                            label: '默认',
+                            subtitle: 'Material 图标',
+                            selected: tc.uiStyle == UiStyle.material,
+                            onTap: () => _applyUiStyle(UiStyle.material),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _UiStyleChoice(
+                            label: 'CoolQuack',
+                            subtitle: '鸭子卡通主题',
+                            image: 'lib/assets/coolquack/favorite.png',
+                            selected: tc.uiStyle == UiStyle.coolQuack,
+                            onTap: () => _applyUiStyle(UiStyle.coolQuack),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: 24),
