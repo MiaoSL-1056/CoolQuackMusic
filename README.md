@@ -5,7 +5,7 @@
 <h1 align="center">CoolQuackMusic</h1>
 
 <p align="center">
-  <strong>一个第三方音乐客户端（保留中文昵称“酷鸭”）</strong>
+  <strong>一个第三方音乐客户端</strong>
   <br />
   Material 3 界面 多端适配 本地 Rust 引擎 低内存占用
 </p>
