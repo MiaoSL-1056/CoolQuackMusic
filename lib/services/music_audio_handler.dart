@@ -61,7 +61,7 @@ class _ProxyRoute {
   return (
     channelId:
         isCar ? 'shiyin_music.playback_car' : 'shiyin_music.playback_phone',
-    channelName: isCar ? 'CoolQuackMusic 车机播放控制' : 'CoolQuackMusic 播放控制',
+    channelName: isCar ? 'CoolQuack 车机播放控制' : 'CoolQuack 播放控制',
   );
 }
 

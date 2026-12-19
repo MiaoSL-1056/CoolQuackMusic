@@ -16,31 +16,30 @@
 
 | 项目 | 内容 |
 |---|---|
-| 项目名称 | **CoolQuackMusic** |
+| 项目名称 | **CoolQuackMusic**（应用名：**CoolQuack**） |
 | 作者 | **MiaoSL** |
 | 许可证 | [MIT](LICENSE) |
-| 包名 | `kggm.miaosl.cxy`（沿用原包名，可覆盖安装旧版本） |
+| 包名 | `coolquack.miaosl.cxy`（新包名；旧 `kggm.miaosl.cxy` 不再覆盖安装） |
 | 仓库 | [MiaoSL-1056/CoolQuackMusic](https://github.com/MiaoSL-1056/CoolQuackMusic) |
 
 ## 更新日志
 
-当前版本：**v1.12**
+当前版本：**v1.13**
 
-- 应用与 GitHub 仓库更名为 **CoolQuackMusic**（中文昵称“酷鸭”保留）
-- 重置 CoolQuack 主题：固定默认主题色与日间模式；我的页收藏/历史/本地/已下载使用图一–图四原图（无阴影、不抠图）；首页搜索按钮换为图五抠图并冒出搜索框；按钮统一卡通风格；切回默认全部复原
-- 唱片：液态玻璃外径扩展到进度环外沿；其他页面唱片与下边距右对齐；定位按钮与唱片同尺寸并悬在正上方；封面一律 1:1 裁切不拉伸
-- 进度条圆头直径与轨道宽度一致；首页“新歌速递”改为“音乐推荐”20 首列表，随首页刷新；推荐歌曲与音乐推荐随上划展开/回滑收起；缩减首页栏间距
-- B站源：不加载歌词、显示 B站源标记，重新打开始终进入 B站专用播放器
-- 长按播放页封面保存到系统相册 `Pictures/CoolQuackMusic`；音乐默认保存到 `/storage/emulated/0/酷鸭音乐`
-- 去掉歌单/收藏页“300 首歌 · X 次播放”的统计框
-- 底栏胶囊文字以渐隐代替硬切
-- 新增“致谢与上游关系”、MIT 声明并更新免责声明
+- 应用名改为 **CoolQuack**，包名改为 `coolquack.miaosl.cxy`（仓库仍为 **CoolQuackMusic**；旧 KGGM 包需重新安装）
+- CoolQuack 主题重做：去掉黑色边框，按钮/分段/筛选/输入/卡片/弹窗/底部面板/开关等统一为圆角卡通风格；固定启用谷歌风格配色
+- 进度条回退到 v1.8 样式；首页搜索按钮改用图五鸭子（听歌识曲恢复原样）
+- 首页回退“音乐推荐 / 上划展开 / 回滑收起”，恢复“新歌速递”和原有显示；保留栏目间距缩减
+- 唱片：封面正确 1:1 裁切（修复解码压扁）；去掉高光/折射线只留毛玻璃；其他页面唱片右下对齐、定位按钮同尺寸置顶
+- 我的页四个图标放大；媒体保存路径修正为 `/storage/emulated/0/酷鸭音乐`，封面存 `Pictures/CoolQuack`
+- 关于页精简，新增“历史日志”收纳框；移除 GitHub 分支 `m3-expressive`
 
 更早版本的完整更新内容见 [update.md](update.md)。
 
 <details>
 <summary>历史版本摘要</summary>
 
+- **v1.12**：CoolQuackMusic 更名与仓库更名；封面存相册、音乐存公共目录；B站源标记与专用播放器；历史日志与主题；后续在 v1.13 回退了进度条/首页等改动。
 - **v1.11**：移除 CoolQuack 主题；长按封面下载；自绘小圆头进度条；B站选集 cid 修复；唱片与底栏动画。
 - **v1.10**：更名 CoolQuack；新图标；B站播放页音乐模式重排；评论回到左滑第二页。
 - **v1.9**：关于页重排与更新日志压紧；B站播放页重构；默认主题色 #6399FC。
@@ -72,21 +71,21 @@
 
 ## 下载
 
-最新版本：**v1.12**
+最新版本：**v1.13**
 
 | 架构 | 文件 | 说明 |
 |---|---|---|
-| arm64 | [CoolQuackMusic-v1.12-skia-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v1.12/CoolQuackMusic-v1.12-skia-arm64.apk) | 推荐，Skia 渲染，兼容性优先 |
-| arm64 | [CoolQuackMusic-v1.12-impeller-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v1.12/CoolQuackMusic-v1.12-impeller-arm64.apk) | Impeller 渲染，新设备可选 |
-| arm32 | [CoolQuackMusic-v1.12-skia-arm32.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v1.12/CoolQuackMusic-v1.12-skia-arm32.apk) | 32 位老设备/车机可选 |
+| arm64 | [CoolQuackMusic-v1.13-skia-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v1.13/CoolQuackMusic-v1.13-skia-arm64.apk) | 推荐，Skia 渲染，兼容性优先 |
+| arm64 | [CoolQuackMusic-v1.13-impeller-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v1.13/CoolQuackMusic-v1.13-impeller-arm64.apk) | Impeller 渲染，新设备可选 |
+| arm32 | [CoolQuackMusic-v1.13-skia-arm32.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v1.13/CoolQuackMusic-v1.13-skia-arm32.apk) | 32 位老设备/车机可选 |
 
 历史版本与 Windows / Linux / iOS 产物见 [Releases](https://github.com/MiaoSL-1056/CoolQuackMusic/releases)。
 
-> 安装包文件名改为 `CoolQuackMusic-v…`；应用内展示名为 CoolQuackMusic。
+> 安装包文件名沿用 `CoolQuackMusic-v…`；应用内展示名为 CoolQuack。
 
 安装说明：
 
-1. 下载 APK 后直接安装（`kggm.miaosl.cxy`，与旧包名不冲突）；
+1. 下载 APK 后直接安装（新包名 `coolquack.miaosl.cxy`，不会覆盖旧 KGGM 包，可与旧版并存）；
 2. 首次启动需要登录（手机号或扫码）；
 3. 若系统提示「未知来源」，需在设置中允许当前文件管理器安装应用。
 

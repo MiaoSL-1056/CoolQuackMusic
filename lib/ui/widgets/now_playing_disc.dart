@@ -277,8 +277,8 @@ class _NowPlayingDiscState extends State<NowPlayingDisc>
   }
 }
 
-/// 液态玻璃圆盘：模糊背后内容 + 超透明渐变 + 0.6px 透明细描边 +
-/// 描边内一圈折射。刻意不加 boxShadow / 高光，避免又变回白色实色盘。
+/// 液态玻璃圆盘：只保留毛玻璃（模糊 + 超透明底 + 细描边），
+/// 不带高光或折射光线。
 class _LiquidGlassDisc extends StatelessWidget {
   const _LiquidGlassDisc();
 
@@ -289,73 +289,19 @@ class _LiquidGlassDisc extends StatelessWidget {
     return ClipOval(
       child: BackdropFilter(
         filter: ui.ImageFilter.blur(sigmaX: 9, sigmaY: 9),
-        child: CustomPaint(
-          painter: _GlassRefractionPainter(
-            primary: scheme.primary,
-            light: Colors.white.withValues(alpha: isDark ? .26 : .46),
-          ),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Colors.white.withValues(alpha: isDark ? .12 : .20),
-                  Colors.white.withValues(alpha: isDark ? .02 : .06),
-                  scheme.primary.withValues(alpha: isDark ? .12 : .05),
-                ],
-                stops: const [0.0, 0.55, 1.0],
-              ),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: isDark ? .30 : .55),
-                width: .6,
-              ),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.white.withValues(alpha: isDark ? .08 : .14),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: isDark ? .18 : .34),
+              width: .6,
             ),
-            child: const SizedBox.expand(),
           ),
+          child: const SizedBox.expand(),
         ),
       ),
     );
   }
 }
 
-/// 玻璃盘描边内的一圈折射：细描边用扫掠渐变在高光与主题色之间过渡，
-/// 只在圆环上出现很淡的明暗变化，不是高光斑。
-class _GlassRefractionPainter extends CustomPainter {
-  const _GlassRefractionPainter({required this.primary, required this.light});
-
-  final Color primary;
-  final Color light;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const inset = 3.0;
-    final side = size.shortestSide - inset * 2;
-    if (side <= 0) return;
-    final rect = Rect.fromCenter(
-      center: size.center(Offset.zero),
-      width: side,
-      height: side,
-    );
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = .8
-      ..shader = SweepGradient(
-        colors: [
-          Colors.transparent,
-          light,
-          Colors.transparent,
-          primary.withValues(alpha: .18),
-          Colors.transparent,
-        ],
-        stops: const [0.0, 0.28, 0.55, 0.80, 1.0],
-        transform: const GradientRotation(0.6),
-      ).createShader(rect);
-    canvas.drawCircle(rect.center, rect.width / 2, paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _GlassRefractionPainter old) =>
-      old.primary != primary || old.light != light;
-}

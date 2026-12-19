@@ -6,7 +6,7 @@ import '../../controllers/theme_controller.dart';
 import '../../models/music_models.dart';
 import '../form_factor.dart';
 import '../widgets/audio_quality_sheet.dart';
-import 'music_progress_bar.dart';
+import '../widgets/climax_slider_track.dart';
 import '../widgets/desktop_anchored_menu.dart';
 import '../widgets/song_action_sheets.dart' show toggleLikeWithFeedback;
 import '../widgets/toast.dart';
@@ -112,7 +112,7 @@ class PlayerAudioQualityPill extends StatelessWidget {
   }
 }
 
-class Progress extends StatelessWidget {
+class Progress extends StatefulWidget {
   const Progress({
     super.key,
     required this.player,
@@ -125,45 +125,142 @@ class Progress extends StatelessWidget {
   final bool compact;
 
   @override
+  State<Progress> createState() => _ProgressState();
+}
+
+/// 拖拽值保存在本 State 局部，不触碰 controller 的 scrub 锁：
+/// 即使拖拽中组件被移除（如 Esc 关闭页面导致 onChangeEnd 不触发），
+/// 也不会残留 scrubbing 状态导致进度/歌词冻结
+/// （与桌面底部播放栏 `_ProgressBar` 同一套方案）。
+class _ProgressState extends State<Progress> {
+  double? _dragValue;
+
+  @override
   Widget build(BuildContext context) {
-    final durationMs = player.duration.inMilliseconds;
-    final climax = player.climax;
-    double? climaxStart;
-    if (climax != null && climax.isValid && durationMs > 0) {
-      final start = (climax.startTime.inMilliseconds / durationMs).clamp(
-        0.0,
-        1.0,
-      );
-      if (start > 0 && start < 1.0) climaxStart = start;
-    }
-    return ListenableBuilder(
-      listenable: player,
-      builder: (context, _) {
-        return ValueListenableBuilder<Duration>(
-          valueListenable: player.positionListenable,
-          builder: (context, _, _) {
-            return MusicProgressBar(
-              position: player.smoothPosition,
-              duration: player.duration,
-              bright: bright,
-              compact: compact,
-              climaxStart: climaxStart,
-              showHead:
-                  player.isPlaying || player.smoothPosition > Duration.zero,
-              onSeek: (d) async {
-                try {
-                  await player.seek(d);
-                } catch (_) {
-                  Toast.error('定位失败，请重试');
-                }
-              },
-            );
-          },
+    final player = widget.player;
+    final textColor = widget.bright
+        ? Colors.white.withValues(alpha: .64)
+        : Theme.of(context).colorScheme.onSurfaceVariant;
+
+    return ValueListenableBuilder<Duration>(
+      valueListenable: player.positionListenable,
+      builder: (context, _, _) {
+        final max = player.duration.inMilliseconds <= 0
+            ? 1.0
+            : player.duration.inMilliseconds.toDouble();
+        final pos = player.smoothPosition;
+        // 拖拽中显示拖拽位置，其余时刻跟随播放进度。
+        final value = (_dragValue ?? pos.inMilliseconds)
+            .clamp(0, max.toInt())
+            .toDouble();
+        final shownPosition = _dragValue != null
+            ? Duration(milliseconds: _dragValue!.round())
+            : pos;
+        // 高潮起始位置映射为 0..1，在轨道内部画一个小标记。
+        final climax = player.climax;
+        final durationMs = player.duration.inMilliseconds;
+        double? climaxStart;
+        if (climax != null && climax.isValid && durationMs > 0) {
+          final start = (climax.startTime.inMilliseconds / durationMs).clamp(
+            0.0,
+            1.0,
+          );
+          if (start > 0 && start < 1.0) {
+            climaxStart = start;
+          }
+        }
+
+        return Column(
+          children: [
+            SliderTheme(
+              data: SliderTheme.of(context).copyWith(
+                // Google 风格进度条：无头部圆点，亮/暗两段表达进度。
+                trackHeight: widget.compact ? 4 : 6,
+                // 视觉仍无圆点，但把命中半径放大到 12（原来 0，
+                // 手指很难点在进度条上）。
+                // 完全不可见的圆点：视觉消失，只留命中半径。
+                thumbShape: const RoundSliderThumbShape(
+                  enabledThumbRadius: 12,
+                  disabledThumbRadius: 12,
+                  elevation: 0,
+                  pressedElevation: 0,
+                ),
+                overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
+                rangeThumbShape: const RoundRangeSliderThumbShape(
+                  enabledThumbRadius: 0,
+                ),
+                activeTrackColor: widget.bright
+                    ? Colors.white.withValues(alpha: .86)
+                    : Theme.of(context).colorScheme.primary,
+                inactiveTrackColor: widget.bright
+                    ? Colors.white.withValues(alpha: .25)
+                    : Theme.of(context).colorScheme.surfaceContainerHighest,
+                // 头部圆点保留但完全透明：视觉无圆，只有大命中区。
+                thumbColor: Colors.transparent,
+                disabledThumbColor: Colors.transparent,
+                overlayColor: Colors.transparent,
+                activeTickMarkColor: Colors.transparent,
+                inactiveTickMarkColor: Colors.transparent,
+                trackShape: _ClimaxSliderTrackShape(
+                  climaxStart: climaxStart,
+                  markerColor: widget.bright
+                      ? Colors.white.withValues(alpha: .55)
+                      : Theme.of(
+                          context,
+                        ).colorScheme.primary.withValues(alpha: .45),
+                ),
+              ),
+              child: Slider(
+                value: value,
+                max: max,
+                onChanged: (value) => setState(() => _dragValue = value),
+                onChangeEnd: (value) async {
+                  try {
+                    await player.seek(
+                      Duration(milliseconds: value.round()),
+                    );
+                  } catch (_) {
+                    Toast.error('定位失败，请重试');
+                  }
+                  if (mounted) {
+                    setState(() => _dragValue = null);
+                  }
+                },
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: widget.compact ? 2 : 4),
+              child: Row(
+                children: [
+                  Text(
+                    formatDuration(shownPosition),
+                    style: TextStyle(
+                      color: textColor,
+                      fontSize: widget.compact ? 12 : null,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    formatDuration(player.duration),
+                    style: TextStyle(
+                      color: textColor,
+                      fontSize: widget.compact ? 12 : null,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         );
       },
     );
   }
 }
+
+/// 播放页进度条的高潮标记轨道已抽到共享组件 [ClimaxSliderTrackShape]
+/// （`lib/ui/widgets/climax_slider_track.dart`），与桌面底部播放栏共用，
+/// 此处保留别名以收敛改动。
+typedef _ClimaxSliderTrackShape = ClimaxSliderTrackShape;
 
 class Controls extends StatelessWidget {
   const Controls({

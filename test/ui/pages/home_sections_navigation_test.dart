@@ -247,7 +247,7 @@ void main() {
   });
 
   testWidgets(
-      '点击首页「音乐推荐」标题可以跳转到 TopSongsPage，不含播放全部按钮且支持点歌播放与返回',
+      '点击首页「新歌速递」标题可以跳转到 TopSongsPage，不含播放全部按钮且支持点歌播放与返回',
       (tester) async {
     debugDesktopFormFactorOverride = false;
     addTearDown(() => debugDesktopFormFactorOverride = null);
@@ -279,17 +279,14 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final newSongsTitle = find.text('音乐推荐');
+    final newSongsTitle = find.text('新歌速递');
     expect(newSongsTitle, findsOneWidget);
 
-    // 音乐推荐在上划后淡入，先滚动到可见位置再点标题。
-    await tester.ensureVisible(newSongsTitle);
-    await tester.pumpAndSettle();
     await tester.tap(newSongsTitle);
     await tester.pumpAndSettle();
 
     expect(find.byType(TopSongsPage), findsOneWidget);
-    // 验证音乐推荐二级页已去除「播放全部」按钮
+    // 验证新歌速递二级页已去除「播放全部」按钮
     expect(find.text('播放全部'), findsNothing);
 
     // 点击歌曲进行播放
@@ -306,12 +303,7 @@ void main() {
     final backBtn = find.byIcon(Icons.arrow_back_rounded);
     expect(backBtn, findsOneWidget);
     await tester.tap(backBtn);
-    // 当前歌曲在首页“音乐推荐”行内会显示跳动的正在播放徽标，
-    // 不能 pumpAndSettle（无限动画）；推进路由返回动画即可。
-    await tester.pump();
-    for (var i = 0; i < 12; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
+    await tester.pumpAndSettle();
 
     expect(find.byType(TopSongsPage), findsNothing);
     expect(find.byType(HomePage), findsOneWidget);

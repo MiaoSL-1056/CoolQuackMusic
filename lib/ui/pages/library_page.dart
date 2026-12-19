@@ -788,7 +788,7 @@ class _UserProfileHeader extends StatelessWidget {
                   children: [
                     Flexible(
                       child: Text(
-                        profile?.nickname ?? 'CoolQuackMusic 用户',
+                        profile?.nickname ?? 'CoolQuack 用户',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleMedium?.copyWith(
@@ -1142,13 +1142,17 @@ class _QuickHubTileState extends State<_QuickHubTile> {
           }
         : null;
     if (cqAsset != null) {
+      // 原图四周有白边，放大 1.2 倍裁掉部分空白，让鸭子主体看起来更大。
       return ClipRRect(
         borderRadius: BorderRadius.circular(radius),
-        child: Image.asset(
-          cqAsset,
-          width: size,
-          height: size,
-          fit: BoxFit.cover,
+        child: Transform.scale(
+          scale: 1.2,
+          child: Image.asset(
+            cqAsset,
+            width: size,
+            height: size,
+            fit: BoxFit.cover,
+          ),
         ),
       );
     }

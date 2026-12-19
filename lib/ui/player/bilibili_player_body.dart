@@ -14,7 +14,6 @@ import 'bilibili_controls.dart';
 import 'bilibili_danmaku_overlay.dart';
 import 'bilibili_download.dart';
 import 'bilibili_fullscreen.dart';
-import 'music_progress_bar.dart';
 import 'player_controls.dart';
 import '../theme/coolquack_ui.dart';
 import '../widgets/cover_download.dart';
@@ -1242,11 +1241,11 @@ class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody> {
         child: ValueListenableBuilder<VideoPlayerValue>(
           valueListenable: activeVideo,
           builder: (context, v, _) {
-            return MusicProgressBar(
+            final buffered = v.buffered.isEmpty ? null : v.buffered.last.end;
+            return _BiliMusicProgress(
               position: v.position,
               duration: v.duration,
-              bright: true,
-              showHead: v.isPlaying || v.position > Duration.zero,
+              buffered: buffered,
               onSeek: (d) => unawaited(activeVideo.seekTo(d)),
             );
           },
@@ -1543,5 +1542,91 @@ class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody> {
     text = text.replaceAll('\n', ' ');
     if (text.length > 72) text = '${text.substring(0, 72)}…';
     return text;
+  }
+}
+
+/// 视频模式的音乐风格进度条：与音乐模式 `Progress` 同样的无圆点 Slider +
+/// 时间行，只是数据源绑定 video 控制器（视频/音频切换时保持同一版式）。
+class _BiliMusicProgress extends StatefulWidget {
+  const _BiliMusicProgress({
+    required this.position,
+    required this.duration,
+    required this.onSeek,
+    this.buffered,
+  });
+
+  final Duration position;
+  final Duration duration;
+  final ValueChanged<Duration> onSeek;
+  final Duration? buffered;
+
+  @override
+  State<_BiliMusicProgress> createState() => _BiliMusicProgressState();
+}
+
+class _BiliMusicProgressState extends State<_BiliMusicProgress> {
+  double? _dragValue;
+
+  @override
+  Widget build(BuildContext context) {
+    final max = widget.duration.inMilliseconds <= 0
+        ? 1.0
+        : widget.duration.inMilliseconds.toDouble();
+    final value = (_dragValue ?? widget.position.inMilliseconds.toDouble())
+        .clamp(0.0, max)
+        .toDouble();
+    final shownPosition = _dragValue != null
+        ? Duration(milliseconds: _dragValue!.round())
+        : widget.position;
+    final textColor = Colors.white.withValues(alpha: .64);
+    return Column(
+      children: [
+        SliderTheme(
+          data: SliderTheme.of(context).copyWith(
+            trackHeight: 6,
+            thumbShape: const RoundSliderThumbShape(
+              enabledThumbRadius: 12,
+              disabledThumbRadius: 12,
+              elevation: 0,
+              pressedElevation: 0,
+            ),
+            overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
+            activeTrackColor: Colors.white.withValues(alpha: .86),
+            inactiveTrackColor: Colors.white.withValues(alpha: .25),
+            thumbColor: Colors.transparent,
+            disabledThumbColor: Colors.transparent,
+            overlayColor: Colors.transparent,
+            activeTickMarkColor: Colors.transparent,
+            inactiveTickMarkColor: Colors.transparent,
+          ),
+          child: Slider(
+            value: value,
+            max: max,
+            onChanged: (v) => setState(() => _dragValue = v),
+            onChangeEnd: (v) async {
+              final target = Duration(milliseconds: v.round());
+              if (mounted) setState(() => _dragValue = null);
+              widget.onSeek(target);
+            },
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Row(
+            children: [
+              Text(
+                formatDuration(shownPosition),
+                style: TextStyle(color: textColor),
+              ),
+              const Spacer(),
+              Text(
+                formatDuration(widget.duration),
+                style: TextStyle(color: textColor),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 }

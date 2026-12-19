@@ -162,7 +162,7 @@ class _AutoStartSwitchState extends State<AutoStartSwitch> {
     return SettingsSwitchTile(
       icon: Icons.rocket_launch_rounded,
       title: '登录时自动启动',
-      subtitle: '登录系统时自动启动CoolQuackMusic',
+      subtitle: '登录系统时自动启动CoolQuack',
       value: _enabled,
       onChanged: (value) => unawaited(_onChanged(value)),
     );

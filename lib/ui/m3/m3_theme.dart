@@ -304,26 +304,21 @@ abstract final class M3Theme {
   /// displayLarge 57 / displayMedium 45 / displaySmall 36 /
   /// headlineLarge 32 / headlineMedium 28 / headlineSmall 24 /
   /// titleLarge 22 / titleMedium 16 / titleSmall 14 /
-  /// CoolQuack 卡通按钮主题：粗描边、圆角、白底/主题蓝、加粗字。
-  /// 只覆盖按钮/输入/分段等控件，不改整体色板与页面布局。
+  /// CoolQuack 卡通主题：大圆角、无黑框、柔和阴影、主题蓝/白底与加粗字。
+  /// 覆盖按钮、分段/筛选、输入框、卡片、弹窗、底部面板、开关等常用控件。
   static ThemeData cartoon(ThemeData base) {
     final scheme = base.colorScheme;
-    const ink = Color(0xFF24324A);
-    const cream = Color(0xFFFFF8EC);
-    const shadow = Color(0x5524324A);
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(18),
-      side: const BorderSide(color: ink, width: 2.5),
-    );
-    ButtonStyle btn({Color? bg, Color? fg, bool border = true}) => ButtonStyle(
+    final primary = scheme.primary;
+    final soft = Color.alphaBlend(primary.withValues(alpha: .12), scheme.surface);
+    const white = Colors.white;
+    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(20));
+    ButtonStyle btn({Color? bg, Color? fg, double elevation = 2}) => ButtonStyle(
       backgroundColor: bg == null ? null : WidgetStatePropertyAll(bg),
       foregroundColor: fg == null ? null : WidgetStatePropertyAll(fg),
       shape: WidgetStatePropertyAll(shape),
-      side: border
-          ? const WidgetStatePropertyAll(BorderSide(color: ink, width: 2.5))
-          : null,
-      elevation: const WidgetStatePropertyAll(2),
-      shadowColor: const WidgetStatePropertyAll(shadow),
+      side: const WidgetStatePropertyAll(BorderSide.none),
+      elevation: WidgetStatePropertyAll(elevation),
+      shadowColor: WidgetStatePropertyAll(primary.withValues(alpha: .30)),
       minimumSize: const WidgetStatePropertyAll(Size(64, 44)),
       padding: const WidgetStatePropertyAll(
         EdgeInsets.symmetric(horizontal: 18, vertical: 10),
@@ -334,23 +329,27 @@ abstract final class M3Theme {
     );
     return base.copyWith(
       filledButtonTheme: FilledButtonThemeData(
-        style: btn(bg: scheme.primary, fg: Colors.white),
+        style: btn(bg: primary, fg: white),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
-        style: btn(bg: Colors.white, fg: ink),
+        style: btn(bg: white, fg: primary),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
-        style: btn(bg: Colors.white, fg: ink),
+        style: btn(bg: white, fg: primary).copyWith(
+          side: WidgetStatePropertyAll(
+            BorderSide(color: primary.withValues(alpha: .45), width: 1.6),
+          ),
+        ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: ButtonStyle(
-          foregroundColor: const WidgetStatePropertyAll(ink),
+          foregroundColor: WidgetStatePropertyAll(primary),
           shape: const WidgetStatePropertyAll(
             RoundedRectangleBorder(
               borderRadius: BorderRadius.all(Radius.circular(14)),
-              side: BorderSide(color: ink, width: 2),
             ),
           ),
+          side: const WidgetStatePropertyAll(BorderSide.none),
           minimumSize: const WidgetStatePropertyAll(Size(48, 40)),
           padding: const WidgetStatePropertyAll(
             EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -365,16 +364,16 @@ abstract final class M3Theme {
           shape: const WidgetStatePropertyAll(
             RoundedRectangleBorder(
               borderRadius: BorderRadius.all(Radius.circular(18)),
-              side: BorderSide(color: ink, width: 2.5),
             ),
           ),
-          side: const WidgetStatePropertyAll(BorderSide(color: ink, width: 2.5)),
+          side: const WidgetStatePropertyAll(BorderSide.none),
           backgroundColor: WidgetStateProperty.resolveWith(
-            (states) =>
-                states.contains(WidgetState.selected) ? scheme.primary : Colors.white,
+            (states) => states.contains(WidgetState.selected)
+                ? primary
+                : white,
           ),
           foregroundColor: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.selected) ? Colors.white : ink,
+            (states) => states.contains(WidgetState.selected) ? white : primary,
           ),
           textStyle: const WidgetStatePropertyAll(
             TextStyle(fontWeight: FontWeight.w800),
@@ -384,11 +383,11 @@ abstract final class M3Theme {
       chipTheme: base.chipTheme.copyWith(
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
-          side: const BorderSide(color: ink, width: 2),
         ),
-        backgroundColor: Colors.white,
-        selectedColor: scheme.primary,
-        labelStyle: const TextStyle(fontWeight: FontWeight.w700, color: ink),
+        side: BorderSide.none,
+        backgroundColor: white,
+        selectedColor: primary,
+        labelStyle: TextStyle(fontWeight: FontWeight.w700, color: primary),
         secondaryLabelStyle: const TextStyle(
           fontWeight: FontWeight.w700,
           color: Colors.white,
@@ -396,19 +395,94 @@ abstract final class M3Theme {
       ),
       inputDecorationTheme: base.inputDecorationTheme.copyWith(
         filled: true,
-        fillColor: cream,
+        fillColor: white,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
-          borderSide: const BorderSide(color: ink, width: 2.5),
+          borderRadius: BorderRadius.circular(22),
+          borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
-          borderSide: const BorderSide(color: ink, width: 2.5),
+          borderRadius: BorderRadius.circular(22),
+          borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
-          borderSide: BorderSide(color: scheme.primary, width: 3),
+          borderRadius: BorderRadius.circular(22),
+          borderSide: BorderSide(color: primary, width: 1.8),
         ),
+      ),
+      cardTheme: base.cardTheme.copyWith(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        color: white,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+      ),
+      dialogTheme: base.dialogTheme.copyWith(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        backgroundColor: scheme.surface,
+        surfaceTintColor: Colors.transparent,
+      ),
+      bottomSheetTheme: base.bottomSheetTheme.copyWith(
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        backgroundColor: scheme.surface,
+        modalBackgroundColor: scheme.surface,
+        surfaceTintColor: Colors.transparent,
+      ),
+      popupMenuTheme: base.popupMenuTheme.copyWith(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        color: scheme.surface,
+        surfaceTintColor: Colors.transparent,
+      ),
+      floatingActionButtonTheme: base.floatingActionButtonTheme.copyWith(
+        backgroundColor: primary,
+        foregroundColor: white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        elevation: 3,
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected) ? white : primary,
+        ),
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? primary
+              : scheme.surfaceContainerHighest,
+        ),
+        trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+      ),
+      radioTheme: RadioThemeData(
+        fillColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? primary
+              : scheme.outline,
+        ),
+      ),
+      checkboxTheme: CheckboxThemeData(
+        fillColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? primary
+              : Colors.transparent,
+        ),
+        side: BorderSide(color: primary.withValues(alpha: .55), width: 2),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+      ),
+      sliderTheme: base.sliderTheme.copyWith(
+        trackHeight: 6,
+        activeTrackColor: primary,
+        inactiveTrackColor: soft,
+        thumbColor: primary,
+        overlayColor: primary.withValues(alpha: .12),
+      ),
+      tabBarTheme: base.tabBarTheme.copyWith(
+        indicatorSize: TabBarIndicatorSize.label,
+        indicator: BoxDecoration(
+          color: primary,
+          borderRadius: BorderRadius.circular(18),
+        ),
+        labelColor: white,
+        unselectedLabelColor: primary,
+        labelStyle: const TextStyle(fontWeight: FontWeight.w800),
+        unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w700),
       ),
       splashFactory: NoSplash.splashFactory,
     );

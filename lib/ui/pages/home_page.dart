@@ -28,7 +28,6 @@ import '../widgets/artwork.dart';
 import '../widgets/cover_play_overlay.dart';
 import '../widgets/home_collapsible_header.dart';
 import '../widgets/home_song_row.dart';
-import '../widgets/song_action_sheets.dart' show toggleLikeWithFeedback;
 import '../widgets/horizontal_wheel_scroll.dart';
 import '../widgets/refresh_equalizer.dart';
 import '../widgets/swr_section_state.dart';
@@ -239,11 +238,6 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
   /// 当前分区（退出首页壳层时保留，供返回时恢复）。
   int _selectedSection = 0;
 
-  /// 首页推荐："推荐歌曲"与"音乐推荐"是否随向上滑动展开。
-  /// 初始隐藏；手指上划（内容向下滚）时带进入动画显示，回滑时收起。
-  bool _showScrollLists = false;
-  DateTime _revealLock = DateTime.fromMillisecondsSinceEpoch(0);
-
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -438,17 +432,6 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
       }
     }
     if (delta.abs() < 0.01) return;
-    if (arrived == 0 &&
-        currentOffset > 2 &&
-        DateTime.now().isAfter(_revealLock)) {
-      final reveal = delta > 0.5;
-      if (reveal != _showScrollLists) {
-        // 显隐会改变上方区块高度，期间产生的滚动增量不再参与判定，
-        // 避免展开/收起互相触发形成抖动。
-        _revealLock = DateTime.now().add(const Duration(milliseconds: 420));
-        setState(() => _showScrollLists = reveal);
-      }
-    }
     // 用户重新开始滚动：取消深滚吸附动画，避免打架。
     _cancelHeaderSnap();
     var next = (_headerShrink.value + delta).clamp(0.0, _headerCollapseRange);
@@ -1918,17 +1901,13 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
                     // 首页「推荐歌曲」6 组：紧邻「大家都在听」下方（上游
                     // f230444 同位置）。空数据不挂，避免空 sliver 混入。
                     if (data.recommendedSongCards.isNotEmpty)
-                      SliverToBoxAdapter(
-                        child: _RevealSection(
-                          visible: _showScrollLists,
-                          child: _RecommendedSongCardRail(
-                            key: ValueKey(
-                              'recommend_card_rail_$railResetEpoch',
-                            ),
-                            cards: data.recommendedSongCards,
-                            onTap: _openRecommendedSongCard,
-                          ),
+                      _RecommendedSongCardRail(
+                        key: ValueKey(
+                          'recommend_card_rail_$railResetEpoch',
                         ),
+                        asSlivers: true,
+                        cards: data.recommendedSongCards,
+                        onTap: _openRecommendedSongCard,
                       ),
                     // 同上：推荐歌单网格桌面端转懒构建 SliverGrid。
                     _PlaylistRail(
@@ -1941,22 +1920,12 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
                           _openRecommendedPlaylists(data.playlists),
                     ),
                     if (data.topSongs.isNotEmpty)
-                      SliverToBoxAdapter(
-                        child: _FadeRevealSection(
-                          visible: _showScrollLists,
-                          child: _MusicRecommendList(
-                            key: ValueKey(
-                              'music_recommend_$railResetEpoch',
-                            ),
-                            songs: data.topSongs,
-                            onPlay: (song, queue) => _playSong(song, queue),
-                            auth: widget.auth,
-                            player: widget.player,
-                            onLikeTap: (song) =>
-                                toggleLikeWithFeedback(widget.auth, song),
-                            onTapTitle: () => _openTopSongs(data.topSongs),
-                          ),
-                        ),
+                      _TopSongRail(
+                        key: ValueKey('topsong_rail_$railResetEpoch'),
+                        asSlivers: true,
+                        songs: data.topSongs,
+                        onPlay: (song) => _playSong(song, data.topSongs),
+                        onTapTitle: () => _openTopSongs(data.topSongs),
                       ),
                     SliverToBoxAdapter(
                       child: SizedBox(
@@ -2129,21 +2098,13 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
                                 _openRecommendedPlaylists(data.playlists),
                           ),
                           if (data.topSongs.isNotEmpty)
-                            _FadeRevealSection(
-                              visible: _showScrollLists,
-                              child: _MusicRecommendList(
-                                key: ValueKey(
-                                  'car_music_recommend_$railResetEpoch',
-                                ),
-                                songs: data.topSongs,
-                                onPlay: (song, queue) =>
-                                    _playSong(song, queue),
-                                auth: widget.auth,
-                                player: widget.player,
-                                onLikeTap: (song) =>
-                                    toggleLikeWithFeedback(widget.auth, song),
-                                onTapTitle: () => _openTopSongs(data.topSongs),
-                              ),
+                            _TopSongRail(
+                              key: ValueKey('car_topsong_rail_$railResetEpoch'),
+                              songs: data.topSongs,
+                              onPlay: (song) =>
+                                  _playSong(song, data.topSongs),
+                              onTapTitle: () =>
+                                  _openTopSongs(data.topSongs),
                             ),
                         ],
                       ),
@@ -2675,118 +2636,6 @@ class _FeatureCard extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// 首页随滚动展开/收起的区块：AnimatedSize + 淡入上移。
-class _RevealSection extends StatelessWidget {
-  const _RevealSection({required this.visible, required this.child});
-
-  final bool visible;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return ClipRect(
-      child: AnimatedSize(
-        duration: const Duration(milliseconds: 280),
-        curve: Curves.easeOutCubic,
-        alignment: Alignment.topCenter,
-        child: visible
-            ? TweenAnimationBuilder<double>(
-                key: const ValueKey('reveal'),
-                tween: Tween(begin: 0, end: 1),
-                duration: const Duration(milliseconds: 320),
-                curve: Curves.easeOutCubic,
-                builder: (context, t, child) => Opacity(
-                  opacity: t,
-                  child: Transform.translate(
-                    offset: Offset(0, 14 * (1 - t)),
-                    child: child,
-                  ),
-                ),
-                child: child,
-              )
-            : const SizedBox(width: double.infinity, height: 0),
-      ),
-    );
-  }
-}
-
-/// 音乐推荐：高度始终保留（保证可继续滚动），随上划淡入+上移；回滑淡出。
-class _FadeRevealSection extends StatelessWidget {
-  const _FadeRevealSection({required this.visible, required this.child});
-
-  final bool visible;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedSlide(
-      offset: visible ? Offset.zero : const Offset(0, 0.04),
-      duration: const Duration(milliseconds: 320),
-      curve: Curves.easeOutCubic,
-      child: AnimatedOpacity(
-        opacity: visible ? 1 : 0,
-        duration: const Duration(milliseconds: 280),
-        curve: Curves.easeOut,
-        child: child,
-      ),
-    );
-  }
-}
-
-/// 首页「音乐推荐」：原「新歌速递」位置，20 首歌曲列表，随首页刷新。
-class _MusicRecommendList extends StatelessWidget {
-  const _MusicRecommendList({
-    super.key,
-    required this.songs,
-    required this.onPlay,
-    required this.auth,
-    required this.player,
-    required this.onLikeTap,
-    this.onTapTitle,
-  });
-
-  final List<Song> songs;
-  final void Function(Song song, List<Song> queue) onPlay;
-  final AuthController auth;
-  final PlayerController player;
-  final void Function(Song song) onLikeTap;
-  final VoidCallback? onTapTitle;
-
-  @override
-  Widget build(BuildContext context) {
-    final list = songs.take(20).toList();
-    if (list.isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(top: 6, bottom: 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            child: _SectionHeader(
-              title: '音乐推荐',
-              action: const SizedBox.shrink(),
-              onTap: onTapTitle,
-            ),
-          ),
-          const SizedBox(height: 6),
-          for (final song in list)
-            HomeSongRow(
-              song: song,
-              queue: list,
-              onPlay: onPlay,
-              isLiked: auth.isLiked(song),
-              onLikeTap: () => onLikeTap(song),
-              auth: auth,
-              player: player,
-              onViewArtist: () {},
-            ),
-        ],
       ),
     );
   }
@@ -3410,7 +3259,7 @@ class _RecommendedSongCardRail extends StatelessWidget {
 
   Widget _sectionHeader() {
     return const Padding(
-      padding: EdgeInsets.fromLTRB(18, 20, 18, 12),
+      padding: EdgeInsets.fromLTRB(18, 6, 18, 8),
       child: _SectionHeader(title: '推荐歌曲', action: SizedBox.shrink()),
     );
   }
@@ -3465,7 +3314,7 @@ class _RecommendedSongCardRail extends StatelessWidget {
   Widget _buildBoxGrid() {
     final preview = cards.length > 6 ? cards.sublist(0, 6) : cards;
     return Padding(
-      padding: const EdgeInsets.only(top: 20),
+      padding: const EdgeInsets.only(top: 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

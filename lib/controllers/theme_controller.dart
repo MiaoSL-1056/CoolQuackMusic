@@ -101,6 +101,7 @@ class ThemeController extends ChangeNotifier {
   static const _uiStyleKey = 'theme.ui_style';
   static const _uiStyleBeforeSeedKey = 'theme.ui_style_before_seed';
   static const _uiStyleBeforeModeKey = 'theme.ui_style_before_mode';
+  static const _uiStyleBeforeGoogleKey = 'theme.ui_style_before_google';
   static const _bgEnabledKey = 'theme.bg_enabled';
   static const _bgImagePathKey = 'theme.bg_image_path';
   static const _bgOpacityKey = 'theme.bg_opacity';
@@ -181,6 +182,7 @@ class ThemeController extends ChangeNotifier {
   UiStyle _uiStyle = UiStyle.material;
   Color? _seedBeforeCoolQuack;
   ThemeMode? _modeBeforeCoolQuack;
+  bool? _googleBeforeCoolQuack;
   static const _googlePaletteKey = 'google_palette';
 
   bool _backgroundEnabled = false;
@@ -191,6 +193,8 @@ class ThemeController extends ChangeNotifier {
   bool get googlePalette => _googlePalette;
 
   Future<void> setGooglePalette(bool value) async {
+    // CoolQuack 主题固定启用谷歌风格配色；切回默认后恢复原设置。
+    if (_uiStyle == UiStyle.coolQuack) return;
     if (_googlePalette == value) return;
     _googlePalette = value;
     try {
@@ -543,9 +547,11 @@ class ThemeController extends ChangeNotifier {
         'dark' => ThemeMode.dark,
         _ => ThemeMode.system,
       };
-      // CoolQuack 主题固定默认色 + 日间模式，重启后也保持。
+      _googleBeforeCoolQuack = prefs.getBool(_uiStyleBeforeGoogleKey) ?? _googlePalette;
+      // CoolQuack 主题固定默认色 + 日间模式 + 谷歌风格配色，重启后也保持。
       _seedColor = defaultSeedColor;
       _themeMode = ThemeMode.light;
+      _googlePalette = true;
     }
     applyOrientations(AdaptiveLayout.isTabletByPlatform());
     notifyListeners();
@@ -578,21 +584,29 @@ class ThemeController extends ChangeNotifier {
     if (style == UiStyle.coolQuack) {
       _seedBeforeCoolQuack = _seedColor;
       _modeBeforeCoolQuack = _themeMode;
+      _googleBeforeCoolQuack = _googlePalette;
       _seedColor = defaultSeedColor;
       _themeMode = ThemeMode.light;
+      _googlePalette = true;
       await prefs.setInt(_uiStyleBeforeSeedKey, _seedBeforeCoolQuack!.toARGB32());
       await prefs.setString(_uiStyleBeforeModeKey, _modeBeforeCoolQuack!.name);
+      await prefs.setBool(_uiStyleBeforeGoogleKey, _googleBeforeCoolQuack!);
       await prefs.setInt(_seedColorKey, _seedColor.toARGB32());
       await prefs.setString(_themeModeKey, _themeMode.name);
+      await prefs.setBool(_googlePaletteKey, true);
     } else {
       _seedColor = _seedBeforeCoolQuack ?? defaultSeedColor;
       _themeMode = _modeBeforeCoolQuack ?? ThemeMode.system;
+      _googlePalette = _googleBeforeCoolQuack ?? true;
       _seedBeforeCoolQuack = null;
       _modeBeforeCoolQuack = null;
+      _googleBeforeCoolQuack = null;
       await prefs.setInt(_seedColorKey, _seedColor.toARGB32());
       await prefs.setString(_themeModeKey, _themeMode.name);
+      await prefs.setBool(_googlePaletteKey, _googlePalette);
       await prefs.remove(_uiStyleBeforeSeedKey);
       await prefs.remove(_uiStyleBeforeModeKey);
+      await prefs.remove(_uiStyleBeforeGoogleKey);
     }
     _uiStyle = style;
     await prefs.setString(_uiStyleKey, style.storageValue);

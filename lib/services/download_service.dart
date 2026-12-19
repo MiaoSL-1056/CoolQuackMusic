@@ -67,6 +67,7 @@ enum DownloadNameTemplate {
 const Set<String> _legacyDownloadDirNameCandidates = {
   AppConfig.downloadDirName,
   AppConfig.legacyDownloadDirName,
+  'KGGM',
 };
 
 /// 内部待执行任务。

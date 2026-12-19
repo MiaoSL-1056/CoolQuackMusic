@@ -95,7 +95,7 @@ void main() {
         AppUpdateService.isOfficialPackageName(AppUpdateService.officialPackageName),
         isTrue,
       );
-      expect(AppUpdateService.isOfficialPackageName(' shiyin.famlife.top '), isTrue);
+      expect(AppUpdateService.isOfficialPackageName(' coolquack.miaosl.cxy '), isTrue);
     });
 
     test('自定义包名 → false', () {

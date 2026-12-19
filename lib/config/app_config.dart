@@ -1,13 +1,13 @@
 class AppConfig {
   const AppConfig._();
 
-  /// 应用可见名 CoolQuackMusic（中文昵称“酷鸭”）；仓库名 CoolQuackMusic。
-  static const appName = 'CoolQuackMusic';
-  static const appVersion = '1.12';
+  /// 应用可见名 CoolQuack（中文昵称“酷鸭”）；仓库名 CoolQuackMusic。
+  static const appName = 'CoolQuack';
+  static const appVersion = '1.13';
 
   /// 版本码口径：major*1000000 + minor*1000 + patch（见 models/app_version.dart
   /// 的 semverToCode 与 docs/release-process.md）。3.0.16 → 3000016。
-  static const appVersionCode = '1012000';
+  static const appVersionCode = '1013000';
 
   /// 酷狗系接口/CDN 的 Android 客户端 UA（与 rust/src/kugou/config.rs 一致）。
   /// 播放走本机代理注入（music_audio_handler），歌曲下载由 dio 请求头携带；
@@ -53,15 +53,15 @@ class AppConfig {
   static const cacheDirName = 'shiyin_cache';
   /// 默认下载目录（内部存储/KGGM）。
   ///
-  /// 目录名保留旧品牌 KGGM：改名 CoolQuack 后若跟着改，老用户已下载的
-  /// 歌曲会「消失」，故作为数据兼容常量冻结。
-  static const downloadDirName = 'KGGM';
+  /// 新默认目录名统一为「酷鸭音乐」；旧 KGGM 目录由 DownloadService 的
+  /// 历史候选参与对账。
+  static const downloadDirName = '酷鸭音乐';
 
   /// 新版 Android 默认音乐保存目录：/storage/emulated/0/酷鸭音乐
   static const publicMusicDirName = '酷鸭音乐';
 
-  /// 长按下载的封面图存入系统相册目录：/storage/emulated/0/Pictures/CoolQuackMusic
-  static const coverAlbumDirName = 'CoolQuackMusic';
+  /// 长按下载的封面图存入系统相册目录：/storage/emulated/0/Pictures/CoolQuack
+  static const coverAlbumDirName = 'CoolQuack';
   static const playCacheDirName = 'shiyin_play_cache';
 
   /// 下载/播放缓存目录的改名前旧名（legacy_migration 与 DownloadService 的

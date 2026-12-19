@@ -10,10 +10,9 @@ class _NoopClient implements ApiClientInterface {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// 关于页布局回归：版本说明下方的仓库链接、卡片顺序（参考项目 → 免责声明 →
-/// 更新日志）与历史版本收起后的紧凑标题栏高度。
+/// 关于页精简布局：仓库链接、当前版本展开、历史日志默认收起、点击后全部展开。
 void main() {
-  testWidgets('关于页顺序 / GitHub 链接 / 历史版本折叠高度', (tester) async {
+  testWidgets('关于页精简 + 历史日志收纳框', (tester) async {
     tester.view.physicalSize = const Size(1080, 12000);
     tester.view.devicePixelRatio = 3.0;
     addTearDown(tester.view.reset);
@@ -24,7 +23,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('一个第三方酷狗概念版应用的 v${AppConfig.appVersion} 版本'),
+      find.text('一个第三方音乐客户端 · v${AppConfig.appVersion}'),
       findsOneWidget,
     );
     expect(
@@ -32,20 +31,25 @@ void main() {
       findsOneWidget,
     );
 
-    final referenceY = tester.getTopLeft(find.text('参考项目')).dy;
-    final disclaimerY = tester.getTopLeft(find.text('免责声明')).dy;
-    final changelogY = tester.getTopLeft(find.text('更新日志')).dy;
-    expect(referenceY, lessThan(disclaimerY));
-    expect(disclaimerY, lessThan(changelogY));
+    // 关于页不再展示致谢/参考项目/免责声明卡片。
+    expect(find.text('致谢与上游关系'), findsNothing);
+    expect(find.text('参考项目'), findsNothing);
+    expect(find.text('免责声明'), findsNothing);
 
-    // 历史版本 v1.8 收起后的标题栏高度应为压低的 40。
-    final tile = find
-        .ancestor(of: find.text('v1.8'), matching: find.byType(ListTile))
-        .first;
-    expect(tester.getSize(tile).height, 40);
-    // 最新版本默认展开（列表首项为当前版本）。
+    // 更新日志：当前版本默认展开，历史日志默认收起。
+    expect(find.text('更新日志'), findsOneWidget);
+    expect(find.text('v1.13'), findsOneWidget);
+    expect(find.text('历史日志'), findsOneWidget);
+    expect(find.text('v1.8'), findsNothing);
+
     final tiles = tester.widgetList<ExpansionTile>(find.byType(ExpansionTile));
     expect(tiles.first.initiallyExpanded, isTrue);
-    expect(tiles.skip(1).every((t) => !t.initiallyExpanded), isTrue);
+    expect(tiles.last.initiallyExpanded, isFalse);
+
+    // 点击历史日志收纳框，展开显示所有历史版本。
+    await tester.tap(find.text('历史日志'));
+    await tester.pumpAndSettle();
+    expect(find.text('v1.8'), findsOneWidget);
+    expect(find.text('v1.0'), findsOneWidget);
   });
 }

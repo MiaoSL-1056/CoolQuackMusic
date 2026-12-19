@@ -108,50 +108,24 @@ class M3SearchCapsuleState extends State<M3SearchCapsule> {
             children: [
               if (widget.onIdentify != null) ...[
                 const SizedBox(width: 5),
-                if (ThemeController.instance.isCoolQuack)
-                  SizedBox(
-                    width: 54,
-                    height: 48,
-                    child: OverflowBox(
-                      minWidth: 54,
-                      maxWidth: 54,
-                      minHeight: 54,
-                      maxHeight: 54,
-                      alignment: Alignment.center,
-                      child: Transform.translate(
-                        offset: const Offset(0, -6),
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: widget.onIdentify,
-                          child: Image.asset(
-                            'lib/assets/coolquack/search.png',
-                            width: 54,
-                            height: 54,
-                            fit: BoxFit.contain,
-                          ),
-                        ),
-                      ),
+                SizedBox.square(
+                  dimension: 38,
+                  child: IconButton(
+                    tooltip: '听歌识曲',
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints.tightFor(
+                      width: 38,
+                      height: 38,
                     ),
-                  )
-                else
-                  SizedBox.square(
-                    dimension: 38,
-                    child: IconButton(
-                      tooltip: '听歌识曲',
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints.tightFor(
-                        width: 38,
-                        height: 38,
-                      ),
-                      visualDensity: VisualDensity.compact,
-                      onPressed: widget.onIdentify,
-                      icon: Icon(
-                        Icons.music_note,
-                        size: 20,
-                        color: scheme.primary,
-                      ),
+                    visualDensity: VisualDensity.compact,
+                    onPressed: widget.onIdentify,
+                    icon: Icon(
+                      Icons.music_note,
+                      size: 20,
+                      color: scheme.primary,
                     ),
                   ),
+                ),
               ] else
                 const SizedBox(width: 18),
               Expanded(
@@ -207,27 +181,56 @@ class M3SearchCapsuleState extends State<M3SearchCapsule> {
                 ),
               ),
               // 设计稿 z2：61×38 实心「搜索」胶囊。
-              Padding(
-                padding: const EdgeInsets.only(right: 5),
-                child: SizedBox(
-                  height: 38,
-                  child: FilledButton(
-                    onPressed: _submit,
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(61, 38),
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      backgroundColor: scheme.primary,
-                      foregroundColor: scheme.onPrimary,
-                      shape: const StadiumBorder(),
-                      textStyle: textTheme.titleSmall?.copyWith(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
+              if (ThemeController.instance.isCoolQuack)
+                Padding(
+                  padding: const EdgeInsets.only(right: 2),
+                  child: SizedBox(
+                    width: 60,
+                    height: 48,
+                    child: OverflowBox(
+                      minWidth: 60,
+                      maxWidth: 60,
+                      minHeight: 60,
+                      maxHeight: 60,
+                      alignment: Alignment.center,
+                      child: Transform.translate(
+                        offset: const Offset(0, -7),
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: _submit,
+                          child: Image.asset(
+                            'lib/assets/coolquack/search.png',
+                            width: 60,
+                            height: 60,
+                            fit: BoxFit.contain,
+                          ),
+                        ),
                       ),
                     ),
-                    child: const Text('搜索'),
+                  ),
+                )
+              else
+                Padding(
+                  padding: const EdgeInsets.only(right: 5),
+                  child: SizedBox(
+                    height: 38,
+                    child: FilledButton(
+                      onPressed: _submit,
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(61, 38),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        backgroundColor: scheme.primary,
+                        foregroundColor: scheme.onPrimary,
+                        shape: const StadiumBorder(),
+                        textStyle: textTheme.titleSmall?.copyWith(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      child: const Text('搜索'),
+                    ),
                   ),
                 ),
-              ),
             ],
           ),
         ),

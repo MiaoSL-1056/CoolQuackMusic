@@ -66,7 +66,7 @@ class MusicApplication : Application() {
             notificationManager.createNotificationChannel(
                 NotificationChannel(
                     PHONE_PLAYBACK_CHANNEL_ID,
-                    "CoolQuackMusic 播放控制",
+                    "CoolQuack 播放控制",
                     NotificationManager.IMPORTANCE_LOW
                 ).apply {
                     description = "后台音乐播放服务与通知中心控制"
@@ -90,7 +90,7 @@ class MusicApplication : Application() {
             notificationManager.createNotificationChannel(
                 NotificationChannel(
                     CAR_PLAYBACK_CHANNEL_ID,
-                    "CoolQuackMusic 车机播放控制",
+                    "CoolQuack 车机播放控制",
                     NotificationManager.IMPORTANCE_MIN
                 ).apply {
                     description = "车机静默后台音乐播放服务（防顶部弹窗）"

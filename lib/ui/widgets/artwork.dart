@@ -111,12 +111,23 @@ class _RetryableNetworkImageState extends State<RetryableNetworkImage> {
 
   @override
   Widget build(BuildContext context) {
+    final provider = DiskCachedImageProvider(widget.url);
+    // 同时给定宽高时必须用 fit 策略：默认 exact 会把 16:9 封面解码成
+    // 正方形（视觉上被压扁），后面的 BoxFit.cover 也无法还原。
+    final resized = widget.cacheWidth != null && widget.cacheHeight != null
+        ? ResizeImage(
+            provider,
+            width: widget.cacheWidth,
+            height: widget.cacheHeight,
+            policy: ResizeImagePolicy.fit,
+          )
+        : ResizeImage.resizeIfNeeded(
+            widget.cacheWidth,
+            widget.cacheHeight,
+            provider,
+          );
     return Image(
-      image: ResizeImage.resizeIfNeeded(
-        widget.cacheWidth,
-        widget.cacheHeight,
-        DiskCachedImageProvider(widget.url),
-      ),
+      image: resized,
       // key 变化会让 Element 整体重建（而非复用 _ImageState），
       // 从而重新 resolve 图片；此时磁盘/内存缓存里已有字节，无闪烁。
       key: ValueKey('retry-$_generation'),

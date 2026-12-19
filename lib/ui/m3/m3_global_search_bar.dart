@@ -150,51 +150,24 @@ class _M3GlobalSearchBarState extends State<M3GlobalSearchBar>
               children: [
                 if (widget.onIdentify != null) ...[
                   const SizedBox(width: 5),
-                  if (ThemeController.instance.isCoolQuack)
-                    // CoolQuack：图五抠图按钮，向外冒出头（不裁剪、不裁边）。
-                    SizedBox(
-                      width: 54,
-                      height: 48,
-                      child: OverflowBox(
-                        minWidth: 54,
-                        maxWidth: 54,
-                        minHeight: 54,
-                        maxHeight: 54,
-                        alignment: Alignment.center,
-                        child: Transform.translate(
-                          offset: const Offset(0, -6),
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: widget.onIdentify,
-                            child: Image.asset(
-                              'lib/assets/coolquack/search.png',
-                              width: 54,
-                              height: 54,
-                              fit: BoxFit.contain,
-                            ),
-                          ),
-                        ),
+                  // 圆形主题色底 + 内部音符与弯声波（听歌识曲，非搜索按钮）。
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: widget.onIdentify,
+                    child: Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: scheme.primary,
+                        shape: BoxShape.circle,
                       ),
-                    )
-                  else
-                    // 圆形主题色底 + 内部音符与弯声波（简洁为主）。
-                    GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: widget.onIdentify,
-                      child: Container(
-                        width: 38,
-                        height: 38,
-                        decoration: BoxDecoration(
-                          color: scheme.primary,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          Icons.music_note,
-                          size: 22,
-                          color: scheme.onPrimary,
-                        ),
+                      child: Icon(
+                        Icons.music_note,
+                        size: 22,
+                        color: scheme.onPrimary,
                       ),
                     ),
+                  ),
                 ] else
                   const SizedBox(width: 18),
 
@@ -270,27 +243,57 @@ class _M3GlobalSearchBarState extends State<M3GlobalSearchBar>
                       ),
                     ),
                   ),
-                Padding(
-                  padding: const EdgeInsets.only(right: 5),
-                  child: SizedBox(
-                    height: 38,
-                    child: FilledButton(
-                      onPressed: widget._input ? _submit : _handleTap,
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(61, 38),
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        backgroundColor: scheme.primary,
-                        foregroundColor: scheme.onPrimary,
-                        shape: const StadiumBorder(),
-                        textStyle: textTheme.titleSmall?.copyWith(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
+                if (ThemeController.instance.isCoolQuack)
+                  // CoolQuack：图五抠图替换真正的搜索按钮，并从框内冒出。
+                  Padding(
+                    padding: const EdgeInsets.only(right: 2),
+                    child: SizedBox(
+                      width: 60,
+                      height: 48,
+                      child: OverflowBox(
+                        minWidth: 60,
+                        maxWidth: 60,
+                        minHeight: 60,
+                        maxHeight: 60,
+                        alignment: Alignment.center,
+                        child: Transform.translate(
+                          offset: const Offset(0, -7),
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: widget._input ? _submit : _handleTap,
+                            child: Image.asset(
+                              'lib/assets/coolquack/search.png',
+                              width: 60,
+                              height: 60,
+                              fit: BoxFit.contain,
+                            ),
+                          ),
                         ),
                       ),
-                      child: const Text('搜索'),
+                    ),
+                  )
+                else
+                  Padding(
+                    padding: const EdgeInsets.only(right: 5),
+                    child: SizedBox(
+                      height: 38,
+                      child: FilledButton(
+                        onPressed: widget._input ? _submit : _handleTap,
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(61, 38),
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          backgroundColor: scheme.primary,
+                          foregroundColor: scheme.onPrimary,
+                          shape: const StadiumBorder(),
+                          textStyle: textTheme.titleSmall?.copyWith(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        child: const Text('搜索'),
+                      ),
                     ),
                   ),
-                ),
               ],
             ),
           ),

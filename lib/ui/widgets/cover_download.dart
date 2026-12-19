@@ -52,8 +52,8 @@ Future<void> downloadCoverToDownloads({
   }
 }
 
-/// 封面保存目录：Android 为系统相册 Pictures/CoolQuackMusic；
-/// 桌面端落在文档目录 Pictures/CoolQuackMusic。
+/// 封面保存目录：Android 为系统相册 Pictures/CoolQuack；
+/// 桌面端落在文档目录 Pictures/CoolQuack。
 Future<Directory?> _coverAlbumDir() async {
   if (Platform.isAndroid) {
     var granted = await AndroidStorageAccess.hasSharedStorageAccess();

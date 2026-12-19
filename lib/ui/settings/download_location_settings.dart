@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../config/app_config.dart';
 import '../../services/android_storage_access.dart';
 import '../../services/download_service.dart';
 import '../form_factor.dart';
@@ -66,6 +67,11 @@ class _DownloadLocationSettingsState extends State<DownloadLocationSettings> {
       // 目录解析失败（自定义位置所在卷未挂载、权限被回收等）：显示不可用态，
       // 用户仍可在此改选或恢复默认。不能回填 custom 冒充生效目录。
       debugPrint('[设置] 解析下载位置失败: $e');
+    }
+    // 默认位置固定展示新目录（首次下载会引导授权）；未授权时底层会暂用
+    // 应用专属目录，但设置项不应再把 Android/data/... 展示给用户。
+    if (custom == null && Platform.isAndroid) {
+      effective = '/storage/emulated/0/${AppConfig.publicMusicDirName}';
     }
     String? reason;
     if (custom != null && effective != custom) {
@@ -250,7 +256,7 @@ class _DownloadLocationSettingsState extends State<DownloadLocationSettings> {
     final confirmed = await _confirmPermissionDialog(needsAllFiles);
     if (!confirmed || !mounted) return false;
     Toast.info(
-      needsAllFiles ? '请在弹出的设置页开启「所有文件访问」' : '请允许CoolQuackMusic访问存储',
+      needsAllFiles ? '请在弹出的设置页开启「所有文件访问」' : '请允许CoolQuack访问存储',
     );
     final granted = await AndroidStorageAccess.requestAccess().timeout(
       const Duration(minutes: 3),
@@ -282,11 +288,11 @@ class _DownloadLocationSettingsState extends State<DownloadLocationSettings> {
         title: Text(needsAllFiles ? '需要「所有文件访问」权限' : '需要存储权限'),
         content: Text(
           needsAllFiles
-              ? '把歌曲保存到系统文件夹（如「音乐」「下载」）需要授予CoolQuackMusic'
+              ? '把歌曲保存到系统文件夹（如「音乐」「下载」）需要授予CoolQuack'
                   '「所有文件访问」权限。\n\n'
                   '授权后只会把下载的歌曲写入你选择的文件夹，不会读取其他文件；'
                   '也可以随时在系统设置里关闭。'
-              : '把歌曲保存到系统文件夹需要授予CoolQuackMusic存储权限。\n\n'
+              : '把歌曲保存到系统文件夹需要授予CoolQuack存储权限。\n\n'
                   '授权后只会把下载的歌曲写入你选择的文件夹。',
         ),
         actions: [
