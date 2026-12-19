@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show FloatingHeaderSnapConfiguration;
-import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../controllers/auth_controller.dart';
 import '../../controllers/player_controller.dart';
@@ -292,16 +291,14 @@ class HomeIdentifyButton extends StatelessWidget {
         size: size,
         color: color,
       ),
-      HomeIdentifyIconStyle.brandLogo => SizedBox(
-        width: size,
-        height: size,
-        child: SvgPicture.asset(
-          'lib/assets/logo_line.svg',
+      HomeIdentifyIconStyle.brandLogo => ClipOval(
+        child: Image.asset(
+          'lib/assets/logo_light.png',
           width: size,
           height: size,
-          colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
-          semanticsLabel: '酷鸭',
-          placeholderBuilder: (_) => Icon(
+          fit: BoxFit.cover,
+          semanticLabel: '酷鸭',
+          errorBuilder: (_, _, _) => Icon(
             Icons.music_note_rounded,
             size: size,
             color: color,
