@@ -42,6 +42,7 @@ import 'rank_page.dart';
 import 'recommended_playlists_page.dart';
 import 'settings_page.dart';
 import 'top_songs_page.dart';
+import '../theme/coolquack_ui.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({
@@ -3708,11 +3709,21 @@ class _CirclePlayButton extends StatelessWidget {
         color: colorScheme.primary.withValues(alpha: isDark ? .18 : .12),
         shape: BoxShape.circle,
       ),
-      child: Icon(
-        icon,
-        color: colorScheme.primary,
-        size: iconSize,
-      ),
+      child: (icon == Icons.play_arrow_rounded ||
+              icon == Icons.pause_rounded)
+          ? CqIcon(
+              icon == Icons.pause_rounded
+                  ? CqIconKind.pause
+                  : CqIconKind.play,
+              icon: icon,
+              color: colorScheme.primary,
+              size: iconSize,
+            )
+          : Icon(
+              icon,
+              color: colorScheme.primary,
+              size: iconSize,
+            ),
     );
     final ink = Material(
       color: Colors.transparent,

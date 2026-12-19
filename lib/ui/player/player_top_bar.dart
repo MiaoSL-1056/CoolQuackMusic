@@ -19,6 +19,7 @@ import '../widgets/toast.dart';
 import 'lyric_offset_sheet.dart';
 import 'player_controls.dart';
 import 'song_info_sheet.dart';
+import '../theme/coolquack_ui.dart';
 
 class PlayerPageIndicator extends StatelessWidget {
   const PlayerPageIndicator({
@@ -116,7 +117,11 @@ class TopBar extends StatelessWidget {
                 tooltip: '更多',
                 color: Colors.white,
                 onPressed: () => _showMoreSheet(moreButtonContext),
-                icon: const Icon(Icons.more_horiz_rounded),
+                icon: const CqIcon(
+                  CqIconKind.more,
+                  icon: Icons.more_horiz_rounded,
+                  color: Colors.white,
+                ),
               ),
             ),
           ],
@@ -147,11 +152,16 @@ class TopBar extends StatelessWidget {
                   onPressed: song.source == SongSource.kugou
                       ? () => toggleLikeWithFeedback(auth, song)
                       : null,
-                  icon: Icon(
-                    liked
-                        ? Icons.favorite_rounded
-                        : Icons.favorite_border_rounded,
-                  ),
+                  icon: liked
+                      ? const CqIcon(
+                          CqIconKind.favorite,
+                          icon: Icons.favorite_rounded,
+                          color: Colors.white,
+                        )
+                      : const Icon(
+                          Icons.favorite_border_rounded,
+                          color: Colors.white,
+                        ),
                 ),
                 const SizedBox(width: 8),
                 PlayerAudioQualityPill(player: player),
@@ -161,7 +171,11 @@ class TopBar extends StatelessWidget {
                     tooltip: '更多',
                     color: Colors.white,
                     onPressed: () => _showMoreSheet(moreButtonContext),
-                    icon: const Icon(Icons.more_horiz_rounded),
+                    icon: const CqIcon(
+                  CqIconKind.more,
+                  icon: Icons.more_horiz_rounded,
+                  color: Colors.white,
+                ),
                   ),
                 ),
               ],
