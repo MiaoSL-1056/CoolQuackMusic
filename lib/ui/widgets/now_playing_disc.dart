@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../controllers/player_controller.dart';
 import 'artwork.dart';
+import '../theme/coolquack_ui.dart';
 
 /// 旋转唱片 + 外圈环形播放进度（对齐上游 3.2.0 的
 /// `MiniPlayer` / `_CenterPlayerDisc` 视觉与交互）。
@@ -214,13 +215,9 @@ class _NowPlayingDiscState extends State<NowPlayingDisc>
                               ),
                             ),
                           )
-                        : Container(
-                            color: colorScheme.surfaceContainerHighest,
-                            child: Icon(
-                              Icons.music_note_rounded,
-                              size: coverSize * .45,
-                              color: colorScheme.onSurfaceVariant,
-                            ),
+                        : CqDefaultCover(
+                            size: coverSize,
+                            iconSize: coverSize * .45,
                           ),
                   ),
                 ),
@@ -233,11 +230,14 @@ class _NowPlayingDiscState extends State<NowPlayingDisc>
                       color: Colors.black.withValues(alpha: .45),
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(
+                    child: CqIcon(
                       widget.player.isPlaying
+                          ? CqIconKind.pause
+                          : CqIconKind.play,
+                      icon: widget.player.isPlaying
                           ? Icons.pause_rounded
                           : Icons.play_arrow_rounded,
-                      size: 12,
+                      size: 16,
                       color: Colors.white,
                     ),
                   ),

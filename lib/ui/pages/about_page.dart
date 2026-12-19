@@ -760,8 +760,17 @@ class _LinkCard extends StatelessWidget {
 /// 与根目录 [update.md] 同步维护：发版时两处都要加上本版条目。
 const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
-    tag: 'v1.9',
+    tag: 'v1.10',
     expanded: true,
+    body: '新增「界面主题」：默认 / CoolQuack，CoolQuack 使用鸭子图标、按钮与封面素材，'
+        '固定默认主题色 #6399FC，切回默认界面全部恢复；应用图标/关于页/GitHub Logo 换成新头像，'
+        '默认唱片封面换成图二；B站播放页评论回到左滑第二页，第一页按音乐模式重排——进度条放到'
+        '播放/暂停上方、全屏移入下方控制行、播放区不再有按钮，「看视频/听音乐」按钮更显眼；'
+        '版本码口径修正。',
+  ),
+  _ChangelogVersion(
+    tag: 'v1.9',
+    expanded: false,
     body: '应用更名为 CoolQuack / 酷鸭（包名 kggm.miaosl.cxy 保持不变）；'
         '默认主题色改为 #6399FC，旧默认配色自动跟随；'
         '关于页重排为「参考项目 → 免责声明 → 更新日志」，版本说明下方新增'

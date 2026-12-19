@@ -24,6 +24,7 @@ import 'settings_page.dart';
 import 'local_songs_page.dart';
 import '../../controllers/local_music_controller.dart';
 import '../../core/pinyin_utils.dart';
+import '../theme/coolquack_ui.dart';
 
 /// 歌单排序模式。
 enum _PlaylistSortMode { defaultOrder, byName, bySongCount, byCreatedTime }
@@ -923,6 +924,7 @@ class _LibraryQuickGrid extends StatelessWidget {
             Expanded(
               child: _QuickHubTile(
                 icon: Icons.favorite_rounded,
+                cqIcon: CqIconKind.favorite,
                 title: '收藏',
                 subtitle: '${auth.likedCount} 首',
                 gradientColors: null,
@@ -933,6 +935,7 @@ class _LibraryQuickGrid extends StatelessWidget {
             Expanded(
               child: _QuickHubTile(
                 icon: Icons.access_time_filled_rounded,
+                cqIcon: CqIconKind.recent,
                 title: '最近',
                 subtitle: '播放历史',
                 gradientColors: null,
@@ -957,6 +960,7 @@ class _LibraryQuickGrid extends StatelessWidget {
                   compact: onOpenCloud != null,
                   // 软盘图标表示本地存储。
                   icon: Icons.save_rounded,
+                  cqIcon: CqIconKind.local,
                   title: '本地',
                   subtitle: '${localMusic.songs.length} 首',
                   gradientColors: null,
@@ -972,6 +976,7 @@ class _LibraryQuickGrid extends StatelessWidget {
                   compact: onOpenCloud != null,
                   // 向下箭头 + 横线表示下载。
                   icon: Icons.download_rounded,
+                  cqIcon: CqIconKind.downloaded,
                   title: '已下载',
                   subtitle: '${downloads.downloadedSongs.length} 首',
                   gradientColors: null,
@@ -1007,9 +1012,13 @@ class _QuickHubTile extends StatefulWidget {
     required this.gradientColors,
     required this.onTap,
     this.compact = false,
+    this.cqIcon,
   });
 
   final IconData icon;
+
+  /// 可选的 CoolQuack 图标覆盖（如「已下载」用 downloaded 素材）。
+  final CqIconKind? cqIcon;
   final String title;
   final String subtitle;
   /// 旧的多色渐变已取消（图标颜色「归一」）：统一由主题的
@@ -1141,10 +1150,23 @@ class _QuickHubTileState extends State<_QuickHubTile> {
           ),
         ],
       ),
-      child: Icon(
-        widget.icon,
-        color: colorScheme.onSecondaryContainer,
-        size: iconSize,
+      child: Builder(
+        builder: (_) {
+          final kind = widget.cqIcon ?? cqKindForIcon(widget.icon);
+          if (kind == null) {
+            return Icon(
+              widget.icon,
+              color: colorScheme.onSecondaryContainer,
+              size: iconSize,
+            );
+          }
+          return CqIcon(
+            kind,
+            icon: widget.icon,
+            size: iconSize,
+            color: colorScheme.onSecondaryContainer,
+          );
+        },
       ),
     );
   }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../controllers/player_controller.dart';
 import '../../services/identify_service.dart';
 import 'm3_search_capsule.dart';
+import '../theme/coolquack_ui.dart';
 
 /// 首页底部（悬浮底栏之上）的操作区：搜索胶囊。
 ///
@@ -145,12 +146,10 @@ class _M3DiscWithProgressState extends State<M3DiscWithProgress>
                       child: ClipOval(
                         // 封面随播放状态旋转（有歌才转）。
                         child: song == null
-                            ? ColoredBox(
-                                color: scheme.surfaceContainerHighest,
-                                child: Icon(
-                                  Icons.music_note,
-                                  color: scheme.primary,
+                            ? ClipOval(
+                                child: CqDefaultCover(
                                   size: 24,
+                                  iconSize: 16,
                                 ),
                               )
                             : RotationTransition(
@@ -223,21 +222,15 @@ class CoverWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     if (url == null || url!.isEmpty) {
-      return ColoredBox(
-        color: scheme.surfaceContainerHighest,
-        child: Icon(Icons.music_note, color: scheme.primary, size: size * .4),
-      );
+      return ClipOval(child: CqDefaultCover(size: size, iconSize: size * .4));
     }
     return Image.network(
       url!,
       fit: BoxFit.cover,
       cacheWidth: (size * 3).round(),
-      errorBuilder: (_, _, _) => ColoredBox(
-        color: scheme.surfaceContainerHighest,
-        child: Icon(Icons.music_note, color: scheme.primary, size: size * .4),
-      ),
+      errorBuilder: (_, _, _) =>
+          ClipOval(child: CqDefaultCover(size: size, iconSize: size * .4)),
     );
   }
 }

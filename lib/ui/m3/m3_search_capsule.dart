@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/coolquack_ui.dart';
 
 /// 设计稿的搜索胶囊（自带输入能力）。
 ///
@@ -118,8 +119,9 @@ class M3SearchCapsuleState extends State<M3SearchCapsule> {
                     ),
                     visualDensity: VisualDensity.compact,
                     onPressed: widget.onIdentify,
-                    icon: Icon(
-                      Icons.music_note,
+                    icon: CqIcon(
+                      CqIconKind.search,
+                      icon: Icons.music_note,
                       size: 20,
                       color: scheme.primary,
                     ),

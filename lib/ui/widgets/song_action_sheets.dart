@@ -12,6 +12,7 @@ import 'artwork.dart';
 import 'desktop_anchored_menu.dart';
 import 'song_share.dart';
 import 'toast.dart';
+import '../theme/coolquack_ui.dart';
 
 class SongSheetAction {
   const SongSheetAction({
@@ -212,7 +213,7 @@ Future<void> showSongActionSheet({
                     // 提示挂在根 Overlay 上不会被弹窗退场盖住。
                     IconButton(
                       tooltip: '分享歌曲',
-                      icon: const Icon(Icons.share_outlined),
+                      icon: _cqOrIcon(Icons.share_outlined),
                       visualDensity: VisualDensity.compact,
                       onPressed: () {
                         Navigator.of(sheetContext).pop();
@@ -345,7 +346,7 @@ class _GridItem extends StatelessWidget {
                       ),
                     ],
             ),
-            child: Icon(action.icon, color: iconColor, size: 24),
+            child: _cqOrIcon(action.icon, color: iconColor, size: 24),
           ),
           const SizedBox(height: 6),
           Text(
@@ -720,7 +721,7 @@ class _SongActionTile extends StatelessWidget {
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
       minLeadingWidth: 30,
-      leading: Icon(action.icon, color: active ? accent : color, size: 21),
+      leading: _cqOrIcon(action.icon, color: active ? accent : color, size: 21),
       title: Text(
         action.title,
         maxLines: 1,
@@ -812,7 +813,7 @@ Widget _buildCarActionDialogContent(
               // 与移动端/桌面共用 copySongShareText 的统一文案与提示。
               IconButton(
                 tooltip: '分享歌曲',
-                icon: const Icon(Icons.share_outlined),
+                icon: _cqOrIcon(Icons.share_outlined),
                 visualDensity: VisualDensity.compact,
                 color: colorScheme.onSurfaceVariant,
                 onPressed: () {
@@ -877,7 +878,7 @@ class _CarGridActionItem extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
+              _cqOrIcon(
                 action.icon,
                 color: active ? colorScheme.primary : color,
                 size: 22,
@@ -1030,7 +1031,7 @@ class _DesktopSongMenuHeader extends StatelessWidget {
               },
               child: SizedBox.square(
                 dimension: 28,
-                child: Icon(
+                child: _cqOrIcon(
                   Icons.share_outlined,
                   size: 18,
                   color: colorScheme.onSurfaceVariant,
@@ -1244,4 +1245,11 @@ class _DesktopSongActionItemState extends State<_DesktopSongActionItem> {
       ),
     );
   }
+}
+
+
+Widget _cqOrIcon(IconData icon, {double size = 24, Color? color}) {
+  final kind = cqKindForIcon(icon);
+  if (kind == null) return Icon(icon, size: size, color: color);
+  return CqIcon(kind, icon: icon, size: size, color: color);
 }

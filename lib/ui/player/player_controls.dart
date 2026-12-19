@@ -10,6 +10,7 @@ import '../widgets/climax_slider_track.dart';
 import '../widgets/desktop_anchored_menu.dart';
 import '../widgets/song_action_sheets.dart' show toggleLikeWithFeedback;
 import '../widgets/toast.dart';
+import '../theme/coolquack_ui.dart';
 
 Future<void> showAudioQualityPicker(
   BuildContext context,
@@ -364,7 +365,13 @@ class Controls extends StatelessWidget {
                 duration: const Duration(milliseconds: 1100),
               );
             },
-            icon: Icon(_playbackModeIcon(player.playbackMode)),
+            icon: CqIcon(
+              cqKindForIcon(_playbackModeIcon(player.playbackMode)) ??
+                  CqIconKind.repeat,
+              icon: _playbackModeIcon(player.playbackMode),
+              size: edgeIconSize,
+              color: color,
+            ),
           ),
         );
         final previousButton = SizedBox.square(
@@ -375,7 +382,12 @@ class Controls extends StatelessWidget {
             iconSize: skipIconSize,
             padding: EdgeInsets.zero,
             onPressed: player.previous,
-            icon: const Icon(Icons.skip_previous_rounded),
+            icon: CqIcon(
+              CqIconKind.prev,
+              icon: Icons.skip_previous_rounded,
+              size: skipIconSize,
+              color: color,
+            ),
           ),
         );
         final playButton = SizedBox.square(
@@ -394,10 +406,13 @@ class Controls extends StatelessWidget {
                       color: Colors.white,
                     ),
                   )
-                : Icon(
-                    player.isPlaying
+                : CqIcon(
+                    player.isPlaying ? CqIconKind.pause : CqIconKind.play,
+                    icon: player.isPlaying
                         ? Icons.pause_rounded
                         : Icons.play_arrow_rounded,
+                    size: playIconSize,
+                    color: color,
                   ),
           ),
         );
@@ -409,7 +424,12 @@ class Controls extends StatelessWidget {
             iconSize: skipIconSize,
             padding: EdgeInsets.zero,
             onPressed: player.next,
-            icon: const Icon(Icons.skip_next_rounded),
+            icon: CqIcon(
+              CqIconKind.next,
+              icon: Icons.skip_next_rounded,
+              size: skipIconSize,
+              color: color,
+            ),
           ),
         );
         final queueButton = SizedBox.square(
@@ -420,7 +440,12 @@ class Controls extends StatelessWidget {
             iconSize: edgeIconSize,
             padding: EdgeInsets.zero,
             onPressed: onQueue,
-            icon: const Icon(Icons.queue_music_rounded),
+            icon: CqIcon(
+              CqIconKind.queue,
+              icon: Icons.queue_music_rounded,
+              size: edgeIconSize,
+              color: color,
+            ),
           ),
         );
         // 收藏只在车机模式、且有歌曲/登录态时出现（与原先同一门槛）。
@@ -442,11 +467,18 @@ class Controls extends StatelessWidget {
                   onPressed: song.source == SongSource.kugou
                       ? () => toggleLikeWithFeedback(auth, song)
                       : null,
-                  icon: Icon(
-                    liked
-                        ? Icons.favorite_rounded
-                        : Icons.favorite_border_rounded,
-                  ),
+                  icon: liked
+                      ? CqIcon(
+                          CqIconKind.btnLike,
+                          icon: Icons.favorite_rounded,
+                          size: edgeIconSize,
+                          color: color,
+                        )
+                      : Icon(
+                          Icons.favorite_border_rounded,
+                          size: edgeIconSize,
+                          color: color,
+                        ),
                 ),
               );
             },

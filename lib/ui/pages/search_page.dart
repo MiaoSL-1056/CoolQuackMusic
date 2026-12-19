@@ -32,6 +32,7 @@ import 'playlist_detail_page.dart';
 import 'dart:math' as math;
 import '../form_factor.dart';
 import 'search_song_results.dart';
+import '../theme/coolquack_ui.dart';
 
 class SearchPage extends StatefulWidget {
   const SearchPage({
@@ -1917,7 +1918,7 @@ class _SuggestionList extends StatelessWidget {
                       color: colorScheme.primary.withValues(alpha: isDark ? .18 : .10),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: Icon(Icons.search_rounded, size: 16, color: colorScheme.primary),
+                    child: CqIcon(CqIconKind.search, icon: Icons.search_rounded, size: 16, color: colorScheme.primary),
                   ),
                   title: Text.rich(
                     TextSpan(
@@ -1951,7 +1952,7 @@ class _SuggestionList extends StatelessWidget {
                     color: colorScheme.primary.withValues(alpha: isDark ? .18 : .10),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: Icon(Icons.search_rounded, size: 16, color: colorScheme.primary),
+                  child: CqIcon(CqIconKind.search, icon: Icons.search_rounded, size: 16, color: colorScheme.primary),
                 ),
                 title: _highlighted(context, suggestion, query),
                 onTap: () => onTap(suggestion),

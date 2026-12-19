@@ -8,6 +8,7 @@ import '../../services/disk_cached_image_provider.dart';
 import '../../services/local_artwork_service.dart';
 import '../../services/network_monitor.dart';
 import '../form_factor.dart';
+import '../theme/coolquack_ui.dart';
 
 /// 图片解码尺寸档位。
 ///
@@ -379,32 +380,8 @@ class _Fallback extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    // 无封面默认图：改用 M3 语义色阶（不再写死 0xFF70D6FF 蓝），
-    // 并按可用尺寸放大音符（原来固定 28，小卡片里显得很空）。
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final side = constraints.biggest.shortestSide;
-        final iconSize = side.isFinite ? (side * .46).clamp(24.0, 96.0) : 40.0;
-        return DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                colorScheme.primaryContainer,
-                colorScheme.secondaryContainer,
-              ],
-            ),
-          ),
-          child: Icon(
-            icon,
-            color: colorScheme.onPrimaryContainer.withValues(alpha: .75),
-            size: iconSize,
-          ),
-        );
-      },
-    );
+    // 无封面默认图：图二（CoolQuack 默认唱片图）。失败回退到原音符图标。
+    return CqFallbackCover(icon: icon);
   }
 }
 

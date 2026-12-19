@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'm3_floating_nav_bar.dart';
+import '../theme/coolquack_ui.dart';
 
 /// 全局搜索框（唯一实现，全站复用）。
 ///
@@ -160,9 +161,10 @@ class _M3GlobalSearchBarState extends State<M3GlobalSearchBar>
                         color: scheme.primary,
                         shape: BoxShape.circle,
                       ),
-                      // 只保留音符（放大一档），去掉声波。
-                      child: Icon(
-                        Icons.music_note,
+                      // 默认 UI 保留音符；CoolQuack 主题用鸭鸭搜索图标。
+                      child: CqIcon(
+                        CqIconKind.search,
+                        icon: Icons.music_note,
                         size: 22,
                         color: scheme.onPrimary,
                       ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../form_factor.dart';
+import '../theme/coolquack_ui.dart';
 
 /// 字号档位对应的中文文案。
 ///
@@ -125,7 +126,7 @@ class SettingsTile extends StatelessWidget {
                             color: effectiveColor,
                           ),
                         )
-                      : Icon(icon, size: 20, color: effectiveColor),
+                      : _cqIconOr(icon, size: 22, color: effectiveColor),
                 ),
               ),
               const SizedBox(width: 14),
@@ -216,7 +217,7 @@ class SettingsSwitchTile extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Center(
-                  child: Icon(icon, size: 20, color: effectiveColor),
+                  child: _cqIconOr(icon, size: 22, color: effectiveColor),
                 ),
               ),
               const SizedBox(width: 14),
@@ -272,4 +273,12 @@ class SettingsDivider extends StatelessWidget {
       ).colorScheme.outlineVariant.withValues(alpha: .24),
     );
   }
+}
+
+
+/// 图标 → CoolQuack 素材或原 Material 图标的统一入口（设置页全部 tile 复用）。
+Widget _cqIconOr(IconData icon, {double size = 22, Color? color}) {
+  final kind = cqKindForIcon(icon);
+  if (kind == null) return Icon(icon, size: size, color: color);
+  return CqIcon(kind, icon: icon, size: size, color: color);
 }

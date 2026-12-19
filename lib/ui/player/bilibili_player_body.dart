@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
@@ -15,6 +14,8 @@ import 'bilibili_controls.dart';
 import 'bilibili_danmaku_overlay.dart';
 import 'bilibili_download.dart';
 import 'bilibili_fullscreen.dart';
+import 'player_controls.dart';
+import '../theme/coolquack_ui.dart';
 
 /// B站源的播放页（视频样式）。
 ///
@@ -61,6 +62,8 @@ class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody> {
   String? _actualQualityLabel;
   bool _audioWasPlaying = false;
   int _videoToken = 0;
+  final PageController _pager = PageController();
+  int _pagerIndex = 0;
 
   // —— 元信息 ——
   /// 默认清晰度：1080P（qn=80），不默认 4K。B站 playurl 的合流流一般封顶
@@ -138,12 +141,17 @@ class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody> {
         } catch (_) {}
       }());
     }
+    _pagerIndex = 0;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _pager.hasClients) _pager.jumpToPage(0);
+    });
     _bootstrap();
   }
 
   @override
   void dispose() {
     _videoToken++;
+    _pager.dispose();
     _handoffAudioOnDispose();
     _source.dispose();
     super.dispose();
@@ -881,87 +889,131 @@ class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody> {
 
   @override
   Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        PageView(
+          controller: _pager,
+          onPageChanged: (v) => setState(() => _pagerIndex = v),
+          children: [
+            _buildPlayerPage(context),
+            _buildCommentsPage(context),
+          ],
+        ),
+        // 底部翻页圆点：提示左右滑动（第一页播放 / 第二页评论）。
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 4,
+          child: IgnorePointer(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _pagerDot(0),
+                const SizedBox(width: 6),
+                _pagerDot(1),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _pagerDot(int index) {
+    final active = _pagerIndex == index;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOutCubic,
+      width: active ? 16 : 6,
+      height: 5,
+      decoration: BoxDecoration(
+        color: active ? Colors.white : Colors.white.withValues(alpha: 0.36),
+        borderRadius: BorderRadius.circular(3),
+      ),
+    );
+  }
+
+  /// 第一页：音乐模式风格的播放界面。
+  /// 封面/视频 → 标题信息 → 音乐模式进度条 → 上一首/播放/下一首/全屏 →
+  /// 显眼的看视频/听音乐按钮 → 清晰度/弹幕/选集/下载。
+  Widget _buildPlayerPage(BuildContext context) {
+    final ratio = _stageRatio;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final wide =
-            constraints.maxWidth > constraints.maxHeight &&
+        final wide = constraints.maxWidth > constraints.maxHeight &&
             constraints.maxHeight < 560;
-        // 视频模式跟随视频实际宽高比（竖屏/4:3 视频不再被硬塞进 16:9 小黑框）；
-        // 封面模式保持 16:9。
-        final video = _video;
-        final stageRatio =
-            _showVideo &&
-                video != null &&
-                video.value.isInitialized &&
-                video.value.aspectRatio > 0
-            ? video.value.aspectRatio
-            : 16 / 9;
-        Widget stage;
-        if (wide) {
-          stage = Expanded(
-            child: Center(
-              child: AspectRatio(
-                aspectRatio: stageRatio,
-                child: _buildStageSurface(context),
-              ),
-            ),
-          );
-        } else {
-          final stageHeight = math.min(
-            constraints.maxWidth / stageRatio,
-            constraints.maxHeight * 0.46,
-          );
-          stage = SizedBox(
-            height: stageHeight,
-            width: double.infinity,
-            child: Center(
-              child: AspectRatio(
-                aspectRatio: stageRatio,
-                child: _buildStageSurface(context),
-              ),
-            ),
-          );
-        }
-
+        final stage = Center(
+          child: AspectRatio(
+            aspectRatio: ratio,
+            child: _buildStageSurface(context),
+          ),
+        );
         if (wide) {
           return Row(
             children: [
+              Expanded(flex: 5, child: stage),
               Expanded(
-                flex: 5,
-                child: Column(
-                  children: [stage, _buildMeta(), _buildControls(context)],
+                flex: 4,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.only(bottom: 18),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _buildMeta(),
+                      _buildProgressSection(),
+                      _buildTransport(),
+                      _buildVideoSwitch(),
+                      _buildActionBar(),
+                    ],
+                  ),
                 ),
               ),
-              Expanded(flex: 4, child: _buildComments()),
             ],
           );
         }
         return Column(
           children: [
-            stage,
+            Expanded(child: stage),
             _buildMeta(),
-            _buildControls(context),
-            Expanded(child: _buildComments()),
+            _buildProgressSection(),
+            _buildTransport(),
+            _buildVideoSwitch(),
+            _buildActionBar(),
+            const SizedBox(height: 14),
           ],
         );
       },
     );
   }
 
-  Widget _buildComments() {
-    return BilibiliCommentsView(
-      items: _comments,
-      isLoading: _commentsLoading,
-      isLoadingMore: _commentsLoadingMore,
-      hasMore: _commentsHasMore,
-      limited: _commentsLimited,
-      error: _commentsError,
-      loadMoreError: _commentsMoreError,
-      total: _commentsTotal,
-      onRefresh: _refreshComments,
-      onRetry: _retryComments,
-      onLoadMore: _loadMoreComments,
+  Widget _buildCommentsPage(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 2, bottom: 20),
+      child: BilibiliCommentsView(
+        items: _comments,
+        isLoading: _commentsLoading,
+        isLoadingMore: _commentsLoadingMore,
+        hasMore: _commentsHasMore,
+        limited: _commentsLimited,
+        error: _commentsError,
+        loadMoreError: _commentsMoreError,
+        total: _commentsTotal,
+        onRefresh: _refreshComments,
+        onRetry: _retryComments,
+        onLoadMore: _loadMoreComments,
+      ),
     );
+  }
+
+  double get _stageRatio {
+    final video = _video;
+    if (_showVideo &&
+        video != null &&
+        video.value.isInitialized &&
+        video.value.aspectRatio > 0) {
+      return video.value.aspectRatio;
+    }
+    return 16 / 9;
   }
 
   Widget _buildMeta() {
@@ -1013,29 +1065,21 @@ class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody> {
       children: [
         const ColoredBox(color: Colors.black),
         if (_showVideo && video != null) ...[
-          Center(
-            child: ValueListenableBuilder<VideoPlayerValue>(
-              valueListenable: video,
-              builder: (context, v, _) {
-                final ratio = v.isInitialized && v.aspectRatio > 0
-                    ? v.aspectRatio
-                    : 16 / 9;
-                return AspectRatio(
+          ValueListenableBuilder<VideoPlayerValue>(
+            valueListenable: video,
+            builder: (context, v, _) {
+              final ratio = v.isInitialized && v.aspectRatio > 0
+                  ? v.aspectRatio
+                  : 16 / 9;
+              return Center(
+                child: AspectRatio(
                   aspectRatio: ratio,
                   child: VideoPlayer(video),
-                );
-              },
-            ),
+                ),
+              );
+            },
           ),
-          // 整块视频区域点击暂停/继续（全屏按钮等叠在上层不冲突）。
-          Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: _toggleVideoPlay,
-              child: const SizedBox.expand(),
-            ),
-          ),
-          // 开关弹幕只切 enabled（组件保持挂载，内部 clear/pause），不重建弹幕层。
+          // 弹幕层保留在画面上（非按钮、不接收点击）。
           if (_danmaku.isNotEmpty)
             Positioned.fill(
               child: IgnorePointer(
@@ -1046,47 +1090,6 @@ class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody> {
                 ),
               ),
             ),
-          // 暂停时的中央播放图标（仅视觉，点击由整块区域接管）。
-          Positioned.fill(
-            child: IgnorePointer(
-              child: ValueListenableBuilder<VideoPlayerValue>(
-                valueListenable: video,
-                builder: (_, v, _) {
-                  if (v.isPlaying) return const SizedBox.shrink();
-                  return Center(
-                    child: Container(
-                      width: 58,
-                      height: 58,
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.42),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.play_arrow_rounded,
-                        color: Colors.white,
-                        size: 38,
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ),
-          Positioned(
-            top: 6,
-            right: 6,
-            child: IconButton.filledTonal(
-              tooltip: '全屏',
-              style: IconButton.styleFrom(
-                backgroundColor: Colors.black.withValues(alpha: 0.42),
-                foregroundColor: Colors.white,
-                minimumSize: const Size(40, 40),
-                padding: const EdgeInsets.all(6),
-              ),
-              onPressed: _openFullscreen,
-              icon: const Icon(Icons.fullscreen_rounded, size: 24),
-            ),
-          ),
         ] else ...[
           if (cover.isNotEmpty)
             Image.network(
@@ -1099,26 +1102,7 @@ class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody> {
           else
             const ColoredBox(color: Colors.black26),
         ],
-        // B站式进度条：贴在视频/封面底部渐变上，不额外占一行高度，
-        // 把空间留给评论区（解决页面大片空白/内容被挤到顶端的问题）。
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          child: DecoratedBox(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0x00000000), Color(0xCC000000)],
-              ),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(8, 16, 8, 2),
-              child: _buildProgressBar(),
-            ),
-          ),
-        ),
+        // 加载中遮罩：仅状态提示，无按钮。
         if (_busy)
           Positioned.fill(
             child: ColoredBox(
@@ -1145,6 +1129,7 @@ class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody> {
               ),
             ),
           ),
+        // 加载失败：只提示，重试走下方显眼的「看视频」按钮。
         if (_error != null && !_showVideo)
           Positioned.fill(
             child: ColoredBox(
@@ -1172,11 +1157,13 @@ class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody> {
                           height: 1.35,
                         ),
                       ),
-                      const SizedBox(height: 10),
-                      FilledButton.tonalIcon(
-                        onPressed: _busy ? null : _enterVideo,
-                        icon: const Icon(Icons.refresh_rounded, size: 18),
-                        label: const Text('重试'),
+                      const SizedBox(height: 4),
+                      const Text(
+                        '点下方「看视频」重试',
+                        style: TextStyle(
+                          color: Color(0x99FFFFFF),
+                          fontSize: 11,
+                        ),
                       ),
                     ],
                   ),
@@ -1188,94 +1175,206 @@ class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody> {
     );
   }
 
-  /// 视频/音频共用进度条（贴在视频/封面舞台底部）。
-  Widget _buildProgressBar() {
+  /// 音乐模式风格的进度条，位于播放/暂停控件上方。
+  Widget _buildProgressSection() {
     final video = _video;
     if (_showVideo && video != null && video.value.isInitialized) {
       final activeVideo = video;
-      return ValueListenableBuilder<VideoPlayerValue>(
-        valueListenable: activeVideo,
-        builder: (context, v, _) {
-          final buffered = v.buffered.isEmpty ? null : v.buffered.last.end;
-          return BiliProgressBar(
-            position: v.position,
-            duration: v.duration,
-            buffered: buffered,
-            onSeek: (d) => unawaited(activeVideo.seekTo(d)),
-          );
-        },
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+        child: ValueListenableBuilder<VideoPlayerValue>(
+          valueListenable: activeVideo,
+          builder: (context, v, _) {
+            final buffered = v.buffered.isEmpty ? null : v.buffered.last.end;
+            return _BiliMusicProgress(
+              position: v.position,
+              duration: v.duration,
+              buffered: buffered,
+              onSeek: (d) => unawaited(activeVideo.seekTo(d)),
+            );
+          },
+        ),
       );
     }
-    return ValueListenableBuilder<Duration>(
-      valueListenable: widget.player.positionListenable,
-      builder: (context, _, _) {
-        return BiliProgressBar(
-          position: widget.player.smoothPosition,
-          duration: widget.player.duration,
-          onSeek: (d) => unawaited(widget.player.seek(d)),
-        );
-      },
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Progress(player: widget.player, bright: true),
     );
   }
 
-  Widget _buildControls(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [_buildTransport(), _buildActionBar()],
-    );
-  }
-
+  /// 音乐模式尺寸的播放控制：上一首 64 / 播放 80 / 下一首 64；
+  /// 全屏按钮放在同一排右侧（只在视频模式出现）。
   Widget _buildTransport() {
     final video = _video;
+    final showingVideo = _showVideo && video != null && video.value.isInitialized;
+
+    Widget previousButton() => SizedBox.square(
+          dimension: 64,
+          child: IconButton(
+            tooltip: '上一首',
+            padding: EdgeInsets.zero,
+            iconSize: 46,
+            color: Colors.white,
+            onPressed: _busy ? null : () => _skip(-1),
+            icon: CqIcon(
+              CqIconKind.prev,
+              icon: Icons.skip_previous_rounded,
+              size: 46,
+              color: Colors.white,
+            ),
+          ),
+        );
+
+    Widget nextButton() => SizedBox.square(
+          dimension: 64,
+          child: IconButton(
+            tooltip: '下一首',
+            padding: EdgeInsets.zero,
+            iconSize: 46,
+            color: Colors.white,
+            onPressed: _busy ? null : () => _skip(1),
+            icon: CqIcon(
+              CqIconKind.next,
+              icon: Icons.skip_next_rounded,
+              size: 46,
+              color: Colors.white,
+            ),
+          ),
+        );
+
     Widget playButton;
-    if (_showVideo && video != null && video.value.isInitialized) {
+    if (showingVideo) {
       final activeVideo = video;
       playButton = ValueListenableBuilder<VideoPlayerValue>(
         valueListenable: activeVideo,
-        builder: (context, v, _) => BiliPlayButton(
-          playing: v.isPlaying,
-          loading: v.isBuffering && v.isPlaying,
-          onPressed: _toggleVideoPlay,
+        builder: (context, v, _) => SizedBox.square(
+          dimension: 80,
+          child: IconButton(
+            tooltip: v.isPlaying ? '暂停' : '播放',
+            padding: EdgeInsets.zero,
+            iconSize: 64,
+            color: Colors.white,
+            onPressed: _toggleVideoPlay,
+            icon: CqIcon(
+              v.isPlaying ? CqIconKind.pause : CqIconKind.play,
+              icon: v.isPlaying
+                  ? Icons.pause_rounded
+                  : Icons.play_arrow_rounded,
+              size: 64,
+              color: Colors.white,
+            ),
+          ),
         ),
       );
     } else {
       playButton = ListenableBuilder(
         listenable: widget.player,
-        builder: (context, _) => BiliPlayButton(
-          playing: widget.player.isPlaying,
-          onPressed: () => unawaited(widget.player.togglePlay()),
+        builder: (context, _) => SizedBox.square(
+          dimension: 80,
+          child: IconButton(
+            tooltip: widget.player.isPlaying ? '暂停' : '播放',
+            padding: EdgeInsets.zero,
+            iconSize: 64,
+            color: Colors.white,
+            onPressed: widget.player.isPreparing
+                ? null
+                : () => unawaited(widget.player.togglePlay()),
+            icon: CqIcon(
+              widget.player.isPlaying ? CqIconKind.pause : CqIconKind.play,
+              icon: widget.player.isPlaying
+                  ? Icons.pause_rounded
+                  : Icons.play_arrow_rounded,
+              size: 64,
+              color: Colors.white,
+            ),
+          ),
         ),
       );
     }
+
+    final fullscreenButton = showingVideo
+        ? Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: SizedBox.square(
+              dimension: 48,
+              child: IconButton(
+                tooltip: '全屏',
+                padding: EdgeInsets.zero,
+                iconSize: 27,
+                color: Colors.white,
+                onPressed: _openFullscreen,
+                icon: const Icon(Icons.fullscreen_rounded),
+              ),
+            ),
+          )
+        : null;
+
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+      padding: const EdgeInsets.only(top: 2, bottom: 4),
+      child: Stack(
+        alignment: Alignment.center,
         children: [
-          IconButton(
-            tooltip: '上一首',
-            onPressed: _busy ? null : () => _skip(-1),
-            icon: const Icon(Icons.skip_previous_rounded),
-            iconSize: 32,
-            color: Colors.white,
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              previousButton(),
+              const SizedBox(width: 9),
+              playButton,
+              const SizedBox(width: 9),
+              nextButton(),
+            ],
           ),
-          const SizedBox(width: 20),
-          playButton,
-          const SizedBox(width: 20),
-          IconButton(
-            tooltip: '下一首',
-            onPressed: _busy ? null : () => _skip(1),
-            icon: const Icon(Icons.skip_next_rounded),
-            iconSize: 32,
-            color: Colors.white,
-          ),
+          if (fullscreenButton != null)
+            Align(alignment: Alignment.centerRight, child: fullscreenButton),
         ],
       ),
     );
   }
 
-  Widget _buildActionBar() {
+  /// 显眼的视频/音乐切换按钮：白底黑字大胶囊，第一页视觉主操作之一。
+  Widget _buildVideoSwitch() {
     final showing = _showVideo && _video != null;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 2, 24, 8),
+      child: SizedBox(
+        height: 46,
+        width: double.infinity,
+        child: FilledButton.icon(
+          onPressed: _busy ? null : (showing ? _exitVideo : _enterVideo),
+          icon: _busy
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.2,
+                    color: Colors.black,
+                  ),
+                )
+              : Icon(
+                  showing
+                      ? Icons.music_note_rounded
+                      : Icons.smart_display_rounded,
+                  size: 20,
+                ),
+          label: Text(
+            showing ? '听音乐' : '看视频',
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+          ),
+          style: FilledButton.styleFrom(
+            backgroundColor: Colors.white,
+            foregroundColor: Colors.black,
+            disabledBackgroundColor: Colors.white24,
+            disabledForegroundColor: Colors.white70,
+            elevation: 0,
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            shape: const StadiumBorder(),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildActionBar() {
     final danmakuValue = _danmakuLoading
         ? '加载中'
         : (_danmakuOn && _danmakuError != null && _danmaku.isEmpty
@@ -1284,21 +1383,10 @@ class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody> {
                     ? _formatCount(_danmaku.length)
                     : (_danmakuOn ? '已开' : null)));
     return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
+      padding: const EdgeInsets.fromLTRB(8, 0, 8, 0),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: BiliActionButton(
-              icon: showing
-                  ? Icons.music_note_rounded
-                  : Icons.play_circle_outline_rounded,
-              label: showing ? '返回封面' : '看视频',
-              active: showing,
-              emphasized: !showing,
-              onTap: _busy ? null : (showing ? _exitVideo : _enterVideo),
-            ),
-          ),
           Expanded(
             child: BiliActionButton(
               icon: Icons.high_quality_rounded,
@@ -1400,3 +1488,90 @@ class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody> {
     return text;
   }
 }
+
+/// 视频模式的音乐风格进度条：与音乐模式 `Progress` 同样的无圆点 Slider +
+/// 时间行，只是数据源绑定 video 控制器（视频/音频切换时保持同一版式）。
+class _BiliMusicProgress extends StatefulWidget {
+  const _BiliMusicProgress({
+    required this.position,
+    required this.duration,
+    required this.onSeek,
+    this.buffered,
+  });
+
+  final Duration position;
+  final Duration duration;
+  final ValueChanged<Duration> onSeek;
+  final Duration? buffered;
+
+  @override
+  State<_BiliMusicProgress> createState() => _BiliMusicProgressState();
+}
+
+class _BiliMusicProgressState extends State<_BiliMusicProgress> {
+  double? _dragValue;
+
+  @override
+  Widget build(BuildContext context) {
+    final max = widget.duration.inMilliseconds <= 0
+        ? 1.0
+        : widget.duration.inMilliseconds.toDouble();
+    final value = (_dragValue ?? widget.position.inMilliseconds.toDouble())
+        .clamp(0.0, max)
+        .toDouble();
+    final shownPosition = _dragValue != null
+        ? Duration(milliseconds: _dragValue!.round())
+        : widget.position;
+    final textColor = Colors.white.withValues(alpha: .64);
+    return Column(
+      children: [
+        SliderTheme(
+          data: SliderTheme.of(context).copyWith(
+            trackHeight: 6,
+            thumbShape: const RoundSliderThumbShape(
+              enabledThumbRadius: 12,
+              disabledThumbRadius: 12,
+              elevation: 0,
+              pressedElevation: 0,
+            ),
+            overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
+            activeTrackColor: Colors.white.withValues(alpha: .86),
+            inactiveTrackColor: Colors.white.withValues(alpha: .25),
+            thumbColor: Colors.transparent,
+            disabledThumbColor: Colors.transparent,
+            overlayColor: Colors.transparent,
+            activeTickMarkColor: Colors.transparent,
+            inactiveTickMarkColor: Colors.transparent,
+          ),
+          child: Slider(
+            value: value,
+            max: max,
+            onChanged: (v) => setState(() => _dragValue = v),
+            onChangeEnd: (v) async {
+              final target = Duration(milliseconds: v.round());
+              if (mounted) setState(() => _dragValue = null);
+              widget.onSeek(target);
+            },
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Row(
+            children: [
+              Text(
+                formatDuration(shownPosition),
+                style: TextStyle(color: textColor),
+              ),
+              const Spacer(),
+              Text(
+                formatDuration(widget.duration),
+                style: TextStyle(color: textColor),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+

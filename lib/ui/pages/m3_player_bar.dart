@@ -5,6 +5,7 @@ import '../../controllers/player_controller.dart';
 import '../../models/music_models.dart';
 import '../player/player_route.dart';
 import '../widgets/toast.dart';
+import '../theme/coolquack_ui.dart';
 
 /// M3 播放页顶部栏：关闭 + 歌曲信息 + 更多，下滑关闭手势。
 ///
@@ -75,7 +76,11 @@ class M3PlayerTopBar extends StatelessWidget {
                 IconButton(
                   tooltip: '更多',
                   onPressed: onMore,
-                  icon: const Icon(Icons.more_vert, color: Colors.white),
+                  icon: CqIcon(
+                    CqIconKind.more,
+                    icon: Icons.more_vert,
+                    color: Colors.white,
+                  ),
                 ),
               ],
             ),
@@ -124,11 +129,19 @@ class CenterDisc extends StatelessWidget {
             minimumSize: const Size(56, 56),
           ),
           onPressed: () => _openPlayer(context),
-          icon: Icon(
-            hasSong
-                ? (playing ? Icons.pause : Icons.play_arrow)
-                : Icons.music_note,
-          ),
+          icon: hasSong
+              ? CqIcon(
+                  playing ? CqIconKind.pause : CqIconKind.play,
+                  icon: playing ? Icons.pause : Icons.play_arrow,
+                  size: 28,
+                  color: scheme.onPrimaryContainer,
+                )
+              : ClipOval(
+                  child: CqDefaultCover(
+                    size: 30,
+                    iconSize: 20,
+                  ),
+                ),
         );
       },
     );

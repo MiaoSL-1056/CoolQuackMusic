@@ -24,6 +24,7 @@ import 'home_page.dart';
 import 'library_page.dart';
 import 'search_page.dart';
 import 'settings_page.dart';
+import '../theme/coolquack_ui.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({
@@ -537,8 +538,9 @@ class _AppShellState extends State<AppShell>
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    Icons.search_rounded,
+                  CqIcon(
+                    CqIconKind.search,
+                    icon: Icons.search_rounded,
                     color: isDark
                         ? colorScheme.onSurface.withValues(alpha: .92)
                         : colorScheme.onSurfaceVariant,
@@ -626,7 +628,12 @@ class _AppShellState extends State<AppShell>
           IconButton(
             tooltip: '设置',
             iconSize: 28, // Increased iconSize from default (24)
-            icon: const Icon(Icons.settings_rounded),
+            icon: CqIcon(
+              CqIconKind.settings,
+              icon: Icons.settings_rounded,
+              size: 28,
+              color: colorScheme.onSurface,
+            ),
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute(

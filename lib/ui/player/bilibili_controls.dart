@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/coolquack_ui.dart';
 
 /// B站播放页专用进度条（视频/音频共用）：
 /// - 缓冲条 + 已播条 + 圆形拖柄，视觉与 B站播放器一致；
@@ -338,10 +339,23 @@ class BiliActionButton extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  icon,
-                  size: 23,
-                  color: enabled ? foreground : Colors.white38,
+                Builder(
+                  builder: (_) {
+                    final kind = cqKindForIcon(icon);
+                    if (kind == null) {
+                      return Icon(
+                        icon,
+                        size: 23,
+                        color: enabled ? foreground : Colors.white38,
+                      );
+                    }
+                    return CqIcon(
+                      kind,
+                      icon: icon,
+                      size: 26,
+                      color: enabled ? foreground : Colors.white38,
+                    );
+                  },
                 ),
                 const SizedBox(height: 3),
                 Text(

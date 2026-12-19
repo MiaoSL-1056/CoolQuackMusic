@@ -6,6 +6,7 @@ import 'artwork.dart';
 import 'marquee_text.dart';
 import 'now_playing_badge.dart';
 import 'toast.dart';
+import '../theme/coolquack_ui.dart';
 
 /// 移动端统一歌曲行（歌单 / 搜索结果 / 歌手页共用；桌面端表格不动）。
 ///
@@ -333,7 +334,12 @@ class AppSongRowMenuButton extends StatelessWidget {
       iconSize: 19,
       color: colorScheme.onSurfaceVariant.withValues(alpha: .55),
       onPressed: onPressed,
-      icon: const Icon(Icons.more_vert_rounded),
+      icon: CqIcon(
+        CqIconKind.more,
+        icon: Icons.more_vert_rounded,
+        size: 19,
+        color: colorScheme.onSurfaceVariant.withValues(alpha: .55),
+      ),
     );
   }
 }

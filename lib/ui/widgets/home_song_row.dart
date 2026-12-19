@@ -10,6 +10,7 @@ import 'desktop_anchored_menu.dart';
 import 'marquee_text.dart';
 import 'now_playing_badge.dart';
 import 'song_action_sheets.dart';
+import '../theme/coolquack_ui.dart';
 
 /// 首页歌曲行。
 ///
@@ -260,15 +261,18 @@ class _HomeSongRowState extends State<HomeSongRow> {
                       // 单击动作 → 手型（IconButton 默认在桌面原生解析为箭头）。
                       mouseCursor: SystemMouseCursors.click,
                       onPressed: widget.onLikeTap,
-                      icon: Icon(
-                        widget.isLiked
-                            ? Icons.favorite_rounded
-                            : Icons.favorite_border_rounded,
-                        color: widget.isLiked
-                            ? Colors.redAccent
-                            : colorScheme.outline,
-                        size: isDesktop ? 20 : 22,
-                      ),
+                      icon: widget.isLiked
+                          ? CqIcon(
+                              CqIconKind.favorite,
+                              icon: Icons.favorite_rounded,
+                              size: isDesktop ? 20 : 22,
+                              color: Colors.redAccent,
+                            )
+                          : Icon(
+                              Icons.favorite_border_rounded,
+                              color: colorScheme.outline,
+                              size: isDesktop ? 20 : 22,
+                            ),
                       visualDensity: VisualDensity.compact,
                     ),
                     Builder(
@@ -280,7 +284,12 @@ class _HomeSongRowState extends State<HomeSongRow> {
                             moreButtonContext,
                             anchor: anchorBelow(moreButtonContext),
                           ),
-                          icon: const Icon(Icons.more_horiz_rounded),
+                          icon: CqIcon(
+                            CqIconKind.more,
+                            icon: Icons.more_horiz_rounded,
+                            size: isDesktop ? 18 : 20,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
                           iconSize: isDesktop ? 18 : 20,
                           visualDensity: VisualDensity.compact,
                         );

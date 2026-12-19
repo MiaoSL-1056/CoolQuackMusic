@@ -95,15 +95,20 @@ def save_ico(img: Image.Image, path: Path) -> None:
 
 
 def make_adaptive(img: Image.Image, bg: tuple[int, int, int]) -> tuple[Image.Image, Image.Image, Image.Image]:
-    """返回 (background, foreground, monochrome) 的 432px 基准图。"""
-    opaque = is_opaque(img)
+    """返回 (background, foreground, monochrome) 的 432px 基准图。
+
+    图一是带纯色背景的完整头像；直接把它铺成 adaptive background 会被
+    launcher 裁掉四边 18dp，因此统一改为：背景取图一角落主色（或 --bg），
+    前景把整张图按 66/108 安全区缩放居中，保证完整图案都在。
+    """
     base = Image.new('RGBA', (432, 432), (0, 0, 0, 0))
-    if opaque:
-        background = resize(img, 432)
-        foreground = Image.new('RGBA', (432, 432), (0, 0, 0, 0))
-        monochrome = Image.new('RGBA', (432, 432), (0, 0, 0, 0))
-        return background, foreground, monochrome
-    # 透明 Logo：background 纯色，foreground 放在 66/108 安全区（约 61%）。
+    if is_opaque(img):
+        # 取四个角的平均色作为自适应背景，让图一的纯色底和背景无缝衔接。
+        w, h = img.size
+        # 图一的鸭子身体可能压到某个角，不能直接平均；取四角里出现最多的颜色。
+        corners = [img.getpixel((0, 0))[:3], img.getpixel((w - 1, 0))[:3],
+                   img.getpixel((0, h - 1))[:3], img.getpixel((w - 1, h - 1))[:3]]
+        bg = max(set(corners), key=corners.count)
     background = Image.new('RGBA', (432, 432), (*bg, 255))
     inner = int(432 * 0.62)
     logo = resize(img, inner)
