@@ -129,14 +129,14 @@ class _MusicProgressBarState extends State<MusicProgressBar> {
                 onHorizontalDragCancel: () =>
                     setState(() => _dragRatio = null),
                 child: SizedBox(
-                  height: 34,
+                  height: 48,
                   child: Stack(
                     clipBehavior: Clip.none,
                     children: [
                       Positioned(
                         left: _horizontalPadding,
                         right: _horizontalPadding,
-                        top: 14,
+                        top: 21,
                         height: 6,
                         child: CustomPaint(
                           painter: _MusicProgressPainter(
