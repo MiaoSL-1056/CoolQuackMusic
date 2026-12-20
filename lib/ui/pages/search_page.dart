@@ -669,7 +669,10 @@ class _SearchPageState extends State<SearchPage> {
     //   底色、带 leading 图标与 trailing 清除），放在 AppBar 下方独立一行；
     // - **SegmentedButton**：M3 的「视图切换」语义，替代结果类型胶囊。
     return Scaffold(
-      backgroundColor: colorScheme.surface,
+      backgroundColor:
+          ThemeController.instance.isCoolQuack
+          ? Colors.transparent
+          : colorScheme.surface,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -765,7 +768,10 @@ class _SearchPageState extends State<SearchPage> {
                       const SizedBox(width: 6),
                       Text(
                         '音乐源',
-                        style: Theme.of(context).textTheme.bodyMedium,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                       const SizedBox(width: 2),
                       Switch(

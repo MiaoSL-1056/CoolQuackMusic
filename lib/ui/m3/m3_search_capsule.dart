@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import '../../controllers/theme_controller.dart';
 
@@ -97,14 +99,49 @@ class M3SearchCapsuleState extends State<M3SearchCapsule> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
     return Padding(
       padding: widget.margin,
       child: SizedBox(
         height: 48,
-        child: CustomPaint(
-          painter: _CapsuleBorderPainter(color: scheme.primary, width: 3),
-          child: Row(
+        child: Builder(
+          builder: (context) {
+            final cool = ThemeController.instance.isCoolQuack;
+            if (!cool) {
+              return CustomPaint(
+                painter: _CapsuleBorderPainter(color: scheme.primary, width: 3),
+                child: _buildRow(context, scheme),
+              );
+            }
+            final isDark = scheme.brightness == Brightness.dark;
+            final radius = BorderRadius.circular(24);
+            return ClipRRect(
+              borderRadius: radius,
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? Colors.white.withValues(alpha: .10)
+                        : Colors.white.withValues(alpha: .56),
+                    borderRadius: radius,
+                    border: Border.all(
+                      color: scheme.primary.withValues(alpha: .22),
+                      width: 1,
+                    ),
+                  ),
+                  child: _buildRow(context, scheme),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRow(BuildContext context, ColorScheme scheme) {
+    final textTheme = Theme.of(context).textTheme;
+    return Row(
             children: [
               if (widget.onIdentify != null) ...[
                 const SizedBox(width: 5),
@@ -214,10 +251,7 @@ class M3SearchCapsuleState extends State<M3SearchCapsule> {
                     ),
                   ),
                 ),
-            ],
-          ),
-        ),
-      ),
+      ],
     );
   }
 }

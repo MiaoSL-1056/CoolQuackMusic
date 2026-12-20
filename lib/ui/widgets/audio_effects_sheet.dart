@@ -311,15 +311,14 @@ class _SelectableCard extends StatelessWidget {
       selected: selected,
       button: true,
       child: Material(
-        color: isDark
-            ? colorScheme.surfaceContainerHighest
-            : const Color(0xFFF1F2F5),
+        // 小卡片不用描边：选中用主题色浅底 + 角标，未选中用中性底。
+        color: selected
+            ? colorScheme.primaryContainer
+            : (isDark
+                  ? colorScheme.surfaceContainerHighest
+                  : const Color(0xFFF1F2F5)),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
-          side: BorderSide(
-            width: 1.6,
-            color: selected ? colorScheme.primary : Colors.transparent,
-          ),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(

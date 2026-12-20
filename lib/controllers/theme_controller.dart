@@ -99,6 +99,7 @@ class ThemeController extends ChangeNotifier {
   // ===== SharedPreferences keys =====
   static const _seedColorKey = 'theme.seed_color';
   static const _uiStyleKey = 'theme.ui_style';
+  static const _useSystemFontKey = 'theme.use_system_font';
   static const _uiStyleBeforeSeedKey = 'theme.ui_style_before_seed';
   static const _uiStyleBeforeModeKey = 'theme.ui_style_before_mode';
   static const _uiStyleBeforeGoogleKey = 'theme.ui_style_before_google';
@@ -180,6 +181,7 @@ class ThemeController extends ChangeNotifier {
   Color _seedColor = defaultSeedColor;
   ThemeMode _themeMode = ThemeMode.system;
   UiStyle _uiStyle = UiStyle.material;
+  bool _useSystemFont = false;
   Color? _seedBeforeCoolQuack;
   ThemeMode? _modeBeforeCoolQuack;
   bool? _googleBeforeCoolQuack;
@@ -246,6 +248,9 @@ class ThemeController extends ChangeNotifier {
 
   Color get seedColor => _seedColor;
   UiStyle get uiStyle => _uiStyle;
+
+  /// 是否使用系统字体（默认 false：Inter + 霞鹜975黑体）。
+  bool get useSystemFont => _useSystemFont;
   bool get isCoolQuack => _uiStyle == UiStyle.coolQuack;
 
   /// 当前外观模式（跟随系统/浅色/深色）。
@@ -535,6 +540,7 @@ class ThemeController extends ChangeNotifier {
       _ => ThemeMode.system,
     };
     _uiStyle = UiStyle.fromStorage(prefs.getString(_uiStyleKey));
+    _useSystemFont = prefs.getBool(_useSystemFontKey) ?? false;
     if (_uiStyle == UiStyle.coolQuack) {
       final prevSeed = prefs.getInt(_uiStyleBeforeSeedKey);
       final prevMode = prefs.getString(_uiStyleBeforeModeKey);
@@ -572,6 +578,15 @@ class ThemeController extends ChangeNotifier {
     _seedColor = color;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_seedColorKey, color.toARGB32());
+    notifyListeners();
+  }
+
+  /// 切换「使用系统字体」。开启后不再注入 Inter / 霞鹜975黑体。
+  Future<void> setUseSystemFont(bool value) async {
+    if (_useSystemFont == value) return;
+    _useSystemFont = value;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_useSystemFontKey, value);
     notifyListeners();
   }
 

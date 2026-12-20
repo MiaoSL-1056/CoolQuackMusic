@@ -126,15 +126,7 @@ class _SourceManagerPageState extends State<SourceManagerPage> {
     if (url == null || url.isEmpty) return;
     setState(() => _importing = true);
     try {
-      final client = HttpClient();
-      final req = await client.getUrl(Uri.parse(url));
-      final resp = await req.close();
-      final bytes = await resp.fold<List<int>>(
-        <int>[],
-        (p, e) => p..addAll(e),
-      );
-      client.close();
-      final script = utf8.decode(bytes);
+      final script = await _downloadScript(url);
       final error = await _manager.registerScript(script: script);
       if (!mounted) return;
       setState(() => _importing = false);
@@ -144,6 +136,59 @@ class _SourceManagerPageState extends State<SourceManagerPage> {
       setState(() => _importing = false);
       _toast('下载失败：$e');
     }
+  }
+
+  /// 在线下载脚本：GitHub raw 在部分网络不可达时自动换镜像重试。
+  Future<String> _downloadScript(String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri == null) throw const FormatException('URL 格式不正确');
+    final candidates = <String>[url];
+    if (uri.host == 'raw.githubusercontent.com') {
+      final rest = url.replaceFirst(
+        'https://raw.githubusercontent.com/',
+        '',
+      );
+      // jsDelivr：gh/user/repo/branch/path
+      final parts = rest.split('/');
+      if (parts.length >= 4) {
+        final repo = parts[0];
+        final name = parts[1];
+        final branch = parts[2];
+        final path = parts.sublist(3).join('/');
+        candidates.add(
+          'https://cdn.jsdelivr.net/gh/$repo/$name@$branch/$path',
+        );
+      }
+      candidates.add('https://raw.gitmirror.com/$rest');
+    }
+    Object? lastError;
+    for (final u in candidates) {
+      try {
+        final client = HttpClient()
+          ..connectionTimeout = const Duration(seconds: 10);
+        try {
+          final req = await client.getUrl(Uri.parse(u));
+          req.headers.set(
+            'User-Agent',
+            'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36',
+          );
+          final resp = await req.close();
+          if (resp.statusCode < 200 || resp.statusCode >= 300) {
+            throw HttpException('HTTP ${resp.statusCode}');
+          }
+          final bytes = await resp.fold<List<int>>(
+            <int>[],
+            (p, e) => p..addAll(e),
+          );
+          return utf8.decode(bytes);
+        } finally {
+          client.close(force: true);
+        }
+      } catch (e) {
+        lastError = e;
+      }
+    }
+    throw lastError ?? '下载失败';
   }
 
   Future<void> _importLocal() async {

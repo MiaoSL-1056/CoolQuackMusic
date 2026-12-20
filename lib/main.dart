@@ -851,8 +851,22 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
         final darkScheme = google
             ? _monet.dark
             : _vividScheme(seed, Brightness.dark);
-        var lightTheme = M3Theme.build(lightScheme, desktop: isDesktopFormFactor);
-        var darkTheme = M3Theme.build(darkScheme, desktop: isDesktopFormFactor);
+        // 默认字体：英文 Inter + 中文霞鹜975黑体（可在设置里改回系统字体）。
+        final appFont = _theme.useSystemFont
+            ? null
+            : const (family: 'Inter', fallback: <String>['LXGW975Hei']);
+        var lightTheme = M3Theme.build(
+          lightScheme,
+          desktop: isDesktopFormFactor,
+          fontFamily: appFont?.family,
+          fontFamilyFallback: appFont?.fallback,
+        );
+        var darkTheme = M3Theme.build(
+          darkScheme,
+          desktop: isDesktopFormFactor,
+          fontFamily: appFont?.family,
+          fontFamilyFallback: appFont?.fallback,
+        );
         // CoolQuack 主题：按钮/输入改为卡通风格（固定日间由 ThemeController 保证）。
         if (_theme.isCoolQuack) {
           lightTheme = M3Theme.cartoon(lightTheme);
@@ -1057,6 +1071,15 @@ class _AppBackgroundState extends State<_AppBackground> {
     // 那样第一帧用的是不透明主题，随后再变透明，视觉上会「闪一下」。
     // 只要启用了背景，就从第一帧起套透明主题；图未就绪时先画占位色。
     if (!enabled || path == null) {
+      // CoolQuack 主题：无自定义背景时也铺一层柔和液态渐变，让半透明玻璃控件有东西可透。
+      if (ThemeController.instance.isCoolQuack) {
+        return Stack(
+          children: [
+            const Positioned.fill(child: _LiquidGlassBackground()),
+            widget.child,
+          ],
+        );
+      }
       return widget.child;
     }
 
@@ -1085,6 +1108,62 @@ class _AppBackgroundState extends State<_AppBackground> {
         ),
         // 页面内容
         widget.child,
+      ],
+    );
+  }
+}
+
+/// CoolQuack 液态玻璃默认底：浅蓝/白柔和渐变 + 两个主题色柔光斑。
+class _LiquidGlassBackground extends StatelessWidget {
+  const _LiquidGlassBackground();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = scheme.brightness == Brightness.dark;
+    final primary = scheme.primary;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: isDark
+                  ? const [Color(0xFF0B1220), Color(0xFF101B33), Color(0xFF0B2636)]
+                  : const [Color(0xFFE7F2FF), Color(0xFFFAFCFF), Color(0xFFE6F8FF)],
+            ),
+          ),
+        ),
+        Positioned(
+          top: -90,
+          left: -70,
+          child: Container(
+            width: 240,
+            height: 240,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: RadialGradient(
+                colors: [primary.withValues(alpha: .22), primary.withValues(alpha: 0)],
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          bottom: -110,
+          right: -70,
+          child: Container(
+            width: 280,
+            height: 280,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: RadialGradient(
+                colors: [primary.withValues(alpha: .16), primary.withValues(alpha: 0)],
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }

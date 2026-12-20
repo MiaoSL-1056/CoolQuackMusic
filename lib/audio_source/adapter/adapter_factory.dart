@@ -41,7 +41,7 @@ class AdapterFactory {
   /// 校验脚本：UTF-8 可解码 + 有元信息 + 能命中一种适配器。
   static String? validate(String script) {
     if (script.trim().isEmpty) return '脚本为空';
-    if (!script.contains('/**')) return '缺少 /** @name ... */ 元信息';
+    // 有的脚本用 /*! ... */ 头注释（例如聚合 API 源），不能只认 /**。
     if (parseName(script) == null) return '缺少 @name 名称声明';
     if (!_looksLikeLx(script) && !_looksLikeMusicFree(script)) {
       return '未识别的脚本格式（洛雪 / MusicFree）';

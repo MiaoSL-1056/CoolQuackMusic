@@ -551,8 +551,9 @@ class LibraryPageState extends State<LibraryPage> {
     // 动作收进 AppBar 动作位（最多 2 个），内容限宽 1200 并留 expanded
     // 边距；分区标题与卡片均由主题里的 M3 组件语义驱动。
     return Scaffold(
-      // 启用自定义背景时透明，避免盖住背景图层。
-      backgroundColor: widget.theme.backgroundEnabled
+      // 启用自定义背景或 CoolQuack 液态玻璃主题时透明。
+      backgroundColor:
+          widget.theme.backgroundEnabled || widget.theme.isCoolQuack
           ? Colors.transparent
           : scheme.surface,
       body: SafeArea(

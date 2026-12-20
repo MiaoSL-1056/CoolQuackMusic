@@ -114,10 +114,6 @@ class _ThemeModeCard extends StatelessWidget {
           : colorScheme.surfaceContainerHighest.withValues(alpha: .5),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.md),
-        side: BorderSide(
-          color: selected ? colorScheme.primary : Colors.transparent,
-          width: 1.5,
-        ),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(

@@ -251,6 +251,17 @@ class _PersonalizationSettingsPageState
                     subtitle: fontScaleLabel(tc.fontScale),
                     onTap: () => _selectFontScale(context),
                   ),
+                  const SettingsDivider(),
+                  // 默认英文 Inter + 中文霞鹜975黑体；打开后使用系统字体。
+                  SettingsSwitchTile(
+                    icon: Icons.font_download_outlined,
+                    title: '使用系统字体',
+                    subtitle: tc.useSystemFont
+                        ? '当前使用系统默认字体'
+                        : '当前使用 Inter + 霞鹜975黑体',
+                    value: tc.useSystemFont,
+                    onChanged: (v) => tc.setUseSystemFont(v),
+                  ),
                   // 「首页识曲图标」设置项已移除：识曲入口统一进搜索框。
                   const SettingsDivider(),
                   // 启动页面（issue #45）：与「启动播放内容」独立，只决定
@@ -581,7 +592,10 @@ class _PersonalizationSettingsPageState
       selected = await showModalBottomSheet<double>(
         context: context,
         showDragHandle: true,
-        backgroundColor: Theme.of(context).colorScheme.surface,
+        backgroundColor:
+          ThemeController.instance.isCoolQuack
+          ? Colors.transparent
+          : Theme.of(context).colorScheme.surface,
         builder: (sheetContext) {
           return SafeArea(
             child: Padding(

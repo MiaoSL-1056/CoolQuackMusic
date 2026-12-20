@@ -113,6 +113,17 @@ class NeteaseSource implements AudioSourceAdapter {
         .toList();
     if (ids.isEmpty) return const {};
     final result = <String, String>{};
+    void collect(Object? list) {
+      if (list is! List) return;
+      for (final s in list.whereType<Map>()) {
+        final album = s['album'] ?? s['al'];
+        final pic = album is Map ? album['picUrl']?.toString() : null;
+        if (pic != null && pic.isNotEmpty) {
+          result['${s['id']}'] = pic.replaceFirst('http://', 'https://');
+        }
+      }
+    }
+
     // 一次请求 30 个 ID 在部分网络下会超时；按 10 个分批，失败不影响其它批。
     for (var i = 0; i < ids.length; i += 10) {
       final batch = ids.sublist(i, i + 10 > ids.length ? ids.length : i + 10);
@@ -120,18 +131,21 @@ class NeteaseSource implements AudioSourceAdapter {
         final data = await _get(
           '/api/song/detail?ids=[${batch.join(',')}]',
         );
-        final list = data is Map ? data['songs'] : null;
-        if (list is! List) continue;
-        for (final s in list.whereType<Map>()) {
-          final album = s['album'];
-          final pic = album is Map ? album['picUrl']?.toString() : null;
-          if (pic != null && pic.isNotEmpty) {
-            result['${s['id']}'] = pic.replaceFirst('http://', 'https://');
-          }
-        }
+        collect(data is Map ? data['songs'] : null);
       } catch (_) {
-        // 这一批失败，继续下一批
+        // 这一批失败，后面会对缺失的歌曲逐首补取
       }
+    }
+    // 批量失败的兜底：逐首补封面（最多 8 首，避免慢网卡住搜索）。
+    final missing = ids
+        .where((id) => !result.containsKey('$id'))
+        .take(8)
+        .toList();
+    for (final id in missing) {
+      try {
+        final data = await _get('/api/song/detail?ids=[$id]');
+        collect(data is Map ? data['songs'] : null);
+      } catch (_) {}
     }
     return result;
   }

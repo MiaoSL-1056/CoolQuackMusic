@@ -19,12 +19,19 @@ abstract final class M3Theme {
   ///
   /// [scheme] 由 Monet 取色的种子色生成（亮/暗各自一份）；
   /// [desktop] 为真时追加桌面形态的鼠标指针语义（与旧版行为对齐）。
-  static ThemeData build(ColorScheme scheme, {required bool desktop}) {
+  static ThemeData build(
+    ColorScheme scheme, {
+    required bool desktop,
+    String? fontFamily,
+    List<String>? fontFamilyFallback,
+  }) {
     final isDark = scheme.brightness == Brightness.dark;
     final textTheme = _textTheme();
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
+      fontFamily: fontFamily,
+      fontFamilyFallback: fontFamilyFallback,
       textTheme: textTheme,
       primaryTextTheme: textTheme.apply(bodyColor: scheme.onPrimary),
       scaffoldBackgroundColor: scheme.surface,
@@ -304,53 +311,76 @@ abstract final class M3Theme {
   /// displayLarge 57 / displayMedium 45 / displaySmall 36 /
   /// headlineLarge 32 / headlineMedium 28 / headlineSmall 24 /
   /// titleLarge 22 / titleMedium 16 / titleSmall 14 /
-  /// CoolQuack 卡通主题：大圆角、无黑框、柔和阴影、主题蓝/白底与加粗字。
-  /// 覆盖按钮、分段/筛选、输入框、卡片、弹窗、底部面板、开关等常用控件。
+  /// CoolQuack 主题：与 Google M3 区分开的液态玻璃风格。
+  ///
+  /// - 大圆角、无黑框、无硬描边：层级靠半透明色阶与柔和阴影；
+  /// - 半透明表面（卡片/弹窗/底部面板/输入框），配合背景与各处的模糊；
+  /// - 按钮、分段、筛选、开关等统一胶囊/圆形，选中用主题色实底。
   static ThemeData cartoon(ThemeData base) {
     final scheme = base.colorScheme;
     final primary = scheme.primary;
-    final soft = Color.alphaBlend(primary.withValues(alpha: .12), scheme.surface);
-    const white = Colors.white;
-    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(20));
-    ButtonStyle btn({Color? bg, Color? fg, double elevation = 2}) => ButtonStyle(
-      backgroundColor: bg == null ? null : WidgetStatePropertyAll(bg),
-      foregroundColor: fg == null ? null : WidgetStatePropertyAll(fg),
-      shape: WidgetStatePropertyAll(shape),
-      side: const WidgetStatePropertyAll(BorderSide.none),
-      elevation: WidgetStatePropertyAll(elevation),
-      shadowColor: WidgetStatePropertyAll(primary.withValues(alpha: .30)),
-      minimumSize: const WidgetStatePropertyAll(Size(64, 44)),
-      padding: const WidgetStatePropertyAll(
-        EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-      ),
-      textStyle: const WidgetStatePropertyAll(
-        TextStyle(fontWeight: FontWeight.w800),
-      ),
-    );
+    final isDark = scheme.brightness == Brightness.dark;
+    final glass = isDark
+        ? Colors.white.withValues(alpha: .08)
+        : Colors.white.withValues(alpha: .55);
+    final glassStrong = isDark
+        ? Colors.white.withValues(alpha: .13)
+        : Colors.white.withValues(alpha: .72);
+    final soft = Color.alphaBlend(primary.withValues(alpha: .10), scheme.surface);
+    final line = primary.withValues(alpha: .18);
+    final white = Colors.white;
+    final r20 = RoundedRectangleBorder(borderRadius: BorderRadius.circular(22));
+    final r26 = RoundedRectangleBorder(borderRadius: BorderRadius.circular(26));
+
+    ButtonStyle btn({Color? bg, Color? fg, double elevation = 1.5}) =>
+        ButtonStyle(
+          backgroundColor: bg == null ? null : WidgetStatePropertyAll(bg),
+          foregroundColor: fg == null ? null : WidgetStatePropertyAll(fg),
+          shape: WidgetStatePropertyAll(r26),
+          side: const WidgetStatePropertyAll(BorderSide.none),
+          elevation: WidgetStatePropertyAll(elevation),
+          shadowColor: WidgetStatePropertyAll(
+            primary.withValues(alpha: .22),
+          ),
+          minimumSize: const WidgetStatePropertyAll(Size(64, 46)),
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+          ),
+          textStyle: const WidgetStatePropertyAll(
+            TextStyle(fontWeight: FontWeight.w800),
+          ),
+        );
+
     return base.copyWith(
+      scaffoldBackgroundColor: scheme.surface,
+      canvasColor: scheme.surface,
+      cardTheme: base.cardTheme.copyWith(
+        color: glass,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(28),
+        ),
+      ),
       filledButtonTheme: FilledButtonThemeData(
         style: btn(bg: primary, fg: white),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
-        style: btn(bg: white, fg: primary),
+        style: btn(bg: glassStrong, fg: primary),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
-        style: btn(bg: white, fg: primary).copyWith(
-          side: WidgetStatePropertyAll(
-            BorderSide(color: primary.withValues(alpha: .45), width: 1.6),
-          ),
-        ),
+        style: btn(bg: glassStrong, fg: primary),
       ),
       textButtonTheme: TextButtonThemeData(
         style: ButtonStyle(
           foregroundColor: WidgetStatePropertyAll(primary),
-          shape: const WidgetStatePropertyAll(
+          shape: WidgetStatePropertyAll(
             RoundedRectangleBorder(
-              borderRadius: BorderRadius.all(Radius.circular(14)),
+              borderRadius: BorderRadius.circular(16),
             ),
           ),
           side: const WidgetStatePropertyAll(BorderSide.none),
-          minimumSize: const WidgetStatePropertyAll(Size(48, 40)),
+          minimumSize: const WidgetStatePropertyAll(Size(48, 42)),
           padding: const WidgetStatePropertyAll(
             EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           ),
@@ -359,21 +389,31 @@ abstract final class M3Theme {
           ),
         ),
       ),
+      iconButtonTheme: IconButtonThemeData(
+        style: ButtonStyle(
+          shape: const WidgetStatePropertyAll(CircleBorder()),
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.hovered) ||
+                    states.contains(WidgetState.pressed)
+                ? primary.withValues(alpha: .10)
+                : Colors.transparent,
+          ),
+          foregroundColor: WidgetStatePropertyAll(scheme.onSurface),
+        ),
+      ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(
-          shape: const WidgetStatePropertyAll(
-            RoundedRectangleBorder(
-              borderRadius: BorderRadius.all(Radius.circular(18)),
-            ),
-          ),
+          shape: WidgetStatePropertyAll(r20),
           side: const WidgetStatePropertyAll(BorderSide.none),
           backgroundColor: WidgetStateProperty.resolveWith(
             (states) => states.contains(WidgetState.selected)
                 ? primary
-                : white,
+                : glassStrong,
           ),
           foregroundColor: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.selected) ? white : primary,
+            (states) => states.contains(WidgetState.selected)
+                ? white
+                : primary,
           ),
           textStyle: const WidgetStatePropertyAll(
             TextStyle(fontWeight: FontWeight.w800),
@@ -381,11 +421,9 @@ abstract final class M3Theme {
         ),
       ),
       chipTheme: base.chipTheme.copyWith(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         side: BorderSide.none,
-        backgroundColor: white,
+        backgroundColor: glassStrong,
         selectedColor: primary,
         labelStyle: TextStyle(fontWeight: FontWeight.w700, color: primary),
         secondaryLabelStyle: const TextStyle(
@@ -395,49 +433,52 @@ abstract final class M3Theme {
       ),
       inputDecorationTheme: base.inputDecorationTheme.copyWith(
         filled: true,
-        fillColor: white,
+        fillColor: glassStrong,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(26),
           borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(26),
           borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(22),
-          borderSide: BorderSide(color: primary, width: 1.8),
+          borderRadius: BorderRadius.circular(26),
+          borderSide: BorderSide(color: primary, width: 1.6),
         ),
       ),
-      cardTheme: base.cardTheme.copyWith(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        color: white,
+      dialogTheme: base.dialogTheme.copyWith(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(32)),
+        backgroundColor: isDark
+            ? scheme.surface.withValues(alpha: .92)
+            : white.withValues(alpha: .90),
         surfaceTintColor: Colors.transparent,
         elevation: 0,
       ),
-      dialogTheme: base.dialogTheme.copyWith(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        backgroundColor: scheme.surface,
-        surfaceTintColor: Colors.transparent,
-      ),
       bottomSheetTheme: base.bottomSheetTheme.copyWith(
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
         ),
-        backgroundColor: scheme.surface,
-        modalBackgroundColor: scheme.surface,
+        backgroundColor: isDark
+            ? scheme.surface.withValues(alpha: .94)
+            : white.withValues(alpha: .92),
+        modalBackgroundColor: isDark
+            ? scheme.surface.withValues(alpha: .94)
+            : white.withValues(alpha: .92),
         surfaceTintColor: Colors.transparent,
       ),
       popupMenuTheme: base.popupMenuTheme.copyWith(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        color: scheme.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        color: isDark
+            ? scheme.surface.withValues(alpha: .95)
+            : white.withValues(alpha: .94),
         surfaceTintColor: Colors.transparent,
       ),
       floatingActionButtonTheme: base.floatingActionButtonTheme.copyWith(
         backgroundColor: primary,
         foregroundColor: white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        elevation: 3,
+        shape: const CircleBorder(),
+        elevation: 2,
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith(
@@ -463,8 +504,8 @@ abstract final class M3Theme {
               ? primary
               : Colors.transparent,
         ),
-        side: BorderSide(color: primary.withValues(alpha: .55), width: 2),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+        side: BorderSide(color: primary.withValues(alpha: .45), width: 2),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
       ),
       sliderTheme: base.sliderTheme.copyWith(
         trackHeight: 6,
@@ -483,6 +524,20 @@ abstract final class M3Theme {
         unselectedLabelColor: primary,
         labelStyle: const TextStyle(fontWeight: FontWeight.w800),
         unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w700),
+        dividerColor: Colors.transparent,
+      ),
+      dividerTheme: DividerThemeData(color: line, thickness: .8, space: 1),
+      snackBarTheme: base.snackBarTheme.copyWith(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: scheme.inverseSurface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        elevation: 0,
+      ),
+      tooltipTheme: base.tooltipTheme.copyWith(
+        decoration: BoxDecoration(
+          color: scheme.inverseSurface.withValues(alpha: .94),
+          borderRadius: BorderRadius.circular(14),
+        ),
       ),
       splashFactory: NoSplash.splashFactory,
     );

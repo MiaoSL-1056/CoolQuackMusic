@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 
 import 'm3_floating_nav_bar.dart';
@@ -141,8 +143,9 @@ class _M3GlobalSearchBarState extends State<M3GlobalSearchBar>
         ),
         child: SizedBox(
           height: 48,
-          child: CustomPaint(
-            painter: _CapsuleOutlinePainter(
+          child: _SearchCapsuleSurface(
+            scheme: scheme,
+            borderPainter: _CapsuleOutlinePainter(
               color: scheme.outlineVariant,
               width: M3FloatingNavBar.borderWidth,
             ),
@@ -177,7 +180,7 @@ class _M3GlobalSearchBarState extends State<M3GlobalSearchBar>
                     behavior: HitTestBehavior.opaque,
                     onTap: widget._input ? null : _handleTap,
                     child: Padding(
-                        padding: const EdgeInsets.only(left: 8, right: 8),
+                        padding: const EdgeInsets.only(left: 8, right: 2),
                         child: Align(
                           alignment: Alignment.center,
                           child: widget._input
@@ -244,15 +247,28 @@ class _M3GlobalSearchBarState extends State<M3GlobalSearchBar>
                     ),
                   ),
                 if (ThemeController.instance.isCoolQuack)
-                  // CoolQuack：图五原图圆形，与搜索框圆角齐平。
-                  SizedBox(
-                    width: 48,
-                    height: 48,
-                    child: Image.asset(
-                      'lib/assets/coolquack/search.png',
-                      width: 48,
-                      height: 48,
-                      fit: BoxFit.contain,
+                  // CoolQuack：与左侧识曲按钮对称的 38px 圆形搜索按钮，
+                  // 主题色圆边框，离边框留 5px，不压住输入框。
+                  Padding(
+                    padding: const EdgeInsets.only(right: 5),
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: widget._input ? _submit : _handleTap,
+                      child: Container(
+                        width: 38,
+                        height: 38,
+                        padding: const EdgeInsets.all(2),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: scheme.primary, width: 2),
+                        ),
+                        child: ClipOval(
+                          child: Image.asset(
+                            'lib/assets/coolquack/search.png',
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                      ),
                     ),
                   )
                 else
@@ -280,6 +296,49 @@ class _M3GlobalSearchBarState extends State<M3GlobalSearchBar>
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 搜索框表面：CoolQuack 为主题色/白色半透明液态玻璃 + 背景模糊，
+/// 默认主题保持透明底 + 描边。
+class _SearchCapsuleSurface extends StatelessWidget {
+  const _SearchCapsuleSurface({
+    required this.scheme,
+    required this.borderPainter,
+    required this.child,
+  });
+
+  final ColorScheme scheme;
+  final CustomPainter borderPainter;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final cool = ThemeController.instance.isCoolQuack;
+    if (!cool) {
+      return CustomPaint(painter: borderPainter, child: child);
+    }
+    final isDark = scheme.brightness == Brightness.dark;
+    final radius = BorderRadius.circular(24);
+    return ClipRRect(
+      borderRadius: radius,
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+        child: Container(
+          decoration: BoxDecoration(
+            color: isDark
+                ? Colors.white.withValues(alpha: .10)
+                : Colors.white.withValues(alpha: .56),
+            borderRadius: radius,
+            border: Border.all(
+              color: scheme.primary.withValues(alpha: .22),
+              width: 1,
+            ),
+          ),
+          child: child,
         ),
       ),
     );

@@ -85,7 +85,7 @@ class LxAdapter implements AudioSourceAdapter, SourceErrorReporter {
     final waiter = Completer<Map<String, dynamic>>();
     _initedWaiter = waiter;
     try {
-      return await waiter.future.timeout(const Duration(seconds: 3));
+      return await waiter.future.timeout(const Duration(seconds: 8));
     } on TimeoutException {
       return _inited;
     } finally {

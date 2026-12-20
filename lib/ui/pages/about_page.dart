@@ -5,6 +5,7 @@ import '../../config/app_config.dart';
 import '../../services/music_api.dart';
 import '../widgets/toast.dart';
 import '../adaptive_layout.dart';
+import '../../controllers/theme_controller.dart';
 
 class AboutPage extends StatefulWidget {
   const AboutPage({super.key, required this.api});
@@ -42,7 +43,10 @@ class _AboutPageState extends State<AboutPage> {
             pinned: true,
             title: const Text('关于'),
             surfaceTintColor: Colors.transparent,
-            backgroundColor: colorScheme.surface,
+            backgroundColor:
+          ThemeController.instance.isCoolQuack
+          ? Colors.transparent
+          : colorScheme.surface,
           ),
           SliverToBoxAdapter(
             child: Padding(
@@ -290,8 +294,15 @@ class ChangelogVersion {
 /// 与根目录 [update.md] 同步维护：发版时两处都要加上本版条目。
 const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
-    tag: 'v1.15',
+    tag: 'v1.16',
     expanded: true,
+    body: 'CoolQuack 主题升级为液态玻璃风格（半透明/模糊/大圆角/无硬描边），与 Google M3 区分并保留鸭子图标；'
+        '搜索按钮独立并与左侧识曲按钮对称，主题色圆边框；默认字体改为 Inter + 霞鹜975黑体，设置加“使用系统字体”开关；'
+        '小按钮去描边改色块；我的页分组展开动画；网易云封面逐首兜底；洛雪脚本导入兼容 /*! 头注释并增加镜像下载兜底。',
+  ),
+  _ChangelogVersion(
+    tag: 'v1.15',
+    expanded: false,
     body: '定位按钮缩小；B站控制栏回退居中并移除循环模式按钮（默认播完暂停）；搜索按钮放大为圆形并与搜索框圆角齐平；'
         '关于页放大 Logo/名称并在更新日志下方加回参考项目框；界面中的分隔点替换为空格；云盘图标改浅主题色底+空心线云；'
         '快捷卡片描边恢复；唱片恢复灰色未播放底轨；B站视频退后台/退出界面不暂停不切音乐，离开页面后继续、重进复用；'
@@ -503,11 +514,18 @@ class _ChangelogCard extends StatelessWidget {
     final history = versions.skip(1).toList();
     // 用 Material 而不是带背景色的 Container：ExpansionTile 里的 ListTile
     // 需要最近的 Material 承载水波纹，否则水波纹会被卡片背景盖住。
+    final cool = ThemeController.instance.isCoolQuack;
     return Material(
-      color: scheme.surfaceContainerLow,
+      color: cool
+          ? (Theme.of(context).brightness == Brightness.dark
+                ? Colors.white.withValues(alpha: .08)
+                : Colors.white.withValues(alpha: .5))
+          : scheme.surfaceContainerLow,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: scheme.outlineVariant),
+        borderRadius: BorderRadius.circular(cool ? 26 : 16),
+        side: cool
+            ? BorderSide.none
+            : BorderSide(color: scheme.outlineVariant),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -610,13 +628,18 @@ class _ReferenceProjectsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final cool = ThemeController.instance.isCoolQuack;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: scheme.outlineVariant),
+        color: cool
+            ? (Theme.of(context).brightness == Brightness.dark
+                  ? Colors.white.withValues(alpha: .08)
+                  : Colors.white.withValues(alpha: .5))
+            : scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(cool ? 26 : 16),
+        border: cool ? null : Border.all(color: scheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

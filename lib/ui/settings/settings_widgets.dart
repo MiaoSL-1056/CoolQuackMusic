@@ -1,7 +1,10 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 
 import '../form_factor.dart';
 import '../theme/coolquack_ui.dart';
+import '../../controllers/theme_controller.dart';
 
 /// 字号档位对应的中文文案。
 ///
@@ -43,29 +46,46 @@ class SettingsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
+    final cool = ThemeController.instance.isCoolQuack;
+    final radius = BorderRadius.circular(cool ? 24 : 16);
+    final card = Container(
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withValues(alpha: .06) : Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: isDark
-              ? Colors.white.withValues(alpha: .10)
-              : Colors.white.withValues(alpha: .92),
-          width: 1.1,
-        ),
+        color: cool
+            ? (isDark
+                  ? Colors.white.withValues(alpha: .08)
+                  : Colors.white.withValues(alpha: .48))
+            : (isDark ? Colors.white.withValues(alpha: .06) : Colors.white),
+        borderRadius: radius,
+        border: cool
+            ? null
+            : Border.all(
+                color: isDark
+                    ? Colors.white.withValues(alpha: .10)
+                    : Colors.white.withValues(alpha: .92),
+                width: 1.1,
+              ),
         boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? .18 : .06),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
+          if (!cool)
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? .18 : .06),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
+            ),
         ],
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: radius,
         clipBehavior: Clip.antiAlias,
         child: Column(mainAxisSize: MainAxisSize.min, children: children),
+      ),
+    );
+    if (!cool) return card;
+    return ClipRRect(
+      borderRadius: radius,
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        child: card,
       ),
     );
   }

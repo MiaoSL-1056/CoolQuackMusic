@@ -1,7 +1,7 @@
 name: shiyin_music
 description: "KGM - Material 3 音乐客户端"
 publish_to: 'none'
-version: 1.15.0+1015000
+version: 1.16.0+1016000
 
 environment:
   sdk: ^3.11.5
@@ -173,6 +173,16 @@ dependency_overrides:
 
 flutter:
   uses-material-design: true
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: lib/assets/fonts/Inter.ttf
+    - family: LXGW975Hei
+      fonts:
+        - asset: lib/assets/fonts/LXGW975HeiSC-400W.ttf
+        - asset: lib/assets/fonts/LXGW975HeiSC-700W.ttf
+          weight: 700
+
   assets:
     - update.md
     - lib/assets/sources/

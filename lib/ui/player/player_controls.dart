@@ -59,17 +59,12 @@ class PlayerAudioQualityPill extends StatelessWidget {
         return Tooltip(
           message: tooltip,
           child: Material(
-            color: Colors.white.withValues(alpha: .14),
+            // 小按钮不用描边：无损用主题色实底，其余用半透明白底表达差异。
+            color: isLossless
+                ? Theme.of(context).colorScheme.primary.withValues(alpha: .85)
+                : Colors.white.withValues(alpha: .18),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
-              side: BorderSide(
-                color: isLossless
-                    ? Theme.of(
-                        context,
-                      ).colorScheme.primary.withValues(alpha: .6)
-                    : Colors.white.withValues(alpha: .18),
-                width: 0.8,
-              ),
             ),
             clipBehavior: Clip.antiAlias,
             child: Builder(

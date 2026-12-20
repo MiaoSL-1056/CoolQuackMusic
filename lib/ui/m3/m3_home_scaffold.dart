@@ -60,7 +60,9 @@ class M3HomeScaffold extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       // 启用自定义背景时透明，避免盖住背景图层。
-      backgroundColor: ThemeController.instance.backgroundEnabled
+      backgroundColor:
+          ThemeController.instance.backgroundEnabled ||
+              ThemeController.instance.isCoolQuack
           ? Colors.transparent
           : scheme.surface,
       body: SafeArea(
