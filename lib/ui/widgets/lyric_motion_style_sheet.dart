@@ -17,7 +17,7 @@ Future<LyricMotionStyle?> showLyricMotionStyleSheet({
         final colorScheme = Theme.of(dialogContext).colorScheme;
         return Dialog(
           backgroundColor: colorScheme.surface,
-          shape: RoundedRectangleBorder(
+          shape: RoundedSuperellipseBorder(
             borderRadius: BorderRadius.circular(16),
           ),
           child: ConstrainedBox(

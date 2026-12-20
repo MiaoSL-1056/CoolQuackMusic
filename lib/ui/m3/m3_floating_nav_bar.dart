@@ -1,13 +1,13 @@
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../../controllers/player_controller.dart';
 import '../../controllers/theme_controller.dart';
-import '../theme/salt_tokens.dart';
+import '../theme/squircle.dart';
 import 'm3_home_bottom_search.dart';
 
 /// 悬浮底栏（按设计稿 v9）。
@@ -237,40 +237,66 @@ class _NavBarSurface extends StatelessWidget {
   Widget build(BuildContext context) {
     final cool = ThemeController.instance.isCoolQuack;
     final isDark = scheme.brightness == Brightness.dark;
-    final radius = BorderRadius.circular(M3FloatingNavBar.containerRadius);
     final innerRadius = BorderRadius.circular(
       M3FloatingNavBar.containerRadius -
           M3FloatingNavBar.borderWidth -
           M3FloatingNavBar.innerPadding,
     );
-    final content = Container(
+    // Salt/Liquid Glass 导航层：用真实液态玻璃组件（折射/模糊/高光/阴影）。
+    if (cool) {
+      return GlassContainer(
+        useOwnLayer: true,
+        allowElevation: true,
+        glowIntensity: .35,
+        height: M3FloatingNavBar.height,
+        padding: EdgeInsets.zero,
+        shape: const LiquidRoundedSuperellipse(
+          borderRadius: M3FloatingNavBar.containerRadius,
+        ),
+        color: isDark
+            ? Colors.white.withValues(alpha: .10)
+            : Colors.white.withValues(alpha: .14),
+        settings: const LiquidGlassSettings(
+          thickness: 24,
+          blur: 10,
+          saturation: 1.6,
+          chromaticAberration: .01,
+          lightIntensity: .5,
+          shadowElevation: 1.0,
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: const EdgeInsets.all(M3FloatingNavBar.innerPadding),
+          // 选中块被裁在外框内连续曲率圆角里，满足同心圆角规则。
+          child: ClipPath(
+            clipper: ShapeBorderClipper(
+              shape: RoundedSuperellipseBorder(borderRadius: innerRadius),
+            ),
+            child: child,
+          ),
+        ),
+      );
+    }
+    return Container(
       height: M3FloatingNavBar.height,
       padding: const EdgeInsets.all(M3FloatingNavBar.innerPadding),
-      decoration: BoxDecoration(
-        color: cool
-            ? (isDark ? SaltTokens.glassDarkTint : SaltTokens.glassLightTint)
-            : scheme.surface,
-        borderRadius: radius,
-        border: cool
-            ? Border.all(
-                color: Colors.white.withValues(alpha: isDark ? .16 : .5),
-                width: 1,
-              )
-            : Border.all(
-                color: scheme.outlineVariant,
-                width: M3FloatingNavBar.borderWidth,
-              ),
+      decoration: ShapeDecoration(
+        color: scheme.surface,
+        shape: squircle(
+          M3FloatingNavBar.containerRadius,
+          side: BorderSide(
+            color: scheme.outlineVariant,
+            width: M3FloatingNavBar.borderWidth,
+          ),
+        ),
       ),
-      // 选中块被裁在外框内圆角里：边界以外框为准，
-      // 拖到端点时也不会出现竖直的直角边。
-      child: ClipRRect(borderRadius: innerRadius, child: child),
-    );
-    if (!cool) return content;
-    return ClipRRect(
-      borderRadius: radius,
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: SaltTokens.glassBlur, sigmaY: SaltTokens.glassBlur),
-        child: content,
+      child: ClipPath(
+        clipper: ShapeBorderClipper(
+          shape: squircle(M3FloatingNavBar.containerRadius -
+              M3FloatingNavBar.borderWidth -
+              M3FloatingNavBar.innerPadding),
+        ),
+        child: child,
       ),
     );
   }
@@ -317,9 +343,9 @@ class _SelectedPill extends StatelessWidget {
               width: width,
               height: c.maxHeight,
               child: DecoratedBox(
-                decoration: BoxDecoration(
+                decoration: ShapeDecoration(
                   color: color,
-                  borderRadius: BorderRadius.circular(radius),
+                  shape: squircle(radius),
                 ),
               ),
             ),

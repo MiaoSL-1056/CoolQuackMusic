@@ -36,7 +36,7 @@ Future<void> showLyricOffsetSheet(
       builder: (dialogContext) {
         return Dialog(
           backgroundColor: Theme.of(dialogContext).colorScheme.surface,
-          shape: RoundedRectangleBorder(
+          shape: RoundedSuperellipseBorder(
             borderRadius: BorderRadius.circular(24),
           ),
           child: ConstrainedBox(
@@ -56,7 +56,7 @@ Future<void> showLyricOffsetSheet(
     showDragHandle: true,
     // 与歌曲详情抽屉同一语言：浅蓝灰底 + 白色悬浮钮 + 24 顶圆角。
     backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
-    shape: const RoundedRectangleBorder(
+    shape: const RoundedSuperellipseBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
     builder: (sheetContext) =>

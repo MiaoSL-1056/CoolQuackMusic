@@ -1226,7 +1226,7 @@ class _DesktopArtistHeroHeader extends StatelessWidget {
                           horizontal: 20,
                           vertical: 9,
                         ),
-                        shape: RoundedRectangleBorder(
+                        shape: RoundedSuperellipseBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
                         elevation: 0,

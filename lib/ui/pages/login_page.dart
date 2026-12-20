@@ -548,7 +548,7 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
         // 表单区放进 M3「outlined card」风格的容器（surfaceContainerLow）。
         Card(
           color: scheme.surfaceContainerLow,
-          shape: const RoundedRectangleBorder(
+          shape: const RoundedSuperellipseBorder(
             borderRadius: BorderRadius.all(Radius.circular(16)),
             side: BorderSide.none,
           ),

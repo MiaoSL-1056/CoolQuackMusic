@@ -258,7 +258,7 @@ class _PersonalizationSettingsPageState
                     title: '使用系统字体',
                     subtitle: tc.useSystemFont
                         ? '当前使用系统默认字体'
-                        : '当前使用 MiSans',
+                        : '当前使用 思源黑体',
                     value: tc.useSystemFont,
                     onChanged: (v) => tc.setUseSystemFont(v),
                   ),
@@ -553,7 +553,7 @@ class _PersonalizationSettingsPageState
         builder: (dialogContext) {
           return Dialog(
             backgroundColor: Theme.of(dialogContext).colorScheme.surface,
-            shape: RoundedRectangleBorder(
+            shape: RoundedSuperellipseBorder(
               borderRadius: BorderRadius.circular(16),
             ),
             child: ConstrainedBox(

@@ -112,7 +112,7 @@ class _ThemeModeCard extends StatelessWidget {
       color: selected
           ? colorScheme.primaryContainer
           : colorScheme.surfaceContainerHighest.withValues(alpha: .5),
-      shape: RoundedRectangleBorder(
+      shape: RoundedSuperellipseBorder(
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       clipBehavior: Clip.antiAlias,

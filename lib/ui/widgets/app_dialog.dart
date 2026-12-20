@@ -28,7 +28,7 @@ class AppDialogShell extends StatelessWidget {
       backgroundColor: dialogBg,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      shape: RoundedRectangleBorder(
+      shape: RoundedSuperellipseBorder(
         borderRadius: BorderRadius.circular(18),
       ),
       insetPadding: const EdgeInsets.symmetric(

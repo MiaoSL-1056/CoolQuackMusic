@@ -1240,7 +1240,7 @@ class _AudioQualityButton extends StatelessWidget {
           message: tooltip,
           child: Material(
             color: Colors.transparent,
-            shape: RoundedRectangleBorder(
+            shape: RoundedSuperellipseBorder(
               borderRadius: BorderRadius.circular(8),
               side: BorderSide(color: borderColor, width: 1),
             ),

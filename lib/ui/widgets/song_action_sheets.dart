@@ -156,7 +156,7 @@ Future<void> showSongActionSheet({
     // 浅色用 surfaceContainer（#F4F7FB）做底，白按钮/白列表卡浮在上面；
     // 深色沿用同一 token 对（底 surfaceContainer / 浮层 surfaceContainerHighest）。
     backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
-    shape: const RoundedRectangleBorder(
+    shape: const RoundedSuperellipseBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
     builder: (sheetContext) {
@@ -459,7 +459,7 @@ Future<bool> showAddSongsToPlaylistSheet({
                         itemBuilder: (context, index) {
                           final playlist = playlists[index];
                           return ListTile(
-                            shape: RoundedRectangleBorder(
+                            shape: RoundedSuperellipseBorder(
                               borderRadius: BorderRadius.circular(14),
                             ),
                             leading: Artwork(
@@ -521,7 +521,7 @@ class _DesktopAddToPlaylistDialog extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     return Dialog(
       backgroundColor: colorScheme.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 400, maxHeight: 480),
         child: Padding(

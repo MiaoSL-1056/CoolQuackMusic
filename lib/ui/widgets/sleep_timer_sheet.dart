@@ -17,7 +17,7 @@ Future<void> showSleepTimerSheet({
       builder: (dialogContext) {
         return Dialog(
           backgroundColor: Theme.of(dialogContext).colorScheme.surface,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(24)),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 400),
             child: _SleepTimerSheet(player: player),
@@ -236,7 +236,7 @@ class _SleepTimerSheetState extends State<_SleepTimerSheet> {
                   horizontal: 14,
                   vertical: 2,
                 ),
-                shape: RoundedRectangleBorder(
+                shape: RoundedSuperellipseBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),

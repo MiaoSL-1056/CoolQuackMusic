@@ -4,6 +4,7 @@ import '../form_factor.dart';
 import '../theme/coolquack_ui.dart';
 import '../../controllers/theme_controller.dart';
 import '../theme/salt_tokens.dart';
+import '../theme/squircle.dart';
 
 /// 字号档位对应的中文文案。
 ///
@@ -46,24 +47,23 @@ class SettingsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cool = ThemeController.instance.isCoolQuack;
-    final radius = BorderRadius.circular(
-      cool ? SaltTokens.cornerMedium : 16,
-    );
     final card = Container(
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
+        shape: squircle(
+          cool ? SaltTokens.cornerMedium : 16,
+          side: cool
+              ? BorderSide.none
+              : BorderSide(
+                  color: isDark
+                      ? Colors.white.withValues(alpha: .10)
+                      : Colors.white.withValues(alpha: .92),
+                  width: 1.1,
+                ),
+        ),
         color: cool
             ? Theme.of(context).colorScheme.surfaceContainerLow
             : (isDark ? Colors.white.withValues(alpha: .06) : Colors.white),
-        borderRadius: radius,
-        border: cool
-            ? null
-            : Border.all(
-                color: isDark
-                    ? Colors.white.withValues(alpha: .10)
-                    : Colors.white.withValues(alpha: .92),
-                width: 1.1,
-              ),
-        boxShadow: [
+        shadows: [
           if (!cool)
             BoxShadow(
               color: Colors.black.withValues(alpha: isDark ? .18 : .06),
@@ -74,7 +74,7 @@ class SettingsCard extends StatelessWidget {
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: radius,
+        shape: squircle(cool ? SaltTokens.cornerMedium : 16),
         clipBehavior: Clip.antiAlias,
         child: Column(mainAxisSize: MainAxisSize.min, children: children),
       ),
@@ -125,9 +125,9 @@ class SettingsTile extends StatelessWidget {
               Container(
                 width: 36,
                 height: 36,
-                decoration: BoxDecoration(
+                decoration: ShapeDecoration(
                   color: effectiveColor.withValues(alpha: isDark ? .22 : .10),
-                  borderRadius: BorderRadius.circular(10),
+                  shape: squircle(10),
                 ),
                 child: Center(
                   child: loading
@@ -150,7 +150,7 @@ class SettingsTile extends StatelessWidget {
                       title,
                       style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                         color: titleColor ?? colorScheme.onSurface,
-                        fontWeight: FontWeight.w500,
+                        fontWeight: FontWeight.w700,
                         fontSize: 15,
                       ),
                     ),
@@ -161,7 +161,7 @@ class SettingsTile extends StatelessWidget {
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: colorScheme.onSurfaceVariant,
                           fontSize: 12,
-                          fontWeight: FontWeight.w400,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ],
@@ -224,9 +224,9 @@ class SettingsSwitchTile extends StatelessWidget {
               Container(
                 width: 36,
                 height: 36,
-                decoration: BoxDecoration(
+                decoration: ShapeDecoration(
                   color: effectiveColor.withValues(alpha: isDark ? .22 : .10),
-                  borderRadius: BorderRadius.circular(10),
+                  shape: squircle(10),
                 ),
                 child: Center(
                   child: _cqIconOr(icon, size: 22, color: effectiveColor),
@@ -240,7 +240,7 @@ class SettingsSwitchTile extends StatelessWidget {
                     Text(
                       title,
                       style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.w500,
+                        fontWeight: FontWeight.w700,
                         fontSize: 15,
                       ),
                     ),
@@ -251,7 +251,7 @@ class SettingsSwitchTile extends StatelessWidget {
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: colorScheme.onSurfaceVariant,
                           fontSize: 12,
-                          fontWeight: FontWeight.w400,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ],

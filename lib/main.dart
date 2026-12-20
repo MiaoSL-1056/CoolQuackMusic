@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/services.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 import 'package:local_notifier/local_notifier.dart';
 
@@ -69,6 +70,11 @@ Future<void> main(List<String> args) async {
     return;
   }
   WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await LiquidGlassWidgets.initialize();
+  } catch (_) {
+    // 着色器预热失败时仍由库内部按平台降级到 frosted glass。
+  }
   // 启动耗时探针：每个阶段打一行 [startup]，车机用户导出日志即可看到
   // 冷启动到底耗在哪一步（系统启动图 → 迁移/Rust/音频 → 主界面首帧）。
   final startupWatch = Stopwatch()..start();
@@ -216,11 +222,16 @@ Future<void> main(List<String> args) async {
     logStartup('音频服务 +${audioWatch.elapsedMilliseconds}ms');
 
     runApp(
-      ShiyinApp(
-        client: client,
-        api: api,
-        audioHandler: audioHandler,
-        themeController: themeController,
+      LiquidGlassWidgets.wrap(
+        theme: const GlassThemeData.ios26(),
+        brightnessResolver: Theme.maybeBrightnessOf,
+        respectSystemAccessibility: true,
+        child: ShiyinApp(
+          client: client,
+          api: api,
+          audioHandler: audioHandler,
+          themeController: themeController,
+        ),
       ),
     );
     logStartup('主界面已提交');
@@ -862,10 +873,10 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
             darkScheme = _coolGlassScheme(darkScheme);
           }
         }
-        // 默认字体：MiSans（可在设置里改回系统字体）。
+        // 默认字体：思源黑体（Source Han Sans SC / Noto Sans SC），可在设置里改回系统字体。
         final appFont = _theme.useSystemFont
             ? null
-            : const (family: 'MiSans', fallback: <String>[]);
+            : const (family: 'SourceHanSansSC', fallback: <String>[]);
         var lightTheme = M3Theme.build(
           lightScheme,
           desktop: isDesktopFormFactor,

@@ -1,6 +1,9 @@
 import 'dart:async' show unawaited;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:flutter/services.dart';
 
 import '../../controllers/auth_controller.dart';
@@ -109,7 +112,7 @@ class _AppShellState extends State<AppShell>
   void _onPageDragStart(DragStartDetails d) {
     // 上一次切页动画可能还在跑：先停掉，再从当前真实进度接管，避免两套
     // 时间线同时写 _pageProgress 造成抖动/跳回。
-    _pageAnim?.stop();
+    _pageSpring?.stop();
     final current = _pageProgress.value.clamp(0.0, 1.0).toDouble();
     _dragBaseTarget = _index == 0 ? 1 : 0;
     _dragStartProgress = current;
@@ -142,29 +145,23 @@ class _AppShellState extends State<AppShell>
   }
 
   // 复用同一个 controller（每次新建/销毁会触发 ticker 断言）。
-  AnimationController? _pageAnim;
-  double _animFrom = 0;
-  double _animTo = 0;
+  // 切页/底栏胶囊：真正的弹簧物理（GlassSpring.snappy，500ms / bounce 0.15）。
+  // 拖动中由手指接管，松手后从当前进度弹簧回弹。
+  AnimationController? _pageSpring;
 
-  AnimationController get _pageController =>
-      _pageAnim ??= AnimationController(
-        vsync: this,
-        duration: const Duration(milliseconds: 420),
-      )..addListener(_onPageAnimTick)..addStatusListener(_onPageAnimStatus);
+  AnimationController get _pageSpringController =>
+      _pageSpring ??= AnimationController.unbounded(vsync: this)
+        ..addListener(_onPageSpringTick);
 
-  void _onPageAnimTick() {
-    final t = Curves.easeOutBack.transform(_pageController.value);
-    // 故意不 clamp：easeOutBack 的过冲让底栏胶囊产生「弹性回弹」。
-    // 页面平移在 M3PageSwitcher 内自行 clamp 到 [0,1]，不会露出空白；
-    // 动画结束时由 _onPageAnimStatus 落回精确目标值。
-    _pageProgress.value = _animFrom + (_animTo - _animFrom) * t;
+  void _onPageSpringTick() {
+    // 弹簧可短暂过冲；页面切换层会自行 clamp，底栏胶囊保留一点弹性。
+    _pageProgress.value = _pageSpringController.value.clamp(-.08, 1.08);
   }
 
-  void _onPageAnimStatus(AnimationStatus status) {
-    if (status != AnimationStatus.completed) return;
-    _pageProgress.value = _animTo;
-    final target = _animTo >= .5 ? 1 : 0;
-    final wantShell = target == 1 ? 0 : _lastHomeTab;
+  void _finishPageSwitch(double target) {
+    _pageProgress.value = target;
+    final targetIndex = target >= .5 ? 1 : 0;
+    final wantShell = targetIndex == 1 ? 0 : _lastHomeTab;
     if (_index != wantShell) _setShellIndex(wantShell);
   }
 
@@ -173,30 +170,24 @@ class _AppShellState extends State<AppShell>
   }
 
   void _animateProgressTo(double target) {
-    _animFrom = _pageProgress.value;
-    _animTo = target;
-    _pageController.forward(from: 0);
+    // 尊重系统「减弱动效」：不做弹簧/过冲，直接落位。
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (reduceMotion) {
+      _pageSpring?.stop();
+      _finishPageSwitch(target);
+      return;
+    }
+    final simulation = SpringSimulation(
+      GlassSpring.snappy(),
+      _pageProgress.value,
+      target,
+      0,
+    );
+    _pageSpringController.animateWith(simulation).orCancel.then((_) {
+      if (mounted) _finishPageSwitch(target);
+    }).catchError((Object _) {});
   }
 
-  @override
-  void dispose() {
-    _pageAnim?.dispose();
-    _pageProgress.dispose();
-    super.dispose();
-  }
-
-  int _getPortraitIndex() {
-    return _index == 0 ? 1 : 0;
-  }
-
-  void _setPortraitIndex(int index) {
-    _setShellIndex(index == 0 ? _lastHomeTab : 0);
-  }
-
-  /// 按 shellIndex 切换选中分区（语义与 [_index] 一致：
-  /// 0=我的，1=推荐，2=排行榜，3=电台）。
-  /// 切到首页子 tab 时同步记录 [_lastHomeTab]，单击「首页/推荐」
-  /// 返回时恢复到最后浏览的子 tab。
   void _setShellIndex(int shellIndex) {
     final target = shellIndex == 0 ? 1.0 : 0.0;
     // 走弹簧动画过渡（点击切换也要有平移效果），已经到位则直接落定。
@@ -473,14 +464,29 @@ class _AppShellState extends State<AppShell>
                         ),
                       ),
                     ),
-                    IconButton(
-                      tooltip: '设置',
-                      onPressed: _openSettings,
-                      icon: const CqIcon(
-                        CqIconKind.settings,
-                        icon: Icons.settings_outlined,
+                    if (ThemeController.instance.isCoolQuack)
+                      Tooltip(
+                        message: '设置',
+                        child: GlassIconButton(
+                          icon: const Icon(LucideIcons.settings),
+                          onPressed: _openSettings,
+                          size: 44,
+                          iconSize: 22,
+                          useOwnLayer: true,
+                          semanticLabel: '设置',
+                          color: Colors.white.withValues(alpha: .14),
+                          interactionScale: .92,
+                        ),
+                      )
+                    else
+                      IconButton(
+                        tooltip: '设置',
+                        onPressed: _openSettings,
+                        icon: const CqIcon(
+                          CqIconKind.settings,
+                          icon: Icons.settings_outlined,
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
@@ -502,7 +508,7 @@ class _AppShellState extends State<AppShell>
         pageDragging: _pageDragging,
         // 抓住底栏拖动时停掉正在跑的切页动画，交给手指接管进度。
         onDragStateChanged: (dragging) {
-          if (dragging) _pageAnim?.stop();
+          if (dragging) _pageSpring?.stop();
         },
         onDestinationSelected: (i) {
           final shellIndex = _shellIndexFromNavIndex(i);
@@ -701,7 +707,7 @@ class _AppShellState extends State<AppShell>
                           horizontal: 16,
                           vertical: 10,
                         ), // Added explicit padding
-                        shape: RoundedRectangleBorder(
+                        shape: RoundedSuperellipseBorder(
                           borderRadius: BorderRadius.circular(
                             12,
                           ), // Added explicit shape for larger tap area

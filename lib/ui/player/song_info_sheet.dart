@@ -25,7 +25,7 @@ Future<void> showSongInfoSheet({
     context: context,
     showDragHandle: true,
     backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
-    shape: const RoundedRectangleBorder(
+    shape: const RoundedSuperellipseBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
     builder: (sheetContext) =>

@@ -25,6 +25,7 @@ import 'local_songs_page.dart';
 import '../../controllers/local_music_controller.dart';
 import '../../core/pinyin_utils.dart';
 import '../theme/coolquack_ui.dart';
+import '../theme/squircle.dart';
 
 /// 歌单排序模式。
 enum _PlaylistSortMode { defaultOrder, byName, bySongCount, byCreatedTime }
@@ -1100,14 +1101,12 @@ class _QuickHubTileState extends State<_QuickHubTile> {
                         horizontal: 12,
                         vertical: 10,
                       ),
-                decoration: BoxDecoration(
+                decoration: ShapeDecoration(
                   color: cardBgColor,
-                  // iOS 风格大圆角 22，与内部图标块同心。
-                  borderRadius: BorderRadius.circular(22),
-                  // 无阴影，保留与底栏胶囊同粗的描边。
-                  border: Border.all(
-                    color: cardBorderColor,
-                    width: 3,
+                  // 连续曲率圆角，与内部图标块同心。
+                  shape: squircle(
+                    22,
+                    side: BorderSide(color: cardBorderColor, width: 3),
                   ),
                 ),
                 child: useCompactLayout
@@ -1145,12 +1144,12 @@ class _QuickHubTileState extends State<_QuickHubTile> {
       return Container(
         width: size,
         height: size,
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: Color.alphaBlend(
             colorScheme.primary.withValues(alpha: .16),
             colorScheme.surface,
           ),
-          borderRadius: BorderRadius.circular(radius),
+          shape: squircle(radius),
         ),
         child: Icon(
           Icons.cloud_outlined,
@@ -1171,8 +1170,8 @@ class _QuickHubTileState extends State<_QuickHubTile> {
           }
         : null;
     if (cqAsset != null) {
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(radius),
+      return ClipPath(
+        clipper: ShapeBorderClipper(shape: squircle(radius)),
         child: Image.asset(
           cqAsset,
           width: size,
@@ -1184,11 +1183,11 @@ class _QuickHubTileState extends State<_QuickHubTile> {
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         // 归一：不再每格一个饱和渐变，统一 secondaryContainer 底 +
         // onSecondaryContainer 图标色（深浅色主题自动一致）；无阴影。
         color: colorScheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(radius),
+        shape: squircle(radius),
       ),
       child: Builder(
         builder: (_) {

@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
 import '../theme/salt_tokens.dart';
+import '../theme/squircle.dart';
 
 import 'm3_tokens.dart';
 
@@ -62,7 +63,7 @@ abstract final class M3Theme {
         margin: EdgeInsets.zero,
         color: M3Surface.container(scheme),
         surfaceTintColor: Colors.transparent,
-        shape: const RoundedRectangleBorder(borderRadius: M3Shape.card),
+        shape: const RoundedSuperellipseBorder(borderRadius: M3Shape.card),
         clipBehavior: Clip.antiAlias,
       ),
       filledButtonTheme: FilledButtonThemeData(
@@ -139,14 +140,14 @@ abstract final class M3Theme {
         backgroundColor: M3Surface.elevated(scheme),
         surfaceTintColor: Colors.transparent,
         elevation: M3Surface.elevationOverlay,
-        shape: const RoundedRectangleBorder(borderRadius: M3Shape.dialog),
+        shape: const RoundedSuperellipseBorder(borderRadius: M3Shape.dialog),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: M3Surface.container(scheme),
         surfaceTintColor: Colors.transparent,
         elevation: M3Surface.elevationFloating,
         modalBackgroundColor: M3Surface.container(scheme),
-        shape: const RoundedRectangleBorder(borderRadius: M3Shape.sheet),
+        shape: const RoundedSuperellipseBorder(borderRadius: M3Shape.sheet),
         showDragHandle: true,
         dragHandleColor: scheme.onSurfaceVariant.withValues(alpha: .4),
         clipBehavior: Clip.antiAlias,
@@ -203,7 +204,7 @@ abstract final class M3Theme {
         }),
       ),
       listTileTheme: ListTileThemeData(
-        shape: const RoundedRectangleBorder(borderRadius: M3Shape.card),
+        shape: const RoundedSuperellipseBorder(borderRadius: M3Shape.card),
         titleTextStyle: textTheme.bodyLarge?.copyWith(color: scheme.onSurface),
         subtitleTextStyle: textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
         iconColor: scheme.onSurfaceVariant,
@@ -252,7 +253,7 @@ abstract final class M3Theme {
         backgroundColor: scheme.inverseSurface,
         contentTextStyle: textTheme.bodyMedium?.copyWith(color: scheme.onInverseSurface),
         actionTextColor: scheme.inversePrimary,
-        shape: const RoundedRectangleBorder(borderRadius: M3Shape.cardSmall),
+        shape: const RoundedSuperellipseBorder(borderRadius: M3Shape.cardSmall),
         elevation: M3Surface.elevationOverlay,
       ),
       tooltipTheme: TooltipThemeData(
@@ -328,10 +329,10 @@ abstract final class M3Theme {
     final soft = Color.alphaBlend(primary.withValues(alpha: .10), scheme.surface);
     final line = primary.withValues(alpha: .18);
     final white = Colors.white;
-    final rMedium = RoundedRectangleBorder(
+    final rMedium = RoundedSuperellipseBorder(
       borderRadius: BorderRadius.circular(SaltTokens.cornerMedium),
     );
-    final btnText = const TextStyle(fontWeight: FontWeight.w600);
+    final btnText = const TextStyle(fontWeight: FontWeight.w800);
 
     ButtonStyle btn({Color? bg, Color? fg}) => ButtonStyle(
       backgroundColor: bg == null ? null : WidgetStatePropertyAll(bg),
@@ -350,13 +351,13 @@ abstract final class M3Theme {
     return base.copyWith(
       scaffoldBackgroundColor: scheme.surface,
       canvasColor: scheme.surface,
-      // SaltUI 文字体系：正文 16/12、正文行高 1.5、标题 w600、正文 w400。
-      textTheme: _saltTextTheme(base.textTheme),
+      // 原字重保留；仅正文行高 1.5，避免换字体后挤成一团。
+      textTheme: _lineHeightTextTheme(base.textTheme),
       cardTheme: base.cardTheme.copyWith(
         color: glass,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        shape: RoundedRectangleBorder(
+        shape: RoundedSuperellipseBorder(
           borderRadius: BorderRadius.circular(SaltTokens.cornerMedium),
         ),
       ),
@@ -373,7 +374,7 @@ abstract final class M3Theme {
         style: ButtonStyle(
           foregroundColor: WidgetStatePropertyAll(primary),
           shape: WidgetStatePropertyAll(
-            RoundedRectangleBorder(
+            RoundedSuperellipseBorder(
               borderRadius: BorderRadius.circular(SaltTokens.cornerMedium),
             ),
           ),
@@ -414,44 +415,44 @@ abstract final class M3Theme {
                 ? white
                 : primary,
           ),
-          textStyle: WidgetStatePropertyAll(btnText),
+          textStyle: const WidgetStatePropertyAll(
+            TextStyle(fontWeight: FontWeight.w800),
+          ),
         ),
       ),
       chipTheme: base.chipTheme.copyWith(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(SaltTokens.cornerSmall)),
+        shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(SaltTokens.cornerSmall)),
         side: BorderSide.none,
         backgroundColor: glass,
         selectedColor: primary,
-        labelStyle: TextStyle(fontWeight: FontWeight.w500, color: primary),
+        labelStyle: TextStyle(fontWeight: FontWeight.w700, color: primary),
         secondaryLabelStyle: const TextStyle(
-          fontWeight: FontWeight.w500,
+          fontWeight: FontWeight.w700,
           color: Colors.white,
         ),
       ),
       inputDecorationTheme: base.inputDecorationTheme.copyWith(
         filled: true,
         fillColor: glassStrong,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(SaltTokens.cornerMedium),
-          borderSide: BorderSide.none,
+        border: const SquircleInputBorder(
+          borderRadius: BorderRadius.all(Radius.circular(16)),
         ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(SaltTokens.cornerMedium),
-          borderSide: BorderSide.none,
+        enabledBorder: const SquircleInputBorder(
+          borderRadius: BorderRadius.all(Radius.circular(16)),
         ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(SaltTokens.cornerMedium),
+        focusedBorder: SquircleInputBorder(
+          borderRadius: const BorderRadius.all(Radius.circular(16)),
           borderSide: BorderSide(color: primary, width: 1.2),
         ),
       ),
       dialogTheme: base.dialogTheme.copyWith(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(SaltTokens.cornerLarge)),
+        shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(SaltTokens.cornerLarge)),
         backgroundColor: isDark ? SaltTokens.darkPopup : SaltTokens.lightPopup,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
       ),
       bottomSheetTheme: base.bottomSheetTheme.copyWith(
-        shape: const RoundedRectangleBorder(
+        shape: const RoundedSuperellipseBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(SaltTokens.cornerLarge)),
         ),
         backgroundColor: isDark ? SaltTokens.darkPopup : SaltTokens.lightPopup,
@@ -460,7 +461,7 @@ abstract final class M3Theme {
         surfaceTintColor: Colors.transparent,
       ),
       popupMenuTheme: base.popupMenuTheme.copyWith(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(SaltTokens.cornerMedium)),
+        shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(SaltTokens.cornerMedium)),
         color: isDark ? SaltTokens.darkPopup : SaltTokens.lightPopup,
         surfaceTintColor: Colors.transparent,
       ),
@@ -495,7 +496,7 @@ abstract final class M3Theme {
               : Colors.transparent,
         ),
         side: BorderSide(color: primary.withValues(alpha: .45), width: 2),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
+        shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(7)),
       ),
       sliderTheme: base.sliderTheme.copyWith(
         trackHeight: 6,
@@ -506,21 +507,21 @@ abstract final class M3Theme {
       ),
       tabBarTheme: base.tabBarTheme.copyWith(
         indicatorSize: TabBarIndicatorSize.label,
-        indicator: BoxDecoration(
+        indicator: ShapeDecoration(
           color: primary,
-          borderRadius: BorderRadius.circular(SaltTokens.cornerMedium),
+          shape: squircle(SaltTokens.cornerMedium),
         ),
         labelColor: white,
         unselectedLabelColor: primary,
-        labelStyle: const TextStyle(fontWeight: FontWeight.w600),
-        unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500),
+        labelStyle: const TextStyle(fontWeight: FontWeight.w800),
+        unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w700),
         dividerColor: Colors.transparent,
       ),
       dividerTheme: DividerThemeData(color: line, thickness: .8, space: 1),
       snackBarTheme: base.snackBarTheme.copyWith(
         behavior: SnackBarBehavior.floating,
         backgroundColor: scheme.inverseSurface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(SaltTokens.cornerMedium)),
+        shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(SaltTokens.cornerMedium)),
         elevation: 0,
       ),
       tooltipTheme: base.tooltipTheme.copyWith(
@@ -543,51 +544,12 @@ abstract final class M3Theme {
     );
   }
 
-  /// CoolQuack 文字体系：降低标题/标签字重，正文行高改 1.5，避免 MiSans 显粗团在一起。
-  static TextTheme _saltTextTheme(TextTheme t) {
+  /// 保持原有字重，仅正文行高 1.5。
+  static TextTheme _lineHeightTextTheme(TextTheme t) {
     return t.copyWith(
-      displayLarge: t.displayLarge?.copyWith(fontWeight: FontWeight.w500),
-      displayMedium: t.displayMedium?.copyWith(fontWeight: FontWeight.w500),
-      displaySmall: t.displaySmall?.copyWith(fontWeight: FontWeight.w500),
-      headlineLarge: t.headlineLarge?.copyWith(
-        fontWeight: FontWeight.w600,
-        height: 40 / 32,
-      ),
-      headlineMedium: t.headlineMedium?.copyWith(
-        fontWeight: FontWeight.w600,
-        height: 36 / 28,
-      ),
-      headlineSmall: t.headlineSmall?.copyWith(
-        fontWeight: FontWeight.w600,
-        height: 32 / 24,
-      ),
-      titleLarge: t.titleLarge?.copyWith(
-        fontWeight: FontWeight.w500,
-        height: 28 / 22,
-      ),
-      titleMedium: t.titleMedium?.copyWith(
-        fontWeight: FontWeight.w500,
-        height: 24 / 16,
-      ),
-      titleSmall: t.titleSmall?.copyWith(
-        fontWeight: FontWeight.w500,
-        height: 20 / 14,
-      ),
-      bodyLarge: t.bodyLarge?.copyWith(
-        fontWeight: FontWeight.w400,
-        height: 1.5,
-      ),
-      bodyMedium: t.bodyMedium?.copyWith(
-        fontWeight: FontWeight.w400,
-        height: 1.5,
-      ),
-      bodySmall: t.bodySmall?.copyWith(
-        fontWeight: FontWeight.w400,
-        height: 1.5,
-      ),
-      labelLarge: t.labelLarge?.copyWith(fontWeight: FontWeight.w500),
-      labelMedium: t.labelMedium?.copyWith(fontWeight: FontWeight.w500),
-      labelSmall: t.labelSmall?.copyWith(fontWeight: FontWeight.w500),
+      bodyLarge: t.bodyLarge?.copyWith(height: 1.5),
+      bodyMedium: t.bodyMedium?.copyWith(height: 1.5),
+      bodySmall: t.bodySmall?.copyWith(height: 1.5),
     );
   }
 
@@ -644,6 +606,7 @@ class _CoolPageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return child;
     final curved = CurvedAnimation(
       parent: animation,
       curve: Curves.easeOutCubic,

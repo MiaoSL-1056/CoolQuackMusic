@@ -39,7 +39,7 @@ Future<double?> showPlaybackSpeedSheet({
       builder: (dialogContext) {
         return Dialog(
           backgroundColor: Theme.of(dialogContext).colorScheme.surface,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(24)),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 400),
             child: _PlaybackSpeedSheet(player: player, inDialog: true),

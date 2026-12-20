@@ -1,5 +1,12 @@
 # CoolQuack 更新日志
 
+## v1.19
+
+- 字体改为思源黑体（Source Han Sans SC / Noto Sans SC，Regular/Medium/SemiBold/Bold），恢复 v1.17 的字重；正文行高保留 1.5
+- 圆角全面改 Apple 连续曲率（RoundedSuperellipseBorder）：主题按钮/卡片/弹窗/输入框/分段/弹窗菜单/标签页、我的页快捷卡片、设置/关于卡片等；导航内层按同心圆角收缩
+- 导航层接入 liquid_glass_widgets（MIT，iOS 26 GlassThemeData）：底栏、搜索栏用 GlassContainer 真实折射/模糊/边缘高光/阴影；设置按钮用 GlassIconButton；在线导入弹窗用 GlassDialog
+- 动效：底栏切页改 GlassSpring.snappy() 弹簧物理（Android 系统“减弱动效”时直接落位）；设置按钮按压缩放；页面转场/弹窗等保留淡入、上浮、缩放并尊重减弱动效
+- 内容层不使用液态玻璃；内容卡片保持 Salt subBackground（半透明白）无模糊；玻璃只作用于导航层
 ## v1.18
 
 - 回退 v1.16/17 自制液态玻璃参数，改为直接移植 SaltUI 令牌：主色 #0470E6 / #0088FF、文字 #1E1715 / #EBEEF1、副文字 #8C8C8C、背景 #F3F3F3 / #000000、卡片 #80FFFFFF / #18FFFFFF、弹窗 #FFFFFF / #303030；圆角 8/16/24；玻璃 tint 0x4DFFFFFF / 0x3D666666、模糊 16

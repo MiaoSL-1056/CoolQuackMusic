@@ -1,10 +1,8 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import 'm3_floating_nav_bar.dart';
 import '../../controllers/theme_controller.dart';
-import '../theme/salt_tokens.dart';
 
 /// 全局搜索框（唯一实现，全站复用）。
 ///
@@ -323,23 +321,26 @@ class _SearchCapsuleSurface extends StatelessWidget {
       return CustomPaint(painter: borderPainter, child: child);
     }
     final isDark = scheme.brightness == Brightness.dark;
-    final radius = BorderRadius.circular(24);
-    return ClipRRect(
-      borderRadius: radius,
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: SaltTokens.glassBlur, sigmaY: SaltTokens.glassBlur),
-        child: Container(
-          decoration: BoxDecoration(
-            color: isDark ? SaltTokens.glassDarkTint : SaltTokens.glassLightTint,
-            borderRadius: radius,
-            border: Border.all(
-              color: Colors.white.withValues(alpha: isDark ? .16 : .5),
-              width: 1,
-            ),
-          ),
-          child: child,
-        ),
+    return GlassContainer(
+      useOwnLayer: true,
+      allowElevation: true,
+      glowIntensity: .35,
+      height: 48,
+      padding: EdgeInsets.zero,
+      shape: const LiquidRoundedSuperellipse(borderRadius: 24),
+      color: isDark
+          ? Colors.white.withValues(alpha: .10)
+          : Colors.white.withValues(alpha: .14),
+      settings: const LiquidGlassSettings(
+        thickness: 20,
+        blur: 10,
+        saturation: 1.6,
+        chromaticAberration: .01,
+        lightIntensity: .5,
+        shadowElevation: 1.0,
       ),
+      clipBehavior: Clip.antiAlias,
+      child: child,
     );
   }
 }

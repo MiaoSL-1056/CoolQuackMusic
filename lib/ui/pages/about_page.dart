@@ -7,6 +7,7 @@ import '../widgets/toast.dart';
 import '../adaptive_layout.dart';
 import '../../controllers/theme_controller.dart';
 import '../theme/salt_tokens.dart';
+import '../theme/squircle.dart';
 
 class AboutPage extends StatefulWidget {
   const AboutPage({super.key, required this.api});
@@ -151,9 +152,9 @@ class _AppLogo extends StatelessWidget {
     return Container(
       width: 96,
       height: 96,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: [
+      decoration: ShapeDecoration(
+        shape: squircle(22),
+        shadows: [
           BoxShadow(
             color: colorScheme.primary.withValues(alpha: .18),
             blurRadius: 10,
@@ -161,8 +162,8 @@ class _AppLogo extends StatelessWidget {
           ),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(22),
+      child: ClipPath(
+        clipper: ShapeBorderClipper(shape: squircle(22)),
         child: Image.asset(
           isDark ? 'lib/assets/logo_dark.png' : 'lib/assets/logo_light.png',
           fit: BoxFit.cover,
@@ -292,8 +293,15 @@ class ChangelogVersion {
 /// 与根目录 [update.md] 同步维护：发版时两处都要加上本版条目。
 const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
-    tag: 'v1.18',
+    tag: 'v1.19',
     expanded: true,
+    body: '字体改为思源黑体（Source Han Sans SC / Noto Sans SC）并恢复原字重；圆角全面替换为 Apple 连续曲率 squircle（RoundedSuperellipseBorder），'
+        '导航内层保持同心圆角；CoolQuack 导航层使用 liquid_glass_widgets 真实液态玻璃（底栏/搜索栏/设置按钮/导入弹窗）；'
+        '底部切页改 GlassSpring 弹簧物理，设置按钮按压缩放，减弱动效时降级。',
+  ),
+  _ChangelogVersion(
+    tag: 'v1.18',
+    expanded: false,
     body: '回退自制液态玻璃参数，直接移植 SaltUI 令牌（Salt 配色、8/16/24 圆角、16/12/24 字号、玻璃 tint 与 16 模糊）；'
         '移除自制渐变与卡片模糊，设置/关于/主题卡片改 Salt RoundedColumn 结构；'
         '字体移除 MiSans Semibold/Bold，仅保留 Regular/Medium，正文行高 1.5，标题/按钮/标签字重降为 500/600，修复文字过粗成团。',
@@ -529,7 +537,7 @@ class _ChangelogCard extends StatelessWidget {
     final cool = ThemeController.instance.isCoolQuack;
     return Material(
       color: cool ? scheme.surfaceContainerLow : scheme.surfaceContainerLow,
-      shape: RoundedRectangleBorder(
+      shape: RoundedSuperellipseBorder(
         borderRadius: BorderRadius.circular(
           cool ? SaltTokens.cornerMedium : 16,
         ),
@@ -640,12 +648,12 @@ class _ReferenceProjectsCard extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: scheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(
+        shape: squircle(
           cool ? SaltTokens.cornerMedium : 16,
+          side: cool ? BorderSide.none : BorderSide(color: scheme.outlineVariant),
         ),
-        border: cool ? null : Border.all(color: scheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

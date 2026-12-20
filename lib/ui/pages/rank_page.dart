@@ -445,7 +445,7 @@ class _NewSongsSection extends StatelessWidget {
                     label: const Text('播放'),
                     style: FilledButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(12)),
                       textStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
                       elevation: 0,
                     ),
@@ -1361,7 +1361,7 @@ class _RankDetailPageState extends State<RankDetailPage> {
                               horizontal: 18,
                               vertical: 10,
                             ),
-                            shape: RoundedRectangleBorder(
+                            shape: RoundedSuperellipseBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),
                             textStyle: const TextStyle(
@@ -1676,7 +1676,7 @@ class _RankDetailPageState extends State<RankDetailPage> {
                                 horizontal: 14,
                                 vertical: 8,
                               ),
-                              shape: RoundedRectangleBorder(
+                              shape: RoundedSuperellipseBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               textStyle: const TextStyle(

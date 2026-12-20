@@ -317,7 +317,7 @@ class _SelectableCard extends StatelessWidget {
             : (isDark
                   ? colorScheme.surfaceContainerHighest
                   : const Color(0xFFF1F2F5)),
-        shape: RoundedRectangleBorder(
+        shape: RoundedSuperellipseBorder(
           borderRadius: BorderRadius.circular(14),
         ),
         clipBehavior: Clip.antiAlias,

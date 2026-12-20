@@ -24,11 +24,12 @@
 
 ## 更新日志
 
-当前版本：**v1.18**
+当前版本：**v1.19**
 
-- CoolQuack 主题直接移植 SaltUI 令牌（配色/8-16-24 圆角/16-12-24 字号/玻璃 tint 与模糊），移除自制渐变与卡片模糊
-- 字体改回 MiSans Regular/Medium（去掉过粗的 Semibold/Bold），正文行高 1.5，标题与按钮字重降低
-- 设置/关于/主题卡片改 Salt RoundedColumn 结构；首页/我的保持封面模糊背景；设置可切换系统字体
+- 字体思源黑体（Regular/Medium/SemiBold/Bold），恢复原字重；正文行高 1.5
+- Apple 连续曲率圆角（RoundedSuperellipseBorder）替换按钮/卡片/输入/弹窗/导航等普通圆角，导航内层同心圆角
+- 导航层接入 liquid_glass_widgets 真实液态玻璃：底栏、搜索栏、设置按钮、导入弹窗；内容层不使用玻璃
+- 底栏切页改 GlassSpring 弹簧物理，设置按钮弹簧按压，系统减弱动效时降级
 
 更早版本的完整更新内容见 [update.md](update.md)。
 
@@ -68,13 +69,13 @@
 
 ## 下载
 
-最新版本：**v1.18**
+最新版本：**v1.19**
 
 | 架构 | 文件 | 说明 |
 |---|---|---|
-| arm64 | [CoolQuackMusic-v1.18-skia-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v1.18/CoolQuackMusic-v1.18-skia-arm64.apk) | 推荐，Skia 渲染，兼容性优先 |
-| arm64 | [CoolQuackMusic-v1.18-impeller-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v1.18/CoolQuackMusic-v1.18-impeller-arm64.apk) | Impeller 渲染，新设备可选 |
-| arm32 | [CoolQuackMusic-v1.18-skia-arm32.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v1.18/CoolQuackMusic-v1.18-skia-arm32.apk) | 32 位老设备/车机可选 |
+| arm64 | [CoolQuackMusic-v1.19-skia-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v1.19/CoolQuackMusic-v1.19-skia-arm64.apk) | 推荐，Skia 渲染，兼容性优先 |
+| arm64 | [CoolQuackMusic-v1.19-impeller-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v1.19/CoolQuackMusic-v1.19-impeller-arm64.apk) | Impeller 渲染，新设备可选 |
+| arm32 | [CoolQuackMusic-v1.19-skia-arm32.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v1.19/CoolQuackMusic-v1.19-skia-arm32.apk) | 32 位老设备/车机可选 |
 
 历史版本与 Windows / Linux / iOS 产物见 [Releases](https://github.com/MiaoSL-1056/CoolQuackMusic/releases)。
 

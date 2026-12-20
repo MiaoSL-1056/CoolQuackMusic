@@ -64,7 +64,7 @@ class PlayerAudioQualityPill extends StatelessWidget {
             color: isLossless
                 ? Theme.of(context).colorScheme.primary.withValues(alpha: .85)
                 : Colors.white.withValues(alpha: .18),
-            shape: RoundedRectangleBorder(
+            shape: RoundedSuperellipseBorder(
               borderRadius: BorderRadius.circular(16),
             ),
             clipBehavior: Clip.antiAlias,

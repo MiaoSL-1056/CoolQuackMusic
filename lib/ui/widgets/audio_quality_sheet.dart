@@ -49,7 +49,7 @@ Future<AudioQuality?> showAudioQualitySheet({
         final colorScheme = Theme.of(dialogContext).colorScheme;
         return Dialog(
           backgroundColor: colorScheme.surface,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 400),
             child: Padding(

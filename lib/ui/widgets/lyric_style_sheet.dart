@@ -20,7 +20,7 @@ Future<LyricAppearance?> showLyricStyleSheet({
       builder: (dialogContext) {
         return Dialog(
           backgroundColor: Theme.of(dialogContext).colorScheme.surface,
-          shape: RoundedRectangleBorder(
+          shape: RoundedSuperellipseBorder(
             borderRadius: BorderRadius.circular(16),
           ),
           child: ConstrainedBox(

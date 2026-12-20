@@ -41,6 +41,7 @@ Route<void> searchPageRoute({required WidgetBuilder builder}) {
     reverseTransitionDuration: const Duration(milliseconds: 220),
     pageBuilder: (context, animation, secondaryAnimation) => builder(context),
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return child;
       final curved = CurvedAnimation(
         parent: animation,
         curve: Curves.easeOutCubic,
@@ -2716,7 +2717,7 @@ class _BiliFilterBar extends StatelessWidget {
           minimumSize: const Size.fromHeight(40),
           padding: const EdgeInsets.symmetric(horizontal: 14),
           side: BorderSide(color: scheme.outlineVariant, width: 2),
-          shape: RoundedRectangleBorder(
+          shape: RoundedSuperellipseBorder(
             borderRadius: BorderRadius.circular(18),
           ),
         ),
@@ -2734,7 +2735,7 @@ class _BiliFilterBar extends StatelessWidget {
           final picked = await showMenu<String>(
             context: ctx,
             position: RelativeRect.fromRect(rect, Offset.zero & overlay.size),
-            shape: RoundedRectangleBorder(
+            shape: RoundedSuperellipseBorder(
               borderRadius: BorderRadius.circular(22),
             ),
             items: [

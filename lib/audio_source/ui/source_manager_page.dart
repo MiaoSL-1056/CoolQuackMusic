@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../adapter/audio_source_adapter.dart';
@@ -100,28 +101,30 @@ class _SourceManagerPageState extends State<SourceManagerPage> {
 
   Future<void> _importOnline() async {
     final controller = TextEditingController();
-    final url = await showDialog<String>(
+    final url = await GlassDialog.show<String>(
       context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('在线导入'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: const InputDecoration(
-            hintText: 'https://example.com/source.js',
-          ),
+      title: '在线导入',
+      barrierDismissible: true,
+      content: TextField(
+        controller: controller,
+        autofocus: true,
+        decoration: const InputDecoration(
+          hintText: 'https://example.com/source.js',
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(controller.text.trim()),
-            child: const Text('导入'),
-          ),
-        ],
       ),
+      actions: [
+        GlassDialogAction(
+          label: '取消',
+          onPressed: () =>
+              Navigator.of(context, rootNavigator: true).pop(),
+        ),
+        GlassDialogAction(
+          label: '导入',
+          isPrimary: true,
+          onPressed: () => Navigator.of(context, rootNavigator: true)
+              .pop(controller.text.trim()),
+        ),
+      ],
     );
     if (url == null || url.isEmpty) return;
     setState(() => _importing = true);
