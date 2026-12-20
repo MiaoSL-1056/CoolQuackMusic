@@ -293,8 +293,16 @@ class ChangelogVersion {
 /// 与根目录 [update.md] 同步维护：发版时两处都要加上本版条目。
 const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
-    tag: 'v1.20',
+    tag: 'v1.21',
     expanded: true,
+    body: '默认开屏改为极简「收藏」页（单列收藏歌曲）；侧边栏精简为「首页 / 我的 / 设置」，'
+        '左边缘拖拽轻量露出（peek）后继续拖或点击展开、松手弹簧回弹，主内容轻微位移变暗；'
+        '中性极简配色（#F5F5F7 / #1C1C1E / #007AFF）；底层保留 squircle 连续曲率；'
+        '菜单/搜索圆钮、侧边栏、迷你播放器胶囊使用液态玻璃；弹簧按压与流体动效。',
+  ),
+  _ChangelogVersion(
+    tag: 'v1.20',
+    expanded: false,
     body: 'CoolQuack 主题整体重写（第一批）：弃用旧皮肤，新建独立设计系统（暖纸底/墨色/琥珀）；'
         '新壳层（大标题 + 玻璃图标按钮 + 玻璃 dock + 唱片）、新首页（每日推荐大图/歌单横排/热门排行/推荐卡片 + 推荐/排行榜/电台分区）、'
         '新我的页（头像卡 / 鸭子图标入口 / 云盘 / 歌单分组）；组件换 squircle + liquid_glass_widgets 玻璃 + Lucide 图标 + 弹簧按压。'

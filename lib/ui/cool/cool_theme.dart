@@ -4,17 +4,17 @@ import 'package:flutter/material.dart';
 /// CoolQuack 全新配色：暖纸底 + 墨色文字 + 琥珀强调色。
 /// 与默认主题（Material 蓝灰）完全不同，也不复用旧 CoolQuack 的 M3 色板。
 abstract final class CoolPalette {
-  static const lightBg = Color(0xFFF7F4EE);
+  static const lightBg = Color(0xFFF5F5F7);
   static const lightSurface = Color(0xFFFFFFFF);
-  static const lightInk = Color(0xFF1D1B17);
-  static const lightSub = Color(0xFF7A746A);
-  static const lightAccent = Color(0xFFD9842B);
+  static const lightInk = Color(0xFF1C1C1E);
+  static const lightSub = Color(0xFF8E8E93);
+  static const lightAccent = Color(0xFF007AFF);
 
-  static const darkBg = Color(0xFF111110);
-  static const darkSurface = Color(0xFF1C1A17);
-  static const darkInk = Color(0xFFF3EFE6);
-  static const darkSub = Color(0xFFA69F94);
-  static const darkAccent = Color(0xFFF0A44E);
+  static const darkBg = Color(0xFF000000);
+  static const darkSurface = Color(0xFF1C1C1E);
+  static const darkInk = Color(0xFFF2F2F7);
+  static const darkSub = Color(0xFF98989F);
+  static const darkAccent = Color(0xFF0A84FF);
 }
 
 /// 构建 CoolQuack 的整套 ThemeData（从零定义，不套用旧 cartoon/卡通主题）。
