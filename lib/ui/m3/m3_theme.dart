@@ -1,6 +1,8 @@
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
+import '../theme/salt_tokens.dart';
+
 import 'm3_tokens.dart';
 
 /// 仓库统一 M3 主题构造入口。
@@ -320,46 +322,42 @@ abstract final class M3Theme {
     final scheme = base.colorScheme;
     final primary = scheme.primary;
     final isDark = scheme.brightness == Brightness.dark;
-    final glass = isDark
-        ? Colors.white.withValues(alpha: .08)
-        : Colors.white.withValues(alpha: .55);
-    final glassStrong = isDark
-        ? Colors.white.withValues(alpha: .13)
-        : Colors.white.withValues(alpha: .72);
+    // SaltUI: subBackground 0x80FFFFFF / 0x18FFFFFF, glass tint 0x4DFFFFFF / 0x3D666666.
+    final glass = scheme.surfaceContainerLow;
+    final glassStrong = scheme.surfaceContainerHigh;
     final soft = Color.alphaBlend(primary.withValues(alpha: .10), scheme.surface);
     final line = primary.withValues(alpha: .18);
     final white = Colors.white;
-    final r20 = RoundedRectangleBorder(borderRadius: BorderRadius.circular(22));
-    final r26 = RoundedRectangleBorder(borderRadius: BorderRadius.circular(26));
+    final rMedium = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(SaltTokens.cornerMedium),
+    );
+    final btnText = const TextStyle(fontWeight: FontWeight.w600);
 
-    ButtonStyle btn({Color? bg, Color? fg, double elevation = 1.5}) =>
-        ButtonStyle(
-          backgroundColor: bg == null ? null : WidgetStatePropertyAll(bg),
-          foregroundColor: fg == null ? null : WidgetStatePropertyAll(fg),
-          shape: WidgetStatePropertyAll(r26),
-          side: const WidgetStatePropertyAll(BorderSide.none),
-          elevation: WidgetStatePropertyAll(elevation),
-          shadowColor: WidgetStatePropertyAll(
-            primary.withValues(alpha: .22),
-          ),
-          minimumSize: const WidgetStatePropertyAll(Size(64, 46)),
-          padding: const WidgetStatePropertyAll(
-            EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-          ),
-          textStyle: const WidgetStatePropertyAll(
-            TextStyle(fontWeight: FontWeight.w800),
-          ),
-        );
+    ButtonStyle btn({Color? bg, Color? fg}) => ButtonStyle(
+      backgroundColor: bg == null ? null : WidgetStatePropertyAll(bg),
+      foregroundColor: fg == null ? null : WidgetStatePropertyAll(fg),
+      shape: WidgetStatePropertyAll(rMedium),
+      side: const WidgetStatePropertyAll(BorderSide.none),
+      elevation: const WidgetStatePropertyAll(0),
+      shadowColor: const WidgetStatePropertyAll(Colors.transparent),
+      minimumSize: const WidgetStatePropertyAll(Size(64, 44)),
+      padding: const WidgetStatePropertyAll(
+        EdgeInsets.symmetric(horizontal: 18, vertical: 9),
+      ),
+      textStyle: WidgetStatePropertyAll(btnText),
+    );
 
     return base.copyWith(
       scaffoldBackgroundColor: scheme.surface,
       canvasColor: scheme.surface,
+      // SaltUI 文字体系：正文 16/12、正文行高 1.5、标题 w600、正文 w400。
+      textTheme: _saltTextTheme(base.textTheme),
       cardTheme: base.cardTheme.copyWith(
         color: glass,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: BorderRadius.circular(SaltTokens.cornerMedium),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
@@ -376,7 +374,7 @@ abstract final class M3Theme {
           foregroundColor: WidgetStatePropertyAll(primary),
           shape: WidgetStatePropertyAll(
             RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(SaltTokens.cornerMedium),
             ),
           ),
           side: const WidgetStatePropertyAll(BorderSide.none),
@@ -384,9 +382,7 @@ abstract final class M3Theme {
           padding: const WidgetStatePropertyAll(
             EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           ),
-          textStyle: const WidgetStatePropertyAll(
-            TextStyle(fontWeight: FontWeight.w800),
-          ),
+          textStyle: WidgetStatePropertyAll(btnText),
         ),
       ),
       iconButtonTheme: IconButtonThemeData(
@@ -398,15 +394,15 @@ abstract final class M3Theme {
                     states.contains(WidgetState.pressed)
                 ? primary.withValues(alpha: .18)
                 : (isDark
-                      ? Colors.white.withValues(alpha: .14)
-                      : Colors.white.withValues(alpha: .34)),
+                      ? SaltTokens.glassDarkTint
+                      : SaltTokens.glassLightTint),
           ),
           foregroundColor: WidgetStatePropertyAll(scheme.onSurface),
         ),
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(
-          shape: WidgetStatePropertyAll(r20),
+          shape: WidgetStatePropertyAll(rMedium),
           side: const WidgetStatePropertyAll(BorderSide.none),
           backgroundColor: WidgetStateProperty.resolveWith(
             (states) => states.contains(WidgetState.selected)
@@ -418,19 +414,17 @@ abstract final class M3Theme {
                 ? white
                 : primary,
           ),
-          textStyle: const WidgetStatePropertyAll(
-            TextStyle(fontWeight: FontWeight.w800),
-          ),
+          textStyle: WidgetStatePropertyAll(btnText),
         ),
       ),
       chipTheme: base.chipTheme.copyWith(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(SaltTokens.cornerSmall)),
         side: BorderSide.none,
-        backgroundColor: glassStrong,
+        backgroundColor: glass,
         selectedColor: primary,
-        labelStyle: TextStyle(fontWeight: FontWeight.w700, color: primary),
+        labelStyle: TextStyle(fontWeight: FontWeight.w500, color: primary),
         secondaryLabelStyle: const TextStyle(
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w500,
           color: Colors.white,
         ),
       ),
@@ -438,43 +432,36 @@ abstract final class M3Theme {
         filled: true,
         fillColor: glassStrong,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(26),
+          borderRadius: BorderRadius.circular(SaltTokens.cornerMedium),
           borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(26),
+          borderRadius: BorderRadius.circular(SaltTokens.cornerMedium),
           borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(26),
-          borderSide: BorderSide(color: primary, width: 1.6),
+          borderRadius: BorderRadius.circular(SaltTokens.cornerMedium),
+          borderSide: BorderSide(color: primary, width: 1.2),
         ),
       ),
       dialogTheme: base.dialogTheme.copyWith(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(32)),
-        backgroundColor: isDark
-            ? scheme.surface.withValues(alpha: .92)
-            : white.withValues(alpha: .90),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(SaltTokens.cornerLarge)),
+        backgroundColor: isDark ? SaltTokens.darkPopup : SaltTokens.lightPopup,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
       ),
       bottomSheetTheme: base.bottomSheetTheme.copyWith(
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(SaltTokens.cornerLarge)),
         ),
-        backgroundColor: isDark
-            ? scheme.surface.withValues(alpha: .94)
-            : white.withValues(alpha: .92),
-        modalBackgroundColor: isDark
-            ? scheme.surface.withValues(alpha: .94)
-            : white.withValues(alpha: .92),
+        backgroundColor: isDark ? SaltTokens.darkPopup : SaltTokens.lightPopup,
+        modalBackgroundColor:
+            isDark ? SaltTokens.darkPopup : SaltTokens.lightPopup,
         surfaceTintColor: Colors.transparent,
       ),
       popupMenuTheme: base.popupMenuTheme.copyWith(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        color: isDark
-            ? scheme.surface.withValues(alpha: .95)
-            : white.withValues(alpha: .94),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(SaltTokens.cornerMedium)),
+        color: isDark ? SaltTokens.darkPopup : SaltTokens.lightPopup,
         surfaceTintColor: Colors.transparent,
       ),
       floatingActionButtonTheme: base.floatingActionButtonTheme.copyWith(
@@ -521,25 +508,25 @@ abstract final class M3Theme {
         indicatorSize: TabBarIndicatorSize.label,
         indicator: BoxDecoration(
           color: primary,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(SaltTokens.cornerMedium),
         ),
         labelColor: white,
         unselectedLabelColor: primary,
-        labelStyle: const TextStyle(fontWeight: FontWeight.w800),
-        unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w700),
+        labelStyle: const TextStyle(fontWeight: FontWeight.w600),
+        unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500),
         dividerColor: Colors.transparent,
       ),
       dividerTheme: DividerThemeData(color: line, thickness: .8, space: 1),
       snackBarTheme: base.snackBarTheme.copyWith(
         behavior: SnackBarBehavior.floating,
         backgroundColor: scheme.inverseSurface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(SaltTokens.cornerMedium)),
         elevation: 0,
       ),
       tooltipTheme: base.tooltipTheme.copyWith(
         decoration: BoxDecoration(
           color: scheme.inverseSurface.withValues(alpha: .94),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(SaltTokens.cornerSmall),
         ),
       ),
       splashFactory: NoSplash.splashFactory,
@@ -553,6 +540,54 @@ abstract final class M3Theme {
           TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
         },
       ),
+    );
+  }
+
+  /// CoolQuack 文字体系：降低标题/标签字重，正文行高改 1.5，避免 MiSans 显粗团在一起。
+  static TextTheme _saltTextTheme(TextTheme t) {
+    return t.copyWith(
+      displayLarge: t.displayLarge?.copyWith(fontWeight: FontWeight.w500),
+      displayMedium: t.displayMedium?.copyWith(fontWeight: FontWeight.w500),
+      displaySmall: t.displaySmall?.copyWith(fontWeight: FontWeight.w500),
+      headlineLarge: t.headlineLarge?.copyWith(
+        fontWeight: FontWeight.w600,
+        height: 40 / 32,
+      ),
+      headlineMedium: t.headlineMedium?.copyWith(
+        fontWeight: FontWeight.w600,
+        height: 36 / 28,
+      ),
+      headlineSmall: t.headlineSmall?.copyWith(
+        fontWeight: FontWeight.w600,
+        height: 32 / 24,
+      ),
+      titleLarge: t.titleLarge?.copyWith(
+        fontWeight: FontWeight.w500,
+        height: 28 / 22,
+      ),
+      titleMedium: t.titleMedium?.copyWith(
+        fontWeight: FontWeight.w500,
+        height: 24 / 16,
+      ),
+      titleSmall: t.titleSmall?.copyWith(
+        fontWeight: FontWeight.w500,
+        height: 20 / 14,
+      ),
+      bodyLarge: t.bodyLarge?.copyWith(
+        fontWeight: FontWeight.w400,
+        height: 1.5,
+      ),
+      bodyMedium: t.bodyMedium?.copyWith(
+        fontWeight: FontWeight.w400,
+        height: 1.5,
+      ),
+      bodySmall: t.bodySmall?.copyWith(
+        fontWeight: FontWeight.w400,
+        height: 1.5,
+      ),
+      labelLarge: t.labelLarge?.copyWith(fontWeight: FontWeight.w500),
+      labelMedium: t.labelMedium?.copyWith(fontWeight: FontWeight.w500),
+      labelSmall: t.labelSmall?.copyWith(fontWeight: FontWeight.w500),
     );
   }
 

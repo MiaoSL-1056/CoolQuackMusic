@@ -1,7 +1,7 @@
 name: shiyin_music
 description: "KGM - Material 3 音乐客户端"
 publish_to: 'none'
-version: 1.17.0+1017000
+version: 1.18.0+1018000
 
 environment:
   sdk: ^3.11.5
@@ -179,10 +179,6 @@ flutter:
         - asset: lib/assets/fonts/MiSans-Regular.ttf
         - asset: lib/assets/fonts/MiSans-Medium.ttf
           weight: 500
-        - asset: lib/assets/fonts/MiSans-Semibold.ttf
-          weight: 600
-        - asset: lib/assets/fonts/MiSans-Bold.ttf
-          weight: 700
 
   assets:
     - update.md

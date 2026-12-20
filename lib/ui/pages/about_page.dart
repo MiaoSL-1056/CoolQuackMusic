@@ -6,6 +6,7 @@ import '../../services/music_api.dart';
 import '../widgets/toast.dart';
 import '../adaptive_layout.dart';
 import '../../controllers/theme_controller.dart';
+import '../theme/salt_tokens.dart';
 
 class AboutPage extends StatefulWidget {
   const AboutPage({super.key, required this.api});
@@ -291,8 +292,15 @@ class ChangelogVersion {
 /// 与根目录 [update.md] 同步维护：发版时两处都要加上本版条目。
 const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
-    tag: 'v1.17',
+    tag: 'v1.18',
     expanded: true,
+    body: '回退自制液态玻璃参数，直接移植 SaltUI 令牌（Salt 配色、8/16/24 圆角、16/12/24 字号、玻璃 tint 与 16 模糊）；'
+        '移除自制渐变与卡片模糊，设置/关于/主题卡片改 Salt RoundedColumn 结构；'
+        '字体移除 MiSans Semibold/Bold，仅保留 Regular/Medium，正文行高 1.5，标题/按钮/标签字重降为 500/600，修复文字过粗成团。',
+  ),
+  _ChangelogVersion(
+    tag: 'v1.17',
+    expanded: false,
     body: '字体全部改为 MiSans；修复网易云封面（网络图片统一浏览器 UA）；修复 CoolQuack 搜索页与主页重合，'
         '搜索跳转统一淡入/上浮/缩放动画；搜索页“音乐源”文字调细；CoolQuack 继续 Salt Player 液态玻璃化：'
         'Lucide 图标、玻璃底栏、半透明色板、模糊封面背景、玻璃图标按钮、全局淡入缩放转场。',
@@ -520,16 +528,12 @@ class _ChangelogCard extends StatelessWidget {
     // 需要最近的 Material 承载水波纹，否则水波纹会被卡片背景盖住。
     final cool = ThemeController.instance.isCoolQuack;
     return Material(
-      color: cool
-          ? (Theme.of(context).brightness == Brightness.dark
-                ? Colors.white.withValues(alpha: .08)
-                : Colors.white.withValues(alpha: .5))
-          : scheme.surfaceContainerLow,
+      color: cool ? scheme.surfaceContainerLow : scheme.surfaceContainerLow,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(cool ? 26 : 16),
-        side: cool
-            ? BorderSide.none
-            : BorderSide(color: scheme.outlineVariant),
+        borderRadius: BorderRadius.circular(
+          cool ? SaltTokens.cornerMedium : 16,
+        ),
+        side: cool ? BorderSide.none : BorderSide(color: scheme.outlineVariant),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -637,12 +641,10 @@ class _ReferenceProjectsCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
       decoration: BoxDecoration(
-        color: cool
-            ? (Theme.of(context).brightness == Brightness.dark
-                  ? Colors.white.withValues(alpha: .08)
-                  : Colors.white.withValues(alpha: .5))
-            : scheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(cool ? 26 : 16),
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(
+          cool ? SaltTokens.cornerMedium : 16,
+        ),
         border: cool ? null : Border.all(color: scheme.outlineVariant),
       ),
       child: Column(

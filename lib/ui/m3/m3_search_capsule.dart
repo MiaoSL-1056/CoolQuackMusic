@@ -2,6 +2,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import '../../controllers/theme_controller.dart';
+import '../theme/salt_tokens.dart';
 
 /// 设计稿的搜索胶囊（自带输入能力）。
 ///
@@ -117,15 +118,15 @@ class M3SearchCapsuleState extends State<M3SearchCapsule> {
             return ClipRRect(
               borderRadius: radius,
               child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                filter: ImageFilter.blur(sigmaX: SaltTokens.glassBlur, sigmaY: SaltTokens.glassBlur),
                 child: Container(
                   decoration: BoxDecoration(
                     color: isDark
-                        ? Colors.white.withValues(alpha: .10)
-                        : Colors.white.withValues(alpha: .56),
+                        ? SaltTokens.glassDarkTint
+                        : SaltTokens.glassLightTint,
                     borderRadius: radius,
                     border: Border.all(
-                      color: scheme.primary.withValues(alpha: .22),
+                      color: Colors.white.withValues(alpha: isDark ? .16 : .5),
                       width: 1,
                     ),
                   ),

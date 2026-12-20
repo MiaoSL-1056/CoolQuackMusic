@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../controllers/player_controller.dart';
 import '../../controllers/theme_controller.dart';
+import '../theme/salt_tokens.dart';
 import 'm3_home_bottom_search.dart';
 
 /// 悬浮底栏（按设计稿 v9）。
@@ -247,13 +248,14 @@ class _NavBarSurface extends StatelessWidget {
       padding: const EdgeInsets.all(M3FloatingNavBar.innerPadding),
       decoration: BoxDecoration(
         color: cool
-            ? (isDark
-                  ? Colors.white.withValues(alpha: .10)
-                  : Colors.white.withValues(alpha: .50))
+            ? (isDark ? SaltTokens.glassDarkTint : SaltTokens.glassLightTint)
             : scheme.surface,
         borderRadius: radius,
         border: cool
-            ? null
+            ? Border.all(
+                color: Colors.white.withValues(alpha: isDark ? .16 : .5),
+                width: 1,
+              )
             : Border.all(
                 color: scheme.outlineVariant,
                 width: M3FloatingNavBar.borderWidth,
@@ -267,7 +269,7 @@ class _NavBarSurface extends StatelessWidget {
     return ClipRRect(
       borderRadius: radius,
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        filter: ImageFilter.blur(sigmaX: SaltTokens.glassBlur, sigmaY: SaltTokens.glassBlur),
         child: content,
       ),
     );

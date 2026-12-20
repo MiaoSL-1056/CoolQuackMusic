@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'm3_floating_nav_bar.dart';
 import '../../controllers/theme_controller.dart';
+import '../theme/salt_tokens.dart';
 
 /// 全局搜索框（唯一实现，全站复用）。
 ///
@@ -326,15 +327,13 @@ class _SearchCapsuleSurface extends StatelessWidget {
     return ClipRRect(
       borderRadius: radius,
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+        filter: ImageFilter.blur(sigmaX: SaltTokens.glassBlur, sigmaY: SaltTokens.glassBlur),
         child: Container(
           decoration: BoxDecoration(
-            color: isDark
-                ? Colors.white.withValues(alpha: .10)
-                : Colors.white.withValues(alpha: .56),
+            color: isDark ? SaltTokens.glassDarkTint : SaltTokens.glassLightTint,
             borderRadius: radius,
             border: Border.all(
-              color: scheme.primary.withValues(alpha: .22),
+              color: Colors.white.withValues(alpha: isDark ? .16 : .5),
               width: 1,
             ),
           ),

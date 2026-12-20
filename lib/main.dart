@@ -42,6 +42,7 @@ import 'ui/desktop/lyrics_overlay_window.dart';
 import 'ui/app_theme.dart';
 import 'ui/m3/interaction.dart';
 import 'ui/m3/m3_theme.dart';
+import 'ui/theme/salt_tokens.dart';
 import 'audio_source/manager/source_manager.dart';
 import 'ui/m3/monet_scheme_controller.dart';
 import 'ui/form_factor.dart';
@@ -852,8 +853,14 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
             ? _monet.dark
             : _vividScheme(seed, Brightness.dark);
         if (_theme.isCoolQuack) {
-          lightScheme = _coolGlassScheme(lightScheme);
-          darkScheme = _coolGlassScheme(darkScheme);
+          if (!google) {
+            // CoolQuack 直接采用 SaltUI 的默认配色令牌。
+            lightScheme = _saltScheme(Brightness.light);
+            darkScheme = _saltScheme(Brightness.dark);
+          } else {
+            lightScheme = _coolGlassScheme(lightScheme);
+            darkScheme = _coolGlassScheme(darkScheme);
+          }
         }
         // 默认字体：MiSans（可在设置里改回系统字体）。
         final appFont = _theme.useSystemFont
@@ -1075,13 +1082,11 @@ class _AppBackgroundState extends State<_AppBackground> {
     // 那样第一帧用的是不透明主题，随后再变透明，视觉上会「闪一下」。
     // 只要启用了背景，就从第一帧起套透明主题；图未就绪时先画占位色。
     if (!enabled || path == null) {
-      // CoolQuack 主题：无自定义背景时也铺一层柔和液态渐变，让半透明玻璃控件有东西可透。
+      // CoolQuack 背景采用 SaltUI 的 #F3F3F3 / #000000；播放中由页面自己铺封面模糊背景。
       if (ThemeController.instance.isCoolQuack) {
-        return Stack(
-          children: [
-            const Positioned.fill(child: _LiquidGlassBackground()),
-            widget.child,
-          ],
+        return ColoredBox(
+          color: Theme.of(context).colorScheme.surface,
+          child: widget.child,
         );
       }
       return widget.child;
@@ -1112,62 +1117,6 @@ class _AppBackgroundState extends State<_AppBackground> {
         ),
         // 页面内容
         widget.child,
-      ],
-    );
-  }
-}
-
-/// CoolQuack 液态玻璃默认底：浅蓝/白柔和渐变 + 两个主题色柔光斑。
-class _LiquidGlassBackground extends StatelessWidget {
-  const _LiquidGlassBackground();
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final isDark = scheme.brightness == Brightness.dark;
-    final primary = scheme.primary;
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: isDark
-                  ? const [Color(0xFF0B1220), Color(0xFF101B33), Color(0xFF0B2636)]
-                  : const [Color(0xFFE7F2FF), Color(0xFFFAFCFF), Color(0xFFE6F8FF)],
-            ),
-          ),
-        ),
-        Positioned(
-          top: -90,
-          left: -70,
-          child: Container(
-            width: 240,
-            height: 240,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(
-                colors: [primary.withValues(alpha: .22), primary.withValues(alpha: 0)],
-              ),
-            ),
-          ),
-        ),
-        Positioned(
-          bottom: -110,
-          right: -70,
-          child: Container(
-            width: 280,
-            height: 280,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(
-                colors: [primary.withValues(alpha: .16), primary.withValues(alpha: 0)],
-              ),
-            ),
-          ),
-        ),
       ],
     );
   }
@@ -1208,6 +1157,48 @@ class _SystemUiOverlay extends StatelessWidget {
 ///
 /// `ColorScheme.fromSeed` 会把种子色降饱和，用户要「鲜艳」，
 /// 因此在派生结果上覆盖主色族为种子色本身。
+/// CoolQuack / SaltUI 默认色板：从 SaltColors.defaultLight()/defaultDark() 移植。
+ColorScheme _saltScheme(Brightness brightness) {
+  final dark = brightness == Brightness.dark;
+  final base = ColorScheme.fromSeed(
+    seedColor: dark ? SaltTokens.darkHighlight : SaltTokens.lightHighlight,
+    brightness: brightness,
+  );
+  return base.copyWith(
+    primary: dark ? SaltTokens.darkHighlight : SaltTokens.lightHighlight,
+    onPrimary: Colors.white,
+    surface: dark ? SaltTokens.darkBackground : SaltTokens.lightBackground,
+    onSurface: dark ? SaltTokens.darkText : SaltTokens.lightText,
+    onSurfaceVariant: dark ? SaltTokens.darkSubText : SaltTokens.lightSubText,
+    outline: dark ? SaltTokens.darkSubText : SaltTokens.lightSubText,
+    outlineVariant: (dark ? SaltTokens.darkSubText : SaltTokens.lightSubText)
+        .withValues(alpha: .15),
+    surfaceContainerLowest:
+        dark ? const Color(0xFF000000) : const Color(0xFFFFFFFF),
+    surfaceContainerLow: dark
+        ? SaltTokens.darkSubBackground
+        : SaltTokens.lightSubBackground,
+    surfaceContainer: dark
+        ? SaltTokens.darkSubBackground
+        : SaltTokens.lightSubBackground,
+    surfaceContainerHigh: dark
+        ? const Color(0x24FFFFFF)
+        : const Color(0xB3FFFFFF),
+    surfaceContainerHighest: dark
+        ? const Color(0x30FFFFFF)
+        : const Color(0xCCFFFFFF),
+    primaryContainer: (dark ? SaltTokens.darkHighlight : SaltTokens.lightHighlight)
+        .withValues(alpha: .16),
+    onPrimaryContainer: dark ? SaltTokens.darkText : SaltTokens.lightText,
+    secondaryContainer: (dark
+            ? SaltTokens.darkHighlight
+            : SaltTokens.lightHighlight)
+        .withValues(alpha: .14),
+    onSecondaryContainer: dark ? SaltTokens.darkText : SaltTokens.lightText,
+    surfaceTint: Colors.transparent,
+  );
+}
+
 /// CoolQuack 液态玻璃：容器色改成半透明白/深色，让卡片、输入、弹窗能透出背景。
 ColorScheme _coolGlassScheme(ColorScheme s) {
   final isDark = s.brightness == Brightness.dark;

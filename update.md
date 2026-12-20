@@ -1,5 +1,11 @@
 # CoolQuack 更新日志
 
+## v1.18
+
+- 回退 v1.16/17 自制液态玻璃参数，改为直接移植 SaltUI 令牌：主色 #0470E6 / #0088FF、文字 #1E1715 / #EBEEF1、副文字 #8C8C8C、背景 #F3F3F3 / #000000、卡片 #80FFFFFF / #18FFFFFF、弹窗 #FFFFFF / #303030；圆角 8/16/24；玻璃 tint 0x4DFFFFFF / 0x3D666666、模糊 16
+- 删除自制渐变背景与卡片模糊，改用 Salt Player 的封面模糊底 + 半透明 RoundedColumn 结构（设置卡片/关于卡片/主题卡片圆角 16，底部导航/搜索保留 24 玻璃胶囊）
+- 修复字体过粗成团：移除 MiSans Semibold/Bold，仅保留 Regular/Medium；全局正文行高改 1.5，标题/按钮/标签字重降为 500/600；设置项标题降为 500、副标题 400
+- 保持 MiSans 全部字体；设置里的“使用系统字体”仍可用
 ## v1.17
 
 - 字体全部改为 MiSans（Regular/Medium/Semibold/Bold），删除 Inter 与霞鹜975黑体；设置里“使用系统字体”仍可切换
