@@ -1,7 +1,7 @@
 name: shiyin_music
 description: "KGM - Material 3 音乐客户端"
 publish_to: 'none'
-version: 1.16.0+1016000
+version: 1.17.0+1017000
 
 environment:
   sdk: ^3.11.5
@@ -96,7 +96,7 @@ dependencies:
   # Flutter B站客户端同款方案，MIT）。替代旧实现「定时器每 200ms 整页
   # setState + 手工算位置」，解决弹幕乱闪/重叠与整页重建卡顿。
   canvas_danmaku: ^0.3.4
-
+  lucide_icons_flutter: ^4.0.5
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -174,13 +174,14 @@ dependency_overrides:
 flutter:
   uses-material-design: true
   fonts:
-    - family: Inter
+    - family: MiSans
       fonts:
-        - asset: lib/assets/fonts/Inter.ttf
-    - family: LXGW975Hei
-      fonts:
-        - asset: lib/assets/fonts/LXGW975HeiSC-400W.ttf
-        - asset: lib/assets/fonts/LXGW975HeiSC-700W.ttf
+        - asset: lib/assets/fonts/MiSans-Regular.ttf
+        - asset: lib/assets/fonts/MiSans-Medium.ttf
+          weight: 500
+        - asset: lib/assets/fonts/MiSans-Semibold.ttf
+          weight: 600
+        - asset: lib/assets/fonts/MiSans-Bold.ttf
           weight: 700
 
   assets:

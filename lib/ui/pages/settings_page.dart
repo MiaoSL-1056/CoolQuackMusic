@@ -250,10 +250,7 @@ class SettingsPage extends StatelessWidget {
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
-      backgroundColor:
-          ThemeController.instance.isCoolQuack
-          ? Colors.transparent
-          : Theme.of(context).colorScheme.surface,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       builder: (sheetContext) {
         return CacheManagementSheet(
           cache: cache,

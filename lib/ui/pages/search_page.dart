@@ -33,6 +33,36 @@ import '../form_factor.dart';
 import 'search_song_results.dart';
 import '../theme/coolquack_ui.dart';
 
+/// 搜索页统一过渡：淡入 + 轻微上浮 + 缩放，首页/底栏/桌面入口共用。
+/// 默认主题与 CoolQuack 都走这一套，避免生硬切换或页面重叠。
+Route<void> searchPageRoute({required WidgetBuilder builder}) {
+  return PageRouteBuilder<void>(
+    transitionDuration: const Duration(milliseconds: 300),
+    reverseTransitionDuration: const Duration(milliseconds: 220),
+    pageBuilder: (context, animation, secondaryAnimation) => builder(context),
+    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      );
+      return FadeTransition(
+        opacity: curved,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, .035),
+            end: Offset.zero,
+          ).animate(curved),
+          child: ScaleTransition(
+            scale: Tween<double>(begin: .98, end: 1).animate(curved),
+            child: child,
+          ),
+        ),
+      );
+    },
+  );
+}
+
 class SearchPage extends StatefulWidget {
   const SearchPage({
     super.key,
@@ -669,10 +699,7 @@ class _SearchPageState extends State<SearchPage> {
     //   底色、带 leading 图标与 trailing 清除），放在 AppBar 下方独立一行；
     // - **SegmentedButton**：M3 的「视图切换」语义，替代结果类型胶囊。
     return Scaffold(
-      backgroundColor:
-          ThemeController.instance.isCoolQuack
-          ? Colors.transparent
-          : colorScheme.surface,
+      backgroundColor: colorScheme.surface,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -770,7 +797,7 @@ class _SearchPageState extends State<SearchPage> {
                         '音乐源',
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           fontSize: 16,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       const SizedBox(width: 2),
@@ -908,8 +935,8 @@ class _SearchPageState extends State<SearchPage> {
                     height: 56,
                     child: item.coverUrl == null
                         ? ColoredBox(color: scheme.surfaceContainerHighest)
-                        : Image.network(
-                            item.coverUrl!,
+                        : RetryableNetworkImage(
+                            url: item.coverUrl!,
                             // 全部按 1:1 裁切显示（B站视频封面也裁成方形）。
                             fit: BoxFit.cover,
                             errorBuilder: (_, _, _) => ColoredBox(

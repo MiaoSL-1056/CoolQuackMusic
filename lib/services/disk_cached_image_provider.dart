@@ -110,6 +110,14 @@ class DiskCachedImageProvider extends ImageProvider<DiskCachedImageProvider> {
   ) async {
     final resolved = Uri.base.resolve(url);
     final request = await _httpClient.getUrl(resolved);
+    // 部分图床（如网易云 p*.music.126.net）会拒绝 Dart 默认 UA 并返回 403，
+    // 统一带浏览器 UA，避免封面加载不出来。
+    request.headers.set(
+      'User-Agent',
+      'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 '
+      '(KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36',
+    );
+    request.headers.set('Accept', 'image/avif,image/webp,image/*,*/*;q=0.8');
     final response = await request.close();
     if (response.statusCode != HttpStatus.ok) {
       // 网络可能只是临时不可用：排空响应体后抛出，让上层 errorBuilder 兜底，

@@ -974,8 +974,8 @@ class _VideoDownloadListState extends State<_VideoDownloadList> {
               height: 48,
               child: (e['cover'] ?? '').toString().isEmpty
                   ? const ColoredBox(color: Colors.black12)
-                  : Image.network(
-                      e['cover'].toString(),
+                  : RetryableNetworkImage(
+                      url: e['cover'].toString(),
                       fit: BoxFit.cover,
                       errorBuilder: (_, _, _) =>
                           const ColoredBox(color: Colors.black12),

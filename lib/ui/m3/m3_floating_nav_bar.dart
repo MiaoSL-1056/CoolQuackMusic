@@ -1,9 +1,12 @@
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../controllers/player_controller.dart';
+import '../../controllers/theme_controller.dart';
 import 'm3_home_bottom_search.dart';
 
 /// 悬浮底栏（按设计稿 v9）。
@@ -149,32 +152,9 @@ class _M3FloatingNavBarState extends State<M3FloatingNavBar> {
                     final i = d.localPosition.dx < _half ? 0 : 1;
                     widget.onSelected(i);
                   },
-                  child: Container(
-                    height: M3FloatingNavBar.height,
-                    decoration: BoxDecoration(
-                      color: scheme.surface,
-                      borderRadius: BorderRadius.circular(
-                        M3FloatingNavBar.containerRadius,
-                      ),
-                      // 与右侧唱片进度环同粗同色。
-                      border: Border.all(
-                        color: scheme.outlineVariant,
-                        width: M3FloatingNavBar.borderWidth,
-                      ),
-                    ),
-                    padding: const EdgeInsets.all(
-                      M3FloatingNavBar.innerPadding,
-                    ),
-                    // 选中块被裁在外框内圆角里：边界以外框为准，
-                    // 拖到端点时也不会出现竖直的直角边。
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(
-                        M3FloatingNavBar.containerRadius -
-                            M3FloatingNavBar.borderWidth -
-                            M3FloatingNavBar.innerPadding,
-                      ),
-                      child: _buildTrack(scheme),
-                    ),
+                  child: _NavBarSurface(
+                    scheme: scheme,
+                    child: _buildTrack(scheme),
                   ),
                 );
               },
@@ -226,9 +206,11 @@ class _M3FloatingNavBarState extends State<M3FloatingNavBar> {
               Expanded(
                 child: _NavItem(
                   label: i == 0 ? '首页' : '我的',
-                  icon: i == 0
-                      ? Icons.home_outlined
-                      : Icons.person_outline,
+                  icon: ThemeController.instance.isCoolQuack
+                      ? (i == 0 ? LucideIcons.home : LucideIcons.user)
+                      : (i == 0
+                            ? Icons.home_outlined
+                            : Icons.person_outline),
                   // 0=首页（左），1=我的（右）。
                   weight: i == 0
                       ? (1 - progress).clamp(0.0, 1.0).toDouble()
@@ -238,6 +220,56 @@ class _M3FloatingNavBarState extends State<M3FloatingNavBar> {
           ],
         ),
       ],
+    );
+  }
+}
+
+/// 底栏容器：CoolQuack 主题下是半透明液态玻璃（模糊背景 + 白玻璃 + 无硬描边），
+/// 默认主题保持原来的实色胶囊 + 描边。
+class _NavBarSurface extends StatelessWidget {
+  const _NavBarSurface({required this.scheme, required this.child});
+
+  final ColorScheme scheme;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final cool = ThemeController.instance.isCoolQuack;
+    final isDark = scheme.brightness == Brightness.dark;
+    final radius = BorderRadius.circular(M3FloatingNavBar.containerRadius);
+    final innerRadius = BorderRadius.circular(
+      M3FloatingNavBar.containerRadius -
+          M3FloatingNavBar.borderWidth -
+          M3FloatingNavBar.innerPadding,
+    );
+    final content = Container(
+      height: M3FloatingNavBar.height,
+      padding: const EdgeInsets.all(M3FloatingNavBar.innerPadding),
+      decoration: BoxDecoration(
+        color: cool
+            ? (isDark
+                  ? Colors.white.withValues(alpha: .10)
+                  : Colors.white.withValues(alpha: .50))
+            : scheme.surface,
+        borderRadius: radius,
+        border: cool
+            ? null
+            : Border.all(
+                color: scheme.outlineVariant,
+                width: M3FloatingNavBar.borderWidth,
+              ),
+      ),
+      // 选中块被裁在外框内圆角里：边界以外框为准，
+      // 拖到端点时也不会出现竖直的直角边。
+      child: ClipRRect(borderRadius: innerRadius, child: child),
+    );
+    if (!cool) return content;
+    return ClipRRect(
+      borderRadius: radius,
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        child: content,
+      ),
     );
   }
 }

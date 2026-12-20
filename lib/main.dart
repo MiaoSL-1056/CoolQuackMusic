@@ -845,16 +845,20 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
         // 打开时用 Monet/Material You 动态取色。
         final google = _theme.googlePalette;
         final seed = _theme.seedColor;
-        final lightScheme = google
+        var lightScheme = google
             ? _monet.light
             : _vividScheme(seed, Brightness.light);
-        final darkScheme = google
+        var darkScheme = google
             ? _monet.dark
             : _vividScheme(seed, Brightness.dark);
-        // 默认字体：英文 Inter + 中文霞鹜975黑体（可在设置里改回系统字体）。
+        if (_theme.isCoolQuack) {
+          lightScheme = _coolGlassScheme(lightScheme);
+          darkScheme = _coolGlassScheme(darkScheme);
+        }
+        // 默认字体：MiSans（可在设置里改回系统字体）。
         final appFont = _theme.useSystemFont
             ? null
-            : const (family: 'Inter', fallback: <String>['LXGW975Hei']);
+            : const (family: 'MiSans', fallback: <String>[]);
         var lightTheme = M3Theme.build(
           lightScheme,
           desktop: isDesktopFormFactor,
@@ -867,7 +871,7 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
           fontFamily: appFont?.family,
           fontFamilyFallback: appFont?.fallback,
         );
-        // CoolQuack 主题：按钮/输入改为卡通风格（固定日间由 ThemeController 保证）。
+        // CoolQuack 主题：液态玻璃（固定日间由 ThemeController 保证）。
         if (_theme.isCoolQuack) {
           lightTheme = M3Theme.cartoon(lightTheme);
           darkTheme = M3Theme.cartoon(darkTheme);
@@ -1204,6 +1208,22 @@ class _SystemUiOverlay extends StatelessWidget {
 ///
 /// `ColorScheme.fromSeed` 会把种子色降饱和，用户要「鲜艳」，
 /// 因此在派生结果上覆盖主色族为种子色本身。
+/// CoolQuack 液态玻璃：容器色改成半透明白/深色，让卡片、输入、弹窗能透出背景。
+ColorScheme _coolGlassScheme(ColorScheme s) {
+  final isDark = s.brightness == Brightness.dark;
+  final a = isDark ? .42 : .52;
+  return s.copyWith(
+    surfaceContainerLowest: s.surfaceContainerLowest.withValues(alpha: a + .10),
+    surfaceContainerLow: s.surfaceContainerLow.withValues(alpha: a + .06),
+    surfaceContainer: s.surfaceContainer.withValues(alpha: a),
+    surfaceContainerHigh: s.surfaceContainerHigh.withValues(alpha: a - .04),
+    surfaceContainerHighest:
+        s.surfaceContainerHighest.withValues(alpha: a - .08),
+    secondaryContainer: s.secondaryContainer.withValues(alpha: a + .02),
+    tertiaryContainer: s.tertiaryContainer.withValues(alpha: a + .02),
+  );
+}
+
 ColorScheme _vividScheme(Color seed, Brightness brightness) {
   final base = ColorScheme.fromSeed(seedColor: seed, brightness: brightness);
   final fg = brightness == Brightness.light ? Colors.white : Colors.black87;

@@ -15,6 +15,7 @@ import '../widgets/car_left_player_panel.dart';
 import '../m3/m3_navigation.dart';
 import '../m3/m3_page_switcher.dart';
 import '../player/player_route.dart';
+import '../player/player_backdrops.dart';
 import '../widgets/lazy_indexed_stack.dart';
 import '../desktop/desktop_shell.dart';
 import '../keyboard_focus_guard.dart';
@@ -430,6 +431,10 @@ class _AppShellState extends State<AppShell>
     // 都保留；HomePage 不会因切走再切回而重建。
     final body = Stack(
       children: [
+        if (ThemeController.instance.isCoolQuack)
+          Positioned.fill(
+            child: _CoolCoverBackdrop(player: widget.player),
+          ),
         Positioned.fill(
           child: GestureDetector(
             // 整页左右滑动切「首页 / 我的」，页面跟手 + 弹簧落定。
@@ -471,7 +476,10 @@ class _AppShellState extends State<AppShell>
                     IconButton(
                       tooltip: '设置',
                       onPressed: _openSettings,
-                      icon: const Icon(Icons.settings_outlined),
+                      icon: const CqIcon(
+                        CqIconKind.settings,
+                        icon: Icons.settings_outlined,
+                      ),
                     ),
                   ],
                 ),
@@ -531,7 +539,7 @@ class _AppShellState extends State<AppShell>
           auth: widget.auth,
         ),
         onSearch: () => Navigator.of(context).push(
-          MaterialPageRoute(
+          searchPageRoute(
             builder: (_) => SearchPage(
               api: widget.api,
               auth: widget.auth,
@@ -590,7 +598,7 @@ class _AppShellState extends State<AppShell>
           GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(
+              searchPageRoute(
                 builder: (_) => SearchPage(
                   api: widget.api,
                   auth: widget.auth,
@@ -915,6 +923,40 @@ class _VolumeUpIntent extends Intent {
 
 class _VolumeDownIntent extends Intent {
   const _VolumeDownIntent();
+}
+
+/// CoolQuack 首页/我的背景：当前歌曲封面模糊铺底 + 一层柔和遮罩。
+class _CoolCoverBackdrop extends StatelessWidget {
+  const _CoolCoverBackdrop({required this.player});
+
+  final PlayerController player;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: player,
+      builder: (context, _) {
+        final song = player.currentSong;
+        if (song == null) return const SizedBox.shrink();
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            ArtworkBackground(
+              song: song,
+              playing: player.isPlaying,
+              pageVisible: true,
+            ),
+            ColoredBox(
+              color: isDark
+                  ? Colors.black.withValues(alpha: .42)
+                  : Colors.white.withValues(alpha: .44),
+            ),
+          ],
+        );
+      },
+    );
+  }
 }
 
 /// 固定页标题：首页/我的之间左右淡入滑入；首页内部标题切换淡入。

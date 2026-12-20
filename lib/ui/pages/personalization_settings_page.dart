@@ -258,7 +258,7 @@ class _PersonalizationSettingsPageState
                     title: '使用系统字体',
                     subtitle: tc.useSystemFont
                         ? '当前使用系统默认字体'
-                        : '当前使用 Inter + 霞鹜975黑体',
+                        : '当前使用 MiSans',
                     value: tc.useSystemFont,
                     onChanged: (v) => tc.setUseSystemFont(v),
                   ),
@@ -592,10 +592,7 @@ class _PersonalizationSettingsPageState
       selected = await showModalBottomSheet<double>(
         context: context,
         showDragHandle: true,
-        backgroundColor:
-          ThemeController.instance.isCoolQuack
-          ? Colors.transparent
-          : Theme.of(context).colorScheme.surface,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         builder: (sheetContext) {
           return SafeArea(
             child: Padding(

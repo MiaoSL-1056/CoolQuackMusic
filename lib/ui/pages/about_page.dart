@@ -43,10 +43,7 @@ class _AboutPageState extends State<AboutPage> {
             pinned: true,
             title: const Text('关于'),
             surfaceTintColor: Colors.transparent,
-            backgroundColor:
-          ThemeController.instance.isCoolQuack
-          ? Colors.transparent
-          : colorScheme.surface,
+            backgroundColor: colorScheme.surface,
           ),
           SliverToBoxAdapter(
             child: Padding(
@@ -294,8 +291,15 @@ class ChangelogVersion {
 /// 与根目录 [update.md] 同步维护：发版时两处都要加上本版条目。
 const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
-    tag: 'v1.16',
+    tag: 'v1.17',
     expanded: true,
+    body: '字体全部改为 MiSans；修复网易云封面（网络图片统一浏览器 UA）；修复 CoolQuack 搜索页与主页重合，'
+        '搜索跳转统一淡入/上浮/缩放动画；搜索页“音乐源”文字调细；CoolQuack 继续 Salt Player 液态玻璃化：'
+        'Lucide 图标、玻璃底栏、半透明色板、模糊封面背景、玻璃图标按钮、全局淡入缩放转场。',
+  ),
+  _ChangelogVersion(
+    tag: 'v1.16',
+    expanded: false,
     body: 'CoolQuack 主题升级为液态玻璃风格（半透明/模糊/大圆角/无硬描边），与 Google M3 区分并保留鸭子图标；'
         '搜索按钮独立并与左侧识曲按钮对称，主题色圆边框；默认字体改为 Inter + 霞鹜975黑体，设置加“使用系统字体”开关；'
         '小按钮去描边改色块；我的页分组展开动画；网易云封面逐首兜底；洛雪脚本导入兼容 /*! 头注释并增加镜像下载兜底。',

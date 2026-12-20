@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../controllers/auth_controller.dart';
 import '../../controllers/player_controller.dart';
@@ -379,7 +380,9 @@ class Controls extends StatelessWidget {
             onPressed: player.previous,
             icon: CqIcon(
               CqIconKind.prev,
-              icon: Icons.skip_previous_rounded,
+              icon: ThemeController.instance.isCoolQuack
+                  ? LucideIcons.skipBack
+                  : Icons.skip_previous_rounded,
               size: skipIconSize,
               color: color,
             ),
@@ -403,9 +406,11 @@ class Controls extends StatelessWidget {
                   )
                 : CqIcon(
                     player.isPlaying ? CqIconKind.pause : CqIconKind.play,
-                    icon: player.isPlaying
-                        ? Icons.pause_rounded
-                        : Icons.play_arrow_rounded,
+                    icon: ThemeController.instance.isCoolQuack
+                        ? (player.isPlaying ? LucideIcons.pause : LucideIcons.play)
+                        : (player.isPlaying
+                              ? Icons.pause_rounded
+                              : Icons.play_arrow_rounded),
                     size: playIconSize,
                     color: color,
                   ),
@@ -421,7 +426,9 @@ class Controls extends StatelessWidget {
             onPressed: player.next,
             icon: CqIcon(
               CqIconKind.next,
-              icon: Icons.skip_next_rounded,
+              icon: ThemeController.instance.isCoolQuack
+                  ? LucideIcons.skipForward
+                  : Icons.skip_next_rounded,
               size: skipIconSize,
               color: color,
             ),
@@ -437,7 +444,9 @@ class Controls extends StatelessWidget {
             onPressed: onQueue,
             icon: CqIcon(
               CqIconKind.queue,
-              icon: Icons.queue_music_rounded,
+              icon: ThemeController.instance.isCoolQuack
+                  ? LucideIcons.listMusic
+                  : Icons.queue_music_rounded,
               size: edgeIconSize,
               color: color,
             ),
@@ -465,12 +474,16 @@ class Controls extends StatelessWidget {
                   icon: liked
                       ? CqIcon(
                           CqIconKind.btnLike,
-                          icon: Icons.favorite_rounded,
+                          icon: ThemeController.instance.isCoolQuack
+                              ? LucideIcons.heart
+                              : Icons.favorite_rounded,
                           size: edgeIconSize,
                           color: color,
                         )
                       : Icon(
-                          Icons.favorite_border_rounded,
+                          ThemeController.instance.isCoolQuack
+                              ? LucideIcons.heart
+                              : Icons.favorite_border_rounded,
                           size: edgeIconSize,
                           color: color,
                         ),
@@ -539,10 +552,14 @@ class Controls extends StatelessWidget {
   }
 
   IconData _playbackModeIcon(PlaybackMode mode) {
+    final cool = ThemeController.instance.isCoolQuack;
     return switch (mode) {
-      PlaybackMode.playlistLoop => Icons.repeat_rounded,
-      PlaybackMode.shuffle => Icons.shuffle_rounded,
-      PlaybackMode.singleLoop => Icons.repeat_one_rounded,
+      PlaybackMode.playlistLoop =>
+        cool ? LucideIcons.repeat : Icons.repeat_rounded,
+      PlaybackMode.shuffle =>
+        cool ? LucideIcons.shuffle : Icons.shuffle_rounded,
+      PlaybackMode.singleLoop =>
+        cool ? LucideIcons.repeat1 : Icons.repeat_one_rounded,
     };
   }
 }

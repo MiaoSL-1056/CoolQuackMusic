@@ -352,7 +352,7 @@ class HomeSearchBar extends StatelessWidget {
     }
     if (api != null && auth != null && player != null) {
       Navigator.of(context).push(
-        MaterialPageRoute(
+        searchPageRoute(
           builder: (_) => SearchPage(api: api!, auth: auth!, player: player!),
         ),
       );

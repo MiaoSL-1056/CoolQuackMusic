@@ -391,12 +391,15 @@ abstract final class M3Theme {
       ),
       iconButtonTheme: IconButtonThemeData(
         style: ButtonStyle(
+          // Salt Player 风格：图标按钮默认就是一枚液态玻璃圆钮。
           shape: const WidgetStatePropertyAll(CircleBorder()),
           backgroundColor: WidgetStateProperty.resolveWith(
             (states) => states.contains(WidgetState.hovered) ||
                     states.contains(WidgetState.pressed)
-                ? primary.withValues(alpha: .10)
-                : Colors.transparent,
+                ? primary.withValues(alpha: .18)
+                : (isDark
+                      ? Colors.white.withValues(alpha: .14)
+                      : Colors.white.withValues(alpha: .34)),
           ),
           foregroundColor: WidgetStatePropertyAll(scheme.onSurface),
         ),
@@ -540,6 +543,16 @@ abstract final class M3Theme {
         ),
       ),
       splashFactory: NoSplash.splashFactory,
+      // Salt Player 风格转场：淡入 + 轻微上浮 + 缩放，而不是 M3 默认的横向滑入。
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: _CoolPageTransitionsBuilder(),
+          TargetPlatform.linux: _CoolPageTransitionsBuilder(),
+          TargetPlatform.windows: _CoolPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+        },
+      ),
     );
   }
 
@@ -581,5 +594,38 @@ class M3Tint extends ThemeExtension<M3Tint> {
   M3Tint lerp(ThemeExtension<M3Tint>? other, double t) {
     if (other is! M3Tint) return this;
     return t < .5 ? this : other;
+  }
+}
+
+/// CoolQuack 页面转场：淡入 + 轻微上浮 + 缩放。
+class _CoolPageTransitionsBuilder extends PageTransitionsBuilder {
+  const _CoolPageTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    final curved = CurvedAnimation(
+      parent: animation,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+    return FadeTransition(
+      opacity: curved,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, .035),
+          end: Offset.zero,
+        ).animate(curved),
+        child: ScaleTransition(
+          scale: Tween<double>(begin: .985, end: 1).animate(curved),
+          child: child,
+        ),
+      ),
+    );
   }
 }

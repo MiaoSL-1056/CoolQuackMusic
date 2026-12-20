@@ -5,6 +5,7 @@ import '../../controllers/player_controller.dart';
 import '../../services/identify_service.dart';
 import 'm3_search_capsule.dart';
 import '../theme/coolquack_ui.dart';
+import '../widgets/artwork.dart';
 import '../widgets/now_playing_disc.dart';
 
 /// 首页底部（悬浮底栏之上）的操作区：搜索胶囊。
@@ -127,11 +128,9 @@ class CoverWidget extends StatelessWidget {
     if (url == null || url!.isEmpty) {
       image = fallback;
     } else {
-      image = Image.network(
-        url!,
+      image = RetryableNetworkImage(
+        url: url!,
         fit: BoxFit.cover,
-        width: size,
-        height: size,
         // 只指定宽度：高度按原图比例解码，横图不会被拉成正方形。
         cacheWidth: (size * 3).round(),
         errorBuilder: (_, _, _) => fallback,

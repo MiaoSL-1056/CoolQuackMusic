@@ -249,7 +249,7 @@ class ThemeController extends ChangeNotifier {
   Color get seedColor => _seedColor;
   UiStyle get uiStyle => _uiStyle;
 
-  /// 是否使用系统字体（默认 false：Inter + 霞鹜975黑体）。
+  /// 是否使用系统字体（默认 false：MiSans）。
   bool get useSystemFont => _useSystemFont;
   bool get isCoolQuack => _uiStyle == UiStyle.coolQuack;
 

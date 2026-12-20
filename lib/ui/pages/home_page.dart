@@ -2206,12 +2206,9 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
   void _openSearch([String? initialQuery]) {
     final query = initialQuery?.trim();
     Navigator.of(context).push(
-      // 搜索页用淡入（不要默认的右侧滑入）：搜索框已上移淡出，
-      // 页面再从右滑会显得跳。
-      PageRouteBuilder(
-        transitionDuration: const Duration(milliseconds: 240),
-        reverseTransitionDuration: const Duration(milliseconds: 200),
-        pageBuilder: (_, __, ___) => SearchPage(
+      // 搜索页统一淡入 + 上浮 + 缩放过渡。
+      searchPageRoute(
+        builder: (_) => SearchPage(
           api: widget.api,
           auth: widget.auth,
           player: widget.player,
