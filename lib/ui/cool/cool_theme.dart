@@ -7,8 +7,8 @@ abstract final class CoolPalette {
   static const lightBg = Color(0xFFF5F5F7);
   static const lightSurface = Color(0xFFFFFFFF);
   static const lightInk = Color(0xFF1C1C1E);
-  static const lightSub = Color(0xFF8E8E93);
-  static const lightAccent = Color(0xFF007AFF);
+  static const lightSub = Color(0xFF6E6E73);
+  static const lightAccent = Color(0xFF0066CC);
 
   static const darkBg = Color(0xFF000000);
   static const darkSurface = Color(0xFF1C1C1E);

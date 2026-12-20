@@ -33,6 +33,11 @@ class _CoolPressState extends State<CoolPress>
       AnimationController.unbounded(vsync: this, value: 1);
 
   void _to(double v) {
+    // 系统「减弱动效」：不做弹簧，直接落位。
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      _c.value = v;
+      return;
+    }
     _c.animateWith(SpringSimulation(GlassSpring.snappy(), _c.value, v, 0));
   }
 

@@ -293,8 +293,14 @@ class ChangelogVersion {
 /// 与根目录 [update.md] 同步维护：发版时两处都要加上本版条目。
 const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
-    tag: 'v1.21',
+    tag: 'v1.22',
     expanded: true,
+    body: '浅色模式次要文字对比度提到 4.66:1、强调蓝提到 5.11:1（标准文本 ≥4.5:1）；'
+        'CoolPress 按压与侧边栏 peek/展开的弹簧动画尊重系统「减弱动效」，降级为直接落位。',
+  ),
+  _ChangelogVersion(
+    tag: 'v1.21',
+    expanded: false,
     body: '默认开屏改为极简「收藏」页（单列收藏歌曲）；侧边栏精简为「首页 / 我的 / 设置」，'
         '左边缘拖拽轻量露出（peek）后继续拖或点击展开、松手弹簧回弹，主内容轻微位移变暗；'
         '中性极简配色（#F5F5F7 / #1C1C1E / #007AFF）；底层保留 squircle 连续曲率；'

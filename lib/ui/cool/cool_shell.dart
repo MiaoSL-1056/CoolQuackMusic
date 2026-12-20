@@ -61,6 +61,10 @@ class _CoolShellState extends State<CoolShell>
       AnimationController.unbounded(vsync: this, value: 0);
 
   void _animateSide(double target, {bool bouncy = false}) {
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      _side.value = target;
+      return;
+    }
     _side.animateWith(
       SpringSimulation(
         bouncy ? GlassSpring.bouncy() : GlassSpring.smooth(),
