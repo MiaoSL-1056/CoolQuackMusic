@@ -29,6 +29,7 @@ import 'library_page.dart';
 import 'search_page.dart';
 import 'settings_page.dart';
 import '../theme/coolquack_ui.dart';
+import '../cool/cool_shell.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({
@@ -370,6 +371,19 @@ class _AppShellState extends State<AppShell>
             ),
           ),
         ),
+      );
+    }
+
+    // CoolQuack：整套新 UI（新壳层 + 新首页/我的 + 新主题），不走 M3 老壳。
+    if (ThemeController.instance.isCoolQuack) {
+      return CoolShell(
+        api: widget.api,
+        auth: widget.auth,
+        player: widget.player,
+        cache: widget.cache,
+        downloads: widget.downloads,
+        theme: widget.theme,
+        localMusic: widget.localMusic,
       );
     }
 

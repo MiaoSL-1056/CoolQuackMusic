@@ -1,0 +1,397 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+
+import '../../models/music_models.dart' show Song;
+import '../theme/squircle.dart';
+import '../widgets/artwork.dart';
+import 'cool_theme.dart';
+
+/// 弹簧按压：按下缩小、松手按 snappy 弹簧回弹（与触摸绑定）。
+class CoolPress extends StatefulWidget {
+  const CoolPress({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.onLongPress,
+    this.scale = .96,
+  });
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
+  final double scale;
+
+  @override
+  State<CoolPress> createState() => _CoolPressState();
+}
+
+class _CoolPressState extends State<CoolPress>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c =
+      AnimationController.unbounded(vsync: this, value: 1);
+
+  void _to(double v) {
+    _c.animateWith(SpringSimulation(GlassSpring.snappy(), _c.value, v, 0));
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Listener(
+      onPointerDown: (_) => _to(widget.scale),
+      onPointerUp: (_) => _to(1),
+      onPointerCancel: (_) => _to(1),
+      child: ScaleTransition(
+        scale: _c,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onTap,
+          onLongPress: widget.onLongPress,
+          child: widget.child,
+        ),
+      ),
+    );
+  }
+}
+
+/// 实心 squircle 卡片（内容层，不用玻璃）。
+class CoolCard extends StatelessWidget {
+  const CoolCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
+    this.radius = 26,
+    this.color,
+    this.onTap,
+    this.onLongPress,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final double radius;
+  final Color? color;
+  final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
+    final card = Container(
+      decoration: ShapeDecoration(
+        color: color ??
+            (dark ? CoolPalette.darkSurface : CoolPalette.lightSurface),
+        shape: squircle(radius, side: BorderSide(color: scheme.onSurface.withValues(alpha: .05))),
+        shadows: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: dark ? .34 : .06),
+            blurRadius: 22,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      padding: padding,
+      child: child,
+    );
+    if (onTap == null && onLongPress == null) return card;
+    return CoolPress(onTap: onTap, onLongPress: onLongPress, scale: .97, child: card);
+  }
+}
+
+/// 导航层玻璃面板（内容层不要用）。
+class CoolGlassPanel extends StatelessWidget {
+  const CoolGlassPanel({
+    super.key,
+    required this.child,
+    this.height,
+    this.radius = 28,
+    this.padding = EdgeInsets.zero,
+  });
+
+  final Widget child;
+  final double? height;
+  final double radius;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
+    return GlassContainer(
+      useOwnLayer: true,
+      allowElevation: true,
+      glowIntensity: .25,
+      height: height,
+      padding: EdgeInsets.zero,
+      shape: LiquidRoundedSuperellipse(borderRadius: radius),
+      color: dark
+          ? Colors.white.withValues(alpha: .10)
+          : Colors.white.withValues(alpha: .16),
+      settings: const LiquidGlassSettings(
+        thickness: 24,
+        blur: 10,
+        saturation: 1.6,
+        chromaticAberration: .01,
+        lightIntensity: .5,
+        shadowElevation: 1.0,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(padding: padding, child: child),
+    );
+  }
+}
+
+/// 玻璃圆形图标按钮。
+class CoolGlassIconButton extends StatelessWidget {
+  const CoolGlassIconButton({
+    super.key,
+    required this.icon,
+    required this.onPressed,
+    this.semanticLabel,
+    this.size = 44,
+  });
+
+  final IconData icon;
+  final VoidCallback? onPressed;
+  final String? semanticLabel;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return GlassIconButton(
+      icon: Icon(icon, size: 21),
+      onPressed: onPressed,
+      size: size,
+      useOwnLayer: true,
+      semanticLabel: semanticLabel,
+      iconColor: scheme.onSurface,
+      color: Colors.white.withValues(alpha: .14),
+      interactionScale: .92,
+    );
+  }
+}
+
+/// 分区标题：小号大写感 + 胶囊计数。
+class CoolSectionTitle extends StatelessWidget {
+  const CoolSectionTitle({
+    super.key,
+    required this.title,
+    this.trailing,
+    this.subtitle,
+  });
+
+  final String title;
+  final Widget? trailing;
+  final String? subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(22, 22, 22, 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurface,
+                    letterSpacing: -.2,
+                  ),
+                ),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle!,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (trailing != null) trailing!,
+        ],
+      ),
+    );
+  }
+}
+
+/// 歌曲行：封面 squircle + 歌名/歌手 + 右侧序号或自定义尾部。
+class CoolSongRow extends StatelessWidget {
+  const CoolSongRow({
+    super.key,
+    required this.song,
+    this.onTap,
+    this.onLongPress,
+    this.trailing,
+    this.coverSize = 48,
+    this.showCover = true,
+  });
+
+  final Song song;
+  final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
+  final Widget? trailing;
+  final double coverSize;
+  final bool showCover;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return CoolPress(
+      onTap: onTap,
+      onLongPress: onLongPress,
+      scale: .98,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 8),
+        child: Row(
+          children: [
+            if (showCover) ...[
+              ClipPath(
+                clipper: ShapeBorderClipper(shape: squircle(coverSize * .36)),
+                child: Artwork(
+                  url: song.coverUrl,
+                  size: coverSize,
+                  borderRadius: 0,
+                ),
+              ),
+              const SizedBox(width: 12),
+            ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    song.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    song.artist,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (trailing != null) trailing!,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 胶囊标签。
+class CoolPill extends StatelessWidget {
+  const CoolPill({
+    super.key,
+    required this.label,
+    this.selected = false,
+    this.onTap,
+    this.icon,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final fg = selected ? Colors.white : scheme.onSurface;
+    return CoolPress(
+      onTap: onTap,
+      scale: .94,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+        decoration: ShapeDecoration(
+          color: selected
+              ? scheme.primary
+              : scheme.onSurface.withValues(alpha: .07),
+          shape: squircle(20, side: BorderSide.none),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 15, color: fg),
+              const SizedBox(width: 6),
+            ],
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                color: fg,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 空状态占位（新风格）。
+class CoolEmpty extends StatelessWidget {
+  const CoolEmpty({super.key, required this.message, this.icon});
+
+  final String message;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon ?? LucideIcons.music,
+              size: 38,
+              color: scheme.onSurfaceVariant.withValues(alpha: .5),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

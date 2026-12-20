@@ -293,8 +293,16 @@ class ChangelogVersion {
 /// 与根目录 [update.md] 同步维护：发版时两处都要加上本版条目。
 const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
-    tag: 'v1.19',
+    tag: 'v1.20',
     expanded: true,
+    body: 'CoolQuack 主题整体重写（第一批）：弃用旧皮肤，新建独立设计系统（暖纸底/墨色/琥珀）；'
+        '新壳层（大标题 + 玻璃图标按钮 + 玻璃 dock + 唱片）、新首页（每日推荐大图/歌单横排/热门排行/推荐卡片 + 推荐/排行榜/电台分区）、'
+        '新我的页（头像卡 / 鸭子图标入口 / 云盘 / 歌单分组）；组件换 squircle + liquid_glass_widgets 玻璃 + Lucide 图标 + 弹簧按压。'
+        '搜索/播放/设置/关于/歌单详情下一批重写。',
+  ),
+  _ChangelogVersion(
+    tag: 'v1.19',
+    expanded: false,
     body: '字体改为思源黑体（Source Han Sans SC / Noto Sans SC）并恢复原字重；圆角全面替换为 Apple 连续曲率 squircle（RoundedSuperellipseBorder），'
         '导航内层保持同心圆角；CoolQuack 导航层使用 liquid_glass_widgets 真实液态玻璃（底栏/搜索栏/设置按钮/导入弹窗）；'
         '底部切页改 GlassSpring 弹簧物理，设置按钮按压缩放，减弱动效时降级。',

@@ -1,0 +1,83 @@
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
+import 'package:flutter/material.dart';
+
+/// CoolQuack 全新配色：暖纸底 + 墨色文字 + 琥珀强调色。
+/// 与默认主题（Material 蓝灰）完全不同，也不复用旧 CoolQuack 的 M3 色板。
+abstract final class CoolPalette {
+  static const lightBg = Color(0xFFF7F4EE);
+  static const lightSurface = Color(0xFFFFFFFF);
+  static const lightInk = Color(0xFF1D1B17);
+  static const lightSub = Color(0xFF7A746A);
+  static const lightAccent = Color(0xFFD9842B);
+
+  static const darkBg = Color(0xFF111110);
+  static const darkSurface = Color(0xFF1C1A17);
+  static const darkInk = Color(0xFFF3EFE6);
+  static const darkSub = Color(0xFFA69F94);
+  static const darkAccent = Color(0xFFF0A44E);
+}
+
+/// 构建 CoolQuack 的整套 ThemeData（从零定义，不套用旧 cartoon/卡通主题）。
+ThemeData coolThemeData({
+  required Brightness brightness,
+  String? fontFamily,
+  List<String>? fontFamilyFallback,
+}) {
+  final dark = brightness == Brightness.dark;
+  final bg = dark ? CoolPalette.darkBg : CoolPalette.lightBg;
+  final surface = dark ? CoolPalette.darkSurface : CoolPalette.lightSurface;
+  final ink = dark ? CoolPalette.darkInk : CoolPalette.lightInk;
+  final sub = dark ? CoolPalette.darkSub : CoolPalette.lightSub;
+  final accent = dark ? CoolPalette.darkAccent : CoolPalette.lightAccent;
+
+  final base = ColorScheme.fromSeed(seedColor: accent, brightness: brightness);
+  final scheme = base.copyWith(
+    primary: accent,
+    onPrimary: Colors.white,
+    primaryContainer: accent.withValues(alpha: .16),
+    onPrimaryContainer: ink,
+    secondaryContainer: accent.withValues(alpha: .12),
+    onSecondaryContainer: ink,
+    surface: surface,
+    onSurface: ink,
+    onSurfaceVariant: sub,
+    outline: sub.withValues(alpha: .28),
+    outlineVariant: sub.withValues(alpha: .14),
+    surfaceTint: Colors.transparent,
+  );
+
+  return ThemeData(
+    useMaterial3: true,
+    brightness: brightness,
+    colorScheme: scheme,
+    scaffoldBackgroundColor: bg,
+    canvasColor: bg,
+    fontFamily: fontFamily,
+    fontFamilyFallback: fontFamilyFallback,
+    splashFactory: NoSplash.splashFactory,
+    highlightColor: Colors.transparent,
+    hoverColor: ink.withValues(alpha: .04),
+    dividerTheme: DividerThemeData(
+      color: sub.withValues(alpha: .16),
+      thickness: .8,
+      space: 1,
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: ink,
+      contentTextStyle: TextStyle(color: surface, fontSize: 14),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(16)),
+      ),
+    ),
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(),
+        TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
+        TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+      },
+    ),
+  );
+}

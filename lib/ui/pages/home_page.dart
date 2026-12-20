@@ -5107,3 +5107,22 @@ class _PillCard extends StatelessWidget {
     );
   }
 }
+
+/// CoolQuack 新首页复用的电台分区入口（包装私有的 _RadioSection）。
+class CoolRadioSection extends StatelessWidget {
+  const CoolRadioSection({
+    super.key,
+    required this.api,
+    required this.player,
+    required this.cache,
+  });
+
+  final MusicApi api;
+  final PlayerController player;
+  final CacheService cache;
+
+  @override
+  Widget build(BuildContext context) {
+    return _RadioSection(api: api, player: player, cache: cache);
+  }
+}

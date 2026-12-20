@@ -43,6 +43,7 @@ import 'ui/desktop/lyrics_overlay_window.dart';
 import 'ui/app_theme.dart';
 import 'ui/m3/interaction.dart';
 import 'ui/m3/m3_theme.dart';
+import 'ui/cool/cool_theme.dart';
 import 'ui/theme/salt_tokens.dart';
 import 'audio_source/manager/source_manager.dart';
 import 'ui/m3/monet_scheme_controller.dart';
@@ -889,10 +890,18 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
           fontFamily: appFont?.family,
           fontFamilyFallback: appFont?.fallback,
         );
-        // CoolQuack 主题：液态玻璃（固定日间由 ThemeController 保证）。
+        // CoolQuack：从零定义的新主题（暖纸底 + 琥珀色 + 思源黑体），不复用旧卡通主题。
         if (_theme.isCoolQuack) {
-          lightTheme = M3Theme.cartoon(lightTheme);
-          darkTheme = M3Theme.cartoon(darkTheme);
+          lightTheme = coolThemeData(
+            brightness: Brightness.light,
+            fontFamily: appFont?.family,
+            fontFamilyFallback: appFont?.fallback,
+          );
+          darkTheme = coolThemeData(
+            brightness: Brightness.dark,
+            fontFamily: appFont?.family,
+            fontFamilyFallback: appFont?.fallback,
+          );
         }
         // 启用自定义背景：所有 Scaffold 默认透明，否则会盖住背景图层。
         if (_theme.backgroundEnabled) {
