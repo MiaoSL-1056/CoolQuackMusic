@@ -6,6 +6,7 @@ import '../../controllers/player_controller.dart';
 import '../../models/music_models.dart';
 import '../player/song_tap_handler.dart';
 import 'desktop_anchored_menu.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// PC 播放队列面板首选尺寸（逻辑像素）。
 const double kDesktopQueuePanelWidth = 360;
@@ -238,7 +239,7 @@ class _DesktopQueueRowState extends State<_DesktopQueueRow> {
           duration: const Duration(milliseconds: 120),
           height: _kRowHeight,
           padding: const EdgeInsets.symmetric(horizontal: 10),
-          decoration: BoxDecoration(
+          decoration: CqSquircleDecoration(
             color: widget.active
                 ? colorScheme.primary.withValues(alpha: .09)
                 : _hovered

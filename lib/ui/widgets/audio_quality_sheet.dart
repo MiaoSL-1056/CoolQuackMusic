@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/music_models.dart';
 import '../form_factor.dart';
 import 'desktop_anchored_menu.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 Future<AudioQuality?> showAudioQualitySheet({
   required BuildContext context,
@@ -217,7 +218,7 @@ class DesktopAudioQualityMenu extends StatelessWidget {
       color: Colors.transparent,
       child: Container(
         width: 180,
-        decoration: BoxDecoration(
+        decoration: CqSquircleDecoration(
           color: isDark ? const Color(0xFF22262E) : Colors.white,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
@@ -306,7 +307,7 @@ class _DesktopQualityMenuItemState extends State<_DesktopQualityMenuItem> {
         onTap: widget.onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-          decoration: BoxDecoration(
+          decoration: CqSquircleDecoration(
             color: _isHovering ? hoverBg : Colors.transparent,
             borderRadius: BorderRadius.circular(6),
           ),
@@ -342,7 +343,7 @@ class _DesktopQualityMenuItemState extends State<_DesktopQualityMenuItem> {
                   horizontal: 4,
                   vertical: 1.5,
                 ),
-                decoration: BoxDecoration(
+                decoration: CqSquircleDecoration(
                   color: widget.isSelected
                       ? colorScheme.primary.withValues(alpha: 0.14)
                       : (isDark

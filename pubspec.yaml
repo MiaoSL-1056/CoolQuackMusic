@@ -1,7 +1,7 @@
 name: shiyin_music
 description: "KGM - Material 3 音乐客户端"
 publish_to: 'none'
-version: 1.22.0+1022000
+version: 1.23.0+1023000
 
 environment:
   sdk: ^3.11.5
@@ -97,7 +97,7 @@ dependencies:
   # setState + 手工算位置」，解决弹幕乱闪/重叠与整页重建卡顿。
   canvas_danmaku: ^0.3.4
   lucide_icons_flutter: ^4.0.5
-  liquid_glass_widgets: ^1.31.0
+  liquid_glass_widgets: ^1.32.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

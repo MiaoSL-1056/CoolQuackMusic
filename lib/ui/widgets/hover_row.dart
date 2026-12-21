@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../form_factor.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// PC hover 反馈容器：鼠标悬停时显示底色 + 手型光标。
 ///
@@ -37,7 +38,7 @@ class _HoverRowState extends State<HoverRow> {
       onExit: (_) => setState(() => _hovering = false),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 140),
-        decoration: BoxDecoration(
+        decoration: CqSquircleDecoration(
           color: _hovering ? widget.hoverColor : Colors.transparent,
           borderRadius: widget.borderRadius ?? BorderRadius.circular(14),
         ),

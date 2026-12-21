@@ -4,6 +4,7 @@ import '../../models/music_models.dart';
 import '../../services/identify_service.dart';
 import '../../services/music_api.dart';
 import '../../services/search_history_service.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 顶栏搜索聚焦时的 QQ 音乐式下拉：左侧热门搜索，右侧历史 + 清空。
 ///
@@ -340,7 +341,7 @@ class _SuggestRowState extends State<_SuggestRow> {
       child: Container(
         height: 32,
         padding: const EdgeInsets.symmetric(horizontal: 6),
-        decoration: BoxDecoration(
+        decoration: CqSquircleDecoration(
           color: _hovering
               ? colorScheme.onSurface.withValues(alpha: .06)
               : Colors.transparent,
@@ -402,7 +403,7 @@ class _IdentifyEntryRowState extends State<_IdentifyEntryRow> {
       child: Container(
         height: 40,
         padding: const EdgeInsets.symmetric(horizontal: 6),
-        decoration: BoxDecoration(
+        decoration: CqSquircleDecoration(
           color: _hovering
               ? colorScheme.onSurface.withValues(alpha: .06)
               : Colors.transparent,
@@ -413,7 +414,7 @@ class _IdentifyEntryRowState extends State<_IdentifyEntryRow> {
             Container(
               width: 28,
               height: 28,
-              decoration: BoxDecoration(
+              decoration: CqSquircleDecoration(
                 color: colorScheme.primary.withValues(alpha: .12),
                 borderRadius: BorderRadius.circular(8),
               ),

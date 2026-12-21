@@ -2,17 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shiyin_music/controllers/theme_controller.dart';
+import 'package:shiyin_music/models/music_models.dart';
 
-/// 界面主题（默认 / CoolQuack）：固定默认色 + 日间模式，切回默认全部恢复。
+/// 界面主题：默认 CoolQuack；MD3 可改配色/模式，切回 CoolQuack 固定默认色/日间。
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('CoolQuack 固定默认色/日间，切回恢复原配色与原模式', () async {
+  test('默认 CoolQuack；MD3 可改色/模式，切回 CoolQuack 恢复原值', () async {
     SharedPreferences.setMockInitialValues({});
     final theme = ThemeController();
     await theme.load();
-    expect(theme.uiStyle, UiStyle.material);
+    expect(theme.uiStyle, UiStyle.coolQuack);
+    expect(theme.startupPage, StartupPage.favorite);
 
+    await theme.setUiStyle(UiStyle.material);
     const oldRed = Color(0xFFFF1744);
     await theme.setSeedColor(oldRed);
     await theme.setThemeMode(ThemeMode.dark);

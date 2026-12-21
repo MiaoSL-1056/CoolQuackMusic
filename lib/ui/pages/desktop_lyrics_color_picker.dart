@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 桌面歌词取色弹窗：预设色块 + 自定义 HSV 取色（二维饱和度/明度面板 +
 /// 色相滑杆），参考 QQ 音乐桌面歌词的紧凑取色交互。
@@ -142,17 +143,17 @@ class _SVPanel extends StatelessWidget {
             final height = _panelHeight;
             return Container(
               height: _panelHeight,
-              decoration: BoxDecoration(
+              decoration: CqSquircleDecoration(
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: Theme.of(context).dividerColor),
               ),
-              child: ClipRRect(
+              child: CqClipRRect(
                 borderRadius: BorderRadius.circular(7),
                 child: Stack(
                   children: [
                     Positioned.fill(
                       child: DecoratedBox(
-                        decoration: BoxDecoration(
+                        decoration: CqSquircleDecoration(
                           gradient: LinearGradient(
                             colors: [Colors.white, hueColor],
                           ),
@@ -161,7 +162,7 @@ class _SVPanel extends StatelessWidget {
                     ),
                     Positioned.fill(
                       child: DecoratedBox(
-                        decoration: BoxDecoration(
+                        decoration: CqSquircleDecoration(
                           gradient: LinearGradient(
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
@@ -182,7 +183,7 @@ class _SVPanel extends StatelessWidget {
                       child: Container(
                         width: _cursorSize,
                         height: _cursorSize,
-                        decoration: BoxDecoration(
+                        decoration: CqSquircleDecoration(
                           shape: BoxShape.circle,
                           border: Border.all(color: Colors.white, width: 2.5),
                           boxShadow: [
@@ -240,7 +241,7 @@ class _HueTrack extends StatelessWidget {
                 children: [
                   Positioned.fill(
                     child: DecoratedBox(
-                      decoration: BoxDecoration(
+                      decoration: CqSquircleDecoration(
                         borderRadius: BorderRadius.circular(_trackHeight / 2),
                         gradient: LinearGradient(
                           colors: [
@@ -265,7 +266,7 @@ class _HueTrack extends StatelessWidget {
                     child: Container(
                       width: _thumbSize,
                       height: _thumbSize,
-                      decoration: BoxDecoration(
+                      decoration: CqSquircleDecoration(
                         shape: BoxShape.circle,
                         color: Colors.white,
                         border: Border.all(
@@ -310,7 +311,7 @@ class _PresetSwatch extends StatelessWidget {
       child: Container(
         width: 24,
         height: 24,
-        decoration: BoxDecoration(
+        decoration: CqSquircleDecoration(
           color: color,
           borderRadius: BorderRadius.circular(5),
           border: Border.all(

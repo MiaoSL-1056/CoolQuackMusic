@@ -68,13 +68,13 @@
 
 ## 下载
 
-最新版本：**v1.22**
+最新版本：**v1.23**
 
 | 架构 | 文件 | 说明 |
 |---|---|---|
-| arm64 | [CoolQuackMusic-v1.22-skia-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v1.22/CoolQuackMusic-v1.22-skia-arm64.apk) | 推荐，Skia 渲染，兼容性优先 |
-| arm64 | [CoolQuackMusic-v1.22-impeller-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v1.22/CoolQuackMusic-v1.22-impeller-arm64.apk) | Impeller 渲染，新设备可选 |
-| arm32 | [CoolQuackMusic-v1.22-skia-arm32.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v1.22/CoolQuackMusic-v1.22-skia-arm32.apk) | 32 位老设备/车机可选 |
+| arm64 | [CoolQuackMusic-v1.23-skia-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v1.23/CoolQuackMusic-v1.23-skia-arm64.apk) | 推荐，Skia 渲染，兼容性优先 |
+| arm64 | [CoolQuackMusic-v1.23-impeller-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v1.23/CoolQuackMusic-v1.23-impeller-arm64.apk) | Impeller 渲染，新设备可选 |
+| arm32 | [CoolQuackMusic-v1.23-skia-arm32.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v1.23/CoolQuackMusic-v1.23-skia-arm32.apk) | 32 位老设备/车机可选 |
 
 历史版本与 Windows / Linux / iOS 产物见 [Releases](https://github.com/MiaoSL-1056/CoolQuackMusic/releases)。
 
@@ -106,4 +106,12 @@ flutter build apk --release --flavor skia --target-platform android-arm64
 本项目为独立第三方技术学习项目，按“现状”提供，不托管、不分发任何媒体内容，仅通过第三方接口解析。作者原创部分采用 MIT 许可证；上游代码、第三方接口、内容及商标仍受原权利人条款约束，本声明不修改仓库 LICENSE。
 
 使用者应自行确保行为合法合规，不得用于侵权、绕过付费或未经授权传播；商业使用、再分发前应自行取得必要授权。在适用法律允许范围内，作者不对使用或无法使用本项目产生的间接损害负责，但依法不能排除的责任除外。权利人可提交权属证明通知移除。使用即视为知悉上述风险并自行承担合规责任。本声明不构成法律意见。
+当前版本：**v1.23**
+
+- 默认使用 CoolQuack 主题（原默认为 MD3主题）；启动页默认「收藏」
+- 圆角统一为连续曲率 squircle（含 MD3）；CoolQuack 新增简洁推荐页与重做侧边栏（主页/我的/推荐 + 设置/关于）
+- 顶栏/底栏玻璃覆盖内容真实虚化；迷你播放器唱片圆形；播放队列选中项左右贴边
+- 播放界面恢复实心 Material 图标；进度条去除半透明圆点；音质框统一半透明灰色；B站清晰度显示实际画质且移除不可达档位
+- 设置项：去掉主题按钮注释、CoolQuack 隐藏主题色切换、启动页选项随主题变化、彩色图标、字体同步；背景仅作用于播放页
+
 

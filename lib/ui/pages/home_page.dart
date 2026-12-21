@@ -43,6 +43,7 @@ import 'recommended_playlists_page.dart';
 import 'settings_page.dart';
 import 'top_songs_page.dart';
 import '../theme/coolquack_ui.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({
@@ -2500,7 +2501,7 @@ class _FeatureCard extends StatelessWidget {
     return Container(
       // M3 大卡片：surfaceContainerHigh 底 + 28 圆角（shape scale 最大档），
       // 不再用白底细描边 + 阴影（层级改用色阶表达）。
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: colorScheme.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(24),
       ),
@@ -2518,14 +2519,14 @@ class _FeatureCard extends StatelessWidget {
                 Container(
                   width: imageSize,
                   height: imageSize,
-                  decoration: BoxDecoration(
+                  decoration: CqSquircleDecoration(
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: ClipRRect(
+                  child: CqClipRRect(
                     borderRadius: BorderRadius.circular(12),
                     child: imageUrl == null
                         ? DecoratedBox(
-                            decoration: BoxDecoration(
+                            decoration: CqSquircleDecoration(
                               gradient: LinearGradient(colors: gradient),
                             ),
                             child: Icon(
@@ -2540,7 +2541,7 @@ class _FeatureCard extends StatelessWidget {
                             cacheWidth: 300,
                             cacheHeight: 300,
                             errorBuilder: (_, _, _) => DecoratedBox(
-                              decoration: BoxDecoration(
+                              decoration: CqSquircleDecoration(
                                 gradient: LinearGradient(colors: gradient),
                               ),
                               child: Icon(
@@ -2564,7 +2565,7 @@ class _FeatureCard extends StatelessWidget {
                           horizontal: tagHPadding,
                           vertical: tagVPadding,
                         ),
-                        decoration: BoxDecoration(
+                        decoration: CqSquircleDecoration(
                           color: colorScheme.primary.withValues(
                             alpha: isDark ? .18 : .10,
                           ),
@@ -2843,7 +2844,7 @@ class _SongSectionState extends State<_SongSection> {
                               width: active ? 16 : 6,
                               height: 6,
                               margin: const EdgeInsets.symmetric(horizontal: 3),
-                              decoration: BoxDecoration(
+                              decoration: CqSquircleDecoration(
                                 color: active
                                     ? Theme.of(context).colorScheme.primary
                                     : Theme.of(context).colorScheme.outline
@@ -3175,7 +3176,7 @@ class _TopSongCard extends StatelessWidget {
                 buttonColor: Colors.black54,
                 iconColor: Colors.white,
                 cover: Container(
-                  decoration: BoxDecoration(
+                  decoration: CqSquircleDecoration(
                     borderRadius: BorderRadius.circular(cardRadius),
                     border: Border.all(
                       color: isDark
@@ -3195,7 +3196,7 @@ class _TopSongCard extends StatelessWidget {
                             ),
                           ],
                   ),
-                  child: ClipRRect(
+                  child: CqClipRRect(
                     borderRadius: BorderRadius.circular(cardRadius),
                     child: Artwork(url: song.coverUrl, size: coverWidth),
                   ),
@@ -3385,7 +3386,7 @@ class _RecommendedSongCardTile extends StatelessWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ClipRRect(
+              CqClipRRect(
                 borderRadius: BorderRadius.circular(radius),
                 child: Artwork(url: card.coverUrl, size: coverWidth),
               ),
@@ -3707,7 +3708,7 @@ class _CirclePlayButton extends StatelessWidget {
     final button = Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: colorScheme.primary.withValues(alpha: isDark ? .18 : .12),
         shape: BoxShape.circle,
       ),
@@ -3780,7 +3781,7 @@ class _PlaylistCardState extends State<_PlaylistCard> {
         final size = cardWidth;
 
         final coverImage = Container(
-          decoration: BoxDecoration(
+          decoration: CqSquircleDecoration(
             borderRadius: BorderRadius.circular(cardRadius),
             border: Border.all(
               color: isDark
@@ -3798,7 +3799,7 @@ class _PlaylistCardState extends State<_PlaylistCard> {
                     ),
                   ],
           ),
-          child: ClipRRect(
+          child: CqClipRRect(
             borderRadius: BorderRadius.circular(cardRadius),
             child: Artwork(
               url: widget.playlist.coverUrl,
@@ -4230,7 +4231,7 @@ class _RadioHeroCard extends StatelessWidget {
 
     // 与首页白卡统一：白底 16 圆角 + 描边 + 轻阴影，左侧封面 + 右侧信息 + 主色圆播钮。
     return Container(
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: isDark ? Colors.white.withValues(alpha: .06) : Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
@@ -4259,10 +4260,10 @@ class _RadioHeroCard extends StatelessWidget {
             child: Row(
               children: [
                 Container(
-                  decoration: BoxDecoration(
+                  decoration: CqSquircleDecoration(
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: ClipRRect(
+                  child: CqClipRRect(
                     borderRadius: BorderRadius.circular(12),
                     child: Artwork(
                       // 无图或未加载完时用默认音符占位，避免空白闪烁。
@@ -4284,7 +4285,7 @@ class _RadioHeroCard extends StatelessWidget {
                           horizontal: tagHPadding,
                           vertical: tagVPadding,
                         ),
-                        decoration: BoxDecoration(
+                        decoration: CqSquircleDecoration(
                           color: colorScheme.primary.withValues(alpha: isDark ? .18 : .10),
                           borderRadius: BorderRadius.circular(isCarMode ? 8 : 7),
                         ),
@@ -4458,7 +4459,7 @@ class _RadioStationCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     // 与排行榜新歌卡统一的白卡：圆角 16 + 描边 + 轻阴影，封面圆角 + 右下淡蓝播钮。
     final card = Container(
-        decoration: BoxDecoration(
+        decoration: CqSquircleDecoration(
           color: isDark ? Colors.white.withValues(alpha: .06) : Colors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
@@ -4496,7 +4497,7 @@ class _RadioStationCard extends StatelessWidget {
                       return Stack(
                         children: [
                           Container(
-                            decoration: BoxDecoration(
+                            decoration: CqSquircleDecoration(
                               borderRadius: BorderRadius.circular(12),
                               boxShadow: [
                                 BoxShadow(
@@ -4506,7 +4507,7 @@ class _RadioStationCard extends StatelessWidget {
                                 ),
                               ],
                             ),
-                            child: ClipRRect(
+                            child: CqClipRRect(
                               borderRadius: BorderRadius.circular(12),
                               child: SizedBox.square(
                                 dimension: side,
@@ -4588,7 +4589,7 @@ class _RadioPlayBadge extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: isDark
             ? colorScheme.primary.withValues(alpha: .28)
             : const Color(0xFFE8F2FF),
@@ -4816,7 +4817,7 @@ class _SkeletonBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     return DecoratedBox(
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: colorScheme.surfaceContainerHighest.withValues(alpha: .72),
         borderRadius: BorderRadius.circular(radius),
       ),
@@ -5043,7 +5044,7 @@ class _PillCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: isDark ? Colors.white.withValues(alpha: .06) : Colors.white,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(

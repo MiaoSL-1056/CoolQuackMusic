@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../controllers/auth_controller.dart';
 import '../../controllers/player_controller.dart';
@@ -49,7 +48,6 @@ class PlayerAudioQualityPill extends StatelessWidget {
       animation: player,
       builder: (context, _) {
         final quality = player.audioQuality;
-        final isLossless = quality == AudioQuality.lossless;
         final label = switch (quality) {
           AudioQuality.standard => '标准',
           AudioQuality.high => '高品',
@@ -60,10 +58,8 @@ class PlayerAudioQualityPill extends StatelessWidget {
         return Tooltip(
           message: tooltip,
           child: Material(
-            // 小按钮不用描边：无损用主题色实底，其余用半透明白底表达差异。
-            color: isLossless
-                ? Theme.of(context).colorScheme.primary.withValues(alpha: .85)
-                : Colors.white.withValues(alpha: .18),
+            // 统一半透明灰色（无损也一样），不做颜色区分。
+            color: Colors.white.withValues(alpha: .18),
             shape: RoundedSuperellipseBorder(
               borderRadius: BorderRadius.circular(16),
             ),
@@ -79,24 +75,20 @@ class PlayerAudioQualityPill extends StatelessWidget {
                 },
                 child: Padding(
                   padding: EdgeInsets.symmetric(
-                    horizontal: compact ? 8 : 10,
-                    vertical: compact ? 4 : 6,
+                    horizontal: compact ? 11 : 14,
+                    vertical: compact ? 5 : 7,
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (isLossless) ...[
-                        // 不再额外显示「SQ」字母框，只保留「无损」文字。
-                      ],
-                      Text(
-                        label,
-                        style: TextStyle(
-                          fontSize: compact ? 11 : 12,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white.withValues(alpha: .92),
-                        ),
+                  child: Center(
+                    child: Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: compact ? 13 : 14,
+                        fontWeight: FontWeight.w700,
+                        height: 1.1,
+                        color: Colors.white.withValues(alpha: .92),
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -152,19 +144,6 @@ class _ProgressState extends State<Progress> {
         final shownPosition = _dragValue != null
             ? Duration(milliseconds: _dragValue!.round())
             : pos;
-        // 高潮起始位置映射为 0..1，在轨道内部画一个小标记。
-        final climax = player.climax;
-        final durationMs = player.duration.inMilliseconds;
-        double? climaxStart;
-        if (climax != null && climax.isValid && durationMs > 0) {
-          final start = (climax.startTime.inMilliseconds / durationMs).clamp(
-            0.0,
-            1.0,
-          );
-          if (start > 0 && start < 1.0) {
-            climaxStart = start;
-          }
-        }
 
         return Column(
           children: [
@@ -175,9 +154,11 @@ class _ProgressState extends State<Progress> {
                 // 视觉仍无圆点，但把命中半径放大到 12（原来 0，
                 // 手指很难点在进度条上）。
                 // 完全不可见的圆点：视觉消失，只留命中半径。
+                // 圆点半径为 0：进度条上完全不画可见圆点（命中区仍靠整条
+                // 轨道与 overlay 的透明大半径承担）。
                 thumbShape: const RoundSliderThumbShape(
-                  enabledThumbRadius: 12,
-                  disabledThumbRadius: 12,
+                  enabledThumbRadius: 0,
+                  disabledThumbRadius: 0,
                   elevation: 0,
                   pressedElevation: 0,
                 ),
@@ -197,13 +178,10 @@ class _ProgressState extends State<Progress> {
                 overlayColor: Colors.transparent,
                 activeTickMarkColor: Colors.transparent,
                 inactiveTickMarkColor: Colors.transparent,
-                trackShape: _ClimaxSliderTrackShape(
-                  climaxStart: climaxStart,
-                  markerColor: widget.bright
-                      ? Colors.white.withValues(alpha: .55)
-                      : Theme.of(
-                          context,
-                        ).colorScheme.primary.withValues(alpha: .45),
+                // 不再在轨道上画半透明高潮标记（会像进度条上顶着一个半透明圆点）。
+                trackShape: const _ClimaxSliderTrackShape(
+                  climaxStart: null,
+                  markerColor: Colors.transparent,
                 ),
               ),
               child: Slider(
@@ -380,9 +358,7 @@ class Controls extends StatelessWidget {
             onPressed: player.previous,
             icon: CqIcon(
               CqIconKind.prev,
-              icon: ThemeController.instance.isCoolQuack
-                  ? LucideIcons.skipBack
-                  : Icons.skip_previous_rounded,
+              icon: Icons.skip_previous_rounded,
               size: skipIconSize,
               color: color,
             ),
@@ -406,11 +382,9 @@ class Controls extends StatelessWidget {
                   )
                 : CqIcon(
                     player.isPlaying ? CqIconKind.pause : CqIconKind.play,
-                    icon: ThemeController.instance.isCoolQuack
-                        ? (player.isPlaying ? LucideIcons.pause : LucideIcons.play)
-                        : (player.isPlaying
-                              ? Icons.pause_rounded
-                              : Icons.play_arrow_rounded),
+                    icon: player.isPlaying
+                        ? Icons.pause_rounded
+                        : Icons.play_arrow_rounded,
                     size: playIconSize,
                     color: color,
                   ),
@@ -426,9 +400,7 @@ class Controls extends StatelessWidget {
             onPressed: player.next,
             icon: CqIcon(
               CqIconKind.next,
-              icon: ThemeController.instance.isCoolQuack
-                  ? LucideIcons.skipForward
-                  : Icons.skip_next_rounded,
+              icon: Icons.skip_next_rounded,
               size: skipIconSize,
               color: color,
             ),
@@ -444,9 +416,7 @@ class Controls extends StatelessWidget {
             onPressed: onQueue,
             icon: CqIcon(
               CqIconKind.queue,
-              icon: ThemeController.instance.isCoolQuack
-                  ? LucideIcons.listMusic
-                  : Icons.queue_music_rounded,
+              icon: Icons.queue_music_rounded,
               size: edgeIconSize,
               color: color,
             ),
@@ -474,16 +444,12 @@ class Controls extends StatelessWidget {
                   icon: liked
                       ? CqIcon(
                           CqIconKind.btnLike,
-                          icon: ThemeController.instance.isCoolQuack
-                              ? LucideIcons.heart
-                              : Icons.favorite_rounded,
+                          icon: Icons.favorite_rounded,
                           size: edgeIconSize,
                           color: color,
                         )
                       : Icon(
-                          ThemeController.instance.isCoolQuack
-                              ? LucideIcons.heart
-                              : Icons.favorite_border_rounded,
+                          Icons.favorite_border_rounded,
                           size: edgeIconSize,
                           color: color,
                         ),
@@ -552,14 +518,10 @@ class Controls extends StatelessWidget {
   }
 
   IconData _playbackModeIcon(PlaybackMode mode) {
-    final cool = ThemeController.instance.isCoolQuack;
     return switch (mode) {
-      PlaybackMode.playlistLoop =>
-        cool ? LucideIcons.repeat : Icons.repeat_rounded,
-      PlaybackMode.shuffle =>
-        cool ? LucideIcons.shuffle : Icons.shuffle_rounded,
-      PlaybackMode.singleLoop =>
-        cool ? LucideIcons.repeat1 : Icons.repeat_one_rounded,
+      PlaybackMode.playlistLoop => Icons.repeat_rounded,
+      PlaybackMode.shuffle => Icons.shuffle_rounded,
+      PlaybackMode.singleLoop => Icons.repeat_one_rounded,
     };
   }
 }

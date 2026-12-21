@@ -33,6 +33,7 @@ import '../../services/desktop_lyrics_service.dart';
 import '../../services/windows_desktop_lyrics_bridge.dart';
 import '../design_tokens.dart';
 import 'lyrics_karaoke_line.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 子窗口控制器（入口函数创建后模块级持有，供关闭流程使用）。
 WindowController? _overlayWindowController;
@@ -1088,7 +1089,7 @@ class _LockedLyricsBodyState extends State<LockedLyricsBody> {
                         child: Container(
                           width: 84.0,
                           height: 24.0,
-                          decoration: BoxDecoration(
+                          decoration: CqSquircleDecoration(
                             color: const Color(0xCC333333),
                             borderRadius: BorderRadius.circular(12.0),
                             border: Border.all(
@@ -1922,13 +1923,13 @@ class _HoverableOverlayState extends State<_HoverableOverlay> with WindowListene
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
                 curve: Curves.easeInOut,
-                decoration: BoxDecoration(
+                decoration: CqSquircleDecoration(
                   color: cardColor,
                   borderRadius: BorderRadius.circular(16),
                   border: cardBorder,
                   boxShadow: cardShadows,
                 ),
-                child: ClipRRect(
+                child: CqClipRRect(
                   borderRadius: BorderRadius.circular(16),
                   child: _buildDragSurface(
                     Container(
@@ -2275,7 +2276,7 @@ class _ToolbarButtonState extends State<_ToolbarButton> {
             duration: const Duration(milliseconds: 150),
             width: 30,
             height: 30,
-            decoration: BoxDecoration(
+            decoration: CqSquircleDecoration(
               color: (widget.isActive || _hovered)
                   ? Colors.white.withValues(
                       alpha: widget.isActive ? 0.28 : 0.18,
@@ -2325,7 +2326,7 @@ class _OverlayQuickSettingsMenu extends StatelessWidget {
     return Container(
       width: 240,
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: const Color(0xEE1A1E2C),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
@@ -2523,7 +2524,7 @@ class _OverlayQuickSettingsMenu extends StatelessWidget {
       child: Container(
         width: 22,
         height: 22,
-        decoration: BoxDecoration(
+        decoration: CqSquircleDecoration(
           color: Colors.white.withValues(alpha: 0.08),
           borderRadius: BorderRadius.circular(4),
         ),
@@ -2558,7 +2559,7 @@ class _OverlayQuickSettingsMenu extends StatelessWidget {
         child: Container(
           width: 18,
           height: 18,
-          decoration: BoxDecoration(
+          decoration: CqSquircleDecoration(
             gradient: LinearGradient(
               begin: Alignment.centerLeft,
               end: Alignment.centerRight,

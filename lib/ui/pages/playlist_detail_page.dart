@@ -28,6 +28,7 @@ import '../design_tokens.dart';
 import '../form_factor.dart';
 import '../player/song_tap_handler.dart';
 import 'artist_detail_page.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 缓存中完整歌单歌曲列表的 key 后缀。
 const _fullSongsCacheSuffix = '_full';
@@ -2464,7 +2465,7 @@ class _SimilarPlaylistCard extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          decoration: BoxDecoration(
+          decoration: CqSquircleDecoration(
             borderRadius: BorderRadius.circular(cardRadius),
             border: Border.all(
               color: isDark
@@ -2482,7 +2483,7 @@ class _SimilarPlaylistCard extends StatelessWidget {
                     ),
                   ],
           ),
-          child: ClipRRect(
+          child: CqClipRRect(
             borderRadius: BorderRadius.circular(cardRadius),
             child: Artwork(url: playlist.coverUrl, size: imageSize, borderRadius: cardRadius),
           ),
@@ -2555,7 +2556,7 @@ class _SelectionBottomBar extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: isDark
@@ -2782,7 +2783,7 @@ class _HeroHeader extends StatelessWidget {
     // 移动端居中大封面 412 在 PC 上过于空旷（分享/下载占满首屏）。
     if (isDesktopFormFactor) {
       return DecoratedBox(
-        decoration: BoxDecoration(
+        decoration: CqSquircleDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
@@ -2800,7 +2801,7 @@ class _HeroHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Container(
-                  decoration: BoxDecoration(
+                  decoration: CqSquircleDecoration(
                     borderRadius: BorderRadius.circular(18),
                     boxShadow: [
                       BoxShadow(
@@ -2895,7 +2896,7 @@ class _HeroHeader extends StatelessWidget {
     }
 
     return DecoratedBox(
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
@@ -2915,7 +2916,7 @@ class _HeroHeader extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Container(
-                decoration: BoxDecoration(
+                decoration: CqSquircleDecoration(
                   borderRadius: BorderRadius.circular(26),
                   boxShadow: [
                     BoxShadow(
@@ -3191,7 +3192,7 @@ class _SkeletonBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     return DecoratedBox(
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: colorScheme.surfaceContainerHighest.withValues(alpha: .72),
         borderRadius: BorderRadius.circular(radius),
       ),
@@ -3331,7 +3332,7 @@ class ListStickyBar extends StatelessWidget {
             .clamp(0.0, AppRadius.lg);
 
     return Container(
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: colorScheme.surface,
         borderRadius: effectiveRadius <= 0
             ? BorderRadius.zero

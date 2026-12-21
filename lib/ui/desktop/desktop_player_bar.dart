@@ -22,6 +22,7 @@ import '../widgets/sleep_timer_sheet.dart';
 import '../widgets/song_action_sheets.dart';
 import '../widgets/toast.dart';
 import 'player_bar_widgets.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 秒数 → `mm:ss`（≥1h 时 `h:mm:ss`）。
 String formatDuration(Duration d) {
@@ -133,7 +134,7 @@ class DesktopPlayerBar extends StatelessWidget {
           final song = player.currentSong;
           return Container(
             height: 80,
-            decoration: BoxDecoration(
+            decoration: CqSquircleDecoration(
               color: background,
               border: overlayDark
                   ? null
@@ -493,7 +494,7 @@ class _SongInfoState extends State<SongInfo> {
                           if (_coverHovered && openable)
                             Positioned.fill(
                               child: DecoratedBox(
-                                decoration: BoxDecoration(
+                                decoration: CqSquircleDecoration(
                                   color: Colors.black.withValues(alpha: .45),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
@@ -989,7 +990,7 @@ class _SongMoreButtonState extends State<SongMoreButton> {
           icon: Container(
             width: 18,
             height: 18,
-            decoration: BoxDecoration(
+            decoration: CqSquircleDecoration(
               shape: BoxShape.circle,
               border: Border.all(
                 color: currentColor,
@@ -1282,7 +1283,7 @@ class _AudioQualityButton extends StatelessWidget {
                           horizontal: 3,
                           vertical: 1,
                         ),
-                        decoration: BoxDecoration(
+                        decoration: CqSquircleDecoration(
                           color: foregroundColor.withValues(alpha: .15),
                           borderRadius: BorderRadius.circular(3),
                         ),

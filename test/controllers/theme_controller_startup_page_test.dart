@@ -1,4 +1,4 @@
-// 启动打开页面（issue #45）：默认推荐，可切到「我的」等，持久化并随重启恢复。
+// 启动打开页面：CoolQuack 默认收藏，MD3 默认推荐；持久化并随重启恢复。
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shiyin_music/controllers/theme_controller.dart';
@@ -7,13 +7,23 @@ import 'package:shiyin_music/models/music_models.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('默认推荐（保持升级前行为）', () async {
+  test('CoolQuack 默认收藏', () async {
     SharedPreferences.setMockInitialValues({});
     final theme = ThemeController();
     await theme.load();
 
+    expect(theme.uiStyle, UiStyle.coolQuack);
+    expect(theme.startupPage, StartupPage.favorite);
+    expect(theme.startupPage.label, '收藏');
+  });
+
+  test('MD3 默认推荐', () async {
+    SharedPreferences.setMockInitialValues({'theme.ui_style': 'material'});
+    final theme = ThemeController();
+    await theme.load();
+
+    expect(theme.uiStyle, UiStyle.material);
     expect(theme.startupPage, StartupPage.recommended);
-    expect(theme.startupPage.label, '推荐');
   });
 
   test('切到「我的」：状态与持久化同步，重新加载后保持', () async {
@@ -32,12 +42,12 @@ void main() {
     expect(second.startupPage, StartupPage.mine);
   });
 
-  test('非法持久化值回落推荐', () async {
+  test('非法持久化值回落本主题默认', () async {
     SharedPreferences.setMockInitialValues({'theme.startup_page': 'nope'});
     final theme = ThemeController();
     await theme.load();
 
-    expect(theme.startupPage, StartupPage.recommended);
+    expect(theme.startupPage, StartupPage.favorite);
   });
 
   test('键被写成非字符串时不抛错，回落推荐且其余设置照常加载', () async {
@@ -48,7 +58,7 @@ void main() {
     final theme = ThemeController();
     await theme.load();
 
-    expect(theme.startupPage, StartupPage.recommended);
+    expect(theme.startupPage, StartupPage.favorite);
     expect(theme.fontScale, 1.2, reason: '单个脏键不能中断整段设置恢复');
   });
 
@@ -57,6 +67,12 @@ void main() {
     expect(StartupPage.recommended.shellIndex, 1);
     expect(StartupPage.rank.shellIndex, 2);
     expect(StartupPage.radio.shellIndex, 3);
+    // CoolQuack 子页映射
+    expect(StartupPage.favorite.coolTab, 0);
+    expect(StartupPage.download.coolTab, 0);
+    expect(StartupPage.download.coolDownload, isTrue);
+    expect(StartupPage.recommended.coolTab, 2);
+    expect(StartupPage.mine.coolTab, 1);
 
     expect(StartupPage.recommended.desktopHomeTab, 0);
     expect(StartupPage.rank.desktopHomeTab, 1);

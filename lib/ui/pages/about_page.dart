@@ -293,8 +293,17 @@ class ChangelogVersion {
 /// 与根目录 [update.md] 同步维护：发版时两处都要加上本版条目。
 const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
-    tag: 'v1.22',
+    tag: 'v1.23',
     expanded: true,
+    body: '默认主题改为 CoolQuack，原默认改名 MD3主题；两套主题的普通圆角全部改为连续曲率 squircle（同心圆角）；'
+        'CoolQuack 新增简洁推荐页、重做侧边栏（主页/我的/推荐 + 设置/关于，贴边推出不变暗）与顶部/底部玻璃虚化；'
+        '唱片圆形、队列选中项贴边；播放器恢复 Material 实心图标；进度条去半透明圆点、音质框统一半透明灰；'
+        'B站清晰度显示实际画质并移除不可达档位；启动页选项随主题变化、CQ 隐藏主题色切换、设置彩色图标、字体同步 MD3；'
+        '自定义背景仅作用于播放页。',
+  ),
+  _ChangelogVersion(
+    tag: 'v1.22',
+    expanded: false,
     body: '浅色模式次要文字对比度提到 4.66:1、强调蓝提到 5.11:1（标准文本 ≥4.5:1）；'
         'CoolPress 按压与侧边栏 peek/展开的弹簧动画尊重系统「减弱动效」，降级为直接落位。',
   ),

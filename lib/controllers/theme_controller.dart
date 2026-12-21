@@ -84,8 +84,9 @@ enum UiStyle {
   const UiStyle(this.storageValue);
   final String storageValue;
 
+  /// 缺省（全新安装 / 未选择过）默认使用 CoolQuack；显式选过 MD3 才保留。
   static UiStyle fromStorage(String? raw) =>
-      raw == coolQuack.storageValue ? coolQuack : material;
+      raw == material.storageValue ? material : coolQuack;
 }
 
 class ThemeController extends ChangeNotifier {
@@ -180,6 +181,7 @@ class ThemeController extends ChangeNotifier {
 
   Color _seedColor = defaultSeedColor;
   ThemeMode _themeMode = ThemeMode.system;
+  // 未 load 时按 MD3 处理；load() 会从存储决定（缺省为 CoolQuack）。
   UiStyle _uiStyle = UiStyle.material;
   bool _useSystemFont = false;
   Color? _seedBeforeCoolQuack;
@@ -211,8 +213,8 @@ class ThemeController extends ChangeNotifier {
   /// 首页识曲入口图标：默认波形（与搜索页统一），可切回品牌 Logo。
   HomeIdentifyIconStyle _homeIdentifyIconStyle = HomeIdentifyIconStyle.waveform;
 
-  /// 启动打开页面：默认推荐，保持升级前行为（issue #45）。
-  StartupPage _startupPage = StartupPage.recommended;
+  /// 启动打开页面：CoolQuack 默认收藏；MD3 默认推荐。
+  StartupPage _startupPage = StartupPage.favorite;
 
   /// 「我的」页云盘入口是否并入顶部快捷网格。
   ///
@@ -473,13 +475,26 @@ class ThemeController extends ChangeNotifier {
       // 同名键被手改成非 String 时 getString 自身会抛：回落默认，不中断恢复。
       _homeIdentifyIconStyle = HomeIdentifyIconStyle.waveform;
     }
+    // 注意：此处 _uiStyle 还没被后面的赋值覆盖，先用 prefs 里读到的值判断，
+    // 否则 MD3 用户升级/重启后启动页会错判成 CoolQuack 默认。
+    final loadedUiStyle = UiStyle.fromStorage(prefs.getString(_uiStyleKey));
+    final startupFallback = loadedUiStyle == UiStyle.coolQuack
+        ? StartupPage.favorite
+        : StartupPage.recommended;
     try {
-      _startupPage = StartupPage.fromStorageValue(
-        prefs.getString(_startupPageKey),
-      );
+      final rawStartup = prefs.getString(_startupPageKey);
+      _startupPage = rawStartup == null
+          ? startupFallback
+          : StartupPage.fromStorageValue(rawStartup, fallback: startupFallback);
+      // 切换过主题后遗留的、当前主题不适用的启动页（如 MD3 的排行榜 /
+      // 电台 或 CoolQuack 的收藏 / 下载）回落到本主题默认。
+      final valid = loadedUiStyle == UiStyle.coolQuack
+          ? StartupPage.coolOptions.contains(_startupPage)
+          : StartupPage.md3Options.contains(_startupPage);
+      if (!valid) _startupPage = startupFallback;
     } catch (_) {
-      // 同上：坏类型只丢这一项，默认打开推荐。
-      _startupPage = StartupPage.recommended;
+      // 同上：坏类型只丢这一项。
+      _startupPage = startupFallback;
     }
     // 云盘入口位置（issue #45 的布局改动做成可选项）：缺省、手改坏类型都回到
     // 底部折叠分组的原形态，老用户升级后视觉不变。
@@ -539,7 +554,7 @@ class ThemeController extends ChangeNotifier {
       'dark' => ThemeMode.dark,
       _ => ThemeMode.system,
     };
-    _uiStyle = UiStyle.fromStorage(prefs.getString(_uiStyleKey));
+    _uiStyle = loadedUiStyle;
     _useSystemFont = prefs.getBool(_useSystemFontKey) ?? false;
     if (_uiStyle == UiStyle.coolQuack) {
       final prevSeed = prefs.getInt(_uiStyleBeforeSeedKey);
@@ -624,6 +639,18 @@ class ThemeController extends ChangeNotifier {
     }
     _uiStyle = style;
     await prefs.setString(_uiStyleKey, style.storageValue);
+    // 启动页选项随主题不同；旧值不在新主题的选项里时回到新主题默认。
+    final validStartup = style == UiStyle.coolQuack
+        ? StartupPage.coolOptions.contains(_startupPage)
+        : StartupPage.md3Options.contains(_startupPage);
+    if (!validStartup) {
+      _startupPage = style == UiStyle.coolQuack
+          ? StartupPage.favorite
+          : StartupPage.recommended;
+      try {
+        await prefs.setString(_startupPageKey, _startupPage.storageValue);
+      } catch (_) {}
+    }
     notifyListeners();
   }
 

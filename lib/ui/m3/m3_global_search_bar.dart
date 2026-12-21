@@ -3,6 +3,7 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import 'm3_floating_nav_bar.dart';
 import '../../controllers/theme_controller.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 全局搜索框（唯一实现，全站复用）。
 ///
@@ -159,7 +160,7 @@ class _M3GlobalSearchBarState extends State<M3GlobalSearchBar>
                     child: Container(
                       width: 38,
                       height: 38,
-                      decoration: BoxDecoration(
+                      decoration: CqSquircleDecoration(
                         color: scheme.primary,
                         shape: BoxShape.circle,
                       ),
@@ -257,7 +258,7 @@ class _M3GlobalSearchBarState extends State<M3GlobalSearchBar>
                         width: 38,
                         height: 38,
                         padding: const EdgeInsets.all(2),
-                        decoration: BoxDecoration(
+                        decoration: CqSquircleDecoration(
                           shape: BoxShape.circle,
                           border: Border.all(color: scheme.primary, width: 2),
                         ),

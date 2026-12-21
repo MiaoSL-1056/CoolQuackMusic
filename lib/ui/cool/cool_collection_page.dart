@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../controllers/auth_controller.dart';
 import '../../controllers/player_controller.dart';
@@ -17,11 +16,13 @@ class CoolCollectionPage extends StatefulWidget {
     required this.api,
     required this.auth,
     required this.player,
+    this.topPadding = 0,
   });
 
   final MusicApi api;
   final AuthController auth;
   final PlayerController player;
+  final double topPadding;
 
   @override
   State<CoolCollectionPage> createState() => _CoolCollectionPageState();
@@ -102,13 +103,13 @@ class _CoolCollectionPageState extends State<CoolCollectionPage> {
         }
         if (snapshot.hasError) {
           return ListView(
-            padding: const EdgeInsets.fromLTRB(22, 40, 22, 140),
+            padding: EdgeInsets.fromLTRB(22, widget.topPadding + 40, 22, 140),
             children: [
               CoolEmpty(message: '收藏加载失败\n${snapshot.error}'),
               Center(
                 child: CoolPill(
                   label: '重试',
-                  icon: LucideIcons.refreshCw,
+                  icon: Icons.refresh_rounded,
                   onTap: _refresh,
                 ),
               ),
@@ -122,7 +123,7 @@ class _CoolCollectionPageState extends State<CoolCollectionPage> {
         return RefreshIndicator(
           onRefresh: () async => _refresh(),
           child: ListView.builder(
-            padding: const EdgeInsets.only(top: 6, bottom: 140),
+            padding: EdgeInsets.only(top: widget.topPadding + 6, bottom: 140),
             physics: const AlwaysScrollableScrollPhysics(),
             itemCount: songs.length,
             itemBuilder: (context, i) {
@@ -137,7 +138,7 @@ class _CoolCollectionPageState extends State<CoolCollectionPage> {
                   child: Padding(
                     padding: const EdgeInsets.all(8),
                     child: Icon(
-                      LucideIcons.listPlus,
+                      Icons.playlist_add_rounded,
                       size: 18,
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
@@ -154,17 +155,17 @@ class _CoolCollectionPageState extends State<CoolCollectionPage> {
   Widget _empty() {
     final loggedIn = widget.auth.isLoggedIn;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(22, 80, 22, 140),
+      padding: EdgeInsets.fromLTRB(22, widget.topPadding + 80, 22, 140),
       children: [
         CoolEmpty(
           message: loggedIn ? '还没有收藏歌曲' : '登录后同步你的收藏歌曲',
-          icon: LucideIcons.heart,
+          icon: Icons.favorite_rounded,
         ),
         if (!loggedIn)
           Center(
             child: CoolPill(
               label: '去登录',
-              icon: LucideIcons.logIn,
+              icon: Icons.login_rounded,
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
                   builder: (_) => LoginPage(

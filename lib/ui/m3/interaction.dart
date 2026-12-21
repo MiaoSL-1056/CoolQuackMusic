@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 全仓库交互反馈的统一入口（M3 state layer / ripple / 焦点规则）。
 ///
@@ -147,7 +148,7 @@ class KeyboardFocusRing extends StatelessWidget {
                 child: IgnorePointer(
                   child: Container(
                     margin: EdgeInsets.all(inset),
-                    decoration: BoxDecoration(
+                    decoration: CqSquircleDecoration(
                       borderRadius: BorderRadius.circular(radius + 2),
                       border: Border.all(
                         color: Theme.of(context).colorScheme.primary,

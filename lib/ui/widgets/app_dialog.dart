@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 项目统一确认类弹窗语言（参考图版式：18 圆角居中 + 双药丸按钮）。
 ///
@@ -119,7 +120,7 @@ class AppPillButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(24),
         child: Ink(
           height: 46,
-          decoration: BoxDecoration(
+          decoration: CqSquircleDecoration(
             color: gradient == null ? background : null,
             gradient: gradient,
             borderRadius: BorderRadius.circular(24),

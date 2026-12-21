@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// B站播放页评论区：标题 + 总数 + 刷新、首屏错误/重试、空态、加载更多。
 ///
@@ -385,7 +386,7 @@ class _Avatar extends StatelessWidget {
       width: 34,
       height: 34,
       alignment: Alignment.center,
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: Colors.white.withValues(alpha: 0.16),
         shape: BoxShape.circle,
       ),

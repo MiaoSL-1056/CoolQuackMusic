@@ -15,6 +15,7 @@ import '../widgets/app_song_row.dart';
 import '../widgets/mini_player.dart';
 import '../widgets/song_action_sheets.dart';
 import '../player/song_tap_handler.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 class LocalSongsPage extends StatefulWidget {
   const LocalSongsPage({
@@ -470,7 +471,7 @@ class _LocalSongsPageState extends State<LocalSongsPage> {
                         horizontal: 12,
                         vertical: 10,
                       ),
-                      decoration: BoxDecoration(
+                      decoration: CqSquircleDecoration(
                         color: colorScheme.surfaceContainer,
                         borderRadius: BorderRadius.circular(12),
                       ),

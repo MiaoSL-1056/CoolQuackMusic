@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../background_crop.dart';
 import '../design_tokens.dart';
 import '../widgets/background_crop_view.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 「调整背景位置」页：在「真实窗口比例」的预览框里拖动 / 缩放背景图。
 ///
@@ -206,7 +207,7 @@ class _BackgroundCropPageState extends State<BackgroundCropPage> {
               // 双击直接回到「居中 + 最小放大」，比拖回原位快得多。
               onDoubleTap: _resetCrop,
               child: DecoratedBox(
-                decoration: BoxDecoration(
+                decoration: CqSquircleDecoration(
                   borderRadius: BorderRadius.circular(AppRadius.md),
                   boxShadow: const [
                     BoxShadow(
@@ -216,7 +217,7 @@ class _BackgroundCropPageState extends State<BackgroundCropPage> {
                     ),
                   ],
                 ),
-                child: ClipRRect(
+                child: CqClipRRect(
                   borderRadius: BorderRadius.circular(AppRadius.md),
                   child: Stack(
                     fit: StackFit.expand,
@@ -252,7 +253,7 @@ class _BackgroundCropPageState extends State<BackgroundCropPage> {
                       // 随后绘制的图片盖住，只有叠在最上层才能看到裁切边界。
                       const IgnorePointer(
                         child: DecoratedBox(
-                          decoration: BoxDecoration(
+                          decoration: CqSquircleDecoration(
                             borderRadius: BorderRadius.all(
                               Radius.circular(AppRadius.md),
                             ),
@@ -280,7 +281,7 @@ class _BackgroundCropPageState extends State<BackgroundCropPage> {
     final canZoomIn = canEdit && _crop.zoom < BackgroundCrop.maxZoom;
     return Container(
       width: double.infinity,
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: Colors.white.withValues(alpha: .04),
         border: Border(
           top: BorderSide(color: Colors.white.withValues(alpha: .08)),

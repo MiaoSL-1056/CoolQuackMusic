@@ -13,6 +13,7 @@ import '../form_factor.dart';
 import '../widgets/app_dialog.dart';
 import '../widgets/saved_accounts_quick_login.dart';
 import '../widgets/toast.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({
@@ -188,7 +189,7 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
                 width: double.maxFinite,
                 constraints: const BoxConstraints(maxHeight: 220),
                 padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
+                decoration: CqSquircleDecoration(
                   color: colorScheme.errorContainer.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
@@ -652,7 +653,7 @@ class _LoginForm extends StatelessWidget {
     final canSendCode = !isBusy && codeSeconds == 0;
 
     return Container(
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: colorScheme.surface.withValues(alpha: .92),
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: colorScheme.outlineVariant),
@@ -919,7 +920,7 @@ class _LoginTextField extends StatelessWidget {
           duration: const Duration(milliseconds: 160),
           height: 64,
           padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(
+          decoration: CqSquircleDecoration(
             color: focused
                 ? colorScheme.primary.withValues(alpha: .08)
                 : colorScheme.surfaceContainer,
@@ -1012,7 +1013,7 @@ class _CodeButton extends StatelessWidget {
         width: 104,
         height: 58,
         alignment: Alignment.center,
-        decoration: BoxDecoration(
+        decoration: CqSquircleDecoration(
           color: enabled
               ? colorScheme.primary.withValues(alpha: .12)
               : colorScheme.surfaceContainerHighest.withValues(alpha: .68),
@@ -1055,7 +1056,7 @@ class _PrimaryLoginButton extends StatelessWidget {
         duration: const Duration(milliseconds: 160),
         height: 52,
         alignment: Alignment.center,
-        decoration: BoxDecoration(
+        decoration: CqSquircleDecoration(
           color: isLoading
               ? colorScheme.primary.withValues(alpha: .58)
               : colorScheme.primary,
@@ -1137,7 +1138,7 @@ class _QrLoginForm extends StatelessWidget {
                 ),
               )
             else if (qrCode != null && qrCode!.imageUrl.isNotEmpty)
-              ClipRRect(
+              CqClipRRect(
                 borderRadius: BorderRadius.circular(16),
                 child: _QrImage(
                   imageUrl: qrCode!.imageUrl,
@@ -1150,7 +1151,7 @@ class _QrLoginForm extends StatelessWidget {
               Container(
                 width: 200,
                 height: 200,
-                decoration: BoxDecoration(
+                decoration: CqSquircleDecoration(
                   color: colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(16),
                 ),
@@ -1179,7 +1180,7 @@ class _QrLoginForm extends StatelessWidget {
                     horizontal: 24,
                     vertical: 12,
                   ),
-                  decoration: BoxDecoration(
+                  decoration: CqSquircleDecoration(
                     color: colorScheme.primary,
                     borderRadius: BorderRadius.circular(14),
                   ),
@@ -1267,7 +1268,7 @@ class _QrImageState extends State<_QrImage> {
     Widget fallback() => Container(
           width: widget.size,
           height: widget.size,
-          decoration: BoxDecoration(
+          decoration: CqSquircleDecoration(
             color: widget.fallbackColor,
             borderRadius: BorderRadius.circular(16),
           ),
@@ -1284,7 +1285,7 @@ class _QrImageState extends State<_QrImage> {
     Widget withWhiteBackground(Widget image) => Container(
           width: widget.size,
           height: widget.size,
-          decoration: BoxDecoration(
+          decoration: CqSquircleDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(16),
           ),

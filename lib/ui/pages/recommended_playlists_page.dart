@@ -10,6 +10,7 @@ import '../widgets/app_feedback.dart';
 import '../widgets/artwork.dart';
 import '../widgets/mini_player.dart';
 import 'playlist_detail_page.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 推荐歌单二级卡片网格流页面。
 class RecommendedPlaylistsPage extends StatefulWidget {
@@ -236,7 +237,7 @@ class _RecommendedPlaylistsPageState extends State<RecommendedPlaylistsPage> {
                           ),
                         ),
                         background: Container(
-                          decoration: BoxDecoration(
+                          decoration: CqSquircleDecoration(
                             gradient: LinearGradient(
                               begin: Alignment.topCenter,
                               end: Alignment.bottomCenter,
@@ -409,7 +410,7 @@ class _RecommendedPlaylistsPageState extends State<RecommendedPlaylistsPage> {
               fit: StackFit.expand,
               children: [
                 Container(
-                  decoration: BoxDecoration(
+                  decoration: CqSquircleDecoration(
                     borderRadius: BorderRadius.circular(cardRadius),
                     border: Border.all(
                       color: isDark
@@ -425,7 +426,7 @@ class _RecommendedPlaylistsPageState extends State<RecommendedPlaylistsPage> {
                       ),
                     ],
                   ),
-                  child: ClipRRect(
+                  child: CqClipRRect(
                     borderRadius: BorderRadius.circular(cardRadius),
                     child: Artwork(
                       url: playlist.coverUrl,
@@ -443,7 +444,7 @@ class _RecommendedPlaylistsPageState extends State<RecommendedPlaylistsPage> {
                         horizontal: 7,
                         vertical: 3,
                       ),
-                      decoration: BoxDecoration(
+                      decoration: CqSquircleDecoration(
                         color: Colors.black54,
                         borderRadius: BorderRadius.circular(99),
                       ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// Stub for upstream LiquidGlass UI — 在车机分支中以实色卡片替代，避免 BackdropFilter 带来的 GPU 开销。
 /// 保留相同 API 以便直接复用上游的布局代码，但内部仅用普通 Card/Container 实现。
@@ -72,12 +73,12 @@ class LiquidGlassCard extends StatelessWidget {
     }
     return Container(
       margin: margin,
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(borderRadius),
         border: border,
       ),
-      child: ClipRRect(
+      child: CqClipRRect(
         borderRadius: BorderRadius.circular(borderRadius),
         child: content,
       ),
@@ -128,12 +129,12 @@ class LiquidGlassCapsule extends StatelessWidget {
     }
     return Container(
       margin: margin,
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(100),
         border: Border.all(color: borderColor, width: 1),
       ),
-      child: ClipRRect(
+      child: CqClipRRect(
         borderRadius: BorderRadius.circular(100),
         child: content,
       ),
@@ -203,7 +204,7 @@ class LiquidGlassSheetContainer extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       constraints: constraints,
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(borderRadius)),
       ),

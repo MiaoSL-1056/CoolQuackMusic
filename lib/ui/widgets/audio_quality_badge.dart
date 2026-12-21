@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../models/music_models.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 下载音质档位微标（128K / 320K / FLAC）。
 ///
@@ -44,7 +45,7 @@ class AudioQualityBadge extends StatelessWidget {
     return ExcludeSemantics(
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-        decoration: BoxDecoration(
+        decoration: CqSquircleDecoration(
           color: color.withValues(alpha: fillAlpha),
           borderRadius: BorderRadius.circular(3),
           border: Border.all(color: color.withValues(alpha: 0.75), width: 1),

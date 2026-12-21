@@ -6,6 +6,7 @@ import '../desktop/desktop_window.dart';
 import '../../models/app_version.dart';
 import '../../services/app_update_service.dart';
 import 'toast.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 class AppUpdateBanner extends StatelessWidget {
   const AppUpdateBanner({
@@ -27,7 +28,7 @@ class AppUpdateBanner extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: DecoratedBox(
-        decoration: BoxDecoration(
+        decoration: CqSquircleDecoration(
           color: colorScheme.primary.withValues(alpha: .12),
           borderRadius: BorderRadius.circular(10),
           border: Border.all(color: colorScheme.primary.withValues(alpha: .2)),
@@ -673,7 +674,7 @@ class _CodeBlock extends StatelessWidget {
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(8),
       ),

@@ -7,6 +7,7 @@ import 'package:video_player/video_player.dart';
 import '../../config/app_config.dart';
 import '../models.dart';
 import 'bilibili_source.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 嵌入播放页封面的 B站视频框：视频 + 画质选择 + 下载音频。
 ///
@@ -165,7 +166,7 @@ class _BilibiliVideoBoxState extends State<BilibiliVideoBox> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return ClipRRect(
+    return CqClipRRect(
       borderRadius: BorderRadius.circular(8),
       child: AspectRatio(
         aspectRatio: 16 / 9,
@@ -242,7 +243,7 @@ class _BilibiliVideoBoxState extends State<BilibiliVideoBox> {
                                       horizontal: 8,
                                       vertical: 4,
                                     ),
-                                    decoration: BoxDecoration(
+                                    decoration: CqSquircleDecoration(
                                       color: _quality == q['quality']
                                           ? scheme.primary
                                           : Colors.white24,

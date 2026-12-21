@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../../models/music_models.dart' show Song;
@@ -127,26 +126,15 @@ class CoolGlassPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final dark = scheme.brightness == Brightness.dark;
+    // 使用 liquid_glass_widgets 的标定玻璃（GlassThemeData.ios26）：
+    // 不再覆盖 settings/color，让库自己给模糊、折射、边缘高光与阴影。
     return GlassContainer(
       useOwnLayer: true,
       allowElevation: true,
-      glowIntensity: .25,
+      glowIntensity: .28,
       height: height,
       padding: EdgeInsets.zero,
       shape: LiquidRoundedSuperellipse(borderRadius: radius),
-      color: dark
-          ? Colors.white.withValues(alpha: .10)
-          : Colors.white.withValues(alpha: .16),
-      settings: const LiquidGlassSettings(
-        thickness: 24,
-        blur: 10,
-        saturation: 1.6,
-        chromaticAberration: .01,
-        lightIntensity: .5,
-        shadowElevation: 1.0,
-      ),
       clipBehavior: Clip.antiAlias,
       child: Padding(padding: padding, child: child),
     );
@@ -384,7 +372,7 @@ class CoolEmpty extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              icon ?? LucideIcons.music,
+              icon ?? Icons.music_note_rounded,
               size: 38,
               color: scheme.onSurfaceVariant.withValues(alpha: .5),
             ),

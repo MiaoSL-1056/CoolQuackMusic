@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'marquee_text.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 移动端统一搜索胶囊（首页顶栏 / 搜索页 / 歌单内过滤 / 本地检索共用）。
 ///
@@ -188,7 +189,7 @@ class _AppSearchFieldState extends State<AppSearchField> {
     if (widget.isTapMode) {
       return Container(
         height: widget.height,
-        decoration: BoxDecoration(color: bg, borderRadius: borderRadius),
+        decoration: CqSquircleDecoration(color: bg, borderRadius: borderRadius),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
@@ -221,7 +222,7 @@ class _AppSearchFieldState extends State<AppSearchField> {
     // 常态透明边框占位，聚焦时染主色细边框，避免聚焦前后尺寸跳动。
     return Container(
       height: widget.height,
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: bg,
         borderRadius: borderRadius,
         border: _focused

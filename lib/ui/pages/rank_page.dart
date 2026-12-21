@@ -24,6 +24,7 @@ import '../player/song_tap_handler.dart';
 import '../widgets/desktop_song_table_row.dart'
     show DesktopSongTableHeader, DesktopSongTableRow;
 import 'artist_detail_page.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 排行榜页面 —— 展示酷狗各类榜单，点击榜单查看歌曲列表。
 class RankPage extends StatefulWidget {
@@ -420,7 +421,7 @@ class _NewSongsSection extends StatelessWidget {
                   Container(
                     width: 32,
                     height: 32,
-                    decoration: BoxDecoration(
+                    decoration: CqSquircleDecoration(
                       color: colorScheme.primary.withValues(alpha: isDark ? .18 : .12),
                       borderRadius: BorderRadius.circular(10),
                     ),
@@ -563,7 +564,7 @@ class _NewSongCard extends StatelessWidget {
         child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         width: 108,
-        decoration: BoxDecoration(
+        decoration: CqSquircleDecoration(
           color: isPlaying
               ? colorScheme.primary.withValues(alpha: isDark ? .14 : .07)
               : (isDark ? Colors.white.withValues(alpha: .06) : Colors.white),
@@ -587,7 +588,7 @@ class _NewSongCard extends StatelessWidget {
           children: [
             Stack(
               children: [
-                ClipRRect(
+                CqClipRRect(
                   borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
                   child: Artwork(url: song.coverUrl, size: 108, borderRadius: 0),
                 ),
@@ -598,7 +599,7 @@ class _NewSongCard extends StatelessWidget {
                     child: Container(
                       width: 26,
                       height: 26,
-                      decoration: BoxDecoration(
+                      decoration: CqSquircleDecoration(
                         color: colorScheme.primary,
                         shape: BoxShape.circle,
                         boxShadow: [
@@ -695,7 +696,7 @@ class _RankCard extends StatelessWidget {
     const maxSongs = 3;
 
     return Container(
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: isDark ? Colors.white.withValues(alpha: .06) : Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
@@ -724,7 +725,7 @@ class _RankCard extends StatelessWidget {
                 // 封面：TOP1 预览歌曲封面（无则回落官方榜单图）+ 右下淡蓝播钮。
                 // 播钮是独立 InkWell：精准命中只播不跳页；点卡片其他区域进详情。
                 Container(
-                  decoration: BoxDecoration(
+                  decoration: CqSquircleDecoration(
                     borderRadius: BorderRadius.circular(12),
                     boxShadow: [
                       BoxShadow(
@@ -734,7 +735,7 @@ class _RankCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                  child: ClipRRect(
+                  child: CqClipRRect(
                     borderRadius: BorderRadius.circular(12),
                     child: SizedBox.square(
                       dimension: artworkSize,
@@ -1276,7 +1277,7 @@ class _RankDetailPageState extends State<RankDetailPage> {
         : '实时更新';
 
     return DecoratedBox(
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
@@ -1294,7 +1295,7 @@ class _RankDetailPageState extends State<RankDetailPage> {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Container(
-                decoration: BoxDecoration(
+                decoration: CqSquircleDecoration(
                   borderRadius: BorderRadius.circular(16),
                   boxShadow: [
                     BoxShadow(
@@ -1332,7 +1333,7 @@ class _RankDetailPageState extends State<RankDetailPage> {
                         horizontal: 10,
                         vertical: 4,
                       ),
-                      decoration: BoxDecoration(
+                      decoration: CqSquircleDecoration(
                         color: colorScheme.primary.withValues(
                           alpha: isDark ? .20 : .10,
                         ),
@@ -1437,7 +1438,7 @@ class _RankDetailPageState extends State<RankDetailPage> {
               ),
             // 顶部深色罩：保证白色返回键在任何封面（黑底/白底）上都有对比度。
             const DecoratedBox(
-              decoration: BoxDecoration(
+              decoration: CqSquircleDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.center,
@@ -1450,7 +1451,7 @@ class _RankDetailPageState extends State<RankDetailPage> {
               ),
             ),
             DecoratedBox(
-              decoration: BoxDecoration(
+              decoration: CqSquircleDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
@@ -1616,7 +1617,7 @@ class _RankDetailPageState extends State<RankDetailPage> {
                         horizontal: 14,
                         vertical: 10,
                       ),
-                      decoration: BoxDecoration(
+                      decoration: CqSquircleDecoration(
                         color: isDark
                             ? Colors.white.withValues(alpha: .06)
                             : Colors.white,
@@ -1642,7 +1643,7 @@ class _RankDetailPageState extends State<RankDetailPage> {
                           Container(
                             width: 30,
                             height: 30,
-                            decoration: BoxDecoration(
+                            decoration: CqSquircleDecoration(
                               color: colorScheme.primary.withValues(
                                 alpha: isDark ? .18 : .12,
                               ),
@@ -1874,7 +1875,7 @@ class _RankSongRow extends StatelessWidget {
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           child: Container(
-            decoration: BoxDecoration(
+            decoration: CqSquircleDecoration(
               color: isActive
                   ? colorScheme.primary.withValues(alpha: .08)
                   : (isDark ? Colors.white.withValues(alpha: .06) : Colors.white),
@@ -1909,7 +1910,7 @@ class _RankSongRow extends StatelessWidget {
                       Container(
                         width: 30,
                         height: 30,
-                        decoration: BoxDecoration(
+                        decoration: CqSquircleDecoration(
                           color: isTop3
                               ? colorScheme.primary.withValues(alpha: isDark ? .18 : .12)
                               : (isDark ? Colors.white.withValues(alpha: .06) : colorScheme.surfaceContainerHighest.withValues(alpha: .9)),
@@ -1931,7 +1932,7 @@ class _RankSongRow extends StatelessWidget {
                       const SizedBox(width: 10),
                       // 封面
                       Container(
-                        decoration: BoxDecoration(
+                        decoration: CqSquircleDecoration(
                           borderRadius: BorderRadius.circular(10),
                           boxShadow: [
                             BoxShadow(
@@ -1941,7 +1942,7 @@ class _RankSongRow extends StatelessWidget {
                             ),
                           ],
                         ),
-                        child: ClipRRect(
+                        child: CqClipRRect(
                           borderRadius: BorderRadius.circular(10),
                           child: Artwork(url: song.coverUrl, size: 48, borderRadius: 10),
                         ),
@@ -2024,14 +2025,14 @@ class _RankSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final placeholder = BoxDecoration(
+    final placeholder = CqSquircleDecoration(
       color: colorScheme.surfaceContainerHighest.withValues(alpha: .5),
       borderRadius: BorderRadius.circular(10),
     );
 
     Widget buildItem() => Container(
           padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
+          decoration: CqSquircleDecoration(
             color: colorScheme.surfaceContainerLow,
             borderRadius: BorderRadius.circular(14),
           ),
@@ -2059,7 +2060,7 @@ class _RankSkeleton extends StatelessWidget {
         );
 
     Widget buildGridItem() => Container(
-          decoration: BoxDecoration(
+          decoration: CqSquircleDecoration(
             color: colorScheme.surfaceContainerLow,
             borderRadius: BorderRadius.circular(16),
           ),
@@ -2068,7 +2069,7 @@ class _RankSkeleton extends StatelessWidget {
             children: [
               Container(
                 height: 88,
-                decoration: const BoxDecoration(
+                decoration: const CqSquircleDecoration(
                   borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
                 ),
                 clipBehavior: Clip.antiAlias,

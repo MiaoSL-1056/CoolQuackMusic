@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../controllers/player_controller.dart';
 import '../form_factor.dart';
 import 'desktop_anchored_menu.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 Future<void> showSleepTimerSheet({
   required BuildContext context,
@@ -306,7 +307,7 @@ class _ActiveTimerDisplay extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: colorScheme.primaryContainer,
         borderRadius: BorderRadius.circular(12),
       ),

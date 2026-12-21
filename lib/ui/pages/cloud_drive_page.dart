@@ -11,6 +11,7 @@ import '../widgets/song_action_sheets.dart';
 import 'artist_detail_page.dart';
 import '../adaptive_layout.dart';
 import '../player/song_tap_handler.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 用户云盘音乐页面。
 class CloudDrivePage extends StatefulWidget {
@@ -274,7 +275,7 @@ class _CloudHeader extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return DecoratedBox(
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -299,7 +300,7 @@ class _CloudHeader extends StatelessWidget {
                   Container(
                     width: 84,
                     height: 84,
-                    decoration: BoxDecoration(
+                    decoration: CqSquircleDecoration(
                       color: colorScheme.primary.withValues(alpha: .15),
                       borderRadius: BorderRadius.circular(18),
                     ),
@@ -361,7 +362,7 @@ class _CapacityBar extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ClipRRect(
+        CqClipRRect(
           borderRadius: BorderRadius.circular(4),
           child: LinearProgressIndicator(
             value: info.usageRatio,
@@ -585,7 +586,7 @@ class _SkeletonRow extends StatelessWidget {
     double r = 6,
   ]) {
     return DecoratedBox(
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: colorScheme.surfaceContainerHighest.withValues(alpha: .72),
         borderRadius: BorderRadius.circular(r),
       ),

@@ -11,6 +11,7 @@ import 'marquee_text.dart';
 import 'now_playing_badge.dart';
 import 'song_action_sheets.dart';
 import '../theme/coolquack_ui.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 首页歌曲行。
 ///
@@ -154,14 +155,14 @@ class _HomeSongRowState extends State<HomeSongRow> {
                   vertical: isDesktop ? 5 : 6,
                   horizontal: 8,
                 ),
-                decoration: BoxDecoration(
+                decoration: CqSquircleDecoration(
                   color: rowBg,
                   borderRadius: rowRadius,
                 ),
                 // 描边画在 foregroundDecoration：不参与布局，行高保持
                 // 48 封面 + 上下 padding（车机网格按 60/行预留高度，见
                 // home_page.dart 的 rowCount * 60.0），否则每行 +2px 会溢出。
-                foregroundDecoration: BoxDecoration(
+                foregroundDecoration: CqSquircleDecoration(
                   borderRadius: rowRadius,
                   border: Border.all(
                     color: active && isDesktop
@@ -199,7 +200,7 @@ class _HomeSongRowState extends State<HomeSongRow> {
                             right: 3,
                             bottom: 3,
                             child: DecoratedBox(
-                              decoration: BoxDecoration(
+                              decoration: CqSquircleDecoration(
                                 color: Theme.of(context)
                                     .colorScheme
                                     .surface

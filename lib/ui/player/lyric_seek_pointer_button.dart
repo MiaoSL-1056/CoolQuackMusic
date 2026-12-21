@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// QQ 音乐同款时间播放胶囊 [ ▶ mm:ss ]。
 ///
@@ -21,7 +22,7 @@ class LyricSeekPointerButton extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4.5),
-        decoration: BoxDecoration(
+        decoration: CqSquircleDecoration(
           color: const Color(0x33000000),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(

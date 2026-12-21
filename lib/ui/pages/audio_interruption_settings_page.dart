@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../controllers/player_controller.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 class AudioInterruptionSettingsPage extends StatelessWidget {
   const AudioInterruptionSettingsPage({super.key, required this.player});
@@ -33,7 +34,7 @@ class AudioInterruptionSettingsPage extends StatelessWidget {
                 // Info banner
                 Container(
                   padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
+                  decoration: CqSquircleDecoration(
                     color: colorScheme.primaryContainer.withValues(alpha: .35),
                     borderRadius: BorderRadius.circular(14),
                   ),
@@ -128,7 +129,7 @@ class AudioInterruptionSettingsPage extends StatelessWidget {
                 // Compatibility notice
                 Container(
                   padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
+                  decoration: CqSquircleDecoration(
                     color: colorScheme.tertiaryContainer.withValues(alpha: .3),
                     borderRadius: BorderRadius.circular(14),
                   ),

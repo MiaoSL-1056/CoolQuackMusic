@@ -29,6 +29,7 @@ import '../widgets/toast.dart';
 import '../adaptive_layout.dart';
 import '../player/song_tap_handler.dart';
 import 'artist_detail_page.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 已下载歌曲与播放缓存管理页。
 class DownloadedSongsPage extends StatefulWidget {
@@ -967,7 +968,7 @@ class _VideoDownloadListState extends State<_VideoDownloadList> {
       itemBuilder: (context, i) {
         final e = _items[i];
         return ListTile(
-          leading: ClipRRect(
+          leading: CqClipRRect(
             borderRadius: BorderRadius.circular(8),
             child: SizedBox(
               width: 72,

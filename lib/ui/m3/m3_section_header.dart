@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// M3 内容分组标题（section header）。
 ///
@@ -30,7 +31,7 @@ class M3SectionHeader extends StatelessWidget {
           Container(
             width: 32,
             height: 32,
-            decoration: BoxDecoration(
+            decoration: CqSquircleDecoration(
               color: scheme.secondaryContainer,
               shape: BoxShape.circle,
             ),

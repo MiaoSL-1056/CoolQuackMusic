@@ -6,6 +6,7 @@ import '../../controllers/player_controller.dart';
 import '../../services/status_bar_lyrics_service.dart';
 import '../settings/settings_widgets.dart';
 import '../widgets/toast.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 状态栏悬浮歌词设置页（issue #45）。
 ///
@@ -410,7 +411,7 @@ class _ColorSwatch extends StatelessWidget {
       child: Container(
         width: 36,
         height: 36,
-        decoration: BoxDecoration(
+        decoration: CqSquircleDecoration(
           color: resolved,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
@@ -445,7 +446,7 @@ class _TipCard extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: colorScheme.surfaceContainerHighest.withValues(alpha: .5),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(

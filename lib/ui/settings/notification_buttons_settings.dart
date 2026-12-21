@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/notification_button_slots.dart';
 import '../widgets/toast.dart';
 import 'settings_widgets.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 「通知栏按钮」设置项（设置 → 播放设置 → 后台与网络，仅 Android 非车机）。
 ///
@@ -201,7 +202,7 @@ class _NotificationPreview extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: colorScheme.surfaceContainer,
         borderRadius: BorderRadius.circular(12),
       ),

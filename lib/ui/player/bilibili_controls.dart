@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/coolquack_ui.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// B站播放页专用进度条（视频/音频共用）：
 /// - 缓冲条 + 已播条 + 圆形拖柄，视觉与 B站播放器一致；
@@ -213,12 +214,7 @@ class _SeekBarPainter extends CustomPainter {
     }
     if (!enabled || size.width <= 0) return;
     final thumbX = (size.width * ratio).clamp(0.0, size.width);
-    // 拖柄：白点 + 半透明光圈，手指更容易看清位置。
-    canvas.drawCircle(
-      Offset(thumbX, cy),
-      8,
-      Paint()..color = Colors.black.withValues(alpha: 0.28),
-    );
+    // 拖柄只保留实心圆点，不再叠加半透明光圈。
     canvas.drawCircle(Offset(thumbX, cy), 5.5, Paint()..color = playedColor);
   }
 
@@ -314,12 +310,12 @@ class BiliActionButton extends StatelessWidget {
         ? Colors.white
         : Colors.white.withValues(alpha: 0.86);
     final decoration = emphasized
-        ? BoxDecoration(
+        ? CqSquircleDecoration(
             color: Colors.white.withValues(alpha: 0.2),
             borderRadius: BorderRadius.circular(14),
           )
         : (active
-              ? BoxDecoration(
+              ? CqSquircleDecoration(
                   color: Colors.white.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(14),
                 )

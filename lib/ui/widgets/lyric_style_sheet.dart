@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/music_models.dart';
 import '../form_factor.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 「歌词样式」弹层：字重 / 对齐 / 行距（issue #42）。
 ///
@@ -245,7 +246,7 @@ class _StyleOptionChip extends StatelessWidget {
         child: Container(
           height: 42,
           alignment: Alignment.center,
-          decoration: BoxDecoration(
+          decoration: CqSquircleDecoration(
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: selected

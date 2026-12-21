@@ -10,6 +10,7 @@ import '../adaptive_layout.dart';
 import '../widgets/toast.dart';
 import 'bilibili_controls.dart';
 import 'bilibili_danmaku_overlay.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// B站视频全屏页：复用主播放页的 [VideoPlayerController]（不重新解析/初始化，
 /// 退出全屏后进度不断），提供点击显示/隐藏、进度拖动、播放暂停、弹幕开关、
@@ -192,7 +193,7 @@ class _BilibiliFullscreenPageState extends State<BilibiliFullscreenPage> {
                         right: 0,
                         top: 0,
                         child: Container(
-                          decoration: const BoxDecoration(
+                          decoration: const CqSquircleDecoration(
                             gradient: LinearGradient(
                               begin: Alignment.topCenter,
                               end: Alignment.bottomCenter,
@@ -251,7 +252,7 @@ class _BilibiliFullscreenPageState extends State<BilibiliFullscreenPage> {
                         right: 0,
                         bottom: 0,
                         child: Container(
-                          decoration: const BoxDecoration(
+                          decoration: const CqSquircleDecoration(
                             gradient: LinearGradient(
                               begin: Alignment.bottomCenter,
                               end: Alignment.topCenter,

@@ -8,6 +8,7 @@ import '../../widgets/apple_lyrics/apple_lyrics_view.dart';
 import '../../widgets/apple_lyrics/layout/lyric_preferences.dart';
 import '../../widgets/apple_lyrics/models/lyric_line.dart' as apple;
 import 'lyric_seek_pointer_button.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// Apple Music 歌词动效适配层（移植自 md3Music，AGPL-3.0，见
 /// lib/widgets/apple_lyrics/NOTICE.md）。
@@ -242,7 +243,7 @@ class _ShiyinAppleLyricsState extends State<ShiyinAppleLyrics> {
                               child: Container(
                                 height: 1,
                                 margin: const EdgeInsets.only(right: 10),
-                                decoration: BoxDecoration(
+                                decoration: CqSquircleDecoration(
                                   gradient: LinearGradient(
                                     colors: [
                                       Colors.white.withValues(alpha: 0.0),

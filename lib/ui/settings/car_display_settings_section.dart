@@ -5,6 +5,7 @@ import '../../controllers/theme_controller.dart';
 import '../../models/music_models.dart';
 import '../widgets/toast.dart';
 import 'settings_widgets.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 车机显示缩放档位的中文文案（形如「标准（100%）」）。
 ///
@@ -203,7 +204,7 @@ class CarDisplaySettingsSection extends StatelessWidget {
       final colorScheme = Theme.of(ctx).colorScheme;
       final isDark = Theme.of(ctx).brightness == Brightness.dark;
       return Container(
-        decoration: BoxDecoration(
+        decoration: CqSquircleDecoration(
           color: isDark ? Colors.white.withValues(alpha: .06) : Colors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
@@ -220,7 +221,7 @@ class CarDisplaySettingsSection extends StatelessWidget {
             ),
           ],
         ),
-        child: ClipRRect(
+        child: CqClipRRect(
           borderRadius: BorderRadius.circular(16),
           child: Column(
             mainAxisSize: MainAxisSize.min,

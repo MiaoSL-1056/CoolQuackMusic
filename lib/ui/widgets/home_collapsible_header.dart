@@ -9,6 +9,7 @@ import '../../services/music_api.dart';
 import '../pages/identify_page.dart';
 import '../pages/search_page.dart';
 import 'app_search_field.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 页面层固定吸顶头视图：以普通 widget 形式渲染
 /// [HomeCollapsibleHeaderDelegate] 的布局与绘制（搜索行淡出上移、标签栏
@@ -181,7 +182,7 @@ class HomeCollapsibleHeaderDelegate extends SliverPersistentHeaderDelegate {
       onHorizontalDragStart: (_) {},
       child: ClipRect(
       child: Container(
-        decoration: BoxDecoration(
+        decoration: CqSquircleDecoration(
           color: effectiveBgColor,
           border: Border(
             bottom: progress > 0
@@ -474,7 +475,7 @@ class HomeCapsuleTabBar extends StatelessWidget {
               width: currentWidth,
               height: capsuleHeight,
               child: Container(
-                decoration: BoxDecoration(
+                decoration: CqSquircleDecoration(
                   color: colorScheme.primary.withValues(
                     alpha: isDark ? 0.22 : 0.12,
                   ),

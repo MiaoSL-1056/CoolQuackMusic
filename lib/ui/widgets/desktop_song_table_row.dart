@@ -12,6 +12,7 @@ import 'cover_play_overlay.dart';
 import 'desktop_anchored_menu.dart';
 import 'now_playing_badge.dart';
 import 'song_action_sheets.dart' show toggleLikeWithFeedback;
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// PC 桌面端专业歌曲表格行通用粘性表头委托（表头高度 36px）。
 class DesktopSongTableStickyHeaderDelegate
@@ -68,7 +69,7 @@ class MusicCircleCheckbox extends StatelessWidget {
             curve: Curves.easeOutCubic,
             width: 22,
             height: 22,
-            decoration: BoxDecoration(
+            decoration: CqSquircleDecoration(
               shape: BoxShape.circle,
               color: value ? colorScheme.primary : Colors.transparent,
               border: Border.all(
@@ -113,7 +114,7 @@ class DesktopSongTableHeader extends StatelessWidget {
 
     return Container(
       height: 36,
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: colorScheme.surface,
         border: Border(
           bottom: BorderSide(
@@ -373,7 +374,7 @@ class _DesktopSongTableRowState extends State<DesktopSongTableRow> {
 
             return Container(
               height: DesktopSongTableRow.rowHeight,
-              decoration: BoxDecoration(
+              decoration: CqSquircleDecoration(
                 color: bgColor,
                 borderRadius: BorderRadius.circular(6),
                 border: Border.all(
@@ -500,7 +501,7 @@ class _DesktopSongTableRowState extends State<DesktopSongTableRow> {
                                       horizontal: 4,
                                       vertical: 1,
                                     ),
-                                    decoration: BoxDecoration(
+                                    decoration: CqSquircleDecoration(
                                       borderRadius: BorderRadius.circular(3),
                                       color: colorScheme.onSurfaceVariant
                                           .withValues(alpha: 0.12),
@@ -729,7 +730,7 @@ class _HoverTipTextState extends State<_HoverTipText> {
             child: Container(
               constraints: const BoxConstraints(maxWidth: 420),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
+              decoration: CqSquircleDecoration(
                 color: colorScheme.inverseSurface,
                 borderRadius: BorderRadius.circular(4),
               ),
@@ -916,7 +917,7 @@ Widget? _buildQualityBadge(BuildContext context, Song song) {
 
   return Container(
     padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-    decoration: BoxDecoration(
+    decoration: CqSquircleDecoration(
       borderRadius: BorderRadius.circular(3),
       border: Border.all(color: badgeColor.withValues(alpha: 0.8), width: 1),
     ),

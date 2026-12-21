@@ -52,7 +52,6 @@ import 'ui/global_shortcuts.dart';
 import 'ui/keyboard_shortcuts.dart';
 import 'ui/pages/app_shell.dart';
 import 'ui/pages/login_page.dart';
-import 'ui/widgets/background_crop_view.dart';
 import 'ui/widgets/song_action_sheets.dart' show likeFailureMessage;
 import 'ui/widgets/toast.dart';
 
@@ -890,7 +889,7 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
           fontFamily: appFont?.family,
           fontFamilyFallback: appFont?.fallback,
         );
-        // CoolQuack：从零定义的新主题（暖纸底 + 琥珀色 + 思源黑体），不复用旧卡通主题。
+        // CoolQuack：从零定义的新主题；MD3 同步沿用它的字体（字号/字重/行高/字族）。
         if (_theme.isCoolQuack) {
           lightTheme = coolThemeData(
             brightness: Brightness.light,
@@ -902,18 +901,27 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
             fontFamily: appFont?.family,
             fontFamilyFallback: appFont?.fallback,
           );
-        }
-        // 启用自定义背景：所有 Scaffold 默认透明，否则会盖住背景图层。
-        if (_theme.backgroundEnabled) {
+        } else {
+          final coolLight = coolThemeData(
+            brightness: Brightness.light,
+            fontFamily: appFont?.family,
+            fontFamilyFallback: appFont?.fallback,
+          );
+          final coolDark = coolThemeData(
+            brightness: Brightness.dark,
+            fontFamily: appFont?.family,
+            fontFamilyFallback: appFont?.fallback,
+          );
           lightTheme = lightTheme.copyWith(
-            scaffoldBackgroundColor: Colors.transparent,
-            canvasColor: Colors.transparent,
+            textTheme: coolLight.textTheme,
+            primaryTextTheme: coolLight.primaryTextTheme,
           );
           darkTheme = darkTheme.copyWith(
-            scaffoldBackgroundColor: Colors.transparent,
-            canvasColor: Colors.transparent,
+            textTheme: coolDark.textTheme,
+            primaryTextTheme: coolDark.primaryTextTheme,
           );
         }
+        // 自定义背景只在播放界面生效，不再让全局 Scaffold 透明。
         if (!_loggedThemeBuild) {
           _loggedThemeBuild = true;
           debugPrint(
@@ -944,9 +952,7 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
             // 注意：缩放不叠加进 textScaler，文字随布局一起被变换放大。
             Widget result = MediaQuery(
               data: MediaQuery.of(context).copyWith(textScaler: textScaler),
-              child: _AppBackground(
-                themeController: _theme,
-                child: CarDisplayViewport.maybe(
+              child: CarDisplayViewport.maybe(
                   enabled: _theme.carModeEnabled,
                   scale: _theme.carDisplayScale,
                   marginTop: _theme.carMarginTop,
@@ -966,7 +972,6 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
                     ),
                   ),
                 ),
-              ),
             );
             // Windows 桌面 AXTree 竞态导致原生崩溃 / 无障碍树永久冻结
             // （accessibility_bridge.cc），整 app 排除语义树彻底规避。
@@ -1008,136 +1013,6 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
           ),
         );
       },
-    );
-  }
-}
-
-/// 全局背景图层。
-///
-/// 当用户启用了自定义背景图时，在所有页面内容下方显示背景图，
-/// 并叠加半透明遮罩（由 [ThemeController.backgroundOpacity] 控制）。
-class _AppBackground extends StatefulWidget {
-  const _AppBackground({required this.themeController, required this.child});
-
-  final ThemeController themeController;
-  final Widget child;
-
-  @override
-  State<_AppBackground> createState() => _AppBackgroundState();
-}
-
-class _AppBackgroundState extends State<_AppBackground> {
-  ImageProvider? _imageProvider;
-  String? _cachedPath;
-
-  @override
-  void initState() {
-    super.initState();
-    widget.themeController.addListener(_onThemeChanged);
-    _updateProvider();
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _precacheBackground();
-    });
-  }
-
-  @override
-  void didUpdateWidget(covariant _AppBackground oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.themeController != widget.themeController) {
-      oldWidget.themeController.removeListener(_onThemeChanged);
-      widget.themeController.addListener(_onThemeChanged);
-      _updateProvider();
-      _precacheBackground();
-    }
-  }
-
-  @override
-  void dispose() {
-    widget.themeController.removeListener(_onThemeChanged);
-    super.dispose();
-  }
-
-  void _onThemeChanged() {
-    _updateProvider();
-    _precacheBackground();
-    setState(() {});
-  }
-
-  void _updateProvider() {
-    final path = widget.themeController.backgroundImagePath;
-    if (path == null) {
-      _cachedPath = null;
-      _imageProvider = null;
-      return;
-    }
-    if (path == _cachedPath) return;
-    _cachedPath = path;
-    // 与设置页「全屏预览」共用同一个默认档 provider（设置页小卡片另按
-    // backgroundPreviewDecodeCap 解码）：解码阶段等比例降采样
-    // （ResizeImagePolicy.fit），渲染时由 BackgroundCropView 按构图参数
-    // 等比裁剪铺满（源矩形与视口宽高比恒等，不会拉伸）。
-    // 每次换图 ThemeController 都会落成新文件名，这里的路径比较才会生效。
-    _imageProvider = buildBackgroundImageProvider(path);
-  }
-
-  void _precacheBackground() {
-    final provider = _imageProvider;
-    if (provider == null) return;
-    // 文件被外部删除等情况不影响正常渲染（BackgroundCropView 的错误占位兜底），
-    // 这里吞掉异常，避免 debug 期反复刷屏。
-    precacheImage(provider, context, onError: (_, _) {});
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final enabled = widget.themeController.backgroundEnabled;
-    final path = widget.themeController.backgroundImagePath;
-
-    // 注意：不要因为 _imageProvider 还没就绪就提前返回 child——
-    // 那样第一帧用的是不透明主题，随后再变透明，视觉上会「闪一下」。
-    // 只要启用了背景，就从第一帧起套透明主题；图未就绪时先画占位色。
-    if (!enabled || path == null) {
-      // CoolQuack 背景采用 SaltUI 的 #F3F3F3 / #000000；播放中由页面自己铺封面模糊背景。
-      if (ThemeController.instance.isCoolQuack) {
-        return ColoredBox(
-          color: Theme.of(context).colorScheme.surface,
-          child: widget.child,
-        );
-      }
-      return widget.child;
-    }
-
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final overlayColor = isDark ? const Color(0xFF06070A) : Colors.white;
-    final opacity = widget.themeController.backgroundOpacity;
-
-    return Stack(
-      children: [
-        // 背景图层：按裁剪参数等比绘制（focus + 相对缩放），永不拉伸
-        Positioned.fill(
-          child: RepaintBoundary(
-            child: _imageProvider == null
-                ? ColoredBox(color: Theme.of(context).colorScheme.surface)
-                : BackgroundCropView(
-                    image: _imageProvider!,
-                    crop: widget.themeController.backgroundCrop,
-                  ),
-          ),
-        ),
-        // 半透明遮罩（opacity 越大遮罩越透明，背景图越明显）
-        Positioned.fill(
-          child: ColoredBox(
-            color: overlayColor.withValues(alpha: 1.0 - opacity),
-          ),
-        ),
-        // 页面内容
-        widget.child,
-      ],
     );
   }
 }

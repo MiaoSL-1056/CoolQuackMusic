@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../controllers/auth_controller.dart';
 import '../../controllers/download_controller.dart';
 import '../../controllers/local_music_controller.dart';
 import '../../controllers/player_controller.dart';
 import '../../controllers/theme_controller.dart';
+import '../../models/startup_page.dart';
 import '../../services/cache_service.dart';
 import '../../services/music_api.dart';
+import '../pages/about_page.dart';
 import '../pages/search_page.dart';
 import '../pages/settings_page.dart';
 import '../player/player_route.dart';
@@ -17,13 +18,19 @@ import '../theme/squircle.dart';
 import '../widgets/artwork.dart';
 import '../widgets/queue_sheet.dart';
 import 'cool_collection_page.dart';
+import 'cool_downloads_page.dart';
 import 'cool_library_page.dart';
+import 'cool_recommend_page.dart';
 import 'cool_widgets.dart';
 
-/// CoolQuack 壳层：默认开屏「收藏」极简页 + 轻量露出式三项侧边栏
-/// （首页 / 我的 / 设置）+ 底部悬浮玻璃迷你播放器。
+/// CoolQuack 壳层。
 ///
-/// 不再有 M3 导航壳、胶囊底栏、旧固定标题覆盖层。
+/// - 默认开屏：极简「收藏」页（可切到「下载」）；
+/// - 顶部：悬浮玻璃胶囊（菜单 / 标题 / 搜索）；
+/// - 底部：悬浮玻璃迷你播放器；
+/// - 侧边栏：主页 / 我的 / 推荐（上）+ 设置 / 关于（下）；
+///   左边缘右滑只轻量露出（peek），继续拖或点击展开；
+///   展开时页面被整体右推，页面左边缘紧贴侧边栏右边缘，不改暗。
 class CoolShell extends StatefulWidget {
   const CoolShell({
     super.key,
@@ -34,6 +41,7 @@ class CoolShell extends StatefulWidget {
     required this.downloads,
     required this.theme,
     required this.localMusic,
+    this.startupPage = StartupPage.favorite,
   });
 
   final MusicApi api;
@@ -43,6 +51,7 @@ class CoolShell extends StatefulWidget {
   final DownloadController downloads;
   final ThemeController theme;
   final LocalMusicController localMusic;
+  final StartupPage startupPage;
 
   @override
   State<CoolShell> createState() => _CoolShellState();
@@ -50,8 +59,9 @@ class CoolShell extends StatefulWidget {
 
 class _CoolShellState extends State<CoolShell>
     with SingleTickerProviderStateMixin {
-  /// 0 = 收藏（首页），1 = 我的。
-  int _tab = 0;
+  /// 0 = 主页（收藏 / 下载），1 = 我的，2 = 推荐。
+  late int _tab = widget.startupPage.coolTab;
+  late bool _homeDownloads = widget.startupPage.coolDownload;
 
   static const double _sideW = 272;
   static const double _peek = .085;
@@ -93,6 +103,11 @@ class _CoolShellState extends State<CoolShell>
     }
   }
 
+  void _goTab(int t) {
+    setState(() => _tab = t);
+    _closeSidebar();
+  }
+
   void _openSearch() {
     Navigator.of(context).push(
       searchPageRoute(
@@ -121,6 +136,14 @@ class _CoolShellState extends State<CoolShell>
     );
   }
 
+  void _openAbout() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => AboutPage(api: widget.api),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _side.dispose();
@@ -136,19 +159,12 @@ class _CoolShellState extends State<CoolShell>
         children: [
           AnimatedBuilder(
             animation: _side,
-            builder: (context, child) {
-              final p = _side.value;
-              return Transform.translate(
-                offset: Offset(_sideW * p * .10, 0),
-                child: Transform.scale(
-                  scale: 1 - p * .03,
-                  child: child,
-                ),
-              );
-            },
+            builder: (context, child) => Transform.translate(
+              offset: Offset(_sideW * _side.value, 0),
+              child: child,
+            ),
             child: _main(context),
           ),
-          _scrim(),
           _sidebar(context),
           _edge(),
         ],
@@ -156,38 +172,82 @@ class _CoolShellState extends State<CoolShell>
     );
   }
 
+  String get _title {
+    if (_tab == 1) return '我的';
+    if (_tab == 2) return '推荐';
+    return _homeDownloads ? '下载' : '收藏';
+  }
+
   Widget _main(BuildContext context) {
+    final topInset = MediaQuery.paddingOf(context).top;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final pagePad = topInset + 72 + (_tab == 0 ? 46 : 0);
     return Stack(
       children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SafeArea(bottom: false, child: _topBar(context)),
-            Expanded(
-              child: IndexedStack(
-                index: _tab,
-                children: [
-                  CoolCollectionPage(
-                    api: widget.api,
-                    auth: widget.auth,
-                    player: widget.player,
-                  ),
-                  CoolLibraryPage(
-                    api: widget.api,
-                    auth: widget.auth,
-                    player: widget.player,
-                    downloads: widget.downloads,
-                    localMusic: widget.localMusic,
-                  ),
-                ],
+        Positioned.fill(
+          child: IndexedStack(
+            index: _tab,
+            children: [
+              _homeDownloads
+                  ? CoolDownloadsPage(
+                      auth: widget.auth,
+                      player: widget.player,
+                      downloads: widget.downloads,
+                      topPadding: pagePad.toDouble(),
+                    )
+                  : CoolCollectionPage(
+                      api: widget.api,
+                      auth: widget.auth,
+                      player: widget.player,
+                      topPadding: pagePad.toDouble(),
+                    ),
+              CoolLibraryPage(
+                api: widget.api,
+                auth: widget.auth,
+                player: widget.player,
+                downloads: widget.downloads,
+                localMusic: widget.localMusic,
+                topPadding: pagePad.toDouble(),
               ),
+              CoolRecommendPage(
+                api: widget.api,
+                auth: widget.auth,
+                player: widget.player,
+                topPadding: pagePad.toDouble(),
+              ),
+            ],
+          ),
+        ),
+        if (_tab == 0)
+          Positioned(
+            top: topInset + 68,
+            left: 22,
+            child: Row(
+              children: [
+                CoolPill(
+                  label: '收藏',
+                  selected: !_homeDownloads,
+                  onTap: () => setState(() => _homeDownloads = false),
+                ),
+                const SizedBox(width: 8),
+                CoolPill(
+                  label: '下载',
+                  selected: _homeDownloads,
+                  onTap: () => setState(() => _homeDownloads = true),
+                ),
+              ],
             ),
-          ],
+          ),
+        Positioned(
+          top: topInset + 6,
+          left: 12,
+          right: 12,
+          child: _topBar(context),
         ),
         Positioned(
           left: 0,
           right: 0,
-          bottom: 14 + MediaQuery.paddingOf(context).bottom,
+          bottom: 14 + bottomInset,
           child: _miniPlayer(context),
         ),
       ],
@@ -196,31 +256,33 @@ class _CoolShellState extends State<CoolShell>
 
   Widget _topBar(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+    return CoolGlassPanel(
+      height: 54,
+      radius: 27,
+      padding: const EdgeInsets.symmetric(horizontal: 2),
       child: Row(
         children: [
-          CoolGlassIconButton(
-            icon: LucideIcons.menu,
-            semanticLabel: '菜单',
+          IconButton(
+            tooltip: '菜单',
             onPressed: _openSidebar,
+            icon: const Icon(Icons.menu_rounded),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 2),
           Expanded(
             child: Text(
-              _tab == 0 ? '收藏' : '我的',
+              _title,
               style: TextStyle(
-                fontSize: 28,
+                fontSize: 20,
                 fontWeight: FontWeight.w700,
-                letterSpacing: -.5,
+                letterSpacing: -.2,
                 color: scheme.onSurface,
               ),
             ),
           ),
-          CoolGlassIconButton(
-            icon: LucideIcons.search,
-            semanticLabel: '搜索',
+          IconButton(
+            tooltip: '搜索',
             onPressed: _openSearch,
+            icon: const Icon(Icons.search_rounded),
           ),
         ],
       ),
@@ -250,11 +312,11 @@ class _CoolShellState extends State<CoolShell>
               child: Row(
                 children: [
                   ClipPath(
-                    clipper: ShapeBorderClipper(shape: squircle(16)),
+                    clipper: ShapeBorderClipper(shape: const CircleBorder()),
                     child: Artwork(
                       url: song.coverUrl,
                       size: 46,
-                      borderRadius: 0,
+                      borderRadius: 23,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -295,8 +357,8 @@ class _CoolShellState extends State<CoolShell>
                         : widget.player.togglePlay,
                     icon: Icon(
                       widget.player.isPlaying
-                          ? LucideIcons.pause
-                          : LucideIcons.play,
+                          ? Icons.pause_rounded
+                          : Icons.play_arrow_rounded,
                     ),
                   ),
                   IconButton(
@@ -304,28 +366,11 @@ class _CoolShellState extends State<CoolShell>
                     iconSize: 20,
                     color: scheme.onSurfaceVariant,
                     onPressed: () => showQueueSheet(context, widget.player),
-                    icon: const Icon(LucideIcons.listMusic),
+                    icon: const Icon(Icons.queue_music_rounded),
                   ),
                 ],
               ),
             ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _scrim() {
-    return AnimatedBuilder(
-      animation: _side,
-      builder: (context, _) {
-        final p = _side.value;
-        if (p < .12) return const SizedBox.shrink();
-        return Positioned.fill(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: _closeSidebar,
-            child: ColoredBox(color: Colors.black.withValues(alpha: .30 * p)),
           ),
         );
       },
@@ -367,32 +412,43 @@ class _CoolShellState extends State<CoolShell>
                     ),
                   ),
                   _sideItem(
-                    icon: LucideIcons.house,
-                    label: '首页',
+                    icon: Icons.home_rounded,
+                    label: '主页',
                     selected: _tab == 0,
-                    onTap: () {
-                      setState(() => _tab = 0);
-                      _closeSidebar();
-                    },
+                    onTap: () => _goTab(0),
                   ),
                   const SizedBox(height: 4),
                   _sideItem(
-                    icon: LucideIcons.user,
+                    icon: Icons.person_rounded,
                     label: '我的',
                     selected: _tab == 1,
-                    onTap: () {
-                      setState(() => _tab = 1);
-                      _closeSidebar();
-                    },
+                    onTap: () => _goTab(1),
                   ),
                   const SizedBox(height: 4),
                   _sideItem(
-                    icon: LucideIcons.settings,
+                    icon: Icons.explore_rounded,
+                    label: '推荐',
+                    selected: _tab == 2,
+                    onTap: () => _goTab(2),
+                  ),
+                  const Spacer(),
+                  _sideItem(
+                    icon: Icons.settings_rounded,
                     label: '设置',
                     selected: false,
                     onTap: () {
                       _closeSidebar();
                       _openSettings();
+                    },
+                  ),
+                  const SizedBox(height: 4),
+                  _sideItem(
+                    icon: Icons.info_outline_rounded,
+                    label: '关于',
+                    selected: false,
+                    onTap: () {
+                      _closeSidebar();
+                      _openAbout();
                     },
                   ),
                 ],

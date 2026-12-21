@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 顶部刷新均衡器动画：对应 tab 正在刷新（下拉刷新、双击首页、桌面刷新按钮、
 /// 后台静默刷新）时，在内容顶部居中展示一组跳动的竖条，让用户明确感知到
@@ -135,7 +136,7 @@ class _RefreshEqualizerState extends State<RefreshEqualizer>
                             height: barHeight,
                             margin:
                                 const EdgeInsets.symmetric(horizontal: 2.5),
-                            decoration: BoxDecoration(
+                            decoration: CqSquircleDecoration(
                               color: color,
                               borderRadius: BorderRadius.circular(2),
                             ),

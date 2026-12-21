@@ -31,6 +31,7 @@ import 'lyric_toggle_controller.dart';
 import 'player_controls.dart';
 import 'square_cover_art.dart';
 import 'song_info_sheet.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// PC / 车机分栏播放页主体。
 ///
@@ -707,7 +708,7 @@ class _LandscapeArtworkShowcaseState extends State<LandscapeArtworkShowcase>
               alignment: Alignment.center,
               children: [
                 DecoratedBox(
-                  decoration: BoxDecoration(
+                  decoration: CqSquircleDecoration(
                     shape: BoxShape.circle,
                     gradient: RadialGradient(
                       colors: [
@@ -731,7 +732,7 @@ class _LandscapeArtworkShowcaseState extends State<LandscapeArtworkShowcase>
                   SizedBox.square(
                     dimension: discSize * ratio,
                     child: DecoratedBox(
-                      decoration: BoxDecoration(
+                      decoration: CqSquircleDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(
                           color: Colors.white.withValues(alpha: .16),
@@ -751,7 +752,7 @@ class _LandscapeArtworkShowcaseState extends State<LandscapeArtworkShowcase>
                 SizedBox.square(
                   dimension: discSize * .08,
                   child: DecoratedBox(
-                    decoration: BoxDecoration(
+                    decoration: CqSquircleDecoration(
                       shape: BoxShape.circle,
                       color: Colors.white.withValues(alpha: .82),
                     ),
@@ -1165,7 +1166,7 @@ class _LandscapeLyricPanelState extends State<LandscapeLyricPanel> {
                   child: Container(
                     height: 1,
                     margin: const EdgeInsets.only(right: 10),
-                    decoration: BoxDecoration(
+                    decoration: CqSquircleDecoration(
                       gradient: LinearGradient(
                         colors: [
                           Colors.white.withValues(alpha: 0.0),
@@ -1307,7 +1308,7 @@ class _LyricOffsetAnchorButton extends StatelessWidget {
             duration: const Duration(milliseconds: 150),
             width: size,
             height: size,
-            decoration: BoxDecoration(
+            decoration: CqSquircleDecoration(
               borderRadius: BorderRadius.circular(size * .26),
               border: Border.all(color: borderColor, width: 1.4),
               color: isOn ? accent.withValues(alpha: .14) : null,
@@ -1363,7 +1364,7 @@ class _LandscapeSquareToggle extends StatelessWidget {
             duration: const Duration(milliseconds: 150),
             width: size,
             height: size,
-            decoration: BoxDecoration(
+            decoration: CqSquircleDecoration(
               borderRadius: BorderRadius.circular(size * .26),
               border: Border.all(color: borderColor, width: 1.4),
               color: isOn ? accent.withValues(alpha: .14) : null,

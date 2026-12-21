@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 侧栏条目描述。[showDividerAbove] 为 true 时在该条目上方加分隔线
 /// （用于把"设置"与导航区隔开）。
@@ -120,7 +121,7 @@ class _NavItemTileState extends State<_NavItemTile> {
           height: 44,
           margin: const EdgeInsets.symmetric(vertical: 2),
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(
+          decoration: CqSquircleDecoration(
             color: selected
                 ? widget.colorScheme.primary.withValues(alpha: .12)
                 : _hovering
@@ -129,7 +130,7 @@ class _NavItemTileState extends State<_NavItemTile> {
             borderRadius: BorderRadius.circular(12),
           ),
           // 键盘焦点环：画在内容之上，不影响布局与 hover 样式。
-          foregroundDecoration: BoxDecoration(
+          foregroundDecoration: CqSquircleDecoration(
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: _focused

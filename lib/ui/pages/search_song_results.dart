@@ -8,6 +8,7 @@ import '../widgets/app_song_row.dart';
 import '../widgets/desktop_anchored_menu.dart';
 import '../widgets/desktop_song_table_row.dart';
 import '../widgets/song_action_sheets.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 搜索结果（歌曲）列表。
 ///
@@ -93,7 +94,7 @@ class SearchSongResults extends StatelessWidget {
                         horizontal: 8,
                         vertical: 3,
                       ),
-                      decoration: BoxDecoration(
+                      decoration: CqSquircleDecoration(
                         color: colorScheme.outlineVariant.withValues(
                           alpha: .5,
                         ),

@@ -5,6 +5,7 @@ import '../theme/salt_tokens.dart';
 import '../theme/squircle.dart';
 
 import 'm3_tokens.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 仓库统一 M3 主题构造入口。
 ///
@@ -257,7 +258,7 @@ abstract final class M3Theme {
         elevation: M3Surface.elevationOverlay,
       ),
       tooltipTheme: TooltipThemeData(
-        decoration: BoxDecoration(
+        decoration: CqSquircleDecoration(
           color: scheme.inverseSurface,
           borderRadius: BorderRadius.circular(M3Shape.extraSmall),
         ),
@@ -525,7 +526,7 @@ abstract final class M3Theme {
         elevation: 0,
       ),
       tooltipTheme: base.tooltipTheme.copyWith(
-        decoration: BoxDecoration(
+        decoration: CqSquircleDecoration(
           color: scheme.inverseSurface.withValues(alpha: .94),
           borderRadius: BorderRadius.circular(SaltTokens.cornerSmall),
         ),

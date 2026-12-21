@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../design_tokens.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// PC 锚定菜单与屏幕四周保留的最小边距（逻辑像素）。
 const double kAnchoredMenuMinScreenMargin = 8;
@@ -840,7 +841,7 @@ class _CascadeMenuPanel extends StatelessWidget {
       child: Container(
         width: width,
         constraints: const BoxConstraints(maxHeight: 460),
-        decoration: BoxDecoration(
+        decoration: CqSquircleDecoration(
           color: bgColor,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: borderColor, width: 1),
@@ -852,7 +853,7 @@ class _CascadeMenuPanel extends StatelessWidget {
             ),
           ],
         ),
-        child: ClipRRect(
+        child: CqClipRRect(
           borderRadius: BorderRadius.circular(11),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -937,7 +938,7 @@ class _CascadeMenuItemState extends State<_CascadeMenuItem> {
               constraints: const BoxConstraints(minHeight: 36),
               margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
               padding: const EdgeInsets.only(left: 10, right: 8, top: 8, bottom: 8),
-              decoration: BoxDecoration(
+              decoration: CqSquircleDecoration(
                 color: highlight ? hoverColor : Colors.transparent,
                 borderRadius: BorderRadius.circular(8),
               ),
@@ -1029,7 +1030,7 @@ class DesktopPopupMenuPanel extends StatelessWidget {
     return Container(
       width: width,
       constraints: const BoxConstraints(maxHeight: 420),
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: bgColor,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: borderColor, width: 1),
@@ -1043,7 +1044,7 @@ class DesktopPopupMenuPanel extends StatelessWidget {
       ),
       child: Material(
         type: MaterialType.transparency,
-        child: ClipRRect(
+        child: CqClipRRect(
           borderRadius: BorderRadius.circular(13),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -1137,7 +1138,7 @@ class _DesktopPopupMenuItemState extends State<DesktopPopupMenuItem> {
             constraints: const BoxConstraints(minHeight: 36),
             margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(
+            decoration: CqSquircleDecoration(
               color: _hovering ? hoverColor : Colors.transparent,
               borderRadius: BorderRadius.circular(8),
             ),

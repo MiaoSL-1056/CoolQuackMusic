@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../design_tokens.dart';
 import 'now_playing_badge.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 封面悬停播放蒙层的浮现动画时长（桌面 hover 反馈，轻快不拖沓）。
 const Duration kCoverPlayOverlayDuration = Duration(milliseconds: 150);
@@ -235,7 +236,7 @@ class _CoverPlayOverlayState extends State<CoverPlayOverlay> {
               if (showMask)
                 Positioned.fill(
                   child: IgnorePointer(
-                    child: ClipRRect(
+                    child: CqClipRRect(
                       borderRadius: BorderRadius.circular(widget.borderRadius),
                       child: const ColoredBox(color: Colors.black38),
                     ),

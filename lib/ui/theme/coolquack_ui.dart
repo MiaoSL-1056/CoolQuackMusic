@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../controllers/theme_controller.dart';
 
@@ -154,41 +153,11 @@ class CqIcon extends StatelessWidget {
   final Color? color;
   final String? semanticLabel;
 
-  /// CoolQuack 主题下用 Lucide 线条图标，避免 Material 图标风格。
-  static IconData? _lucideFor(CqIconKind kind) => switch (kind) {
-        CqIconKind.favorite => LucideIcons.heart,
-        CqIconKind.downloaded => LucideIcons.checkCircle2,
-        CqIconKind.recent => LucideIcons.history,
-        CqIconKind.local => LucideIcons.folder,
-        CqIconKind.settings => LucideIcons.settings,
-        CqIconKind.search => LucideIcons.search,
-        CqIconKind.more => LucideIcons.moreHorizontal,
-        CqIconKind.playlist => LucideIcons.listMusic,
-        CqIconKind.shuffle => LucideIcons.shuffle,
-        CqIconKind.repeat => LucideIcons.repeat,
-        CqIconKind.addPlaylist => LucideIcons.listPlus,
-        CqIconKind.download => LucideIcons.download,
-        CqIconKind.share => LucideIcons.share,
-        CqIconKind.delete => LucideIcons.trash2,
-        CqIconKind.like => LucideIcons.heart,
-        CqIconKind.dislike => LucideIcons.thumbsDown,
-        CqIconKind.play => LucideIcons.play,
-        CqIconKind.pause => LucideIcons.pause,
-        CqIconKind.prev => LucideIcons.skipBack,
-        CqIconKind.next => LucideIcons.skipForward,
-        CqIconKind.volume => LucideIcons.volume2,
-        CqIconKind.btnLike => LucideIcons.heart,
-        CqIconKind.btnDownload => LucideIcons.download,
-        CqIconKind.queue => LucideIcons.listMusic,
-      };
-
   @override
   Widget build(BuildContext context) {
-    final iconData = ThemeController.instance.isCoolQuack
-        ? _lucideFor(kind) ?? icon
-        : icon;
+    // CQ 主题不再换用空心线条图标；与默认主题保持同一套 Material 图标。
     return Icon(
-      iconData,
+      icon,
       size: size,
       color: color,
       semanticLabel: semanticLabel,

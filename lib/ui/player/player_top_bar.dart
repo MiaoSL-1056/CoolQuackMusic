@@ -20,6 +20,7 @@ import 'lyric_offset_sheet.dart';
 import 'player_controls.dart';
 import 'song_info_sheet.dart';
 import '../theme/coolquack_ui.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 class PlayerPageIndicator extends StatelessWidget {
   const PlayerPageIndicator({
@@ -50,7 +51,7 @@ class PlayerPageIndicator extends StatelessWidget {
           duration: const Duration(milliseconds: 200),
           width: active ? 14.0 : 4.0,
           height: 3.5,
-          decoration: BoxDecoration(
+          decoration: CqSquircleDecoration(
             color: active ? Colors.white : Colors.white.withValues(alpha: 0.4),
             borderRadius: BorderRadius.circular(2.0),
           ),

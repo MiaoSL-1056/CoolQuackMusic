@@ -4,6 +4,7 @@ import 'package:window_manager/window_manager.dart';
 
 import '../keyboard_focus_guard.dart';
 import 'desktop_window_controls.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 顶栏（自定义标题栏）总高。QQ 音乐 PC 同量级：40px 细条 + 30px 搜索胶囊。
 /// 搜索浮层（shell）按此常量贴着顶栏下缘定位。
@@ -115,7 +116,7 @@ class _DesktopTitleBarState extends State<DesktopTitleBar> with WindowListener {
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Row(
                     children: [
-                      ClipRRect(
+                      CqClipRRect(
                         borderRadius: BorderRadius.circular(6),
                         child: Image.asset(
                           'lib/assets/logo_light.png',
@@ -400,7 +401,7 @@ class _TitleBarSearchFieldState extends State<_TitleBarSearchField> {
         height: 30,
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(
+        decoration: CqSquircleDecoration(
           color: bg,
           borderRadius: BorderRadius.circular(15),
           border: Border.all(
@@ -542,7 +543,7 @@ class _DesktopIdentifyButtonState extends State<_DesktopIdentifyButton> {
           child: Container(
             width: 22,
             height: 22,
-            decoration: BoxDecoration(
+            decoration: CqSquircleDecoration(
               color: _hovering
                   ? colorScheme.onSurface.withValues(alpha: isDark ? .12 : .08)
                   : Colors.transparent,

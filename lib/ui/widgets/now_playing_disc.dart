@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../controllers/player_controller.dart';
 import 'artwork.dart';
 import '../theme/coolquack_ui.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 唱片外圈进度环的主题色（加亮一档）。
 ///
@@ -216,7 +217,7 @@ class _NowPlayingDiscState extends State<NowPlayingDisc>
                                 ),
                                 if (widget.showVinylDetail) ...[
                                   DecoratedBox(
-                                    decoration: BoxDecoration(
+                                    decoration: CqSquircleDecoration(
                                       shape: BoxShape.circle,
                                       border: Border.all(
                                         color: Colors.white.withValues(
@@ -243,7 +244,7 @@ class _NowPlayingDiscState extends State<NowPlayingDisc>
                 Container(
                   width: 18,
                   height: 18,
-                  decoration: BoxDecoration(
+                  decoration: CqSquircleDecoration(
                     color: Colors.black.withValues(alpha: .45),
                     shape: BoxShape.circle,
                   ),
@@ -290,7 +291,7 @@ class _LiquidGlassDisc extends StatelessWidget {
       child: BackdropFilter(
         filter: ui.ImageFilter.blur(sigmaX: 9, sigmaY: 9),
         child: DecoratedBox(
-          decoration: BoxDecoration(
+          decoration: CqSquircleDecoration(
             shape: BoxShape.circle,
             color: Colors.white.withValues(alpha: isDark ? .08 : .14),
           ),

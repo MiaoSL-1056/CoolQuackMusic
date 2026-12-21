@@ -17,6 +17,7 @@ import '../widgets/song_action_sheets.dart' show toggleLikeWithFeedback;
 import '../widgets/toast.dart';
 import 'artist_detail_page.dart';
 import 'search_song_results.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 识曲采集源。桌面(Windows/Linux)两种都支持;Android 只有麦克风,
 /// 切换控件在移动端不显示。
@@ -443,7 +444,7 @@ class _IdentifyPageState extends State<IdentifyPage>
             child: Container(
               width: 170,
               height: 170,
-              decoration: BoxDecoration(
+              decoration: CqSquircleDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
                   color: color,
@@ -513,7 +514,7 @@ class _IdentifyPageState extends State<IdentifyPage>
                     child: Container(
                       width: 124,
                       height: 124,
-                      decoration: BoxDecoration(
+                      decoration: CqSquircleDecoration(
                         shape: BoxShape.circle,
                         gradient: LinearGradient(
                           begin: Alignment.topLeft,
@@ -686,7 +687,7 @@ class _IdentifyPageState extends State<IdentifyPage>
                           horizontal: 7,
                           vertical: 2.5,
                         ),
-                        decoration: BoxDecoration(
+                        decoration: CqSquircleDecoration(
                           color: colorScheme.primaryContainer,
                           borderRadius: BorderRadius.circular(6),
                         ),
@@ -752,7 +753,7 @@ class _IdentifyPageState extends State<IdentifyPage>
             Container(
               width: 96,
               height: 96,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: circleColor),
+              decoration: CqSquircleDecoration(shape: BoxShape.circle, color: circleColor),
               child: Icon(icon, size: 44, color: iconColor),
             ),
             const SizedBox(height: 20),

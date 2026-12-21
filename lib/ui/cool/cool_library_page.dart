@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../controllers/auth_controller.dart';
 import '../../controllers/download_controller.dart';
@@ -25,6 +24,7 @@ class CoolLibraryPage extends StatefulWidget {
     required this.player,
     required this.downloads,
     required this.localMusic,
+    this.topPadding = 0,
   });
 
   final MusicApi api;
@@ -32,6 +32,7 @@ class CoolLibraryPage extends StatefulWidget {
   final PlayerController player;
   final DownloadController downloads;
   final LocalMusicController localMusic;
+  final double topPadding;
 
   @override
   State<CoolLibraryPage> createState() => _CoolLibraryPageState();
@@ -63,7 +64,7 @@ class _CoolLibraryPageState extends State<CoolLibraryPage> {
         final nickname = widget.auth.session?.nickname ?? '未登录';
         final avatar = widget.auth.session?.avatarUrl;
         return ListView(
-          padding: const EdgeInsets.only(bottom: 150),
+          padding: EdgeInsets.only(top: widget.topPadding, bottom: 150),
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 4, 18, 6),
@@ -77,7 +78,7 @@ class _CoolLibraryPageState extends State<CoolLibraryPage> {
                       child: avatar == null
                           ? ColoredBox(
                               color: scheme.primary.withValues(alpha: .16),
-                              child: Icon(LucideIcons.user,
+                              child: Icon(Icons.person_rounded,
                                   color: scheme.primary),
                             )
                           : Artwork(url: avatar, size: 54, borderRadius: 0),
@@ -189,14 +190,14 @@ class _CoolLibraryPageState extends State<CoolLibraryPage> {
                 ),
                 child: Row(
                   children: [
-                    Icon(LucideIcons.cloud, size: 22, color: scheme.primary),
+                    Icon(Icons.cloud_rounded, size: 22, color: scheme.primary),
                     const SizedBox(width: 12),
                     const Expanded(
                       child: Text('我的云盘',
                           style: TextStyle(
                               fontSize: 15, fontWeight: FontWeight.w600)),
                     ),
-                    Icon(LucideIcons.chevronRight,
+                    Icon(Icons.chevron_right_rounded,
                         size: 18, color: scheme.onSurfaceVariant),
                   ],
                 ),
@@ -272,7 +273,7 @@ class _CoolLibraryPageState extends State<CoolLibraryPage> {
       ),
       coverSize: 52,
       onTap: () => _openPlaylist(p),
-      trailing: Icon(LucideIcons.chevronRight,
+      trailing: Icon(Icons.chevron_right_rounded,
           size: 16, color: scheme.onSurfaceVariant),
     );
   }

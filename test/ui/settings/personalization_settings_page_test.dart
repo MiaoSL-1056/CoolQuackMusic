@@ -36,11 +36,12 @@ void main() {
 
   testWidgets('四组设置齐全，外观模式三档都可选', (tester) async {
     final theme = ThemeController();
+    await theme.setUiStyle(UiStyle.material);
     await pumpPage(tester, theme);
 
     expect(find.text('外观模式'), findsOneWidget);
     expect(find.text('配色方案'), findsOneWidget);
-    expect(find.text('全局背景图'), findsOneWidget);
+    expect(find.text('播放页背景图'), findsOneWidget);
     expect(find.text('字体与布局'), findsOneWidget);
 
     expect(find.text('跟随系统'), findsOneWidget);
@@ -48,8 +49,21 @@ void main() {
     expect(find.text('深色模式'), findsOneWidget);
   });
 
+  testWidgets('CoolQuack 隐藏配色方案且显示三项侧边栏启动页选项', (tester) async {
+    final theme = ThemeController();
+    await theme.setUiStyle(UiStyle.coolQuack);
+    await pumpPage(tester, theme);
+
+    expect(find.text('配色方案'), findsNothing);
+    expect(find.text('播放页背景图'), findsOneWidget);
+    expect(find.text('MD3主题'), findsOneWidget);
+    expect(find.text('CoolQuack'), findsWidgets);
+    expect(find.text('启动页面'), findsOneWidget);
+  });
+
   testWidgets('点击「深色模式」写回 controller 并刷新', (tester) async {
     final theme = ThemeController();
+    await theme.setUiStyle(UiStyle.material);
     await pumpPage(tester, theme);
     expect(theme.themeMode, ThemeMode.system);
 

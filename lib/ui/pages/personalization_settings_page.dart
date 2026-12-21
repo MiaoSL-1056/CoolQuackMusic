@@ -12,6 +12,7 @@ import '../widgets/background_crop_view.dart';
 import '../widgets/theme_mode_selector.dart';
 import '../widgets/toast.dart';
 import 'background_crop_page.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 「外观与个性化」二级页：外观模式 + 皮肤配色 + 自定义背景图 +
 /// 字体大小/横屏/车机模式 + 车机显示。
@@ -48,7 +49,7 @@ class _PersonalizationSettingsPageState
     await tc.setUiStyle(style);
     if (!mounted) return;
     Toast.show(
-      style == UiStyle.coolQuack ? '已切换到 CoolQuack 主题' : '已切回默认界面',
+      style == UiStyle.coolQuack ? '已切换到 CoolQuack 主题' : '已切换到 MD3 主题',
       type: ToastType.success,
     );
   }
@@ -84,72 +85,75 @@ class _PersonalizationSettingsPageState
                 ],
               ),
               const SizedBox(height: 24),
-              // ===== 配色方案 =====
-              SectionHeader(title: '配色方案'),
-              const SizedBox(height: 8),
-              SettingsCard(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-                    child: Wrap(
-                      spacing: 14,
-                      runSpacing: 14,
-                      children: ThemeController.presetColors.map((preset) {
-                        final selected = tc.seedColor == preset.color;
-                        // 颜色示例随「谷歌风格」同步：开启时展示该色的
-                        // Material You 派生主色，关闭时展示纯色本身。
-                        final shown = tc.googlePalette
-                            ? ColorScheme.fromSeed(
-                                seedColor: preset.color,
-                              ).primary
-                            : preset.color;
-                        return _ColorDot(
-                          color: shown,
-                          label: preset.name,
-                          selected: selected,
-                          onTap: () {
-                            if (tc.isCoolQuack) {
-                              Toast.info('CoolQuack 主题固定使用默认主题色');
-                              return;
-                            }
-                            tc.setSeedColor(preset.color);
-                          },
-                        );
-                      }).toList(),
+              // CoolQuack 主题不允许切换主题色：整段配色方案隐藏。
+              if (!tc.isCoolQuack) ...[
+                // ===== 配色方案 =====
+                SectionHeader(title: '配色方案'),
+                const SizedBox(height: 8),
+                SettingsCard(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+                      child: Wrap(
+                        spacing: 14,
+                        runSpacing: 14,
+                        children: ThemeController.presetColors.map((preset) {
+                          final selected = tc.seedColor == preset.color;
+                          // 颜色示例随「谷歌风格」同步：开启时展示该色的
+                          // Material You 派生主色，关闭时展示纯色本身。
+                          final shown = tc.googlePalette
+                              ? ColorScheme.fromSeed(
+                                  seedColor: preset.color,
+                                ).primary
+                              : preset.color;
+                          return _ColorDot(
+                            color: shown,
+                            label: preset.name,
+                            selected: selected,
+                            onTap: () {
+                              if (tc.isCoolQuack) {
+                                Toast.info('CoolQuack 主题固定使用默认主题色');
+                                return;
+                              }
+                              tc.setSeedColor(preset.color);
+                            },
+                          );
+                        }).toList(),
+                      ),
                     ),
-                  ),
-                  const SettingsDivider(),
-                  // Google 风格（Monet 动态取色）开关：关闭时用上面的纯色，
-                  // 打开时按 M3 tonalSpot 算法派生整套角色色。
-                  SettingsSwitchTile(
-                    icon: Icons.palette_outlined,
-                    title: '谷歌风格配色',
-                    subtitle: '关闭为纯色主题，打开用 Material You 动态取色',
-                    value: tc.googlePalette,
-                    onChanged: (v) => tc.setGooglePalette(v),
-                  ),
-                  if (tc.hasCustomSeedColor) ...[
                     const SettingsDivider(),
-                    SettingsTile(
-                      icon: Icons.refresh_rounded,
-                      title: '恢复默认配色',
-                      onTap: () =>
-                          tc.setSeedColor(ThemeController.defaultSeedColor),
+                    // Google 风格（Monet 动态取色）开关：关闭时用上面的纯色，
+                    // 打开时按 M3 tonalSpot 算法派生整套角色色。
+                    SettingsSwitchTile(
+                      icon: Icons.palette_outlined,
+                      title: '谷歌风格配色',
+                      subtitle: '关闭为纯色主题，打开用 Material You 动态取色',
+                      value: tc.googlePalette,
+                      onChanged: (v) => tc.setGooglePalette(v),
                     ),
+                    if (tc.hasCustomSeedColor) ...[
+                      const SettingsDivider(),
+                      SettingsTile(
+                        icon: Icons.refresh_rounded,
+                        title: '恢复默认配色',
+                        onTap: () =>
+                            tc.setSeedColor(ThemeController.defaultSeedColor),
+                      ),
+                    ],
                   ],
-                ],
-              ),
+                ),
+              ],
               const SizedBox(height: 24),
               // ===== 自定义背景图 =====
-              SectionHeader(title: '全局背景图'),
+              SectionHeader(title: '播放页背景图'),
               const SizedBox(height: 8),
               SettingsCard(
                 children: [
                   SettingsSwitchTile(
                     icon: Icons.image_rounded,
                     iconColor: colorScheme.primary,
-                    title: '启用自定义背景',
-                    subtitle: '在所有页面上方显示自定义背景图',
+                    title: '启用自定义播放页背景',
+                    subtitle: '只在播放界面显示自定义背景图',
                     value: tc.backgroundEnabled,
                     onChanged:
                         tc.backgroundImagePath == null ||
@@ -218,8 +222,7 @@ class _PersonalizationSettingsPageState
                       children: [
                         Expanded(
                           child: _UiStyleChoice(
-                            label: '默认',
-                            subtitle: 'Material 图标',
+                            label: 'MD3主题',
                             selected: tc.uiStyle == UiStyle.material,
                             onTap: () => _applyUiStyle(UiStyle.material),
                           ),
@@ -228,7 +231,6 @@ class _PersonalizationSettingsPageState
                         Expanded(
                           child: _UiStyleChoice(
                             label: 'CoolQuack',
-                            subtitle: '鸭子卡通主题',
                             image: 'lib/assets/coolquack/favorite.png',
                             selected: tc.uiStyle == UiStyle.coolQuack,
                             onTap: () => _applyUiStyle(UiStyle.coolQuack),
@@ -236,6 +238,14 @@ class _PersonalizationSettingsPageState
                         ),
                       ],
                     ),
+                  ),
+                  const SettingsDivider(),
+                  // 启动页面：紧跟在两个主题按钮下方；选项随主题变化。
+                  SettingsTile(
+                    icon: Icons.rocket_launch_rounded,
+                    title: '启动页面',
+                    subtitle: tc.startupPage.label,
+                    onTap: () => _selectStartupPage(context),
                   ),
                 ],
               ),
@@ -263,15 +273,6 @@ class _PersonalizationSettingsPageState
                     onChanged: (v) => tc.setUseSystemFont(v),
                   ),
                   // 「首页识曲图标」设置项已移除：识曲入口统一进搜索框。
-                  const SettingsDivider(),
-                  // 启动页面（issue #45）：与「启动播放内容」独立，只决定
-                  // 界面先落在哪一页；下次冷启动生效。
-                  SettingsTile(
-                    icon: Icons.rocket_launch_rounded,
-                    title: '启动页面',
-                    subtitle: tc.startupPage.label,
-                    onTap: () => _selectStartupPage(context),
-                  ),
                   const SettingsDivider(),
                   // 云盘入口位置（issue #45 的布局改动做成可选项）：默认回到
                   // 改动前的「我的页底部折叠分组」，喜欢的用户可在这里打开。
@@ -410,7 +411,9 @@ class _PersonalizationSettingsPageState
         return SimpleDialog(
           title: const Text('启动页面'),
           children: [
-            for (final page in StartupPage.values)
+            for (final page in (tc.isCoolQuack
+                    ? StartupPage.coolOptions
+                    : StartupPage.md3Options))
               SimpleDialogOption(
                 onPressed: () => Navigator.of(dialogContext).pop(page),
                 child: Row(
@@ -459,7 +462,7 @@ class _PersonalizationSettingsPageState
       final colorScheme = Theme.of(ctx).colorScheme;
       final isDark = Theme.of(ctx).brightness == Brightness.dark;
       return Container(
-        decoration: BoxDecoration(
+        decoration: CqSquircleDecoration(
           color: isDark ? Colors.white.withValues(alpha: .06) : Colors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
@@ -476,7 +479,7 @@ class _PersonalizationSettingsPageState
             ),
           ],
         ),
-        child: ClipRRect(
+        child: CqClipRRect(
           borderRadius: BorderRadius.circular(16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -766,7 +769,7 @@ class _ColorDot extends StatelessWidget {
             Container(
               width: 46,
               height: 46,
-              decoration: BoxDecoration(
+              decoration: CqSquircleDecoration(
                 color: color,
                 shape: BoxShape.circle,
                 border: selected
@@ -918,7 +921,7 @@ class _BackgroundPreviewCard extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return ClipRRect(
+    return CqClipRRect(
       borderRadius: BorderRadius.circular(14),
       child: SizedBox(
         height: 160,
@@ -954,7 +957,7 @@ class _BackgroundPreviewCard extends StatelessWidget {
                   horizontal: 10,
                   vertical: 5,
                 ),
-                decoration: BoxDecoration(
+                decoration: CqSquircleDecoration(
                   color: colorScheme.primary,
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -1019,7 +1022,7 @@ class _FullBackgroundPreview extends StatelessWidget {
                 children: [
                   Container(
                     padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
+                    decoration: CqSquircleDecoration(
                       color: colorScheme.surfaceContainer,
                       borderRadius: BorderRadius.circular(14),
                     ),
@@ -1058,14 +1061,12 @@ class _FullBackgroundPreview extends StatelessWidget {
 class _UiStyleChoice extends StatelessWidget {
   const _UiStyleChoice({
     required this.label,
-    required this.subtitle,
     required this.selected,
     required this.onTap,
     this.image,
   });
 
   final String label;
-  final String subtitle;
   final bool selected;
   final VoidCallback onTap;
   final String? image;
@@ -1076,7 +1077,7 @@ class _UiStyleChoice extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: '$label，$subtitle',
+      label: label,
       child: Material(
         color: selected
             ? scheme.primaryContainer
@@ -1088,7 +1089,7 @@ class _UiStyleChoice extends StatelessWidget {
           child: Container(
             constraints: const BoxConstraints(minHeight: 92),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(
+            decoration: CqSquircleDecoration(
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
                 color: selected ? scheme.primary : scheme.outlineVariant,
@@ -1099,7 +1100,7 @@ class _UiStyleChoice extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 if (image != null)
-                  ClipRRect(
+                  CqClipRRect(
                     borderRadius: BorderRadius.circular(10),
                     child: Image.asset(
                       image!,
@@ -1126,13 +1127,6 @@ class _UiStyleChoice extends StatelessWidget {
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
                     color: scheme.onSurface,
-                  ),
-                ),
-                Text(
-                  subtitle,
-                  style: TextStyle(
-                    fontSize: 10,
-                    color: scheme.onSurfaceVariant,
                   ),
                 ),
               ],

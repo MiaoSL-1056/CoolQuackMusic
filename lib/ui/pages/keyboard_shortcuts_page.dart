@@ -7,6 +7,7 @@ import '../../services/global_hotkey_service.dart';
 import '../global_shortcuts.dart';
 import '../keyboard_shortcuts.dart';
 import '../widgets/toast.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 设置 →「键盘快捷键」（仅桌面形态，issue #31）。
 ///
@@ -573,7 +574,7 @@ class _KeyChip extends StatelessWidget {
     final foreground = warning ? colorScheme.error : colorScheme.onSurface;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
@@ -608,7 +609,7 @@ class _InfoBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: background,
         borderRadius: BorderRadius.circular(14),
       ),
@@ -716,7 +717,7 @@ class _KeyCaptureDialogState extends State<_KeyCaptureDialog> {
               key: const ValueKey('shortcut_capture_area'),
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 22),
-              decoration: BoxDecoration(
+              decoration: CqSquircleDecoration(
                 color: colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: colorScheme.outlineVariant),

@@ -13,6 +13,7 @@ import 'marquee_text.dart';
 import 'queue_locate.dart';
 import 'song_action_sheets.dart' show toggleLikeWithFeedback;
 import 'toast.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 class CarLeftPlayerPanel extends StatelessWidget {
   const CarLeftPlayerPanel({
@@ -203,7 +204,7 @@ class CarLeftPlayerPanel extends StatelessWidget {
                       auth: auth,
                     ),
                     child: Container(
-                      decoration: BoxDecoration(
+                      decoration: CqSquircleDecoration(
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
                           color: isDark
@@ -221,7 +222,7 @@ class CarLeftPlayerPanel extends StatelessWidget {
                           ),
                         ],
                       ),
-                      child: ClipRRect(
+                      child: CqClipRRect(
                         borderRadius: BorderRadius.circular(20),
                         child: Artwork(
                           url: song.coverUrl,
@@ -291,7 +292,7 @@ class CarLeftPlayerPanel extends StatelessWidget {
                         return Container(
                           width: favBtnSize,
                           height: favBtnSize,
-                          decoration: BoxDecoration(
+                          decoration: CqSquircleDecoration(
                             color: liked
                                 ? Colors.redAccent.withValues(alpha: .12)
                                 : (isDark
@@ -331,7 +332,7 @@ class CarLeftPlayerPanel extends StatelessWidget {
                 SizedBox(height: progressGap),
                 Container(
                   height: controlsHeight,
-                  decoration: BoxDecoration(
+                  decoration: CqSquircleDecoration(
                     color: isDark
                         ? Colors.white.withValues(alpha: .06)
                         : Colors.white,
@@ -387,7 +388,7 @@ class CarLeftPlayerPanel extends StatelessWidget {
                       Container(
                         width: playBtnSize,
                         height: playBtnSize,
-                        decoration: BoxDecoration(
+                        decoration: CqSquircleDecoration(
                           color: colorScheme.primary,
                           shape: BoxShape.circle,
                           boxShadow: [
@@ -468,7 +469,7 @@ class CarLeftPlayerPanel extends StatelessWidget {
         Container(
           width: 28 * scale,
           height: 28 * scale,
-          decoration: BoxDecoration(
+          decoration: CqSquircleDecoration(
             color: colorScheme.primary.withValues(alpha: isDark ? .18 : .10),
             borderRadius: BorderRadius.circular(8 * scale),
           ),

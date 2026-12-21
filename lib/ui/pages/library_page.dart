@@ -26,6 +26,7 @@ import '../../controllers/local_music_controller.dart';
 import '../../core/pinyin_utils.dart';
 import '../theme/coolquack_ui.dart';
 import '../theme/squircle.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 歌单排序模式。
 enum _PlaylistSortMode { defaultOrder, byName, bySongCount, byCreatedTime }
@@ -553,8 +554,7 @@ class LibraryPageState extends State<LibraryPage> {
     // 边距；分区标题与卡片均由主题里的 M3 组件语义驱动。
     return Scaffold(
       // 启用自定义背景或 CoolQuack 液态玻璃主题时透明。
-      backgroundColor:
-          widget.theme.backgroundEnabled || widget.theme.isCoolQuack
+      backgroundColor: widget.theme.isCoolQuack
           ? Colors.transparent
           : scheme.surface,
       body: SafeArea(
@@ -734,7 +734,7 @@ class _UserProfileHeader extends StatelessWidget {
               fit: StackFit.expand,
               children: [
                 DecoratedBox(
-                  decoration: BoxDecoration(
+                  decoration: CqSquircleDecoration(
                     color: colorScheme.surfaceContainerHighest,
                     shape: BoxShape.circle,
                     boxShadow: [
@@ -775,7 +775,7 @@ class _UserProfileHeader extends StatelessWidget {
                 // 会铺满整个圆，把边框内半圈盖住。
                 IgnorePointer(
                   child: DecoratedBox(
-                    decoration: BoxDecoration(
+                    decoration: CqSquircleDecoration(
                       shape: BoxShape.circle,
                       border: Border.all(
                         color: isDark
@@ -817,7 +817,7 @@ class _UserProfileHeader extends StatelessWidget {
                     Container(
                       width: 7.5,
                       height: 7.5,
-                      decoration: BoxDecoration(
+                      decoration: CqSquircleDecoration(
                         shape: BoxShape.circle,
                         color: auth.isLoggedIn
                             ? const Color(0xFF4CAF50)
@@ -873,7 +873,7 @@ class _VipBadge extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         gradient: bgGradient,
         color: bgColor,
         borderRadius: BorderRadius.circular(8),
@@ -1385,7 +1385,7 @@ class _CloudDriveSectionItem extends StatelessWidget {
                 Container(
                   width: 44,
                   height: 44,
-                  decoration: BoxDecoration(
+                  decoration: CqSquircleDecoration(
                     color: Color.alphaBlend(
                       colorScheme.primary.withValues(alpha: .16),
                       colorScheme.surface,
@@ -1646,7 +1646,7 @@ class _PlaylistRowState extends State<_PlaylistRow> {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         curve: Curves.easeOutCubic,
-        decoration: BoxDecoration(
+        decoration: CqSquircleDecoration(
           color: _isHovered ? hoverColor : Colors.transparent,
           borderRadius: effectiveRadius,
         ),
@@ -1803,7 +1803,7 @@ class _CreatePlaylistDialogState extends State<_CreatePlaylistDialog> {
           const AppDialogTitle('创建歌单'),
           const SizedBox(height: 16),
           Container(
-            decoration: BoxDecoration(
+            decoration: CqSquircleDecoration(
               color: isDark
                   ? colorScheme.surfaceContainerHighest
                   : const Color(0xFFF7F8FA),

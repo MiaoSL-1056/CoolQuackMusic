@@ -10,6 +10,7 @@ import '../../models/music_models.dart';
 import 'lyric_display_mode.dart';
 import 'lyric_karaoke_text.dart';
 import 'lyric_line_motion.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 桌面端歌词列表（PC 软件逻辑，对齐 QQ 音乐/网易云 PC）。
 ///
@@ -603,7 +604,7 @@ class _DesktopLyricListState extends State<DesktopLyricList>
                       child: Container(
                         height: 1,
                         margin: const EdgeInsets.only(right: 10),
-                        decoration: BoxDecoration(
+                        decoration: CqSquircleDecoration(
                           gradient: LinearGradient(
                             colors: [
                               Colors.white.withValues(alpha: 0.0),
@@ -710,7 +711,7 @@ class _SeekPointerButtonState extends State<SeekPointerButton> {
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 150),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
+            decoration: CqSquircleDecoration(
               color: _isHovering
                   ? primary
                   : const Color(0xFF1E212B).withValues(alpha: 0.85),

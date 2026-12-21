@@ -9,6 +9,7 @@ import '../../services/local_artwork_service.dart';
 import '../../services/network_monitor.dart';
 import '../form_factor.dart';
 import '../theme/coolquack_ui.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 图片解码尺寸档位。
 ///
@@ -215,7 +216,7 @@ class _ArtworkState extends State<Artwork> {
       );
     }
 
-    return ClipRRect(
+    return CqClipRRect(
       borderRadius: BorderRadius.circular(widget.borderRadius),
       child: widget.size.isFinite
           ? SizedBox.square(dimension: widget.size, child: child)
@@ -436,10 +437,10 @@ class _ShimmerBoxState extends State<_ShimmerBox> {
     return AnimatedBuilder(
       animation: _shared,
       builder: (context, child) {
-        return ClipRRect(
+        return CqClipRRect(
           borderRadius: BorderRadius.circular(widget.borderRadius),
           child: DecoratedBox(
-            decoration: BoxDecoration(
+            decoration: CqSquircleDecoration(
               gradient: LinearGradient(
                 begin: Alignment(_shared.value - 0.5, 0),
                 end: Alignment(_shared.value + 0.5, 0),

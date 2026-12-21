@@ -4,6 +4,7 @@ import '../../controllers/player_controller.dart';
 import '../../services/playback_stats_service.dart';
 import '../widgets/toast.dart';
 import '../adaptive_layout.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 播放统计页面：展示累计播放次数、听歌时长、最常听歌手/歌曲 Top 10。
 class PlaybackStatsPage extends StatefulWidget {
@@ -210,11 +211,11 @@ class _StatsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     return DecoratedBox(
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: colorScheme.surfaceContainer,
         borderRadius: BorderRadius.circular(14),
       ),
-      child: ClipRRect(
+      child: CqClipRRect(
         borderRadius: BorderRadius.circular(14),
         child: Column(children: children),
       ),

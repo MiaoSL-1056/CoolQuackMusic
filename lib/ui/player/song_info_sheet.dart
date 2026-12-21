@@ -13,6 +13,7 @@ import '../../controllers/player_controller.dart';
 import '../../models/music_models.dart';
 import '../pages/artist_detail_page.dart';
 import '../pages/playlist_detail_page.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 打开歌曲信息底部弹层。
 Future<void> showSongInfoSheet({
@@ -293,7 +294,7 @@ class _InfoRow extends StatelessWidget {
             Container(
               width: 26,
               height: 26,
-              decoration: BoxDecoration(
+              decoration: CqSquircleDecoration(
                 color: colorScheme.surfaceContainerHighest.withValues(
                   alpha: 0.6,
                 ),
@@ -328,7 +329,7 @@ class _HanIcon extends StatelessWidget {
     return Container(
       width: 21,
       height: 21,
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         border: Border.all(
           color: Theme.of(context).colorScheme.onSurface,
           width: 1.5,

@@ -27,6 +27,7 @@ import '../widgets/horizontal_wheel_scroll.dart';
 import '../widgets/queue_sheet.dart';
 import '../widgets/toast.dart';
 import 'artist_detail_page.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 class PlayerPage extends StatefulWidget {
   const PlayerPage({super.key, required this.player, required this.auth});
@@ -130,7 +131,7 @@ class _PlayerPageState extends State<PlayerPage> {
                     Container(
                       width: 84,
                       height: 84,
-                      decoration: BoxDecoration(
+                      decoration: CqSquircleDecoration(
                         color: colorScheme.primary.withValues(alpha: .10),
                         borderRadius: BorderRadius.circular(24),
                       ),
@@ -365,7 +366,7 @@ class _PlayerBodyState extends State<_PlayerBody>
           child: Transform.translate(
             key: const Key('player_body_dismiss_transform'),
             offset: Offset(0, _dragDistance),
-            child: ClipRRect(
+            child: CqClipRRect(
               key: const Key('player_body_dismiss_clip'),
               // M3：拖动关闭时页面收成大圆角「相机取景框」形态
               // （shape scale 的 xl 档），松手回弹。
@@ -519,7 +520,7 @@ class _PlayerBodyState extends State<_PlayerBody>
                                         ),
                                         width: _page == i ? 18 : 6,
                                         height: 6,
-                                        decoration: BoxDecoration(
+                                        decoration: CqSquircleDecoration(
                                           // 当前页白色，另一页灰色。
                                           color: _page == i
                                               ? Colors.white

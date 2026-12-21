@@ -5,6 +5,7 @@ import '../../controllers/player_controller.dart';
 import '../form_factor.dart';
 import '../player/player_route.dart';
 import 'artwork.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 触屏侧栏条目描述。
 class TouchSidebarItem {
@@ -67,7 +68,7 @@ class TouchSidebar extends StatelessWidget {
               child: Container(
                 height: 44,
                 padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: BoxDecoration(
+                decoration: CqSquircleDecoration(
                   color: isDark
                       ? colorScheme.surfaceContainerHighest
                       : colorScheme.surfaceContainerHighest.withValues(
@@ -160,7 +161,7 @@ class _TouchSidebarTile extends StatelessWidget {
           height: 44,
           margin: const EdgeInsets.symmetric(vertical: 2),
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(
+          decoration: CqSquircleDecoration(
             color: selected
                 ? colorScheme.primary.withValues(alpha: .12)
                 : Colors.transparent,
@@ -226,7 +227,7 @@ class SidebarMiniPlayer extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(12, 4, 12, 8 + bottomInset),
             child: Container(
               padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
+              decoration: CqSquircleDecoration(
                 color: colorScheme.surfaceContainerHigh,
                 borderRadius: BorderRadius.circular(14),
               ),

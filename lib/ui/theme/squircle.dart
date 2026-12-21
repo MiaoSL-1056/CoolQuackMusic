@@ -93,3 +93,67 @@ class SquircleInputBorder extends InputBorder {
     _shape().paint(canvas, rect);
   }
 }
+
+/// 用连续曲率 squircle 替换普通圆角 BoxDecoration 的兼容包：
+/// 字段与原 BoxDecoration 一致；当 borderRadius 存在、形状为矩形且边框
+/// 为均匀边框时改用 RoundedSuperellipseBorder 绘制；其它情况退回原实现。
+class CqSquircleDecoration extends BoxDecoration {
+  const CqSquircleDecoration({
+    super.color,
+    super.image,
+    super.border,
+    super.borderRadius,
+    super.boxShadow,
+    super.gradient,
+    super.backgroundBlendMode,
+    super.shape,
+  });
+
+  bool get _usable =>
+      borderRadius != null &&
+      shape == BoxShape.rectangle &&
+      (border == null || border!.isUniform);
+
+  @override
+  BoxPainter createBoxPainter([VoidCallback? onChanged]) {
+    if (!_usable) return super.createBoxPainter(onChanged);
+    final b = border;
+    final deco = ShapeDecoration(
+      color: color,
+      image: image,
+      gradient: gradient,
+      shadows: boxShadow,
+      shape: RoundedSuperellipseBorder(
+        borderRadius: borderRadius!,
+        side: b == null ? BorderSide.none : b.top,
+      ),
+    );
+    return deco.createBoxPainter(onChanged);
+  }
+
+  @override
+  Path getClipPath(Rect rect, TextDirection textDirection) {
+    if (!_usable) return super.getClipPath(rect, textDirection);
+    return RoundedSuperellipseBorder(
+      borderRadius: borderRadius!,
+    ).getOuterPath(rect, textDirection: textDirection);
+  }
+}
+
+/// 连续曲率裁剪替代 ClipRRect：用 squircle 的圆角裁剪子组件。
+class CqClipRRect extends StatelessWidget {
+  const CqClipRRect({super.key, required this.borderRadius, required this.child});
+
+  final BorderRadiusGeometry borderRadius;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipPath(
+      clipper: ShapeBorderClipper(
+        shape: RoundedSuperellipseBorder(borderRadius: borderRadius),
+      ),
+      child: child,
+    );
+  }
+}

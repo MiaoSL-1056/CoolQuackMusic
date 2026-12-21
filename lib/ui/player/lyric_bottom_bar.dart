@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../controllers/player_controller.dart';
 import '../../models/music_models.dart';
 import 'player_comment_button.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// QQ 音乐风格带 `on` / `off` 状态角标的药丸按键。
 class LyricTogglePill extends StatelessWidget {
@@ -38,7 +39,7 @@ class LyricTogglePill extends StatelessWidget {
           Container(
             width: 34,
             height: 30,
-            decoration: BoxDecoration(
+            decoration: CqSquircleDecoration(
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: borderColor, width: 1.2),
               color: isOn
@@ -97,7 +98,7 @@ class _LyricSettingsPill extends StatelessWidget {
         child: Container(
           width: 34,
           height: 30,
-          decoration: BoxDecoration(
+          decoration: CqSquircleDecoration(
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
               color: Colors.white.withValues(alpha: 0.40),
@@ -142,7 +143,7 @@ class _LyricRoundPlayPauseButton extends StatelessWidget {
             child: Container(
               width: 40,
               height: 40,
-              decoration: BoxDecoration(
+              decoration: CqSquircleDecoration(
                 shape: BoxShape.circle,
                 color: Colors.white,
                 boxShadow: [
@@ -398,7 +399,7 @@ class _LyricFontSizeSheetState extends State<_LyricFontSizeSheet> {
       child: Container(
         margin: const EdgeInsets.all(16),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        decoration: BoxDecoration(
+        decoration: CqSquircleDecoration(
           color: const Color(0xFF1E1E24).withValues(alpha: 0.95),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: Colors.white.withValues(alpha: 0.12)),

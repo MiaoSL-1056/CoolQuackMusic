@@ -17,6 +17,7 @@ import 'bilibili_fullscreen.dart';
 import 'player_controls.dart';
 import '../theme/coolquack_ui.dart';
 import '../widgets/cover_download.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// B站源的播放页（视频样式）。
 ///
@@ -304,7 +305,15 @@ class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody> {
     try {
       final data = await _source.playData(widget.bili, qn: _preferredQuality);
       if (!mounted || token != _generation) return;
-      final qualities = data.qualities;
+      // 只保留实际可拿到的画质：后端 qualities 可能包含 1080P/4K 等，
+      // 但实际流可能降级（combinedQuality 更低）。高于实际档位的选项不显示。
+      final actualQn = data.combinedQuality;
+      final qualities = actualQn == null
+          ? data.qualities
+          : data.qualities.where((e) {
+              final q = _asInt(e['quality']) ?? 0;
+              return q > 0 && q <= actualQn;
+            }).toList();
       final available = qualities
           .map((e) => _asInt(e['quality']) ?? 0)
           .where((q) => q > 0)
@@ -981,7 +990,7 @@ class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody> {
             ListTile(
               leading: const Icon(Icons.video_file_outlined),
               title: const Text('下载视频'),
-              subtitle: Text('当前清晰度：${_qualityLabel ?? '默认'}'),
+              subtitle: Text('当前清晰度：${_shownQualityLabel ?? '默认'}'),
               onTap: () => Navigator.of(sheetContext).pop('video'),
             ),
             ListTile(
@@ -1102,7 +1111,7 @@ class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody> {
       curve: Curves.easeOutCubic,
       width: active ? 16 : 6,
       height: 5,
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: active ? Colors.white : Colors.white.withValues(alpha: 0.36),
         borderRadius: BorderRadius.circular(3),
       ),
@@ -1589,7 +1598,7 @@ class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody> {
             child: BiliActionButton(
               icon: Icons.high_quality_rounded,
               label: '清晰度',
-              value: _qualityLabel,
+              value: _shownQualityLabel,
               onTap: _pickQuality,
             ),
           ),
@@ -1656,6 +1665,14 @@ class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody> {
       }
     }
     return null;
+  }
+
+  /// 播放界面显示的实际画质：优先用播放流返回的画质文案（如 720P），
+  /// 还没起播时退回所选档位。
+  String? get _shownQualityLabel {
+    final actual = _actualQualityLabel;
+    if (actual != null && actual.isNotEmpty) return actual.split(' ').first;
+    return _qualityLabel;
   }
 
   static int? _asInt(Object? raw) {
@@ -1726,8 +1743,8 @@ class _BiliMusicProgressState extends State<_BiliMusicProgress> {
           data: SliderTheme.of(context).copyWith(
             trackHeight: 6,
             thumbShape: const RoundSliderThumbShape(
-              enabledThumbRadius: 12,
-              disabledThumbRadius: 12,
+              enabledThumbRadius: 0,
+              disabledThumbRadius: 0,
               elevation: 0,
               pressedElevation: 0,
             ),

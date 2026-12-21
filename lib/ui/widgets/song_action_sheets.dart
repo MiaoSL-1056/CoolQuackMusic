@@ -13,6 +13,7 @@ import 'desktop_anchored_menu.dart';
 import 'song_share.dart';
 import 'toast.dart';
 import '../theme/coolquack_ui.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 class SongSheetAction {
   const SongSheetAction({
@@ -105,7 +106,7 @@ Future<void> showSongActionSheet({
           child: Container(
             margin: const EdgeInsets.only(left: 24, top: 24, bottom: 24),
             width: 320,
-            decoration: BoxDecoration(
+            decoration: CqSquircleDecoration(
               color: Theme.of(context).colorScheme.surface,
               borderRadius: BorderRadius.circular(16),
               boxShadow: [
@@ -322,7 +323,7 @@ class _GridItem extends StatelessWidget {
           Container(
             width: 54,
             height: 54,
-            decoration: BoxDecoration(
+            decoration: CqSquircleDecoration(
               color: active
                   ? colorScheme.primary.withValues(alpha: .12)
                   : floatColor,
@@ -613,7 +614,7 @@ class _DesktopPlaylistPickTileState extends State<_DesktopPlaylistPickTile> {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 120),
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
-          decoration: BoxDecoration(
+          decoration: CqSquircleDecoration(
             color: _hovering ? hoverColor : Colors.transparent,
             borderRadius: BorderRadius.circular(10),
           ),
@@ -1102,7 +1103,7 @@ class _DesktopSongActionMenuPanel extends StatelessWidget {
     return Container(
       width: width,
       constraints: const BoxConstraints(maxHeight: 460),
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: bgColor,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: borderColor, width: 1),
@@ -1116,7 +1117,7 @@ class _DesktopSongActionMenuPanel extends StatelessWidget {
       ),
       child: Material(
         type: MaterialType.transparency,
-        child: ClipRRect(
+        child: CqClipRRect(
           borderRadius: BorderRadius.circular(13),
           child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1200,7 +1201,7 @@ class _DesktopSongActionItemState extends State<_DesktopSongActionItem> {
             constraints: const BoxConstraints(minHeight: 38),
             margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(
+            decoration: CqSquircleDecoration(
               color: _hovering ? hoverColor : Colors.transparent,
               borderRadius: BorderRadius.circular(8),
             ),

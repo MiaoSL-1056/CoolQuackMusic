@@ -32,6 +32,7 @@ import 'dart:math' as math;
 import '../form_factor.dart';
 import 'search_song_results.dart';
 import '../theme/coolquack_ui.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 搜索页统一过渡：淡入 + 轻微上浮 + 缩放，首页/底栏/桌面入口共用。
 /// 默认主题与 CoolQuack 都走这一套，避免生硬切换或页面重叠。
@@ -929,7 +930,7 @@ class _SearchPageState extends State<SearchPage> {
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Row(
               children: [
-                ClipRRect(
+                CqClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: SizedBox(
                     width: 56,
@@ -1226,7 +1227,7 @@ class _SearchPageState extends State<SearchPage> {
           if (_searchHistory.isNotEmpty) ...[
             Container(
               padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
+              decoration: CqSquircleDecoration(
                 color: isDark ? Colors.white.withValues(alpha: .06) : Colors.white,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
@@ -1249,7 +1250,7 @@ class _SearchPageState extends State<SearchPage> {
                       Container(
                         width: 28,
                         height: 28,
-                        decoration: BoxDecoration(
+                        decoration: CqSquircleDecoration(
                           color: colorScheme.primary.withValues(alpha: isDark ? .18 : .10),
                           borderRadius: BorderRadius.circular(8),
                         ),
@@ -1275,7 +1276,7 @@ class _SearchPageState extends State<SearchPage> {
                             onTap: () => setState(() => _historyExpanded = !_historyExpanded),
                             child: Container(
                               padding: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
+                              decoration: CqSquircleDecoration(
                                 color: isDark
                                     ? Colors.white.withValues(alpha: .08)
                                     : colorScheme.surfaceContainerHighest.withValues(alpha: .9),
@@ -1307,7 +1308,7 @@ class _SearchPageState extends State<SearchPage> {
                           },
                           child: Container(
                             padding: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
+                            decoration: CqSquircleDecoration(
                               color: isDark ? Colors.white.withValues(alpha: .08) : colorScheme.surfaceContainerHighest.withValues(alpha: .9),
                               shape: BoxShape.circle,
                             ),
@@ -1345,7 +1346,7 @@ class _SearchPageState extends State<SearchPage> {
           else
             Container(
               padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
-              decoration: BoxDecoration(
+              decoration: CqSquircleDecoration(
                 color: isDark ? Colors.white.withValues(alpha: .06) : Colors.white,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
@@ -1465,7 +1466,7 @@ class _SkeletonBlockState extends State<_SkeletonBlock>
         return Container(
           height: widget.height,
           width: widget.width,
-          decoration: BoxDecoration(
+          decoration: CqSquircleDecoration(
             color: Theme.of(
               context,
             ).colorScheme.onSurface.withValues(alpha: alpha),
@@ -1577,7 +1578,7 @@ class _HotSearchPanelState extends State<_HotSearchPanel> {
             Container(
               width: 28,
               height: 28,
-              decoration: BoxDecoration(
+              decoration: CqSquircleDecoration(
                 color: colorScheme.primary.withValues(alpha: isDark ? .18 : .10),
                 borderRadius: BorderRadius.circular(8),
               ),
@@ -1623,7 +1624,7 @@ class _HotSearchPanelState extends State<_HotSearchPanel> {
         // 树外无从测量；就 9 个左右的全量构建成本可忽略。
         Container(
           padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
+          decoration: CqSquircleDecoration(
             color: isDark
                 ? Colors.white.withValues(alpha: .06)
                 : colorScheme.surfaceContainerHighest.withValues(alpha: .55),
@@ -1721,7 +1722,7 @@ class _HotPageArrow extends StatelessWidget {
         child: Container(
           width: 28,
           height: 28,
-          decoration: BoxDecoration(
+          decoration: CqSquircleDecoration(
             color: enabled
                 ? colorScheme.primary.withValues(alpha: isDark ? .18 : .10)
                 : Colors.transparent,
@@ -1757,7 +1758,7 @@ class _CategoryTab extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: active
             ? (isDark ? colorScheme.primary.withValues(alpha: .20) : Colors.white)
             : Colors.transparent,
@@ -1840,7 +1841,7 @@ class _CategoryKeywordList extends StatelessWidget {
                           horizontal: 8,
                           vertical: 3,
                         ),
-                        decoration: BoxDecoration(
+                        decoration: CqSquircleDecoration(
                           color: _rankColor(
                             rank,
                             colorScheme,
@@ -1906,7 +1907,7 @@ class _SuggestionList extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
       child: Container(
-        decoration: BoxDecoration(
+        decoration: CqSquircleDecoration(
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: isDark ? Colors.white.withValues(alpha: .10) : Colors.white.withValues(alpha: .92),
@@ -1943,7 +1944,7 @@ class _SuggestionList extends StatelessWidget {
                   leading: Container(
                     width: 32,
                     height: 32,
-                    decoration: BoxDecoration(
+                    decoration: CqSquircleDecoration(
                       color: colorScheme.primary.withValues(alpha: isDark ? .18 : .10),
                       borderRadius: BorderRadius.circular(8),
                     ),
@@ -1977,7 +1978,7 @@ class _SuggestionList extends StatelessWidget {
                 leading: Container(
                   width: 32,
                   height: 32,
-                  decoration: BoxDecoration(
+                  decoration: CqSquircleDecoration(
                     color: colorScheme.primary.withValues(alpha: isDark ? .18 : .10),
                     borderRadius: BorderRadius.circular(8),
                   ),
@@ -2153,7 +2154,7 @@ class _HistoryChip extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: isDark ? Colors.white.withValues(alpha: .08) : Colors.white,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
@@ -2192,7 +2193,7 @@ class _HistoryChip extends StatelessWidget {
                     onTap: onDelete,
                     child: Container(
                       padding: const EdgeInsets.all(3),
-                      decoration: BoxDecoration(
+                      decoration: CqSquircleDecoration(
                         color: isDark ? Colors.white.withValues(alpha: .10) : colorScheme.surfaceContainerHighest.withValues(alpha: .9),
                         shape: BoxShape.circle,
                       ),
@@ -2316,7 +2317,7 @@ class _SourceTab extends StatelessWidget {
               duration: const Duration(milliseconds: 160),
               width: 24,
               height: 6,
-              decoration: BoxDecoration(
+              decoration: CqSquircleDecoration(
                 color: selected
                     ? scheme.outline
                     : scheme.outlineVariant.withValues(alpha: .35),
@@ -2747,7 +2748,7 @@ class _BiliFilterBar extends StatelessWidget {
                       horizontal: 12,
                       vertical: 8,
                     ),
-                    decoration: BoxDecoration(
+                    decoration: CqSquircleDecoration(
                       color: e.key == value
                           ? scheme.primary.withValues(alpha: .16)
                           : null,

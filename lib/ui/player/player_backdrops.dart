@@ -8,6 +8,7 @@ import '../../models/music_models.dart';
 import '../../services/local_artwork_service.dart';
 import '../form_factor.dart';
 import '../widgets/artwork.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 class ArtworkBackground extends StatefulWidget {
   const ArtworkBackground({
@@ -149,7 +150,7 @@ class _ArtworkBackgroundState extends State<ArtworkBackground>
                 ),
               ),
             DecoratedBox(
-              decoration: BoxDecoration(
+              decoration: CqSquircleDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
@@ -175,7 +176,7 @@ class FallbackBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const DecoratedBox(
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,

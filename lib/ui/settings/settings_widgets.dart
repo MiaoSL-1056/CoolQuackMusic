@@ -122,25 +122,46 @@ class SettingsTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: Row(
             children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: ShapeDecoration(
-                  color: effectiveColor.withValues(alpha: isDark ? .22 : .10),
-                  shape: squircle(10),
-                ),
-                child: Center(
-                  child: loading
-                      ? SizedBox.square(
-                          dimension: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.0,
-                            color: effectiveColor,
+              if (ThemeController.instance.isCoolQuack)
+                SizedBox(
+                  width: 36,
+                  height: 36,
+                  child: Center(
+                    child: loading
+                        ? SizedBox.square(
+                            dimension: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.0,
+                              color: _coolIconColor(icon),
+                            ),
+                          )
+                        : _cqIconOr(
+                            icon,
+                            size: 23,
+                            color: _coolIconColor(icon),
                           ),
-                        )
-                      : _cqIconOr(icon, size: 22, color: effectiveColor),
+                  ),
+                )
+              else
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: ShapeDecoration(
+                    color: effectiveColor.withValues(alpha: isDark ? .22 : .10),
+                    shape: squircle(10),
+                  ),
+                  child: Center(
+                    child: loading
+                        ? SizedBox.square(
+                            dimension: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.0,
+                              color: effectiveColor,
+                            ),
+                          )
+                        : _cqIconOr(icon, size: 22, color: effectiveColor),
+                  ),
                 ),
-              ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -221,17 +242,30 @@ class SettingsSwitchTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           child: Row(
             children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: ShapeDecoration(
-                  color: effectiveColor.withValues(alpha: isDark ? .22 : .10),
-                  shape: squircle(10),
+              if (ThemeController.instance.isCoolQuack)
+                SizedBox(
+                  width: 36,
+                  height: 36,
+                  child: Center(
+                    child: _cqIconOr(
+                      icon,
+                      size: 23,
+                      color: _coolIconColor(icon),
+                    ),
+                  ),
+                )
+              else
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: ShapeDecoration(
+                    color: effectiveColor.withValues(alpha: isDark ? .22 : .10),
+                    shape: squircle(10),
+                  ),
+                  child: Center(
+                    child: _cqIconOr(icon, size: 22, color: effectiveColor),
+                  ),
                 ),
-                child: Center(
-                  child: _cqIconOr(icon, size: 22, color: effectiveColor),
-                ),
-              ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -294,3 +328,17 @@ Widget _cqIconOr(IconData icon, {double size = 22, Color? color}) {
   if (kind == null) return Icon(icon, size: size, color: color);
   return CqIcon(kind, icon: icon, size: size, color: color);
 }
+
+/// CoolQuack 设置项图标：彩色、圆滑，无圆角矩形底框。
+const _coolIconPalette = <Color>[
+  Color(0xFFFF9500),
+  Color(0xFF34C759),
+  Color(0xFF007AFF),
+  Color(0xFFAF52DE),
+  Color(0xFFFF2D55),
+  Color(0xFF5AC8FA),
+  Color(0xFF5856D6),
+];
+
+Color _coolIconColor(IconData icon) =>
+    _coolIconPalette[icon.codePoint % _coolIconPalette.length];

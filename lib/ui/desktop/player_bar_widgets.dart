@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../../controllers/player_controller.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 桌面播放条增强部件与纯逻辑：播放模式按钮、音量图标交互、进度悬停时间气泡。
 ///
@@ -266,7 +267,7 @@ class _VolumePopoverButtonState extends State<VolumePopoverButton> {
             child: Listener(
               onPointerSignal: _handlePointerSignal,
               child: Container(
-                decoration: BoxDecoration(
+                decoration: CqSquircleDecoration(
                   borderRadius: BorderRadius.circular(6),
                   border: Border.all(
                     color: isOpen
@@ -344,7 +345,7 @@ class _VolumePopoverCardState extends State<_VolumePopoverCard> {
               Container(
                 width: 52,
                 height: 178,
-                decoration: BoxDecoration(
+                decoration: CqSquircleDecoration(
                   color: bg,
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: borderColor, width: 1),
@@ -557,7 +558,7 @@ class _HoverTimeBubbleState extends State<HoverTimeBubble> {
                       horizontal: 7,
                       vertical: 3,
                     ),
-                    decoration: BoxDecoration(
+                    decoration: CqSquircleDecoration(
                       color: colorScheme.inverseSurface,
                       borderRadius: BorderRadius.circular(5),
                     ),

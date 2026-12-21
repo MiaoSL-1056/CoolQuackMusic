@@ -12,6 +12,7 @@ import '../widgets/cover_play_overlay.dart';
 import '../widgets/mini_player.dart';
 import '../widgets/now_playing_badge.dart';
 import '../player/song_tap_handler.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 新歌速递二级卡片网格流页面。
 class TopSongsPage extends StatefulWidget {
@@ -224,7 +225,7 @@ class _TopSongsPageState extends State<TopSongsPage> {
                           ),
                         ),
                         background: Container(
-                          decoration: BoxDecoration(
+                          decoration: CqSquircleDecoration(
                             gradient: LinearGradient(
                               begin: Alignment.topCenter,
                               end: Alignment.bottomCenter,
@@ -408,7 +409,7 @@ class _TopSongsPageState extends State<TopSongsPage> {
                       buttonColor: Colors.black54,
                       iconColor: Colors.white,
                       cover: Container(
-                        decoration: BoxDecoration(
+                        decoration: CqSquircleDecoration(
                           borderRadius: BorderRadius.circular(cardRadius),
                           border: Border.all(
                             color: isDark
@@ -425,7 +426,7 @@ class _TopSongsPageState extends State<TopSongsPage> {
                             ),
                           ],
                         ),
-                        child: ClipRRect(
+                        child: CqClipRRect(
                           borderRadius: BorderRadius.circular(cardRadius),
                           child: Artwork(
                             url: song.coverUrl,
@@ -440,7 +441,7 @@ class _TopSongsPageState extends State<TopSongsPage> {
                         right: 6,
                         bottom: 6,
                         child: DecoratedBox(
-                          decoration: BoxDecoration(
+                          decoration: CqSquircleDecoration(
                             color: Theme.of(context)
                                 .colorScheme
                                 .surface

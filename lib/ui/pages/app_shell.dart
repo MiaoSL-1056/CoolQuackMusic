@@ -30,6 +30,7 @@ import 'search_page.dart';
 import 'settings_page.dart';
 import '../theme/coolquack_ui.dart';
 import '../cool/cool_shell.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({
@@ -384,6 +385,7 @@ class _AppShellState extends State<AppShell>
         downloads: widget.downloads,
         theme: widget.theme,
         localMusic: widget.localMusic,
+        startupPage: widget.startupPage,
       );
     }
 
@@ -512,9 +514,7 @@ class _AppShellState extends State<AppShell>
 
     return Scaffold(
       // 启用自定义背景时用透明底，让背景图层透出来。
-      backgroundColor: ThemeController.instance.backgroundEnabled
-          ? Colors.transparent
-          : scheme.surface,
+      backgroundColor: scheme.surface,
       body: M3NavigationScaffold(
         selectedIndex: navIndex,
         onPageProgress: (p) => _pageProgress.value = p,
@@ -629,7 +629,7 @@ class _AppShellState extends State<AppShell>
             child: Container(
               height: 46,
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              decoration: BoxDecoration(
+              decoration: CqSquircleDecoration(
                 color: isDark
                     ? colorScheme.surfaceContainerHighest
                     : colorScheme.surfaceContainerHighest.withValues(

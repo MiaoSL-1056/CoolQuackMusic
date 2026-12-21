@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../controllers/theme_controller.dart';
 import 'm3_home_search_header.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 首页的 M3 顶栏 + 内容区外壳。
 ///
@@ -60,9 +61,7 @@ class M3HomeScaffold extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       // 启用自定义背景时透明，避免盖住背景图层。
-      backgroundColor:
-          ThemeController.instance.backgroundEnabled ||
-              ThemeController.instance.isCoolQuack
+      backgroundColor: ThemeController.instance.isCoolQuack
           ? Colors.transparent
           : scheme.surface,
       body: SafeArea(
@@ -172,7 +171,7 @@ class _SectionTabsState extends State<_SectionTabs>
               child: AnimatedContainer(
                 duration: _duration,
                 curve: _spring,
-                decoration: BoxDecoration(
+                decoration: CqSquircleDecoration(
                   color: i == widget.selectedIndex
                       ? scheme.secondaryContainer
                       : Colors.transparent,
@@ -261,7 +260,7 @@ class _TabChipState extends State<_TabChip>
           duration: const Duration(milliseconds: 220),
           curve: Curves.easeOutCubic,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          decoration: const BoxDecoration(),
+          decoration: const CqSquircleDecoration(),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [

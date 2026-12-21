@@ -6,6 +6,7 @@ import '../../models/music_models.dart';
 import '../player/player_route.dart';
 import '../widgets/toast.dart';
 import '../theme/coolquack_ui.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// M3 播放页顶部栏：关闭 + 歌曲信息 + 更多，下滑关闭手势。
 ///
@@ -54,7 +55,7 @@ class M3PlayerTopBar extends StatelessWidget {
             margin: const EdgeInsets.only(top: 8, bottom: 4),
             width: 32,
             height: 4,
-            decoration: BoxDecoration(
+            decoration: CqSquircleDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(2),
             ),

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../../services/app_log_service.dart';
 import '../adaptive_layout.dart';
 import '../widgets/toast.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 运行日志与诊断页面。
 ///
@@ -199,7 +200,7 @@ class _DiagnosticsLogPageState extends State<DiagnosticsLogPage> {
             Container(
               width: double.maxFinite,
               padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
+              decoration: CqSquircleDecoration(
                 color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(8),
               ),
@@ -425,7 +426,7 @@ class _DiagnosticsLogPageState extends State<DiagnosticsLogPage> {
   Widget _buildLogList(List<LogEntry> entries, ColorScheme colorScheme) {
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: colorScheme.surfaceContainerHighest.withValues(alpha: .35),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
@@ -574,7 +575,7 @@ class _StatsHeader extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: colorScheme.surfaceContainerHighest.withValues(alpha: .45),
         borderRadius: BorderRadius.circular(14),
       ),

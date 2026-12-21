@@ -6,6 +6,7 @@ import '../desktop/lyrics_karaoke_line.dart';
 import '../form_factor.dart';
 import '../widgets/toast.dart';
 import 'desktop_lyrics_color_picker.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 class DesktopLyricsSettingsPage extends StatefulWidget {
   const DesktopLyricsSettingsPage({super.key, required this.player});
@@ -352,7 +353,7 @@ class _DesktopLyricsSettingsPageState
   Widget _buildTipCard(BuildContext context, ColorScheme colorScheme) {
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
@@ -503,11 +504,11 @@ class _SettingsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     return DecoratedBox(
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: colorScheme.surfaceContainer,
         borderRadius: BorderRadius.circular(14),
       ),
-      child: ClipRRect(
+      child: CqClipRRect(
         borderRadius: BorderRadius.circular(14),
         child: Column(children: children),
       ),
@@ -776,7 +777,7 @@ class _ColorSwatchButton extends StatelessWidget {
       child: Container(
         width: 24,
         height: 24,
-        decoration: BoxDecoration(
+        decoration: CqSquircleDecoration(
           color: color,
           borderRadius: BorderRadius.circular(6),
           border: Border.all(
@@ -869,7 +870,7 @@ class _SchemeChip extends StatelessWidget {
         child: Container(
           width: 20,
           height: 20,
-          decoration: BoxDecoration(
+          decoration: CqSquircleDecoration(
             gradient: LinearGradient(
               begin: Alignment.centerLeft,
               end: Alignment.centerRight,
@@ -1005,7 +1006,7 @@ class _LyricsPreviewCard extends StatelessWidget {
     return Container(
       height: 110,
       width: double.infinity,
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: const Color(0xFF161622),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(

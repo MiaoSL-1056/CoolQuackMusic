@@ -7,6 +7,7 @@ import '../pages/login_page.dart';
 import 'app_dialog.dart';
 import 'artwork.dart';
 import 'toast.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 弹出「切换账号」面板。
 ///
@@ -309,7 +310,7 @@ class _SavedAccountTile extends StatelessWidget {
                               horizontal: 8,
                               vertical: 2,
                             ),
-                            decoration: BoxDecoration(
+                            decoration: CqSquircleDecoration(
                               color: colorScheme.primary.withValues(alpha: .12),
                               borderRadius: BorderRadius.circular(999),
                             ),
@@ -379,7 +380,7 @@ class _AddAccountTile extends StatelessWidget {
               Container(
                 width: 48,
                 height: 48,
-                decoration: BoxDecoration(
+                decoration: CqSquircleDecoration(
                   color: colorScheme.primary.withValues(alpha: .10),
                   shape: BoxShape.circle,
                 ),

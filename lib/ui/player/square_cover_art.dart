@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../widgets/artwork.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 方形圆角播放页封面（issue #42）。
 ///
@@ -31,7 +32,7 @@ class SquareCoverArt extends StatelessWidget {
   Widget build(BuildContext context) {
     final radius = radiusFor(side);
     return DecoratedBox(
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         borderRadius: BorderRadius.circular(radius),
         boxShadow: [
           BoxShadow(

@@ -9,6 +9,7 @@ import 'artwork.dart';
 import 'marquee_text.dart';
 import 'queue_locate.dart';
 import 'toast.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 弹出播放队列面板（底部弹层）。
 ///
@@ -95,7 +96,7 @@ class _QueueSheetBodyState extends State<_QueueSheetBody> {
     final colorScheme = Theme.of(context).colorScheme;
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
+        padding: const EdgeInsets.fromLTRB(0, 0, 0, 18),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -107,7 +108,7 @@ class _QueueSheetBodyState extends State<_QueueSheetBody> {
               builder: (context, _) {
                 final activeIndex = _indexOfCurrent();
                 return Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                   child: Row(
                     children: [
                       Text(
@@ -280,16 +281,15 @@ class QueueTile extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
 
     return InkWell(
-      borderRadius: BorderRadius.circular(12),
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(
+        // 选中态左右贴边，不再用长条圆角矩形。
+        decoration: CqSquircleDecoration(
           color: active
-              ? colorScheme.primary.withValues(alpha: .09)
+              ? colorScheme.primary.withValues(alpha: .10)
               : Colors.transparent,
-          borderRadius: BorderRadius.circular(12),
         ),
         child: Row(
           children: [

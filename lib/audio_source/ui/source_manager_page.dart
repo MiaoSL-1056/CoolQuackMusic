@@ -12,6 +12,7 @@ import '../hoilai/hoilai_source.dart';
 import '../ui/hoilai_login_page.dart';
 import '../manager/source_manager.dart';
 import '../models.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 音源管理页：启用/禁用、能力矩阵、在线/本地导入、删除。
 class SourceManagerPage extends StatefulWidget {
@@ -446,7 +447,7 @@ class _CapChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: on
             ? scheme.primary.withValues(alpha: .12)
             : scheme.surfaceContainerHighest,

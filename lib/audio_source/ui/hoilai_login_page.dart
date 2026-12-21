@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../hoilai/hoilai_source.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 花濑音乐二维码登录页。
 ///
@@ -122,7 +123,7 @@ class _HoilaiLoginPageState extends State<HoilaiLoginPage> {
               Container(
                 width: 220,
                 height: 220,
-                decoration: BoxDecoration(
+                decoration: CqSquircleDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: scheme.outlineVariant),

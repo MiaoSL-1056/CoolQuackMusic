@@ -7,6 +7,7 @@ import '../../services/cache_service.dart';
 import '../../services/image_disk_cache.dart';
 import '../../services/lyric_cache_service.dart';
 import '../widgets/toast.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 缓存管理 BottomSheet。
 class CacheManagementSheet extends StatefulWidget {
@@ -213,7 +214,7 @@ class _CacheManagementSheetState extends State<CacheManagementSheet> {
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: isDark ? Colors.white.withValues(alpha: .06) : Colors.white,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
@@ -236,7 +237,7 @@ class _CacheManagementSheetState extends State<CacheManagementSheet> {
           Container(
             width: 36,
             height: 36,
-            decoration: BoxDecoration(
+            decoration: CqSquircleDecoration(
               color: colorScheme.primary.withValues(alpha: isDark ? .22 : .10),
               borderRadius: BorderRadius.circular(10),
             ),
@@ -270,7 +271,7 @@ class _CacheManagementSheetState extends State<CacheManagementSheet> {
                 ),
                 if (repairing) ...[
                   const SizedBox(height: 8),
-                  ClipRRect(
+                  CqClipRRect(
                     borderRadius: BorderRadius.circular(4),
                     child: LinearProgressIndicator(
                       // 进度未知（刚重开弹层）或总数为 0 时给不确定态，
@@ -464,7 +465,7 @@ class _CacheManagementSheetState extends State<CacheManagementSheet> {
         const SizedBox(height: 10),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
+          decoration: CqSquircleDecoration(
             color: isDark ? Colors.white.withValues(alpha: .06) : Colors.white,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
@@ -486,7 +487,7 @@ class _CacheManagementSheetState extends State<CacheManagementSheet> {
               Container(
                 width: 36,
                 height: 36,
-                decoration: BoxDecoration(
+                decoration: CqSquircleDecoration(
                   color: colorScheme.primary.withValues(
                     alpha: isDark ? .22 : .10,
                   ),
@@ -702,7 +703,7 @@ class _DownloadDirInfoState extends State<DownloadDirInfo> {
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: isDark ? Colors.white.withValues(alpha: .06) : Colors.white,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
@@ -725,7 +726,7 @@ class _DownloadDirInfoState extends State<DownloadDirInfo> {
           Container(
             width: 36,
             height: 36,
-            decoration: BoxDecoration(
+            decoration: CqSquircleDecoration(
               color: colorScheme.primary.withValues(alpha: isDark ? .22 : .10),
               borderRadius: BorderRadius.circular(10),
             ),
@@ -758,7 +759,7 @@ class _DownloadDirInfoState extends State<DownloadDirInfo> {
                           horizontal: 6,
                           vertical: 1,
                         ),
-                        decoration: BoxDecoration(
+                        decoration: CqSquircleDecoration(
                           color: colorScheme.primary.withValues(alpha: .12),
                           borderRadius: BorderRadius.circular(6),
                         ),
@@ -823,7 +824,7 @@ class CacheItem extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: isDark ? Colors.white.withValues(alpha: .06) : Colors.white,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
@@ -845,7 +846,7 @@ class CacheItem extends StatelessWidget {
           Container(
             width: 36,
             height: 36,
-            decoration: BoxDecoration(
+            decoration: CqSquircleDecoration(
               color: colorScheme.primary.withValues(alpha: isDark ? .22 : .10),
               borderRadius: BorderRadius.circular(10),
             ),

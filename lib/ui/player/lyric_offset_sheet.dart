@@ -21,6 +21,7 @@ import '../../controllers/player_logic.dart';
 import '../../models/music_models.dart';
 import '../form_factor.dart';
 import '../widgets/desktop_anchored_menu.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 打开移动端「调整歌词进度」底部弹层（详情弹层入口 / 长按歌词行）。
 ///
@@ -353,7 +354,7 @@ class _SquareActionButtonState extends State<_SquareActionButton> {
                   duration: const Duration(milliseconds: 140),
                   width: widget.size,
                   height: widget.size,
-                  decoration: BoxDecoration(
+                  decoration: CqSquircleDecoration(
                     color: fill,
                     borderRadius: BorderRadius.circular(radius),
                     border: Border.all(color: cardBorder),

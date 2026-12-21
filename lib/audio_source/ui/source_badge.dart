@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 来源徽标：按源着色（B站粉、酷狗蓝、自定义紫）。
 class SourceBadge extends StatelessWidget {
@@ -18,7 +19,7 @@ class SourceBadge extends StatelessWidget {
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: color.withValues(alpha: .16),
         borderRadius: BorderRadius.circular(4),
       ),

@@ -15,6 +15,7 @@ import '../adaptive_layout.dart';
 import '../form_factor.dart';
 import '../player/song_tap_handler.dart';
 import 'playlist_detail_page.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 class ArtistDetailPage extends StatefulWidget {
   const ArtistDetailPage({
@@ -780,7 +781,7 @@ class _ArtistHeader extends StatelessWidget {
                 const _ArtistPosterFallback(),
           ),
         DecoratedBox(
-          decoration: BoxDecoration(
+          decoration: CqSquircleDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
@@ -813,7 +814,7 @@ class _ArtistHeader extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               DecoratedBox(
-                decoration: BoxDecoration(
+                decoration: CqSquircleDecoration(
                   color: Colors.white.withValues(alpha: .18),
                   borderRadius: BorderRadius.circular(999),
                   border: Border.all(
@@ -851,7 +852,7 @@ class _ArtistPosterFallback extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     return DecoratedBox(
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -980,7 +981,7 @@ class _SkeletonBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     return DecoratedBox(
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: colorScheme.surfaceContainerHighest.withValues(alpha: .72),
         borderRadius: BorderRadius.circular(radius),
       ),
@@ -1129,7 +1130,7 @@ class _DesktopArtistHeroHeader extends StatelessWidget {
         : '共 $songsCount 首热门单曲${albumsCount > 0 ? '  $albumsCount 张专辑' : ''}';
 
     return DecoratedBox(
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
@@ -1147,7 +1148,7 @@ class _DesktopArtistHeroHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Container(
-                decoration: BoxDecoration(
+                decoration: CqSquircleDecoration(
                   borderRadius: BorderRadius.circular(60),
                   boxShadow: [
                     BoxShadow(
@@ -1188,7 +1189,7 @@ class _DesktopArtistHeroHeader extends StatelessWidget {
                         horizontal: 10,
                         vertical: 4,
                       ),
-                      decoration: BoxDecoration(
+                      decoration: CqSquircleDecoration(
                         color: colorScheme.primary.withValues(
                           alpha: isDark ? .20 : .10,
                         ),
@@ -1300,7 +1301,7 @@ class _ArtistTabHeaderDelegate extends SliverPersistentHeaderDelegate {
 
     return Container(
       height: 48.0,
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: colorScheme.surface,
         border: Border(
           bottom: BorderSide(
@@ -1398,7 +1399,7 @@ class _ArtistTabItemState extends State<_ArtistTabItem> {
         hoverColor: colorScheme.primary.withValues(alpha: .06),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
+          decoration: CqSquircleDecoration(
             borderRadius: BorderRadius.circular(10),
             color: widget.isSelected
                 ? colorScheme.primary.withValues(alpha: isDark ? .16 : .08)
@@ -1420,7 +1421,7 @@ class _ArtistTabItemState extends State<_ArtistTabItem> {
               const SizedBox(width: 6),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
+                decoration: CqSquircleDecoration(
                   color: badgeBgColor,
                   borderRadius: BorderRadius.circular(10),
                 ),

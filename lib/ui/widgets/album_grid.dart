@@ -4,6 +4,7 @@ import '../../models/music_models.dart';
 import '../design_tokens.dart';
 import '../form_factor.dart';
 import 'artwork.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 专辑网格目标列宽（逻辑像素）：对齐 QQ 音乐 PC 歌手页的单元格尺度。
 const double kAlbumGridTargetCellWidth = 168;
@@ -159,7 +160,7 @@ class AlbumGridCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        ClipRRect(
+        CqClipRRect(
           borderRadius: BorderRadius.circular(isDesktop ? 8.0 : AppRadius.md),
           child: AspectRatio(
             aspectRatio: 1,

@@ -9,6 +9,7 @@ import '../../models/music_models.dart';
 import '../../services/music_api.dart';
 import '../../services/playlist_import_service.dart';
 import 'toast.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 弹出「歌单分享链接导入」面板。
 Future<void> showImportPlaylistSheet({
@@ -319,7 +320,7 @@ class _ImportPlaylistSheetState extends State<ImportPlaylistSheet> {
         // 歌单信息卡：平台 / 歌单名 / 曲目数。
         Container(
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
+          decoration: CqSquircleDecoration(
             color: colors.surfaceContainer,
             borderRadius: BorderRadius.circular(AppRadius.md),
           ),
@@ -545,7 +546,7 @@ class _ImportPlaylistSheetState extends State<ImportPlaylistSheet> {
   }) {
     final colors = Theme.of(context).colorScheme;
     return Container(
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: colors.surfaceContainerLow,
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),

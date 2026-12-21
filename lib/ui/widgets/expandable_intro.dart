@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 可折叠长文本卡片（歌手简介 / 专辑简介）。
 ///
@@ -42,7 +43,7 @@ class _ExpandableIntroState extends State<ExpandableIntro> {
     );
 
     return Container(
-      decoration: BoxDecoration(
+      decoration: CqSquircleDecoration(
         color: isDark ? Colors.white.withValues(alpha: .06) : Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(

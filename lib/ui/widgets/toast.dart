@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// Toast 类型，决定图标与配色。
 enum ToastType { info, success, error }
@@ -172,7 +173,7 @@ class _ToastViewState extends State<_ToastView>
                       horizontal: 16,
                       vertical: 12,
                     ),
-                    decoration: BoxDecoration(
+                    decoration: CqSquircleDecoration(
                       color: (isDark ? const Color(0xFF1F242E) : const Color(0xFFFFFFFF))
                           .withValues(alpha: isDark ? .96 : .98),
                       borderRadius: BorderRadius.circular(14),

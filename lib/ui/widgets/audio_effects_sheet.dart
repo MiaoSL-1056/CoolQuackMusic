@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../controllers/player_controller.dart';
 import 'app_dialog.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 打开「自定义音效」页。
 ///
@@ -102,7 +103,7 @@ class _EffectTabs extends StatelessWidget {
       child: Container(
         height: 44,
         padding: const EdgeInsets.all(3),
-        decoration: BoxDecoration(
+        decoration: CqSquircleDecoration(
           color: isDark
               ? colorScheme.surfaceContainerHighest
               : const Color(0xFFF1F2F5),
@@ -119,7 +120,7 @@ class _EffectTabs extends StatelessWidget {
                     duration: const Duration(milliseconds: 180),
                     curve: Curves.easeOut,
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(
+                    decoration: CqSquircleDecoration(
                       color: entry.$1 == index
                           ? (isDark
                                 ? colorScheme.surfaceContainerLowest
@@ -339,7 +340,7 @@ class _SelectableCard extends StatelessWidget {
                   child: Container(
                     key: const ValueKey('effect-selected-badge'),
                     padding: const EdgeInsets.all(5),
-                    decoration: BoxDecoration(
+                    decoration: CqSquircleDecoration(
                       color: colorScheme.primary,
                       // 只圆内侧左下角；靠卡片外的一角由 Material 圆角裁掉。
                       borderRadius: const BorderRadius.only(
