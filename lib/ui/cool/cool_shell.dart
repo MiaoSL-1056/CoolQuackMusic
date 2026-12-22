@@ -11,6 +11,7 @@ import '../../models/startup_page.dart';
 import '../../services/cache_service.dart';
 import '../../services/music_api.dart';
 import '../pages/about_page.dart';
+import '../pages/home_page.dart';
 import '../pages/search_page.dart';
 import '../pages/settings_page.dart';
 import '../player/player_route.dart';
@@ -18,9 +19,7 @@ import '../theme/squircle.dart';
 import '../widgets/artwork.dart';
 import '../widgets/queue_sheet.dart';
 import 'cool_collection_page.dart';
-import 'cool_downloads_page.dart';
 import 'cool_library_page.dart';
-import 'cool_recommend_page.dart';
 import 'cool_widgets.dart';
 
 /// CoolQuack 壳层。
@@ -59,16 +58,19 @@ class CoolShell extends StatefulWidget {
 
 class _CoolShellState extends State<CoolShell>
     with SingleTickerProviderStateMixin {
-  /// 0 = 主页（收藏 / 下载），1 = 我的，2 = 推荐。
+  /// 0 = 主页（收藏），1 = 我的，2 = 推荐。
   late int _tab = widget.startupPage.coolTab;
-  late bool _homeDownloads = widget.startupPage.coolDownload;
 
   static const double _sideW = 272;
   static const double _peek = .085;
 
   /// 侧边栏进度：0 关闭，~0.085 轻量露出（peek），1 展开。
-  late final AnimationController _side =
-      AnimationController.unbounded(vsync: this, value: 0);
+  late final AnimationController _side = AnimationController.unbounded(
+    vsync: this,
+    value: 0,
+  );
+  double _dragStartValue = 0;
+  double _dragAccum = 0;
 
   void _animateSide(double target, {bool bouncy = false}) {
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
@@ -89,18 +91,53 @@ class _CoolShellState extends State<CoolShell>
   void _closeSidebar() => _animateSide(0);
 
   void _onEdgeUpdate(DragUpdateDetails d) {
-    _side.value = (_side.value + (d.primaryDelta ?? 0) / _sideW).clamp(0.0, 1.0);
+    final delta = d.primaryDelta ?? 0;
+    _dragAccum += delta;
+    _side.value = (_side.value + delta / _sideW).clamp(0.0, 1.0);
+  }
+
+  void _onEdgeStart(DragStartDetails d) {
+    _dragStartValue = _side.value;
+    _dragAccum = 0;
   }
 
   void _onEdgeEnd(DragEndDetails d) {
     final v = _side.value;
-    if (v > .30) {
+    final velocity = d.velocity.pixelsPerSecond.dx;
+    final leftSwipe = _dragAccum < -24 || velocity < -300;
+    final rightSwipe = _dragAccum > 24 || velocity > 300;
+    if (_dragStartValue > .01 && leftSwipe) {
+      _animateSide(0);
+    } else if (rightSwipe && v > .15) {
+      _animateSide(1, bouncy: true);
+    } else if (v > .30) {
       _animateSide(1, bouncy: true);
     } else if (v > .015) {
       _animateSide(_peek);
     } else {
       _animateSide(0);
     }
+    _dragAccum = 0;
+  }
+
+  /// 侧栏露出时，透明区域接收轻点关闭和左右拖动；不添加变暗遮罩。
+  Widget _closeLayer() {
+    return AnimatedBuilder(
+      animation: _side,
+      builder: (context, _) {
+        if (_side.value <= .01) return const SizedBox.shrink();
+        return Positioned.fill(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _closeSidebar,
+            onHorizontalDragStart: _onEdgeStart,
+            onHorizontalDragUpdate: _onEdgeUpdate,
+            onHorizontalDragEnd: _onEdgeEnd,
+            child: const SizedBox.expand(),
+          ),
+        );
+      },
+    );
   }
 
   void _goTab(int t) {
@@ -137,11 +174,9 @@ class _CoolShellState extends State<CoolShell>
   }
 
   void _openAbout() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => AboutPage(api: widget.api),
-      ),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => AboutPage(api: widget.api)));
   }
 
   @override
@@ -165,6 +200,7 @@ class _CoolShellState extends State<CoolShell>
             ),
             child: _main(context),
           ),
+          _closeLayer(),
           _sidebar(context),
           _edge(),
         ],
@@ -175,32 +211,25 @@ class _CoolShellState extends State<CoolShell>
   String get _title {
     if (_tab == 1) return '我的';
     if (_tab == 2) return '推荐';
-    return _homeDownloads ? '下载' : '收藏';
+    return '收藏';
   }
 
   Widget _main(BuildContext context) {
     final topInset = MediaQuery.paddingOf(context).top;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
-    final pagePad = topInset + 72 + (_tab == 0 ? 46 : 0);
+    final pagePad = topInset + 72;
     return Stack(
       children: [
         Positioned.fill(
           child: IndexedStack(
             index: _tab,
             children: [
-              _homeDownloads
-                  ? CoolDownloadsPage(
-                      auth: widget.auth,
-                      player: widget.player,
-                      downloads: widget.downloads,
-                      topPadding: pagePad.toDouble(),
-                    )
-                  : CoolCollectionPage(
-                      api: widget.api,
-                      auth: widget.auth,
-                      player: widget.player,
-                      topPadding: pagePad.toDouble(),
-                    ),
+              CoolCollectionPage(
+                api: widget.api,
+                auth: widget.auth,
+                player: widget.player,
+                topPadding: pagePad.toDouble(),
+              ),
               CoolLibraryPage(
                 api: widget.api,
                 auth: widget.auth,
@@ -209,41 +238,37 @@ class _CoolShellState extends State<CoolShell>
                 localMusic: widget.localMusic,
                 topPadding: pagePad.toDouble(),
               ),
-              CoolRecommendPage(
+              HomePage(
+                key: const ValueKey('cool-md3-recommend-home'),
                 api: widget.api,
                 auth: widget.auth,
                 player: widget.player,
-                topPadding: pagePad.toDouble(),
+                cache: widget.cache,
+                theme: widget.theme,
+                downloads: widget.downloads,
+                localMusic: widget.localMusic,
+                sectionIndex: 1,
+                fixedHeaderInShell: true,
               ),
             ],
           ),
         ),
-        if (_tab == 0)
-          Positioned(
-            top: topInset + 68,
-            left: 22,
-            child: Row(
-              children: [
-                CoolPill(
-                  label: '收藏',
-                  selected: !_homeDownloads,
-                  onTap: () => setState(() => _homeDownloads = false),
-                ),
-                const SizedBox(width: 8),
-                CoolPill(
-                  label: '下载',
-                  selected: _homeDownloads,
-                  onTap: () => setState(() => _homeDownloads = true),
-                ),
-              ],
-            ),
-          ),
         Positioned(
           top: topInset + 6,
           left: 12,
           right: 12,
           child: _topBar(context),
         ),
+        // 主页（收藏页）右划打开侧边栏。推荐页内部保留 MD3 的水平分页/横向内容。
+        if (_tab == 0)
+          Positioned.fill(
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onHorizontalDragStart: _onEdgeStart,
+              onHorizontalDragUpdate: _onEdgeUpdate,
+              onHorizontalDragEnd: _onEdgeEnd,
+            ),
+          ),
         Positioned(
           left: 0,
           right: 0,
@@ -279,11 +304,20 @@ class _CoolShellState extends State<CoolShell>
               ),
             ),
           ),
-          IconButton(
-            tooltip: '搜索',
-            onPressed: _openSearch,
-            icon: const Icon(Icons.search_rounded),
-          ),
+          if (_tab != 2)
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: _openSearch,
+              child: SizedBox(
+                width: 42,
+                height: 42,
+                child: Icon(
+                  Icons.search_rounded,
+                  size: 22,
+                  color: scheme.onSurface,
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -389,69 +423,75 @@ class _CoolShellState extends State<CoolShell>
           child: child,
         );
       },
-      child: SizedBox(
-        width: _sideW,
-        height: double.infinity,
-        child: CoolGlassPanel(
-          radius: 26,
-          child: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 28, 12, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 18),
-                    child: Text(
-                      'CoolQuack',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                        color: scheme.onSurface,
+      child: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onHorizontalDragStart: _onEdgeStart,
+        onHorizontalDragUpdate: _onEdgeUpdate,
+        onHorizontalDragEnd: _onEdgeEnd,
+        child: SizedBox(
+          width: _sideW,
+          height: double.infinity,
+          child: CoolGlassPanel(
+            radius: 26,
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 28, 12, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 0, 14, 18),
+                      child: Text(
+                        'CoolQuack',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                          color: scheme.onSurface,
+                        ),
                       ),
                     ),
-                  ),
-                  _sideItem(
-                    icon: Icons.home_rounded,
-                    label: '主页',
-                    selected: _tab == 0,
-                    onTap: () => _goTab(0),
-                  ),
-                  const SizedBox(height: 4),
-                  _sideItem(
-                    icon: Icons.person_rounded,
-                    label: '我的',
-                    selected: _tab == 1,
-                    onTap: () => _goTab(1),
-                  ),
-                  const SizedBox(height: 4),
-                  _sideItem(
-                    icon: Icons.explore_rounded,
-                    label: '推荐',
-                    selected: _tab == 2,
-                    onTap: () => _goTab(2),
-                  ),
-                  const Spacer(),
-                  _sideItem(
-                    icon: Icons.settings_rounded,
-                    label: '设置',
-                    selected: false,
-                    onTap: () {
-                      _closeSidebar();
-                      _openSettings();
-                    },
-                  ),
-                  const SizedBox(height: 4),
-                  _sideItem(
-                    icon: Icons.info_outline_rounded,
-                    label: '关于',
-                    selected: false,
-                    onTap: () {
-                      _closeSidebar();
-                      _openAbout();
-                    },
-                  ),
-                ],
+                    _sideItem(
+                      icon: Icons.home_rounded,
+                      label: '主页',
+                      selected: _tab == 0,
+                      onTap: () => _goTab(0),
+                    ),
+                    const SizedBox(height: 4),
+                    _sideItem(
+                      icon: Icons.person_rounded,
+                      label: '我的',
+                      selected: _tab == 1,
+                      onTap: () => _goTab(1),
+                    ),
+                    const SizedBox(height: 4),
+                    _sideItem(
+                      icon: Icons.explore_rounded,
+                      label: '推荐',
+                      selected: _tab == 2,
+                      onTap: () => _goTab(2),
+                    ),
+                    const Spacer(),
+                    _sideItem(
+                      icon: Icons.settings_rounded,
+                      label: '设置',
+                      selected: false,
+                      onTap: () {
+                        _closeSidebar();
+                        _openSettings();
+                      },
+                    ),
+                    const SizedBox(height: 4),
+                    _sideItem(
+                      icon: Icons.info_outline_rounded,
+                      label: '关于',
+                      selected: false,
+                      onTap: () {
+                        _closeSidebar();
+                        _openAbout();
+                      },
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -516,6 +556,7 @@ class _CoolShellState extends State<CoolShell>
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () => _animateSide(1, bouncy: true),
+              onHorizontalDragStart: _onEdgeStart,
               onHorizontalDragUpdate: _onEdgeUpdate,
               onHorizontalDragEnd: _onEdgeEnd,
               child: const SizedBox.expand(),

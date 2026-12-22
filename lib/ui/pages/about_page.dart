@@ -293,8 +293,14 @@ class ChangelogVersion {
 /// 与根目录 [update.md] 同步维护：发版时两处都要加上本版条目。
 const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
-    tag: 'v1.23',
+    tag: 'v1.24',
     expanded: true,
+    body: 'CoolQuack 主页去掉标题栏下方的收藏/下载按钮；主页右划拉出侧边栏、左划收回（不变暗）；'
+        '推荐页改用 MD3 首页结构并保留 squircle 圆角；标题栏及搜索栏的搜索按钮简化为放大镜图标。',
+  ),
+  _ChangelogVersion(
+    tag: 'v1.23',
+    expanded: false,
     body: '默认主题改为 CoolQuack，原默认改名 MD3主题；两套主题的普通圆角全部改为连续曲率 squircle（同心圆角）；'
         'CoolQuack 新增简洁推荐页、重做侧边栏（主页/我的/推荐 + 设置/关于，贴边推出不变暗）与顶部/底部玻璃虚化；'
         '唱片圆形、队列选中项贴边；播放器恢复 Material 实心图标；进度条去半透明圆点、音质框统一半透明灰；'

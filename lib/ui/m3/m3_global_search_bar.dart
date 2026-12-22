@@ -24,12 +24,12 @@ class M3GlobalSearchBar extends StatefulWidget {
     required this.onTap,
     this.onIdentify,
     this.padding = const EdgeInsets.symmetric(horizontal: 16),
-  })  : controller = null,
-        focusNode = null,
-        onSubmitted = null,
-        onChanged = null,
-        autofocus = false,
-        _input = false;
+  }) : controller = null,
+       focusNode = null,
+       onSubmitted = null,
+       onChanged = null,
+       autofocus = false,
+       _input = false;
 
   const M3GlobalSearchBar.input({
     super.key,
@@ -41,8 +41,8 @@ class M3GlobalSearchBar extends StatefulWidget {
     this.onIdentify,
     this.autofocus = false,
     this.padding = const EdgeInsets.symmetric(horizontal: 16),
-  })  : onTap = null,
-        _input = true;
+  }) : onTap = null,
+       _input = true;
 
   final String hintText;
   final VoidCallback? onTap;
@@ -180,10 +180,10 @@ class _M3GlobalSearchBarState extends State<M3GlobalSearchBar>
                     behavior: HitTestBehavior.opaque,
                     onTap: widget._input ? null : _handleTap,
                     child: Padding(
-                        padding: const EdgeInsets.only(left: 8, right: 2),
-                        child: Align(
-                          alignment: Alignment.center,
-                          child: widget._input
+                      padding: const EdgeInsets.only(left: 8, right: 2),
+                      child: Align(
+                        alignment: Alignment.center,
+                        child: widget._input
                             ? TextField(
                                 controller: widget.controller,
                                 focusNode: widget.focusNode,
@@ -242,31 +242,24 @@ class _M3GlobalSearchBarState extends State<M3GlobalSearchBar>
                                   ),
                                 ),
                               ),
-                        ),
                       ),
                     ),
                   ),
+                ),
                 if (ThemeController.instance.isCoolQuack)
-                  // CoolQuack：与左侧识曲按钮对称的 38px 圆形搜索按钮，
-                  // 主题色圆边框，离边框留 5px，不压住输入框。
+                  // CoolQuack：只保留简洁的放大镜图标，去掉图片与圆环。
                   Padding(
                     padding: const EdgeInsets.only(right: 5),
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: widget._input ? _submit : _handleTap,
-                      child: Container(
+                      child: SizedBox(
                         width: 38,
                         height: 38,
-                        padding: const EdgeInsets.all(2),
-                        decoration: CqSquircleDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(color: scheme.primary, width: 2),
-                        ),
-                        child: ClipOval(
-                          child: Image.asset(
-                            'lib/assets/coolquack/search.png',
-                            fit: BoxFit.cover,
-                          ),
+                        child: Icon(
+                          Icons.search_rounded,
+                          size: 22,
+                          color: scheme.primary,
                         ),
                       ),
                     ),
