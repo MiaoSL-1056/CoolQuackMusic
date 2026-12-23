@@ -1644,46 +1644,69 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
         _syncPageControllerForMode(isCarMode);
 
         // CQ：推荐、排行榜、电台在同一纵向页面内依次排列，不再使用分区页签。
-        if (widget.flatCq && !isCarMode && data != null) {
+        // 数据未就绪时同样走无头壳层，避免首帧闪出搜索框与分区按钮。
+        if (widget.flatCq && !isCarMode) {
           final bottomInset = MediaQuery.paddingOf(context).bottom;
-          final flatBody = RefreshIndicator(
-            onRefresh: refresh,
-            child: CustomScrollView(
-              controller: _tabControllers[0],
-              physics: const AlwaysScrollableScrollPhysics(
-                parent: ClampingScrollPhysics(),
-              ),
-              slivers: [
-                const SliverToBoxAdapter(child: SizedBox(height: 80)),
-                ..._recommendSlivers(
-                  data,
-                  isDesktop: isDesktop,
-                  tabletShell: tabletShell,
-                  wideShell: wideShell,
-                ),
-                SliverToBoxAdapter(
-                  child: RankPage(
-                    key: _rankKey,
-                    api: widget.api,
-                    auth: widget.auth,
-                    player: widget.player,
-                    cache: widget.cache,
-                    showNewSongs: false,
-                    embedded: true,
+          final flatBody = data == null
+              ? CustomScrollView(
+                  controller: _tabControllers[0],
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: ClampingScrollPhysics(),
                   ),
-                ),
-                SliverToBoxAdapter(
-                  child: _RadioSection(
-                    key: _radioKey,
-                    api: widget.api,
-                    player: widget.player,
-                    cache: widget.cache,
+                  slivers: [
+                    const SliverToBoxAdapter(child: SizedBox(height: 80)),
+                    if (snapshot.hasError)
+                      SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: _ErrorView(
+                          message: snapshot.error.toString(),
+                          onRetry: refresh,
+                        ),
+                      )
+                    else
+                      const SliverToBoxAdapter(child: _HomeSkeleton()),
+                  ],
+                )
+              : RefreshIndicator(
+                  onRefresh: refresh,
+                  child: CustomScrollView(
+                    controller: _tabControllers[0],
+                    physics: const AlwaysScrollableScrollPhysics(
+                      parent: ClampingScrollPhysics(),
+                    ),
+                    slivers: [
+                      const SliverToBoxAdapter(child: SizedBox(height: 80)),
+                      ..._recommendSlivers(
+                        data,
+                        isDesktop: isDesktop,
+                        tabletShell: tabletShell,
+                        wideShell: wideShell,
+                      ),
+                      SliverToBoxAdapter(
+                        child: RankPage(
+                          key: _rankKey,
+                          api: widget.api,
+                          auth: widget.auth,
+                          player: widget.player,
+                          cache: widget.cache,
+                          showNewSongs: false,
+                          embedded: true,
+                        ),
+                      ),
+                      SliverToBoxAdapter(
+                        child: _RadioSection(
+                          key: _radioKey,
+                          api: widget.api,
+                          player: widget.player,
+                          cache: widget.cache,
+                        ),
+                      ),
+                      SliverToBoxAdapter(
+                        child: SizedBox(height: 150 + bottomInset),
+                      ),
+                    ],
                   ),
-                ),
-                SliverToBoxAdapter(child: SizedBox(height: 150 + bottomInset)),
-              ],
-            ),
-          );
+                );
           return M3HomeScaffold(
             title: '推荐',
             sectionIndex: _sectionIndex,
