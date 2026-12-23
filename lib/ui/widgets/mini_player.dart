@@ -43,6 +43,10 @@ class MiniPlayer extends StatelessWidget {
     if (isLandscape && ThemeController.instance.carModeEnabled) {
       return const SizedBox.shrink();
     }
+    // CQ 使用壳层常驻的播放控制框，不再在二级页面右下角悬挂圆唱片。
+    if (ThemeController.instance.isCoolQuack) {
+      return const SizedBox.shrink();
+    }
 
     // 高频响应 player 更新，仅桌面 Windows 排除语义树
     // （AXTree 竞态）；移动端保留 TalkBack 可读。

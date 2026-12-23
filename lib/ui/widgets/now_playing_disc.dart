@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../../controllers/player_controller.dart';
+import '../../controllers/theme_controller.dart';
 import 'artwork.dart';
 import '../theme/coolquack_ui.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
@@ -287,6 +288,9 @@ class _LiquidGlassDisc extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final isDark = scheme.brightness == Brightness.dark;
+    if (!ThemeController.instance.glassEnabled) {
+      return const SizedBox.expand();
+    }
     return ClipOval(
       child: BackdropFilter(
         filter: ui.ImageFilter.blur(sigmaX: 9, sigmaY: 9),

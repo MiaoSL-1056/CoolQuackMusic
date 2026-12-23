@@ -557,7 +557,9 @@ class _SearchPageState extends State<SearchPage> {
     final size = MediaQuery.sizeOf(context);
     final isCarLandscape =
         size.width > size.height && ThemeController.instance.carModeEnabled;
-    final inContentArea = widget.embedded || isCarLandscape;
+    final inContentArea = widget.embedded ||
+        isCarLandscape ||
+        ThemeController.instance.isCoolQuack;
     Navigator.of(context, rootNavigator: !inContentArea).push(
       MaterialPageRoute<void>(
         fullscreenDialog: !inContentArea,
@@ -655,7 +657,9 @@ class _SearchPageState extends State<SearchPage> {
     if (widget.embedded) {
       final query = _controller.text.trim();
       return Scaffold(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        backgroundColor: ThemeController.instance.isCoolQuack
+            ? Colors.transparent
+            : Theme.of(context).scaffoldBackgroundColor,
         body: AdaptiveContentPadding(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

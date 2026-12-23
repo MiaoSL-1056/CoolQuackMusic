@@ -32,6 +32,7 @@ import 'artist_detail_page.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
 import '../cool/cool_sheet.dart';
+import '../cool/cool_widgets.dart';
 /// 缓存中完整歌单歌曲列表的 key 后缀。
 const _fullSongsCacheSuffix = '_full';
 
@@ -1998,24 +1999,56 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                       ],
                       flexibleSpace: _isSearching
                           ? null
-                          : FlexibleSpaceBar(
-                              stretchModes: const [StretchMode.zoomBackground],
-                              background: _HeroHeader(
-                                info: _info ?? widget.playlist,
-                                isInLibrary: _isInLibrary,
-                                showCollect: !widget.readOnly &&
-                                    !_isAlbum &&
-                                    !_isDailyRecommend,
-                                mutating: _isMutating,
-                                downloading: _isBatchDownloading,
-                                downloadAvailable: widget
-                                        .player.downloadController !=
-                                    null,
-                                onShare: _sharePlaylist,
-                                onCollect: _collectPlaylist,
-                                onMore: _showPlaylistActionSheet,
-                                onDownloadAll: _downloadAll,
-                              ),
+                          : Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                FlexibleSpaceBar(
+                                  stretchModes: const [
+                                    StretchMode.zoomBackground,
+                                  ],
+                                  background: _HeroHeader(
+                                    info: _info ?? widget.playlist,
+                                    isInLibrary: _isInLibrary,
+                                    showCollect:
+                                        !widget.readOnly &&
+                                        !_isAlbum &&
+                                        !_isDailyRecommend,
+                                    mutating: _isMutating,
+                                    downloading: _isBatchDownloading,
+                                    downloadAvailable:
+                                        widget.player.downloadController !=
+                                        null,
+                                    onShare: _sharePlaylist,
+                                    onCollect: _collectPlaylist,
+                                    onMore: _showPlaylistActionSheet,
+                                    onDownloadAll: _downloadAll,
+                                  ),
+                                ),
+                                if (ThemeController.instance.isCoolQuack)
+                                  AnimatedBuilder(
+                                    animation: _scrollController,
+                                    builder: (context, _) {
+                                      final delta =
+                                          _heroExpandedHeight - kToolbarHeight;
+                                      final collapsed =
+                                          _scrollController.hasClients &&
+                                          (delta <= 0 ||
+                                              _scrollController.offset >
+                                                  delta - 48);
+                                      return IgnorePointer(
+                                        child: AnimatedOpacity(
+                                          opacity: collapsed ? 1 : 0,
+                                          duration: const Duration(
+                                            milliseconds: 180,
+                                          ),
+                                          child: const CoolFrostedBar(
+                                            child: SizedBox.expand(),
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                              ],
                             ),
                     ),
                     if (_isInitialLoading)
@@ -3334,16 +3367,17 @@ class ListStickyBar extends StatelessWidget {
     final effectiveRadius =
         (topRadiusOverride ?? (flatTop ? 0.0 : AppRadius.lg))
             .clamp(0.0, AppRadius.lg);
+    final cool = ThemeController.instance.isCoolQuack;
 
-    return Container(
+    final bar = Container(
       decoration: CqSquircleDecoration(
-        color: colorScheme.surface,
+        color: cool ? Colors.transparent : colorScheme.surface,
         borderRadius: effectiveRadius <= 0
             ? BorderRadius.zero
             : BorderRadius.vertical(
                 top: Radius.circular(effectiveRadius),
               ),
-        boxShadow: effectiveRadius <= 0
+        boxShadow: cool || effectiveRadius <= 0
             ? null
             : [
                 BoxShadow(
@@ -3505,6 +3539,10 @@ class ListStickyBar extends StatelessWidget {
               ],
             ),
     );
+    if (cool) {
+      return CoolFrostedBar(radius: effectiveRadius, child: bar);
+    }
+    return bar;
   }
 }
 

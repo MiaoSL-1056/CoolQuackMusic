@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../controllers/theme_controller.dart';
+
 import '../../controllers/auth_controller.dart';
 import '../../controllers/player_controller.dart';
 import '../../services/music_api.dart';
@@ -66,7 +68,7 @@ class PlaybackSettingsPage extends StatelessWidget {
         animation: player,
         builder: (context, _) {
           return ListView(
-            padding: const EdgeInsets.fromLTRB(18, 10, 18, 32),
+            padding: EdgeInsets.fromLTRB(18, 10, 18, ThemeController.instance.isCoolQuack ? 140 : 32),
             children: [
               PlaybackSettingsSection(
                 api: api,

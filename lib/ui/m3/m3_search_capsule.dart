@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import '../../controllers/theme_controller.dart';
+import '../cool/cool_theme.dart';
 import '../cool/cool_widgets.dart';
 
 /// 设计稿的搜索胶囊（自带输入能力）。
@@ -106,7 +107,7 @@ class M3SearchCapsuleState extends State<M3SearchCapsule> {
         child: Builder(
           builder: (context) {
             final cool = ThemeController.instance.isCoolQuack;
-            if (!cool) {
+            if (!cool || !ThemeController.instance.glassEnabled) {
               return CustomPaint(
                 painter: _CapsuleBorderPainter(color: scheme.primary, width: 3),
                 child: _buildRow(context, scheme),
@@ -116,6 +117,7 @@ class M3SearchCapsuleState extends State<M3SearchCapsule> {
               useOwnLayer: true,
               allowElevation: false,
               glowIntensity: 0,
+              quality: coolGlassQuality,
               height: 48,
               padding: EdgeInsets.zero,
               shape: const LiquidRoundedSuperellipse(borderRadius: 24),

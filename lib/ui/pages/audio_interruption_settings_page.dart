@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../controllers/theme_controller.dart';
 import 'package:flutter/services.dart';
 
 import '../../controllers/player_controller.dart';
@@ -29,7 +31,7 @@ class AudioInterruptionSettingsPage extends StatelessWidget {
           animation: player,
           builder: (context, _) {
             return ListView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+              padding: EdgeInsets.fromLTRB(16, 12, 16, ThemeController.instance.isCoolQuack ? 140 : 32),
               children: [
                 // Info banner
                 Container(

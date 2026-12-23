@@ -115,7 +115,7 @@ void main() {
     api.checkResult = () => const QrCheckResult(status: 1);
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
-    expect(find.text('请使用酷狗音乐App扫码'), findsOneWidget);
+    expect(find.text('请使用酷狗音乐App扫码'), findsNothing);
     expect(
       tester.widget<Image>(find.byType(Image)).image,
       providerBefore,
@@ -161,9 +161,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(api.qrCodeCalls, 1);
 
+    await tester.ensureVisible(find.text('刷新二维码'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('刷新二维码'));
     await tester.pumpAndSettle();
     expect(api.qrCodeCalls, 2);
-    expect(find.text('请使用酷狗音乐App扫码'), findsOneWidget);
+    expect(find.text('请使用酷狗音乐App扫码'), findsNothing);
   });
 }

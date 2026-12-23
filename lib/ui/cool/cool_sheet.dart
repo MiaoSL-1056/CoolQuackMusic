@@ -22,7 +22,7 @@ Future<T?> showCoolBottomSheet<T>({
   bool enableDrag = true,
   BoxConstraints? constraints,
   Offset? anchorPoint,
-  bool useRootNavigator = false,
+  bool useRootNavigator = true,
   RouteSettings? routeSettings,
   AnimationController? transitionAnimationController,
 }) {

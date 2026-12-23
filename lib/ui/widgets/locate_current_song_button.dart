@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../../controllers/theme_controller.dart';
+import '../cool/cool_theme.dart';
 import '../cool/cool_widgets.dart';
 
 /// 「定位到当前播放」圆形悬浮按钮（歌单/列表页右下角）。
@@ -25,7 +26,8 @@ class LocateCurrentSongButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    if (ThemeController.instance.isCoolQuack) {
+    if (ThemeController.instance.isCoolQuack &&
+        ThemeController.instance.glassEnabled) {
       return Semantics(
         label: '定位到当前播放',
         button: true,
@@ -33,7 +35,7 @@ class LocateCurrentSongButton extends StatelessWidget {
           message: '定位到当前播放',
           child: GlassContainer(
             useOwnLayer: true,
-            quality: GlassQuality.premium,
+            quality: coolGlassButtonQuality,
             glowIntensity: 0,
             settings: coolGlassSettings(context),
             shape: const LiquidOval(),

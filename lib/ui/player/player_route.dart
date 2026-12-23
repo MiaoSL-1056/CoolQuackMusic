@@ -45,8 +45,10 @@ class PlayerPageRoute<T> extends PageRouteBuilder<T> {
     );
     if (!ThemeController.instance.isCoolQuack) return slide;
 
-    // CQ：整页（连同边框与圆角）从底部胶囊矩形放大成播放页，返回时
-    // 原路缩回胶囊；不再只让封面唱片单独飞。
+    // CQ：底栏整框「展开」成播放页，返回时原路收拢。这里不缩放整页
+    // 内容（避免压缩/变形），而是让可视窗口（圆角框）从底部胶囊矩形
+    // 连续长大到全屏，页面内容按全尺寸从底部逐渐露出；同时用透明度
+    // 让底栏内容与新页面交叉过渡，封面再由 Hero 穿插飞到播放页封面。
     final screen = MediaQuery.sizeOf(context);
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     final from =
@@ -64,15 +66,14 @@ class PlayerPageRoute<T> extends PageRouteBuilder<T> {
       builder: (context, child) {
         final t = curved.value.clamp(0.0, 1.0);
         final rect = Rect.lerp(from, to, t)!;
-        final sx = (rect.width / screen.width).clamp(0.001, 1.0);
-        final sy = (rect.height / screen.height).clamp(0.001, 1.0);
-        return Transform(
-          alignment: Alignment.topLeft,
-          transform: Matrix4.identity()
-            ..translate(rect.left, rect.top)
-            ..scale(sx, sy),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(32 * (1 - t)),
+        final opacity = Curves.easeInOut.transform(t);
+        return Opacity(
+          opacity: opacity,
+          child: ClipPath(
+            clipper: _CqCapsuleRevealClipper(
+              rect: rect,
+              radius: 32 * (1 - t),
+            ),
             child: child,
           ),
         );
@@ -90,21 +91,49 @@ class PlayerPageRoute<T> extends PageRouteBuilder<T> {
     final size = MediaQuery.sizeOf(context);
     final landscape = size.width > size.height;
     final isCarMode = ThemeController.instance.carModeEnabled;
+    // CQ 的普通页面处在壳层嵌套 Navigator 里，播放页必须推在根导航上：
+    // 这样侧栏/底栏留在下层，播放页切换时底栏还能作为展开动画的起点。
+    final navigator = ThemeController.instance.isCoolQuack
+        ? Navigator.of(context, rootNavigator: true)
+        : Navigator.of(context);
 
     if (isDesktopFormFactor || (landscape && isCarMode)) {
-      return Navigator.of(context).push<T>(
+      return navigator.push<T>(
         DesktopPlayerPageRoute<T>(
           builder: (_) => PlayerPage(player: player, auth: auth),
         ),
       );
     }
-    return Navigator.of(context).push<T>(
+    return navigator.push<T>(
       PlayerPageRoute(
         origin: origin,
         builder: (_) => PlayerPage(player: player, auth: auth),
       ),
     );
   }
+}
+
+class _CqCapsuleRevealClipper extends CustomClipper<Path> {
+  const _CqCapsuleRevealClipper({required this.rect, required this.radius});
+
+  final Rect rect;
+  final double radius;
+
+  @override
+  Path getClip(Size size) {
+    final rounded = rect.shift(Offset.zero);
+    return Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          rounded,
+          Radius.circular(radius.clamp(0.0, 32.0)),
+        ),
+      );
+  }
+
+  @override
+  bool shouldReclip(_CqCapsuleRevealClipper oldClipper) =>
+      oldClipper.rect != rect || oldClipper.radius != radius;
 }
 
 /// PC 桌面端/车机横屏的整屏播放页路由。

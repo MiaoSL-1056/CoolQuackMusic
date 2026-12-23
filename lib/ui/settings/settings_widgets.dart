@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../form_factor.dart';
 import '../theme/coolquack_ui.dart';
 import '../../controllers/theme_controller.dart';
-import '../theme/salt_tokens.dart';
-import '../cool/cool_widgets.dart';
 import '../theme/squircle.dart';
 
 /// 字号档位对应的中文文案。
@@ -50,19 +47,28 @@ class SettingsCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cool = ThemeController.instance.isCoolQuack;
     if (cool) {
-      // CQ 设置分组：真正落在玻璃层里，透出全局底色与高饱和折射色。
-      return GlassContainer(
-        useOwnLayer: true,
-        quality: GlassQuality.standard,
-        glowIntensity: 0,
-        settings: coolGlassSettings(context),
-        shape: LiquidRoundedSuperellipse(
-          borderRadius: SaltTokens.cornerMedium,
+      // CQ：设置分类回到圆角卡片容器；行内不显示前置图标与说明副标题。
+      final scheme = Theme.of(context).colorScheme;
+      return Container(
+        decoration: ShapeDecoration(
+          color: scheme.surface,
+          shape: squircle(
+            18,
+            side: BorderSide(
+              color: scheme.outlineVariant.withValues(alpha: .16),
+            ),
+          ),
+          shadows: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? .22 : .05),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
+          ],
         ),
-        clipBehavior: Clip.antiAlias,
         child: Material(
           color: Colors.transparent,
-          shape: squircle(SaltTokens.cornerMedium),
+          shape: squircle(18),
           clipBehavior: Clip.antiAlias,
           child: Column(mainAxisSize: MainAxisSize.min, children: children),
         ),
@@ -71,31 +77,26 @@ class SettingsCard extends StatelessWidget {
     final card = Container(
       decoration: ShapeDecoration(
         shape: squircle(
-          cool ? SaltTokens.cornerMedium : 16,
-          side: cool
-              ? BorderSide.none
-              : BorderSide(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: .10)
-                      : Colors.white.withValues(alpha: .92),
-                  width: 1.1,
-                ),
+          16,
+          side: BorderSide(
+            color: isDark
+                ? Colors.white.withValues(alpha: .10)
+                : Colors.white.withValues(alpha: .92),
+            width: 1.1,
+          ),
         ),
-        color: cool
-            ? Theme.of(context).colorScheme.surfaceContainerLow
-            : (isDark ? Colors.white.withValues(alpha: .06) : Colors.white),
+        color: isDark ? Colors.white.withValues(alpha: .06) : Colors.white,
         shadows: [
-          if (!cool)
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? .18 : .06),
-              blurRadius: 10,
-              offset: const Offset(0, 3),
-            ),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? .18 : .06),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
         ],
       ),
       child: Material(
         color: Colors.transparent,
-        shape: squircle(cool ? SaltTokens.cornerMedium : 16),
+        shape: squircle(16),
         clipBehavior: Clip.antiAlias,
         child: Column(mainAxisSize: MainAxisSize.min, children: children),
       ),
@@ -129,6 +130,71 @@ class SettingsTile extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final effectiveColor = iconColor ?? colorScheme.primary;
+
+    if (ThemeController.instance.isCoolQuack) {
+      final status = subtitle?.trim();
+      final showStatus =
+          status != null && status.isNotEmpty && status.length <= 14;
+      return Material(
+        color: Colors.transparent,
+        child: InkWell(
+          mouseCursor: isDesktopFormFactor
+              ? (onTap != null
+                    ? SystemMouseCursors.click
+                    : SystemMouseCursors.basic)
+              : null,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      color: titleColor ?? colorScheme.onSurface,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 15,
+                    ),
+                  ),
+                ),
+                if (loading)
+                  SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.0,
+                      color: effectiveColor,
+                    ),
+                  )
+                else if (showStatus)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 10),
+                    child: Text(
+                      status,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                if (onTap != null)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 4),
+                    child: Icon(
+                      Icons.chevron_right_rounded,
+                      size: 19,
+                      color: colorScheme.onSurfaceVariant.withValues(alpha: .5),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
 
     return Material(
       color: Colors.transparent,
@@ -196,7 +262,8 @@ class SettingsTile extends StatelessWidget {
                         fontSize: 15,
                       ),
                     ),
-                    if (subtitle != null) ...[
+                    if (subtitle != null &&
+                        !ThemeController.instance.isCoolQuack) ...[
                       const SizedBox(height: 2),
                       Text(
                         subtitle!,
@@ -250,6 +317,41 @@ class SettingsSwitchTile extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final effectiveColor = iconColor ?? colorScheme.primary;
 
+    if (ThemeController.instance.isCoolQuack) {
+      return Material(
+        color: Colors.transparent,
+        child: InkWell(
+          mouseCursor: isDesktopFormFactor
+              ? (onChanged != null
+                    ? SystemMouseCursors.click
+                    : SystemMouseCursors.basic)
+              : null,
+          onTap: onChanged == null ? null : () => onChanged!(!value),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      color: colorScheme.onSurface,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 15,
+                    ),
+                  ),
+                ),
+                Switch(
+                  value: value,
+                  onChanged: onChanged,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -299,7 +401,8 @@ class SettingsSwitchTile extends StatelessWidget {
                         fontSize: 15,
                       ),
                     ),
-                    if (subtitle != null) ...[
+                    if (subtitle != null &&
+                        !ThemeController.instance.isCoolQuack) ...[
                       const SizedBox(height: 2),
                       Text(
                         subtitle!,
@@ -334,7 +437,7 @@ class SettingsDivider extends StatelessWidget {
   Widget build(BuildContext context) {
     return Divider(
       height: 1,
-      indent: 64,
+      indent: ThemeController.instance.isCoolQuack ? 16 : 64,
       color: Theme.of(
         context,
       ).colorScheme.outlineVariant.withValues(alpha: .24),

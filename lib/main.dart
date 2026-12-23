@@ -896,7 +896,6 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
                 desktop: isDesktopFormFactor,
                 fontFamily: appFont?.family,
                 fontFamilyFallback: appFont?.fallback,
-                baseTextTheme: coolLight.textTheme,
               );
         var darkTheme = _theme.isCoolQuack
             ? coolDark
@@ -905,7 +904,6 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
                 desktop: isDesktopFormFactor,
                 fontFamily: appFont?.family,
                 fontFamilyFallback: appFont?.fallback,
-                baseTextTheme: coolDark.textTheme,
               );
         // 自定义背景只在播放界面生效，不再让全局 Scaffold 透明。
         if (!_loggedThemeBuild) {
@@ -1016,9 +1014,18 @@ class _CoolBackdrop extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final glassEnabled = ThemeController.instance.glassEnabled;
+    if (!glassEnabled) {
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          color: dark ? Colors.black : const Color(0xFFF4F6FB),
+        ),
+        child: child,
+      );
+    }
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: dark ? const Color(0xFF0A0C12) : const Color(0xFFF4F6FB),
+        color: dark ? Colors.black : const Color(0xFFF4F6FB),
       ),
       child: Stack(
         fit: StackFit.expand,

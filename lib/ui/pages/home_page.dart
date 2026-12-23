@@ -2285,7 +2285,10 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
   /// 设计稿搜索胶囊内的识曲入口（防抖与全屏路由与搜索页一致）。
   void _openIdentify() {
     if (!IdentifyService.tryConsumeEntry()) return;
-    Navigator.of(context, rootNavigator: true).push(
+    final navigator = ThemeController.instance.isCoolQuack
+        ? Navigator.of(context)
+        : Navigator.of(context, rootNavigator: true);
+    navigator.push(
       MaterialPageRoute<void>(
         fullscreenDialog: true,
         builder: (_) => IdentifyPage(

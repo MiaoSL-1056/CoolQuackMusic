@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../controllers/theme_controller.dart';
+
 import '../../controllers/player_controller.dart';
 import '../../services/status_bar_lyrics_service.dart';
 import '../settings/settings_widgets.dart';
@@ -64,7 +66,7 @@ class _StatusBarLyricsSettingsPageState
     return Scaffold(
       appBar: AppBar(title: const Text('状态栏歌词')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+        padding: EdgeInsets.fromLTRB(16, 8, 16, ThemeController.instance.isCoolQuack ? 140 : 40),
         children: [
           Text(
             '将在歌曲播放时展示歌词',

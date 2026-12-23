@@ -17,6 +17,7 @@ import '../widgets/locate_current_song_button.dart';
 import '../widgets/artwork.dart';
 import '../widgets/queue_sheet.dart';
 import 'cool_collection_page.dart';
+import 'cool_downloads_page.dart';
 import 'cool_library_page.dart';
 import 'cool_widgets.dart';
 
@@ -58,8 +59,14 @@ class _CoolShellState extends State<CoolShell>
     with SingleTickerProviderStateMixin {
   /// 0 = 主页（收藏），1 = 我的，2 = 推荐。
   late int _tab = widget.startupPage.coolTab;
+  late bool _homeDownloads = widget.startupPage.coolDownload;
   final GlobalKey<CoolCollectionPageState> _collectionKey =
       GlobalKey<CoolCollectionPageState>();
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+  late final _CoolNavigatorObserver _routeObserver =
+      _CoolNavigatorObserver(_onNestedRouteDepthChanged);
+  int _nestedRouteDepth = 1;
+  final ValueNotifier<int> _rootRevision = ValueNotifier(0);
   final GlobalKey _miniOriginKey = GlobalKey();
   final ValueNotifier<double> _miniLift = ValueNotifier(0.0);
   bool _miniDragging = false;
@@ -141,12 +148,18 @@ class _CoolShellState extends State<CoolShell>
   }
 
   void _goTab(int t) {
-    setState(() => _tab = t);
+    _navigatorKey.currentState?.popUntil((route) => route.isFirst);
+    setState(() {
+      _tab = t;
+      // 点侧栏「收藏」回到收藏列表；启动页为「下载」时也能切回来。
+      if (t == 0) _homeDownloads = false;
+    });
+    _rootRevision.value++;
     _closeSidebar();
   }
 
   void _openSearch() {
-    Navigator.of(context).push(
+    _navigatorKey.currentState?.push(
       searchPageRoute(
         builder: (_) => SearchPage(
           api: widget.api,
@@ -158,7 +171,7 @@ class _CoolShellState extends State<CoolShell>
   }
 
   void _openSettings() {
-    Navigator.of(context).push(
+    _navigatorKey.currentState?.push(
       MaterialPageRoute<void>(
         builder: (_) => SettingsPage(
           api: widget.api,
@@ -174,15 +187,21 @@ class _CoolShellState extends State<CoolShell>
   }
 
   void _openAbout() {
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => AboutPage(api: widget.api)));
+    _navigatorKey.currentState?.push(
+      MaterialPageRoute<void>(builder: (_) => AboutPage(api: widget.api)),
+    );
+  }
+
+  void _onNestedRouteDepthChanged(int depth) {
+    if (!mounted || _nestedRouteDepth == depth) return;
+    setState(() => _nestedRouteDepth = depth);
   }
 
   @override
   void dispose() {
     _side.dispose();
     _miniLift.dispose();
+    _rootRevision.dispose();
     super.dispose();
   }
 
@@ -246,96 +265,138 @@ class _CoolShellState extends State<CoolShell>
   String get _title {
     if (_tab == 1) return '我的';
     if (_tab == 2) return '推荐';
-    return '收藏';
+    return _homeDownloads ? '下载' : '收藏';
   }
 
   Widget _main(BuildContext context) {
     final topInset = MediaQuery.paddingOf(context).top;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
-    final pagePad = topInset + 76;
     return Stack(
       children: [
         Positioned.fill(
+          key: const ValueKey('cq-main-content'),
           child: GestureDetector(
+            // Parent recognizer sees swipes on all nested pages without taking
+            // their taps; the player page is pushed on the root Navigator and
+            // therefore remains outside this CQ drawer gesture layer.
             behavior: HitTestBehavior.translucent,
             onHorizontalDragStart: _onEdgeStart,
             onHorizontalDragUpdate: _onEdgeUpdate,
             onHorizontalDragEnd: _onEdgeEnd,
-            child: IndexedStack(
-              index: _tab,
-              children: [
-              CoolCollectionPage(
-                key: _collectionKey,
-                api: widget.api,
-                auth: widget.auth,
-                player: widget.player,
-                topPadding: pagePad.toDouble(),
+            child: NavigatorPopHandler<Object?>(
+              onPopWithResult: (_) => _navigatorKey.currentState?.maybePop(),
+              child: Navigator(
+                key: _navigatorKey,
+                observers: [_routeObserver],
+                onGenerateRoute: (settings) => MaterialPageRoute<void>(
+                  settings: settings,
+                  builder: _tabStack,
+                ),
               ),
-              CoolLibraryPage(
-                api: widget.api,
-                auth: widget.auth,
-                player: widget.player,
-                downloads: widget.downloads,
-                localMusic: widget.localMusic,
-                topPadding: pagePad.toDouble(),
-              ),
-              HomePage(
-                key: const ValueKey('cool-md3-recommend-home'),
-                api: widget.api,
-                auth: widget.auth,
-                player: widget.player,
-                cache: widget.cache,
-                theme: widget.theme,
-                downloads: widget.downloads,
-                localMusic: widget.localMusic,
-                sectionIndex: 1,
-                fixedHeaderInShell: true,
-                flatCq: true,
-              ),
-              ],
             ),
           ),
         ),
+        // 标题栏只在 CQ 根页显示；二级页面保留自己的标题栏。
+        if (_nestedRouteDepth <= 1)
+          Positioned(
+            key: const ValueKey('cq-top-bar'),
+            top: topInset + 12,
+            left: 12,
+            right: 12,
+            child: _topBar(context),
+          ),
+        // 全局播放控制框由壳层常驻，不跟着二级页面重建/消失。
         Positioned(
-          top: topInset + 12,
-          left: 12,
-          right: 12,
-          child: _topBar(context),
-        ),
-        Positioned(
+          key: const ValueKey('cq-mini-player'),
           left: 12,
           right: 12,
           bottom: 12 + bottomInset,
           child: _miniPlayer(context),
         ),
-        // 底栏胶囊右上方的小定位按钮：与胶囊右缘对齐，定位到收藏列表中
-        // 正在播放的歌曲（不在收藏里时给提示）。
-        AnimatedBuilder(
-          animation: widget.player,
-          builder: (context, _) {
-            if (widget.player.currentSong == null) {
-              return const SizedBox.shrink();
-            }
-            return Positioned(
-              right: 12,
-              bottom: 12 + bottomInset + 64 + 8,
-              child: LocateCurrentSongButton(
-                size: 40,
-                onPressed: () {
-                  if (_tab != 0) {
-                    setState(() => _tab = 0);
-                    WidgetsBinding.instance.addPostFrameCallback((_) {
-                      _collectionKey.currentState?.locateCurrentSong();
-                    });
-                    return;
-                  }
-                  _collectionKey.currentState?.locateCurrentSong();
-                },
-              ),
-            );
-          },
-        ),
+        // 根主页的定位按钮：与长播放框右缘对齐。
+        if (_nestedRouteDepth <= 1)
+          AnimatedBuilder(
+            key: const ValueKey('cq-locate'),
+            animation: widget.player,
+            builder: (context, _) {
+              if (widget.player.currentSong == null) {
+                return const SizedBox.shrink();
+              }
+              return Positioned(
+                right: 12,
+                bottom: 12 + bottomInset + 64 + 8,
+                child: LocateCurrentSongButton(
+                  size: 40,
+                  onPressed: () {
+                    if (_tab != 0 || _homeDownloads) {
+                      _navigatorKey.currentState
+                          ?.popUntil((route) => route.isFirst);
+                      setState(() {
+                        _tab = 0;
+                        _homeDownloads = false;
+                      });
+                      _rootRevision.value++;
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        _collectionKey.currentState?.locateCurrentSong();
+                      });
+                      return;
+                    }
+                    _collectionKey.currentState?.locateCurrentSong();
+                  },
+                ),
+              );
+            },
+          ),
       ],
+    );
+  }
+
+  Widget _tabStack(BuildContext context) {
+    return ValueListenableBuilder<int>(
+      valueListenable: _rootRevision,
+      builder: (context, _, __) {
+        final pagePad = MediaQuery.paddingOf(context).top + 76;
+        return IndexedStack(
+          index: _tab,
+          children: [
+            _homeDownloads
+                ? CoolDownloadsPage(
+                    auth: widget.auth,
+                    player: widget.player,
+                    downloads: widget.downloads,
+                    topPadding: pagePad.toDouble(),
+                  )
+                : CoolCollectionPage(
+                    key: _collectionKey,
+                    api: widget.api,
+                    auth: widget.auth,
+                    player: widget.player,
+                    topPadding: pagePad.toDouble(),
+                  ),
+            CoolLibraryPage(
+              api: widget.api,
+              auth: widget.auth,
+              player: widget.player,
+              downloads: widget.downloads,
+              localMusic: widget.localMusic,
+              topPadding: pagePad.toDouble(),
+            ),
+            HomePage(
+              key: const ValueKey('cool-md3-recommend-home'),
+              api: widget.api,
+              auth: widget.auth,
+              player: widget.player,
+              cache: widget.cache,
+              theme: widget.theme,
+              downloads: widget.downloads,
+              localMusic: widget.localMusic,
+              sectionIndex: 1,
+              fixedHeaderInShell: true,
+              flatCq: true,
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -364,8 +425,7 @@ class _CoolShellState extends State<CoolShell>
               ),
             ),
           ),
-          if (_tab != 2)
-            GestureDetector(
+          GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: _openSearch,
               child: SizedBox(
@@ -414,12 +474,15 @@ class _CoolShellState extends State<CoolShell>
               onVerticalDragEnd: _onMiniDragEnd,
               child: Row(
                 children: [
-                  ClipPath(
-                    clipper: ShapeBorderClipper(shape: const CircleBorder()),
-                    child: Artwork(
-                      url: song.coverUrl,
-                      size: 46,
-                      borderRadius: 23,
+                  Hero(
+                    tag: 'player_cover',
+                    child: ClipPath(
+                      clipper: ShapeBorderClipper(shape: const CircleBorder()),
+                      child: Artwork(
+                        url: song.coverUrl,
+                        size: 46,
+                        borderRadius: 23,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -531,11 +594,15 @@ class _CoolShellState extends State<CoolShell>
                             icon: Theme.of(context).brightness == Brightness.dark
                                 ? Icons.light_mode_rounded
                                 : Icons.dark_mode_rounded,
-                            onPressed: () => widget.theme.setThemeMode(
-                              Theme.of(context).brightness == Brightness.dark
-                                  ? ThemeMode.light
-                                  : ThemeMode.dark,
-                            ),
+                            onPressed: () {
+                              final dark =
+                                  Theme.of(context).brightness ==
+                                  Brightness.dark;
+                              widget.theme.setThemeMode(
+                                dark ? ThemeMode.light : ThemeMode.dark,
+                              );
+                              if (mounted) setState(() {});
+                            },
                             size: 38,
                           ),
                         ],
@@ -544,8 +611,24 @@ class _CoolShellState extends State<CoolShell>
                     _sideItem(
                       icon: Icons.music_note_rounded,
                       label: '收藏',
-                      selected: _tab == 0,
+                      selected: _tab == 0 && !_homeDownloads,
                       onTap: () => _goTab(0),
+                    ),
+                    const SizedBox(height: 7),
+                    _sideItem(
+                      icon: Icons.download_rounded,
+                      label: '下载',
+                      selected: _tab == 0 && _homeDownloads,
+                      onTap: () {
+                        _navigatorKey.currentState
+                            ?.popUntil((route) => route.isFirst);
+                        setState(() {
+                          _tab = 0;
+                          _homeDownloads = true;
+                        });
+                        _rootRevision.value++;
+                        _closeSidebar();
+                      },
                     ),
                     const SizedBox(height: 7),
                     _sideItem(
@@ -657,6 +740,43 @@ class _CoolShellState extends State<CoolShell>
 }
 
 /// CQ 标题栏放大镜：圆环与手柄统一 2.2px 笔画，避免 Material 图标粗细不一。
+class _CoolNavigatorObserver extends NavigatorObserver {
+  _CoolNavigatorObserver(this.onDepthChanged);
+
+  final ValueChanged<int> onDepthChanged;
+  var _depth = 1;
+
+  void _emit() => onDepthChanged(_depth < 1 ? 1 : _depth);
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    // 初始路由 previousRoute 为空，仍视为根页（depth=1）；后续页每推一层
+    // +1，避免依赖初始 didPush 是否上报导致顶栏显隐错位。
+    _depth = previousRoute == null ? 1 : (_depth + 1).clamp(1, 1000);
+    _emit();
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _depth = (_depth - 1).clamp(1, 1000);
+    _emit();
+  }
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _depth = (_depth - 1).clamp(1, 1000);
+    _emit();
+  }
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    if (newRoute != null && oldRoute == null) {
+      _depth = (_depth + 1).clamp(1, 1000);
+      _emit();
+    }
+  }
+}
+
 class _CqSearchGlyph extends StatelessWidget {
   const _CqSearchGlyph({required this.size, required this.color});
 

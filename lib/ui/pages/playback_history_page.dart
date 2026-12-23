@@ -179,9 +179,7 @@ class _PlaybackHistoryPageState extends State<PlaybackHistoryPage> {
       pinned: true,
       // 全局 AppBarTheme 背景透明，歌曲上滑会从标题/清空按钮下透出来；
       // 与歌单详情页同写法：不透明 surface 遮挡滚动内容。
-      backgroundColor: ThemeController.instance.isCoolQuack
-          ? Colors.transparent
-          : colorScheme.surface,
+      backgroundColor: colorScheme.surface,
       surfaceTintColor: Colors.transparent,
       title: const Text(
         '播放历史',

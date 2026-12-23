@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../controllers/auth_controller.dart';
 import '../../controllers/player_controller.dart';
+import '../../controllers/theme_controller.dart';
 import '../../models/music_models.dart';
 import '../../services/music_api.dart';
 import '../widgets/toast.dart';
@@ -190,7 +191,10 @@ Future<T?> _showPickerList<T>(
                     final subtitle = subtitleOf?.call(item);
                     return ListTile(
                       title: Text(titleOf(item)),
-                      subtitle: subtitle == null ? null : Text(subtitle),
+                      subtitle: subtitle == null ||
+                              ThemeController.instance.isCoolQuack
+                          ? null
+                          : Text(subtitle),
                       onTap: () => Navigator.of(sheetContext).pop(item),
                     );
                   },

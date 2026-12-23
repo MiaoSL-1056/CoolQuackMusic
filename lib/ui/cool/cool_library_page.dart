@@ -10,10 +10,10 @@ import '../pages/cloud_drive_page.dart';
 import '../pages/downloaded_songs_page.dart';
 import '../pages/local_songs_page.dart';
 import '../pages/playback_history_page.dart';
-import '../pages/login_page.dart';
 import '../pages/playlist_detail_page.dart';
 import '../theme/squircle.dart';
 import '../widgets/artwork.dart';
+import '../widgets/account_switcher_sheet.dart';
 import 'cool_widgets.dart';
 
 /// CoolQuack 全新「我的」：头像卡 + 四宫格鸭子入口 + 歌单分组。
@@ -63,13 +63,15 @@ class _CoolLibraryPageState extends State<CoolLibraryPage> {
         final collected = widget.auth.collectedPlaylists;
         final albums = widget.auth.collectedAlbums;
         final loggedIn = widget.auth.isLoggedIn;
-        final nickname = loggedIn
-            ? (widget.auth.profile?.nickname ??
-                  widget.auth.session?.nickname ??
-                  '未登录')
-            : '未登录';
-        final avatar = widget.auth.profile?.avatarUrl ??
-            widget.auth.session?.avatarUrl;
+        final profile = widget.auth.profile;
+        final nickname = profile?.nickname ?? 'CoolQuack 用户';
+        final avatar = profile?.avatarUrl ?? widget.auth.session?.avatarUrl;
+        final vipInfo = widget.auth.vipInfo;
+        final hasVip = vipInfo?.hasVip ?? false;
+        final expiry = vipInfo?.expiryDisplay;
+        final statusText = hasVip && expiry != null
+            ? expiry
+            : (loggedIn ? '已登录' : '未登录');
         return ListView(
           padding: EdgeInsets.only(top: widget.topPadding, bottom: 150),
           children: [
@@ -80,35 +82,29 @@ class _CoolLibraryPageState extends State<CoolLibraryPage> {
                 padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
                 child: CoolPress(
                   scale: .98,
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => LoginPage(
-                        auth: widget.auth,
-                        api: widget.api,
-                        isAddAccount: loggedIn,
-                      ),
-                    ),
+                  onTap: () => showAccountSwitcherSheet(
+                    context,
+                    widget.auth,
+                    widget.api,
                   ),
                   child: Row(
                     children: [
-                      ClipPath(
-                        clipper:
-                            ShapeBorderClipper(shape: squircle(22)),
+                      ClipOval(
                         child: SizedBox(
-                          width: 58,
-                          height: 58,
+                          width: 54,
+                          height: 54,
                           child: avatar == null
                               ? ColoredBox(
-                                  color: scheme.primary
-                                      .withValues(alpha: .16),
+                                  color: scheme.surfaceContainerHighest,
                                   child: Icon(
                                     Icons.person_rounded,
                                     color: scheme.primary,
+                                    size: 30,
                                   ),
                                 )
                               : Artwork(
                                   url: avatar,
-                                  size: 58,
+                                  size: 54,
                                   borderRadius: 0,
                                 ),
                         ),
@@ -123,27 +119,41 @@ class _CoolLibraryPageState extends State<CoolLibraryPage> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.w700,
+                                fontSize: 22,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
-                            const SizedBox(height: 3),
-                            Text(
-                              loggedIn
-                                  ? '已登录 · 点击切换账号'
-                                  : '未登录 · 点击登录同步云端歌单',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: scheme.onSurfaceVariant,
-                              ),
+                            const SizedBox(height: 4),
+                            Row(
+                              children: [
+                                Container(
+                                  width: 7.5,
+                                  height: 7.5,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: loggedIn
+                                        ? const Color(0xFF4CAF50)
+                                        : scheme.onSurfaceVariant
+                                            .withValues(alpha: .45),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    statusText,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      color: scheme.onSurfaceVariant,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
-                      ),
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        size: 20,
-                        color: scheme.onSurfaceVariant,
                       ),
                     ],
                   ),

@@ -1245,9 +1245,7 @@ class _RankDetailPageState extends State<RankDetailPage> {
       pinned: true,
       expandedHeight: 200,
       surfaceTintColor: Colors.transparent,
-      backgroundColor: ThemeController.instance.isCoolQuack
-          ? Colors.transparent
-          : colorScheme.surface,
+      backgroundColor: colorScheme.surface,
       elevation: 0,
       scrolledUnderElevation: 1,
       shadowColor: Colors.black.withValues(alpha: .08),

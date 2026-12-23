@@ -805,8 +805,8 @@ class _UserProfileHeader extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 20,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 22,
                           letterSpacing: -0.3,
                         ),
                       ),
@@ -1239,8 +1239,8 @@ class _QuickHubTileState extends State<_QuickHubTile> {
               Text(
                 widget.title,
                 style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w900,
-                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 16,
                   letterSpacing: -0.2,
                 ),
                 maxLines: 1,
@@ -1286,8 +1286,8 @@ class _QuickHubTileState extends State<_QuickHubTile> {
         Text(
           widget.title,
           style: theme.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.w900,
-            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            fontSize: 14,
             letterSpacing: -0.2,
           ),
           maxLines: 1,

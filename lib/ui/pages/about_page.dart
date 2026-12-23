@@ -12,10 +12,6 @@ import '../theme/squircle.dart';
 class AboutPage extends StatefulWidget {
   const AboutPage({super.key, required this.api});
 
-  /// 应用仓库（CoolQuackMusic）。GitHub 链接由 AppConfig 单点维护，
-  /// 与更新检查使用同一个仓库地址。
-  static final Uri _repositoryUri = Uri.parse(AppConfig.githubRepoUrl);
-
   final MusicApi api;
 
   @override
@@ -23,14 +19,21 @@ class AboutPage extends StatefulWidget {
 }
 
 class _AboutPageState extends State<AboutPage> {
-  Future<void> _openRepository() async {
-    final opened = await launchUrl(
-      AboutPage._repositoryUri,
-      mode: LaunchMode.externalApplication,
+  void _openChangelog(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const _AboutChangelogPage(),
+      ),
     );
-    if (!opened) {
-      Toast.error('无法打开 GitHub 仓库链接');
-    }
+  }
+
+  void _openLicenses(BuildContext context) {
+    showLicensePage(
+      context: context,
+      applicationName: AppConfig.appName,
+      applicationVersion: 'v${AppConfig.appVersion}',
+      applicationLegalese: '作者 MiaoSL · 第三方音乐客户端',
+    );
   }
 
   @override
@@ -45,96 +48,81 @@ class _AboutPageState extends State<AboutPage> {
             pinned: true,
             title: const Text('关于'),
             surfaceTintColor: Colors.transparent,
-            backgroundColor: ThemeController.instance.isCoolQuack
-                ? Colors.transparent
-                : colorScheme.surface,
+            backgroundColor: colorScheme.surface,
           ),
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              padding: const EdgeInsets.fromLTRB(24, 20, 24, 10),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      const _AppLogo(),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              AppConfig.appName,
-                              style: Theme.of(context).textTheme.headlineMedium
-                                  ?.copyWith(fontWeight: FontWeight.w900),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              '作者 MiaoSL',
-                              style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(
-                                    color: colorScheme.primary,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              '一个第三方音乐客户端 v${AppConfig.appVersion}',
-                              style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(
-                                    color: colorScheme.onSurfaceVariant,
-                                  ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  // 仓库链接：紧凑行，点击外部打开。
-                  TextButton.icon(
-                    onPressed: _openRepository,
-                    icon: const Icon(Icons.link_rounded, size: 16),
-                    label: Text(
-                      AppConfig.githubRepoUrl.replaceFirst('https://', ''),
+                  const _AppLogo(),
+                  const SizedBox(height: 14),
+                  Text(
+                    AppConfig.appName,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 27,
+                      letterSpacing: -.4,
                     ),
-                    style: TextButton.styleFrom(
-                      foregroundColor: colorScheme.primary,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 2,
-                      ),
-                      minimumSize: const Size(0, 30),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      textStyle: Theme.of(context).textTheme.bodySmall
-                          ?.copyWith(
-                            fontWeight: FontWeight.w600,
-                            decoration: TextDecoration.underline,
-                            decorationColor: colorScheme.primary.withValues(
-                              alpha: .4,
-                            ),
-                          ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    '一个第三方音乐客户端 v${AppConfig.appVersion}',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                      fontSize: 13.5,
                     ),
                   ),
                 ],
               ),
             ),
           ),
-          // 更新日志：当前版本 + 历史日志收纳框。
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-              child: _ChangelogCard(versions: _aboutChangelog),
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+              child: _AboutMenuCard(
+                children: [
+                  _AboutMenuRow(
+                    label: '更新日志',
+                    trailing: Icon(
+                      Icons.chevron_right_rounded,
+                      size: 20,
+                      color: colorScheme.onSurfaceVariant.withValues(alpha: .65),
+                    ),
+                    onTap: () => _openChangelog(context),
+                  ),
+                  Divider(
+                    height: 1,
+                    indent: 18,
+                    endIndent: 18,
+                    color: colorScheme.outlineVariant.withValues(alpha: .28),
+                  ),
+                  _AboutMenuRow(
+                    label: '开放源代码许可',
+                    trailing: Icon(
+                      Icons.open_in_new_rounded,
+                      size: 17,
+                      color: colorScheme.onSurfaceVariant.withValues(alpha: .75),
+                    ),
+                    onTap: () => _openLicenses(context),
+                  ),
+                ],
+              ),
             ),
           ),
           const SliverToBoxAdapter(
             child: Padding(
-              padding: EdgeInsets.fromLTRB(16, 10, 16, 0),
-              child: _ReferenceProjectsCard(),
+              padding: EdgeInsets.fromLTRB(16, 22, 16, 0),
+              child: _AboutFooter(),
             ),
           ),
-          const SliverToBoxAdapter(child: SizedBox(height: 24)),
+          SliverToBoxAdapter(
+            child: SizedBox(
+              height: ThemeController.instance.isCoolQuack ? 140 : 24,
+            ),
+          ),
         ],
       ),
     ),
@@ -152,25 +140,25 @@ class _AppLogo extends StatelessWidget {
     // 明暗模式各用一张图：亮色模式用亮色 logo，暗色模式用暗色 logo。
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      width: 96,
-      height: 96,
+      width: 84,
+      height: 84,
       decoration: ShapeDecoration(
-        shape: squircle(22),
+        shape: squircle(20),
         shadows: [
           BoxShadow(
-            color: colorScheme.primary.withValues(alpha: .18),
+            color: colorScheme.primary.withValues(alpha: .16),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
         ],
       ),
       child: ClipPath(
-        clipper: ShapeBorderClipper(shape: squircle(22)),
+        clipper: ShapeBorderClipper(shape: squircle(20)),
         child: Image.asset(
           isDark ? 'lib/assets/logo_dark.png' : 'lib/assets/logo_light.png',
           fit: BoxFit.cover,
-          width: 96,
-          height: 96,
+          width: 84,
+          height: 84,
           errorBuilder: (context, error, stackTrace) {
             return Container(
               color: colorScheme.primaryContainer,
@@ -295,8 +283,15 @@ class ChangelogVersion {
 /// 与根目录 [update.md] 同步维护：发版时两处都要加上本版条目。
 const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
-    tag: 'v1.26',
+    tag: 'v1.27',
     expanded: true,
+    body: 'CQ 切页去灰闪，玻璃改为实时模糊并去除白色高光/灰边与锯齿，新增液态玻璃开关；'
+        '侧栏和底部长播放框在页面间常驻，移除右下角圆唱片；设置分类容器化、去多余副标题，关于页与登录页重构；'
+        '启动页「下载」修复；MD3 字体还原并调整我的页标题；音质选择按钮文字居中。',
+  ),
+  _ChangelogVersion(
+    tag: 'v1.26',
+    expanded: false,
     body: '液态玻璃去掉白色边缘高光与灰色暗边，改为高饱和折射颜色并加入少量磨砂；详情弹层更不透明、顶部留白加大；'
         'CQ 侧栏取消独立底色和边框；修复 CQ 深浅色切换、定位滚动抽搐、登录页重复叉号；'
         '底栏迷你播放器整框上下拖动，整页从胶囊展开成播放页并收回。',
@@ -685,83 +680,182 @@ class _ChangelogCard extends StatelessWidget {
   }
 }
 
-/// 参考项目框：放在更新日志下方。
-class _ReferenceProjectsCard extends StatelessWidget {
-  const _ReferenceProjectsCard();
+/// 关于页菜单容器：白色圆角卡片，条目左文字、右跳转/外链图标。
+class _AboutMenuCard extends StatelessWidget {
+  const _AboutMenuCard({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
+    return Container(
+      decoration: ShapeDecoration(
+        color: scheme.surface,
+        shape: squircle(
+          18,
+          side: BorderSide(
+            color: scheme.outlineVariant.withValues(alpha: .16),
+          ),
+        ),
+        shadows: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: dark ? .22 : .05),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        shape: squircle(18),
+        clipBehavior: Clip.antiAlias,
+        child: Column(mainAxisSize: MainAxisSize.min, children: children),
+      ),
+    );
+  }
+}
+
+class _AboutMenuRow extends StatelessWidget {
+  const _AboutMenuRow({
+    required this.label,
+    required this.trailing,
+    required this.onTap,
+  });
+
+  final String label;
+  final Widget trailing;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            trailing,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 底部无容器区域：邮箱、项目仓库与参考项目。
+class _AboutFooter extends StatelessWidget {
+  const _AboutFooter();
 
   static const _links = <(String, String)>[
+    ('CoolQuackMusic 仓库', 'https://github.com/MiaoSL-1056/CoolQuackMusic'),
     ('kgka_Music_hl', 'https://github.com/umr-xiaomai/kgka_Music_hl'),
     ('shiyin-music', 'https://github.com/bamboostrip/shiyin-music'),
   ];
+
+  Future<void> _open(BuildContext context, String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri == null) return;
+    final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!ok && context.mounted) Toast.error('无法打开链接');
+  }
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    final cool = ThemeController.instance.isCoolQuack;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-      decoration: ShapeDecoration(
-        color: scheme.surfaceContainerLow,
-        shape: squircle(
-          cool ? SaltTokens.cornerMedium : 16,
-          side: cool ? BorderSide.none : BorderSide(color: scheme.outlineVariant),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.link_rounded, size: 20, color: scheme.primary),
-              const SizedBox(width: 8),
-              Text(
-                '参考项目',
-                style: textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '联系邮箱',
+          style: textTheme.labelMedium?.copyWith(
+            color: scheme.onSurfaceVariant,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
           ),
-          const SizedBox(height: 6),
-          for (final (name, url) in _links)
-            InkWell(
-              onTap: () async {
-                final uri = Uri.tryParse(url);
-                if (uri == null) return;
-                final ok = await launchUrl(
-                  uri,
-                  mode: LaunchMode.externalApplication,
-                );
-                if (!ok && context.mounted) {
-                  Toast.error('无法打开链接');
-                }
-              },
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 5),
-                child: Row(
-                  children: [
-                    Icon(Icons.open_in_new_rounded,
-                        size: 15, color: scheme.primary),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        name,
-                        style: textTheme.bodySmall?.copyWith(
-                          color: scheme.primary,
-                          fontWeight: FontWeight.w700,
-                          decoration: TextDecoration.underline,
-                          decorationColor:
-                              scheme.primary.withValues(alpha: .4),
-                        ),
+        ),
+        const SizedBox(height: 4),
+        SelectableText(
+          'sdrmzf@163.com',
+          style: textTheme.bodyMedium?.copyWith(
+            color: scheme.onSurface,
+            fontSize: 15,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        const SizedBox(height: 18),
+        Text(
+          '相关项目',
+          style: textTheme.labelMedium?.copyWith(
+            color: scheme.onSurfaceVariant,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 6),
+        for (final (name, url) in _links)
+          InkWell(
+            onTap: () => _open(context, url),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      name,
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: scheme.primary,
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w500,
+                        decoration: TextDecoration.underline,
+                        decorationColor: scheme.primary.withValues(alpha: .35),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                  Icon(
+                    Icons.open_in_new_rounded,
+                    size: 15,
+                    color: scheme.primary.withValues(alpha: .8),
+                  ),
+                ],
               ),
             ),
-        ],
+          ),
+      ],
+    );
+  }
+}
+
+/// 更新日志二级页：展示当前版本与历史版本详情。
+class _AboutChangelogPage extends StatelessWidget {
+  const _AboutChangelogPage();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('更新日志')),
+      body: AdaptiveContentPadding(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          children: [
+            const _ChangelogCard(versions: _aboutChangelog),
+            SizedBox(
+              height: ThemeController.instance.isCoolQuack ? 140 : 24,
+            ),
+          ],
+        ),
       ),
     );
   }

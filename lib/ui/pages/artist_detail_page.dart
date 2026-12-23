@@ -400,7 +400,7 @@ class _ArtistDetailPageState extends State<ArtistDetailPage> {
       // 展开态透明叠在头部照片上（白色返回键）；收起后换不透明
       // 底色 + 主题色，避免歌曲列表从工具栏下方穿透。
       backgroundColor: _isHeaderCollapsed
-          ? theme.scaffoldBackgroundColor
+          ? theme.colorScheme.surface
           : Colors.transparent,
       foregroundColor: _isHeaderCollapsed
           ? theme.colorScheme.onSurface
@@ -436,9 +436,7 @@ class _ArtistDetailPageState extends State<ArtistDetailPage> {
       pinned: true,
       expandedHeight: _headerExpandedHeightDesktop,
       surfaceTintColor: Colors.transparent,
-      backgroundColor: ThemeController.instance.isCoolQuack
-          ? Colors.transparent
-          : colorScheme.surface,
+      backgroundColor: colorScheme.surface,
       elevation: 0,
       scrolledUnderElevation: 1,
       shadowColor: Colors.black.withValues(alpha: .08),

@@ -130,6 +130,9 @@ class ThemeController extends ChangeNotifier {
   static const _carModeAutoKey = 'theme.car_mode_auto_resolved';
   static const _fontScaleKey = 'theme.font_scale';
   static const _themeModeKey = 'theme.mode';
+
+  /// 液态玻璃开关（CoolQuack）：默认开启，关闭后所有玻璃组件回退为实色。
+  static const _glassEnabledKey = 'theme.liquid_glass_enabled';
   static const _carDisplayScaleKey = 'theme.car_display_scale';
   static const _carMarginTopKey = 'theme.car_margin_top';
   static const _carMarginBottomKey = 'theme.car_margin_bottom';
@@ -182,6 +185,7 @@ class ThemeController extends ChangeNotifier {
 
   Color _seedColor = defaultSeedColor;
   ThemeMode _themeMode = ThemeMode.system;
+  bool _glassEnabled = true;
   // 未 load 时按 MD3 处理；load() 会从存储决定（缺省为 CoolQuack）。
   UiStyle _uiStyle = UiStyle.material;
   bool _useSystemFont = false;
@@ -259,6 +263,9 @@ class ThemeController extends ChangeNotifier {
 
   /// 当前外观模式（跟随系统/浅色/深色）。
   ThemeMode get themeMode => _themeMode;
+
+  /// 液态玻璃效果开关。关闭后 CQ 的玻璃面板/弹层/按钮回退成实色表面。
+  bool get glassEnabled => _glassEnabled;
 
   /// 外观模式的中文标签（设置页选项文案）。
   String get themeModeLabel => switch (_themeMode) {
@@ -565,6 +572,11 @@ class ThemeController extends ChangeNotifier {
       'dark' => ThemeMode.dark,
       _ => ThemeMode.system,
     };
+    try {
+      _glassEnabled = prefs.getBool(_glassEnabledKey) ?? true;
+    } catch (_) {
+      _glassEnabled = true;
+    }
     _uiStyle = loadedUiStyle;
     _useSystemFont = prefs.getBool(_useSystemFontKey) ?? false;
     if (_uiStyle == UiStyle.coolQuack) {
@@ -670,9 +682,22 @@ class ThemeController extends ChangeNotifier {
   Future<void> setThemeMode(ThemeMode mode) async {
     if (_themeMode == mode) return;
     _themeMode = mode;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_themeModeKey, mode.name);
     notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_themeModeKey, mode.name);
+    } catch (_) {}
+  }
+
+  /// 开关液态玻璃（CQ）。
+  Future<void> setGlassEnabled(bool enabled) async {
+    if (_glassEnabled == enabled) return;
+    _glassEnabled = enabled;
+    notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_glassEnabledKey, enabled);
+    } catch (_) {}
   }
 
   /// 开启/关闭自定义背景图。

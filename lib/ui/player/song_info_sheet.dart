@@ -10,7 +10,6 @@ import 'package:flutter/material.dart';
 
 import '../../controllers/auth_controller.dart';
 import '../../controllers/player_controller.dart';
-import '../../controllers/theme_controller.dart';
 import '../../models/music_models.dart';
 import '../pages/artist_detail_page.dart';
 import '../pages/playlist_detail_page.dart';
@@ -168,12 +167,7 @@ class _SongInfoSheetState extends State<_SongInfoSheet> {
 
     return SafeArea(
       child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          16,
-          ThemeController.instance.isCoolQuack ? 18 : 2,
-          16,
-          22,
-        ),
+        padding: const EdgeInsets.fromLTRB(16, 2, 16, 22),
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,

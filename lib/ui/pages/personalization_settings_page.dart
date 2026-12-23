@@ -66,7 +66,12 @@ class _PersonalizationSettingsPageState
         builder: (context, _) {
           final tc = widget.themeController;
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              8,
+              16,
+              tc.isCoolQuack ? 140 : 32,
+            ),
             children: [
               // ===== 外观模式 =====
               SectionHeader(title: '外观模式'),
@@ -77,6 +82,15 @@ class _PersonalizationSettingsPageState
                     currentMode: tc.themeMode,
                     onChanged: (mode) => tc.setThemeMode(mode),
                   ),
+                  if (tc.isCoolQuack) ...[
+                    const SettingsDivider(),
+                    SettingsSwitchTile(
+                      icon: Icons.blur_on_rounded,
+                      title: '液态玻璃',
+                      value: tc.glassEnabled,
+                      onChanged: (v) => tc.setGlassEnabled(v),
+                    ),
+                  ],
                 ],
               ),
               const SizedBox(height: 24),
@@ -423,21 +437,7 @@ class _PersonalizationSettingsPageState
                           : colorScheme.outline,
                     ),
                     const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(page.label),
-                          Text(
-                            page.description,
-                            style: Theme.of(dialogContext).textTheme.bodySmall
-                                ?.copyWith(
-                                  color: colorScheme.onSurfaceVariant,
-                                ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    Expanded(child: Text(page.label)),
                   ],
                 ),
               ),
@@ -635,7 +635,10 @@ class _PersonalizationSettingsPageState
       // AppShortcutScope / DesktopShell.Shortcuts 子树内，会把空格（播放）、
       // ←/→（seek）、↑/↓（音量）、Enter（整屏播放页）带进裁剪页；点侧栏
       // 或 Ctrl+4/5/6 还会 _popToContentRoot 把正在编辑的页面一起弹掉。
-      final crop = await Navigator.of(context, rootNavigator: true)
+      final crop = await Navigator.of(
+        context,
+        rootNavigator: true,
+      )
           .push<BackgroundCrop>(
             MaterialPageRoute(
               fullscreenDialog: true,
@@ -671,7 +674,10 @@ class _PersonalizationSettingsPageState
     if (path == null) return;
     // 同「选新图」：推到根 Navigator，避免桌面内层导航的全局快捷键与
     // 侧栏切换把正在编辑的裁剪页一起弹掉。
-    final crop = await Navigator.of(context, rootNavigator: true)
+    final crop = await Navigator.of(
+      context,
+      rootNavigator: true,
+    )
         .push<BackgroundCrop>(
           MaterialPageRoute(
             fullscreenDialog: true,

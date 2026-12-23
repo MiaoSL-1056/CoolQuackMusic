@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../controllers/theme_controller.dart';
+
 import '../../controllers/player_controller.dart';
 import '../../services/desktop_lyrics_service.dart';
 import '../desktop/lyrics_karaoke_line.dart';
@@ -420,7 +422,7 @@ class _DesktopLyricsSettingsPageState
                 Expanded(
                   flex: 5,
                   child: ListView(
-                    padding: const EdgeInsets.fromLTRB(20, 12, 12, 24),
+                    padding: EdgeInsets.fromLTRB(20, 12, 12, ThemeController.instance.isCoolQuack ? 140 : 24),
                     children: [
                       _buildAppearanceSection(context, colorScheme),
                       const SizedBox(height: 16),
@@ -449,7 +451,7 @@ class _DesktopLyricsSettingsPageState
             );
           } else {
             content = ListView(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
+              padding: EdgeInsets.fromLTRB(16, 10, 16, ThemeController.instance.isCoolQuack ? 140 : 24),
               children: [
                 const _SectionHeader(title: '效果预览'),
                 const SizedBox(height: 8),

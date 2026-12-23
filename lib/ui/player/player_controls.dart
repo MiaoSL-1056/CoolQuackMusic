@@ -73,21 +73,23 @@ class PlayerAudioQualityPill extends StatelessWidget {
                       : null;
                   showAudioQualityPicker(pillContext, player, anchor: anchor);
                 },
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: compact ? 11 : 14,
-                    vertical: compact ? 5 : 7,
+                child: Container(
+                  constraints: BoxConstraints(
+                    minHeight: compact ? 28 : 32,
+                    minWidth: compact ? 46 : 56,
                   ),
-                  child: Center(
-                    child: Text(
-                      label,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: compact ? 13 : 14,
-                        fontWeight: FontWeight.w700,
-                        height: 1.1,
-                        color: Colors.white.withValues(alpha: .92),
-                      ),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: compact ? 12 : 15,
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: compact ? 13 : 14,
+                      fontWeight: FontWeight.w700,
+                      height: 1.0,
+                      color: Colors.white.withValues(alpha: .92),
                     ),
                   ),
                 ),
