@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/physics.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../../controllers/auth_controller.dart';
 import '../../controllers/download_controller.dart';
@@ -15,7 +13,7 @@ import '../pages/home_page.dart';
 import '../pages/search_page.dart';
 import '../pages/settings_page.dart';
 import '../player/player_route.dart';
-import '../theme/squircle.dart';
+import '../widgets/locate_current_song_button.dart';
 import '../widgets/artwork.dart';
 import '../widgets/queue_sheet.dart';
 import 'cool_collection_page.dart';
@@ -60,8 +58,10 @@ class _CoolShellState extends State<CoolShell>
     with SingleTickerProviderStateMixin {
   /// 0 = 主页（收藏），1 = 我的，2 = 推荐。
   late int _tab = widget.startupPage.coolTab;
+  final GlobalKey<CoolCollectionPageState> _collectionKey =
+      GlobalKey<CoolCollectionPageState>();
 
-  static const double _sideW = 272;
+  static const double _sideW = 182;
   static const double _peek = .085;
 
   /// 侧边栏进度：0 关闭，~0.085 轻量露出（peek），1 展开。
@@ -77,13 +77,10 @@ class _CoolShellState extends State<CoolShell>
       _side.value = target;
       return;
     }
-    _side.animateWith(
-      SpringSimulation(
-        bouncy ? GlassSpring.bouncy() : GlassSpring.smooth(),
-        _side.value,
-        target,
-        0,
-      ),
+    _side.animateTo(
+      target,
+      duration: Duration(milliseconds: target > _side.value ? 220 : 170),
+      curve: Curves.easeOutCubic,
     );
   }
 
@@ -187,9 +184,9 @@ class _CoolShellState extends State<CoolShell>
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: scheme.surface,
+      // 透明以露出全局 CQ 底色，供标题栏/侧栏/胶囊的玻璃折射。
+      backgroundColor: Colors.transparent,
       body: Stack(
         children: [
           AnimatedBuilder(
@@ -217,14 +214,20 @@ class _CoolShellState extends State<CoolShell>
   Widget _main(BuildContext context) {
     final topInset = MediaQuery.paddingOf(context).top;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
-    final pagePad = topInset + 72;
+    final pagePad = topInset + 76;
     return Stack(
       children: [
         Positioned.fill(
-          child: IndexedStack(
-            index: _tab,
-            children: [
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onHorizontalDragStart: _onEdgeStart,
+            onHorizontalDragUpdate: _onEdgeUpdate,
+            onHorizontalDragEnd: _onEdgeEnd,
+            child: IndexedStack(
+              index: _tab,
+              children: [
               CoolCollectionPage(
+                key: _collectionKey,
                 api: widget.api,
                 auth: widget.auth,
                 player: widget.player,
@@ -249,31 +252,50 @@ class _CoolShellState extends State<CoolShell>
                 localMusic: widget.localMusic,
                 sectionIndex: 1,
                 fixedHeaderInShell: true,
+                flatCq: true,
               ),
-            ],
+              ],
+            ),
           ),
         ),
         Positioned(
-          top: topInset + 6,
+          top: topInset + 12,
           left: 12,
           right: 12,
           child: _topBar(context),
         ),
-        // 主页（收藏页）右划打开侧边栏。推荐页内部保留 MD3 的水平分页/横向内容。
-        if (_tab == 0)
-          Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.translucent,
-              onHorizontalDragStart: _onEdgeStart,
-              onHorizontalDragUpdate: _onEdgeUpdate,
-              onHorizontalDragEnd: _onEdgeEnd,
-            ),
-          ),
         Positioned(
-          left: 0,
-          right: 0,
-          bottom: 14 + bottomInset,
+          left: 12,
+          right: 12,
+          bottom: 12 + bottomInset,
           child: _miniPlayer(context),
+        ),
+        // 底栏胶囊右上方的小定位按钮：与胶囊右缘对齐，定位到收藏列表中
+        // 正在播放的歌曲（不在收藏里时给提示）。
+        AnimatedBuilder(
+          animation: widget.player,
+          builder: (context, _) {
+            if (widget.player.currentSong == null) {
+              return const SizedBox.shrink();
+            }
+            return Positioned(
+              right: 12,
+              bottom: 12 + bottomInset + 64 + 8,
+              child: LocateCurrentSongButton(
+                size: 40,
+                onPressed: () {
+                  if (_tab != 0) {
+                    setState(() => _tab = 0);
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      _collectionKey.currentState?.locateCurrentSong();
+                    });
+                    return;
+                  }
+                  _collectionKey.currentState?.locateCurrentSong();
+                },
+              ),
+            );
+          },
         ),
       ],
     );
@@ -309,12 +331,13 @@ class _CoolShellState extends State<CoolShell>
               behavior: HitTestBehavior.opaque,
               onTap: _openSearch,
               child: SizedBox(
-                width: 42,
-                height: 42,
-                child: Icon(
-                  Icons.search_rounded,
-                  size: 22,
-                  color: scheme.onSurface,
+                width: 46,
+                height: 46,
+                child: Center(
+                  child: _CqSearchGlyph(
+                    size: 25,
+                    color: scheme.onSurface,
+                  ),
                 ),
               ),
             ),
@@ -330,9 +353,7 @@ class _CoolShellState extends State<CoolShell>
       builder: (context, _) {
         final song = widget.player.currentSong;
         if (song == null) return const SizedBox.shrink();
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: CoolGlassPanel(
+        return CoolGlassPanel(
             height: 64,
             radius: 32,
             padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -343,14 +364,26 @@ class _CoolShellState extends State<CoolShell>
                 player: widget.player,
                 auth: widget.auth,
               ),
+              onVerticalDragEnd: (details) {
+                if ((details.primaryVelocity ?? 0) < -280) {
+                  PlayerPageRoute.open(
+                    context,
+                    player: widget.player,
+                    auth: widget.auth,
+                  );
+                }
+              },
               child: Row(
                 children: [
-                  ClipPath(
-                    clipper: ShapeBorderClipper(shape: const CircleBorder()),
-                    child: Artwork(
-                      url: song.coverUrl,
-                      size: 46,
-                      borderRadius: 23,
+                  Hero(
+                    tag: 'player_cover',
+                    child: ClipPath(
+                      clipper: ShapeBorderClipper(shape: const CircleBorder()),
+                      child: Artwork(
+                        url: song.coverUrl,
+                        size: 46,
+                        borderRadius: 23,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -405,7 +438,6 @@ class _CoolShellState extends State<CoolShell>
                 ],
               ),
             ),
-          ),
         );
       },
     );
@@ -440,30 +472,48 @@ class _CoolShellState extends State<CoolShell>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 0, 14, 18),
-                      child: Text(
-                        'CoolQuack',
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                          color: scheme.onSurface,
-                        ),
+                      padding: const EdgeInsets.fromLTRB(8, 0, 4, 14),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'CoolQuack',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                                color: scheme.onSurface,
+                                letterSpacing: -.2,
+                              ),
+                            ),
+                          ),
+                          CoolGlassIconButton(
+                            icon: Theme.of(context).brightness == Brightness.dark
+                                ? Icons.light_mode_rounded
+                                : Icons.dark_mode_rounded,
+                            onPressed: () => widget.theme.setThemeMode(
+                              Theme.of(context).brightness == Brightness.dark
+                                  ? ThemeMode.light
+                                  : ThemeMode.dark,
+                            ),
+                            size: 38,
+                          ),
+                        ],
                       ),
                     ),
                     _sideItem(
-                      icon: Icons.home_rounded,
-                      label: '主页',
+                      icon: Icons.music_note_rounded,
+                      label: '收藏',
                       selected: _tab == 0,
                       onTap: () => _goTab(0),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 7),
                     _sideItem(
                       icon: Icons.person_rounded,
                       label: '我的',
                       selected: _tab == 1,
                       onTap: () => _goTab(1),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 7),
                     _sideItem(
                       icon: Icons.explore_rounded,
                       label: '推荐',
@@ -480,7 +530,7 @@ class _CoolShellState extends State<CoolShell>
                         _openSettings();
                       },
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 7),
                     _sideItem(
                       icon: Icons.info_outline_rounded,
                       label: '关于',
@@ -507,36 +557,46 @@ class _CoolShellState extends State<CoolShell>
     required VoidCallback onTap,
   }) {
     final scheme = Theme.of(context).colorScheme;
+    final content = Row(
+      children: [
+        Icon(
+          icon,
+          size: 21,
+          color: selected ? scheme.primary : scheme.onSurface,
+        ),
+        const SizedBox(width: 10),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 16,
+            height: 1.2,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            color: selected ? scheme.primary : scheme.onSurface,
+          ),
+        ),
+      ],
+    );
+    // 选中项用真正的玻璃胶囊（有自己的层与边缘高光），未选中项保持透明。
+    if (selected) {
+      return CoolPress(
+        scale: .97,
+        onTap: onTap,
+        child: CoolGlassPanel(
+          height: 50,
+          radius: 18,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: content,
+        ),
+      );
+    }
     return CoolPress(
       scale: .97,
       onTap: onTap,
       child: Container(
-        height: 48,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: ShapeDecoration(
-          color: selected
-              ? scheme.primary.withValues(alpha: .12)
-              : Colors.transparent,
-          shape: squircle(18),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              icon,
-              size: 19,
-              color: selected ? scheme.primary : scheme.onSurface,
-            ),
-            const SizedBox(width: 12),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                color: selected ? scheme.primary : scheme.onSurface,
-              ),
-            ),
-          ],
-        ),
+        height: 50,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        alignment: Alignment.centerLeft,
+        child: content,
       ),
     );
   }
@@ -566,4 +626,46 @@ class _CoolShellState extends State<CoolShell>
       },
     );
   }
+}
+
+/// CQ 标题栏放大镜：圆环与手柄统一 2.2px 笔画，避免 Material 图标粗细不一。
+class _CqSearchGlyph extends StatelessWidget {
+  const _CqSearchGlyph({required this.size, required this.color});
+
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: Size.square(size),
+      painter: _CqSearchPainter(color),
+    );
+  }
+}
+
+class _CqSearchPainter extends CustomPainter {
+  _CqSearchPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final stroke = size.width * 0.088;
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final radius = size.width * 0.29;
+    final center = Offset(size.width * 0.425, size.height * 0.425);
+    canvas.drawCircle(center, radius, paint);
+    final start = center + Offset(radius * .70, radius * .70);
+    canvas.drawLine(start, Offset(size.width * .865, size.height * .865), paint);
+  }
+
+  @override
+  bool shouldRepaint(_CqSearchPainter oldDelegate) =>
+      oldDelegate.color != color;
 }

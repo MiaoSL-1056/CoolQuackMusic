@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../form_factor.dart';
 import '../theme/coolquack_ui.dart';
 import '../../controllers/theme_controller.dart';
 import '../theme/salt_tokens.dart';
+import '../cool/cool_widgets.dart';
 import '../theme/squircle.dart';
 
 /// 字号档位对应的中文文案。
@@ -47,6 +49,25 @@ class SettingsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cool = ThemeController.instance.isCoolQuack;
+    if (cool) {
+      // CQ 设置分组：真正落在玻璃层里，透出全局底色并带边缘高光。
+      return GlassContainer(
+        useOwnLayer: true,
+        quality: GlassQuality.standard,
+        glowIntensity: .16,
+        settings: coolGlassSettings(context),
+        shape: LiquidRoundedSuperellipse(
+          borderRadius: SaltTokens.cornerMedium,
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Material(
+          color: Colors.transparent,
+          shape: squircle(SaltTokens.cornerMedium),
+          clipBehavior: Clip.antiAlias,
+          child: Column(mainAxisSize: MainAxisSize.min, children: children),
+        ),
+      );
+    }
     final card = Container(
       decoration: ShapeDecoration(
         shape: squircle(

@@ -45,7 +45,9 @@ class _AboutPageState extends State<AboutPage> {
             pinned: true,
             title: const Text('关于'),
             surfaceTintColor: Colors.transparent,
-            backgroundColor: colorScheme.surface,
+            backgroundColor: ThemeController.instance.isCoolQuack
+                ? Colors.transparent
+                : colorScheme.surface,
           ),
           SliverToBoxAdapter(
             child: Padding(
@@ -293,8 +295,16 @@ class ChangelogVersion {
 /// 与根目录 [update.md] 同步维护：发版时两处都要加上本版条目。
 const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
-    tag: 'v1.24',
+    tag: 'v1.25',
     expanded: true,
+    body: 'CoolQuack 侧边栏缩窄、展开收起加速、选中项玻璃胶囊；新增明暗切换；推荐页改为整页纵向（推荐→新歌速递→排行榜→电台）；'
+        '底部胶囊支持放大进入播放页与收起动画，右上加玻璃定位；设置与弹层玻璃化；'
+        '我的页显示用户信息/未登录状态；登录页简洁化；歌曲列表长按操作面板；搜索加载更多移至列表底部；'
+        '当前播放高亮贴边并保留封面边距；MD3 字体与 CQ 一致。',
+  ),
+  _ChangelogVersion(
+    tag: 'v1.24',
+    expanded: false,
     body: 'CoolQuack 主页去掉标题栏下方的收藏/下载按钮；主页右划拉出侧边栏、左划收回（不变暗）；'
         '推荐页改用 MD3 首页结构并保留 squircle 圆角；标题栏及搜索栏的搜索按钮简化为放大镜图标。',
   ),

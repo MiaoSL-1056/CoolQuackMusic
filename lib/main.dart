@@ -223,7 +223,7 @@ Future<void> main(List<String> args) async {
 
     runApp(
       LiquidGlassWidgets.wrap(
-        theme: const GlassThemeData.ios26(),
+        theme: const GlassThemeData.ios27(),
         brightnessResolver: Theme.maybeBrightnessOf,
         respectSystemAccessibility: true,
         child: ShiyinApp(
@@ -877,50 +877,36 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
         final appFont = _theme.useSystemFont
             ? null
             : const (family: 'SourceHanSansSC', fallback: <String>[]);
-        var lightTheme = M3Theme.build(
-          lightScheme,
-          desktop: isDesktopFormFactor,
+        // CQ 文本主题作为两套外观的同一来源：MD3 直接把它传给构造器，
+        // 让 AppBar/TabBar/Chip 等组件主题也按同一套字号/字重/行高生成。
+        final coolLight = coolThemeData(
+          brightness: Brightness.light,
           fontFamily: appFont?.family,
           fontFamilyFallback: appFont?.fallback,
         );
-        var darkTheme = M3Theme.build(
-          darkScheme,
-          desktop: isDesktopFormFactor,
+        final coolDark = coolThemeData(
+          brightness: Brightness.dark,
           fontFamily: appFont?.family,
           fontFamilyFallback: appFont?.fallback,
         );
-        // CoolQuack：从零定义的新主题；MD3 同步沿用它的字体（字号/字重/行高/字族）。
-        if (_theme.isCoolQuack) {
-          lightTheme = coolThemeData(
-            brightness: Brightness.light,
-            fontFamily: appFont?.family,
-            fontFamilyFallback: appFont?.fallback,
-          );
-          darkTheme = coolThemeData(
-            brightness: Brightness.dark,
-            fontFamily: appFont?.family,
-            fontFamilyFallback: appFont?.fallback,
-          );
-        } else {
-          final coolLight = coolThemeData(
-            brightness: Brightness.light,
-            fontFamily: appFont?.family,
-            fontFamilyFallback: appFont?.fallback,
-          );
-          final coolDark = coolThemeData(
-            brightness: Brightness.dark,
-            fontFamily: appFont?.family,
-            fontFamilyFallback: appFont?.fallback,
-          );
-          lightTheme = lightTheme.copyWith(
-            textTheme: coolLight.textTheme,
-            primaryTextTheme: coolLight.primaryTextTheme,
-          );
-          darkTheme = darkTheme.copyWith(
-            textTheme: coolDark.textTheme,
-            primaryTextTheme: coolDark.primaryTextTheme,
-          );
-        }
+        var lightTheme = _theme.isCoolQuack
+            ? coolLight
+            : M3Theme.build(
+                lightScheme,
+                desktop: isDesktopFormFactor,
+                fontFamily: appFont?.family,
+                fontFamilyFallback: appFont?.fallback,
+                baseTextTheme: coolLight.textTheme,
+              );
+        var darkTheme = _theme.isCoolQuack
+            ? coolDark
+            : M3Theme.build(
+                darkScheme,
+                desktop: isDesktopFormFactor,
+                fontFamily: appFont?.family,
+                fontFamilyFallback: appFont?.fallback,
+                baseTextTheme: coolDark.textTheme,
+              );
         // 自定义背景只在播放界面生效，不再让全局 Scaffold 透明。
         if (!_loggedThemeBuild) {
           _loggedThemeBuild = true;
@@ -944,6 +930,9 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
               controller: _inputMode,
               child: InputModeScope(notifier: _inputMode, child: routeChild),
             );
+            if (_theme.isCoolQuack) {
+              child = _CoolBackdrop(child: child);
+            }
             // 全局字体大小（保留系统无障碍缩放）。
             final baseScale = MediaQuery.textScalerOf(context).scale(1.0);
             final textScaler = TextScaler.linear(baseScale * _theme.fontScale);
@@ -1013,6 +1002,76 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
           ),
         );
       },
+    );
+  }
+}
+
+/// CQ 全局柔和底色：页面透明后通过玻璃卡片折射出底色层次。
+class _CoolBackdrop extends StatelessWidget {
+  const _CoolBackdrop({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: dark ? const Color(0xFF0A0C12) : const Color(0xFFF4F6FB),
+      ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Positioned(
+            top: -120,
+            right: -90,
+            child: _CoolBlob(
+              size: 300,
+              color: scheme.primary.withValues(alpha: dark ? .34 : .20),
+            ),
+          ),
+          Positioned(
+            top: 260,
+            left: -140,
+            child: _CoolBlob(
+              size: 340,
+              color: scheme.tertiary.withValues(alpha: dark ? .24 : .16),
+            ),
+          ),
+          Positioned(
+            bottom: -160,
+            right: -120,
+            child: _CoolBlob(
+              size: 380,
+              color: scheme.secondary.withValues(alpha: dark ? .22 : .14),
+            ),
+          ),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+class _CoolBlob extends StatelessWidget {
+  const _CoolBlob({required this.size, required this.color});
+
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(
+            colors: [color, color.withValues(alpha: 0)],
+          ),
+        ),
+        child: SizedBox.square(dimension: size),
+      ),
     );
   }
 }

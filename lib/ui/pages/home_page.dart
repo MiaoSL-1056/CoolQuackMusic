@@ -58,6 +58,7 @@ class HomePage extends StatefulWidget {
     this.sectionIndex = 0,
     this.onTabSwitch,
     this.fixedHeaderInShell = false,
+    this.flatCq = false,
   });
 
   final MusicApi api;
@@ -72,6 +73,9 @@ class HomePage extends StatefulWidget {
 
   /// 壳层固定标题/设置时隐藏页内标题行（独立使用时保留）。
   final bool fixedHeaderInShell;
+
+  /// CQ 推荐页：去掉搜索与分区页签，整页纵向依次展示推荐、排行榜、电台。
+  final bool flatCq;
 
   @override
   State<HomePage> createState() => HomePageState();
@@ -1639,6 +1643,58 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
         // 车机↔竖屏切换时把 PageView 对齐到当前子 tab，避免缩回时掉回推荐页。
         _syncPageControllerForMode(isCarMode);
 
+        // CQ：推荐、排行榜、电台在同一纵向页面内依次排列，不再使用分区页签。
+        if (widget.flatCq && !isCarMode && data != null) {
+          final bottomInset = MediaQuery.paddingOf(context).bottom;
+          final flatBody = RefreshIndicator(
+            onRefresh: refresh,
+            child: CustomScrollView(
+              controller: _tabControllers[0],
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: ClampingScrollPhysics(),
+              ),
+              slivers: [
+                const SliverToBoxAdapter(child: SizedBox(height: 80)),
+                ..._recommendSlivers(
+                  data,
+                  isDesktop: isDesktop,
+                  tabletShell: tabletShell,
+                  wideShell: wideShell,
+                ),
+                SliverToBoxAdapter(
+                  child: RankPage(
+                    key: _rankKey,
+                    api: widget.api,
+                    auth: widget.auth,
+                    player: widget.player,
+                    cache: widget.cache,
+                    showNewSongs: false,
+                    embedded: true,
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: _RadioSection(
+                    key: _radioKey,
+                    api: widget.api,
+                    player: widget.player,
+                    cache: widget.cache,
+                  ),
+                ),
+                SliverToBoxAdapter(child: SizedBox(height: 150 + bottomInset)),
+              ],
+            ),
+          );
+          return M3HomeScaffold(
+            title: '推荐',
+            sectionIndex: _sectionIndex,
+            onSectionSelected: (_) {},
+            onSearch: _openSearch,
+            onSettings: _openSettings,
+            bare: true,
+            body: flatBody,
+          );
+        }
+
         Widget content;
         if (data == null) {
           if (snapshot.hasError) {
@@ -1871,67 +1927,12 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
                     // 与排行/电台 pane 内部自带的均衡器对齐（侧栏双击当前
                     // 分区刷新时可见）。移动端不挂——下拉指示器与刷新均衡器
                     // 共用 pullSpacer，再挂一份会出现双均衡器。
-                    if (isDesktop)
-                      SliverToBoxAdapter(
-                        child: RefreshEqualizer(
-                          visible: showRefreshEqualizer,
-                        ),
-                      ),
-                    // 猜你喜欢：推荐页首屏第一块内容（随内容滚动）。
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        // 与分类栏拉开一点距离（原来贴太近）。
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxWidth:
-                                isDesktop || tabletShell ? 620 : double.infinity,
-                          ),
-                          child: _FeatureShelf(
-                            player: widget.player,
-                            onPersonalFmPlay: _startPersonalFm,
-                            onOpenPersonalFmList: _openPersonalFmList,
-                            onPlayAndOpenPlayer: _playPersonalFm,
-                            isPersonalFmLoading: _isStartingPersonalFm,
-                            personalFmPreviewSong: _personalFmPreviewSongs.isEmpty
-                                ? null
-                                : _personalFmPreviewSongs.first,
-                            onDailyRecommendTap: data.daily.songs.isEmpty
-                                ? null
-                                : () => _openDailyRecommend(data.daily),
-                          ),
-                        ),
-                      ),
+                    ..._recommendSlivers(
+                      data,
+                      isDesktop: isDesktop,
+                      tabletShell: tabletShell,
+                      wideShell: wideShell,
                     ),
-                    // 首页「推荐歌曲」6 组：紧邻「大家都在听」下方（上游
-                    // f230444 同位置）。空数据不挂，避免空 sliver 混入。
-                    if (data.recommendedSongCards.isNotEmpty)
-                      _RecommendedSongCardRail(
-                        key: ValueKey(
-                          'recommend_card_rail_$railResetEpoch',
-                        ),
-                        asSlivers: true,
-                        cards: data.recommendedSongCards,
-                        onTap: _openRecommendedSongCard,
-                      ),
-                    // 同上：推荐歌单网格桌面端转懒构建 SliverGrid。
-                    _PlaylistRail(
-                      key: ValueKey('playlist_rail_$railResetEpoch'),
-                      asSlivers: true,
-                      playlists: data.playlists,
-                      onTap: _openPlaylist,
-                      onPlay: _playPlaylist,
-                      onTapTitle: () =>
-                          _openRecommendedPlaylists(data.playlists),
-                    ),
-                    if (data.topSongs.isNotEmpty)
-                      _TopSongRail(
-                        key: ValueKey('topsong_rail_$railResetEpoch'),
-                        asSlivers: true,
-                        songs: data.topSongs,
-                        onPlay: (song) => _playSong(song, data.topSongs),
-                        onTapTitle: () => _openTopSongs(data.topSongs),
-                      ),
                     SliverToBoxAdapter(
                       child: SizedBox(
                         height: wideShell
@@ -2176,6 +2177,77 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
   }
 
   /// 顶栏标题随当前子分区变化（M3 large app bar 的 active 标题）。
+  List<Widget> _recommendSlivers(
+    HomeData data, {
+    required bool isDesktop,
+    required bool tabletShell,
+    required bool wideShell,
+  }) {
+    return [
+                    if (isDesktop)
+                      SliverToBoxAdapter(
+                        child: RefreshEqualizer(
+                          visible: showRefreshEqualizer,
+                        ),
+                      ),
+                    // 猜你喜欢：推荐页首屏第一块内容（随内容滚动）。
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        // 与分类栏拉开一点距离（原来贴太近）。
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth:
+                                isDesktop || tabletShell ? 620 : double.infinity,
+                          ),
+                          child: _FeatureShelf(
+                            player: widget.player,
+                            onPersonalFmPlay: _startPersonalFm,
+                            onOpenPersonalFmList: _openPersonalFmList,
+                            onPlayAndOpenPlayer: _playPersonalFm,
+                            isPersonalFmLoading: _isStartingPersonalFm,
+                            personalFmPreviewSong: _personalFmPreviewSongs.isEmpty
+                                ? null
+                                : _personalFmPreviewSongs.first,
+                            onDailyRecommendTap: data.daily.songs.isEmpty
+                                ? null
+                                : () => _openDailyRecommend(data.daily),
+                          ),
+                        ),
+                      ),
+                    ),
+                    // 首页「推荐歌曲」6 组：紧邻「大家都在听」下方（上游
+                    // f230444 同位置）。空数据不挂，避免空 sliver 混入。
+                    if (data.recommendedSongCards.isNotEmpty)
+                      _RecommendedSongCardRail(
+                        key: ValueKey(
+                          'recommend_card_rail_$railResetEpoch',
+                        ),
+                        asSlivers: true,
+                        cards: data.recommendedSongCards,
+                        onTap: _openRecommendedSongCard,
+                      ),
+                    // 同上：推荐歌单网格桌面端转懒构建 SliverGrid。
+                    _PlaylistRail(
+                      key: ValueKey('playlist_rail_$railResetEpoch'),
+                      asSlivers: true,
+                      playlists: data.playlists,
+                      onTap: _openPlaylist,
+                      onPlay: _playPlaylist,
+                      onTapTitle: () =>
+                          _openRecommendedPlaylists(data.playlists),
+                    ),
+                    if (data.topSongs.isNotEmpty)
+                      _TopSongRail(
+                        key: ValueKey('topsong_rail_$railResetEpoch'),
+                        asSlivers: true,
+                        songs: data.topSongs,
+                        onPlay: (song) => _playSong(song, data.topSongs),
+                        onTapTitle: () => _openTopSongs(data.topSongs),
+                      ),
+    ];
+  }
+
   String _m3SectionTitle(int sectionIndex) {
     switch (sectionIndex) {
       case 1:

@@ -19,6 +19,7 @@ import '../theme/coolquack_ui.dart';
 import '../widgets/cover_download.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
+import '../cool/cool_sheet.dart';
 /// B站源的播放页（视频样式）。
 ///
 /// 版式（对齐成熟 B站客户端）：
@@ -701,7 +702,7 @@ class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody> {
         return;
       }
     }
-    final picked = await showModalBottomSheet<Map<String, dynamic>>(
+    final picked = await showCoolBottomSheet<Map<String, dynamic>>(
       context: context,
       showDragHandle: true,
       backgroundColor: Theme.of(context).colorScheme.surfaceContainerHigh,
@@ -852,7 +853,7 @@ class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody> {
       return;
     }
     final activeCid = _cid ?? _defaultCid;
-    final picked = await showModalBottomSheet<Map<String, dynamic>>(
+    final picked = await showCoolBottomSheet<Map<String, dynamic>>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
@@ -972,7 +973,7 @@ class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody> {
   }
 
   Future<void> _downloadMenu() async {
-    final choice = await showModalBottomSheet<String>(
+    final choice = await showCoolBottomSheet<String>(
       context: context,
       showDragHandle: true,
       backgroundColor: Theme.of(context).colorScheme.surfaceContainerHigh,

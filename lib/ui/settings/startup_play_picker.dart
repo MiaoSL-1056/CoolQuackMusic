@@ -6,6 +6,7 @@ import '../../models/music_models.dart';
 import '../../services/music_api.dart';
 import '../widgets/toast.dart';
 
+import '../cool/cool_sheet.dart';
 /// 启动播放来源选择（issue #43）。
 ///
 /// 流程：来源列表 →（歌单/榜单）二级目标列表 → 由 [PlayerController]
@@ -162,7 +163,7 @@ Future<T?> _showPickerList<T>(
   required String Function(T) titleOf,
   String? Function(T)? subtitleOf,
 }) {
-  return showModalBottomSheet<T>(
+  return showCoolBottomSheet<T>(
     context: context,
     showDragHandle: true,
     builder: (sheetContext) {

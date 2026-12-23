@@ -28,9 +28,11 @@ abstract final class M3Theme {
     required bool desktop,
     String? fontFamily,
     List<String>? fontFamilyFallback,
+    TextTheme? baseTextTheme,
   }) {
     final isDark = scheme.brightness == Brightness.dark;
-    final textTheme = _textTheme();
+    final textTheme = (baseTextTheme ?? _textTheme())
+        .apply(bodyColor: scheme.onSurface, displayColor: scheme.onSurface);
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,

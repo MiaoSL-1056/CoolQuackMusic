@@ -5,6 +5,7 @@ import '../../models/music_models.dart';
 import 'player_comment_button.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
+import '../cool/cool_sheet.dart';
 /// QQ 音乐风格带 `on` / `off` 状态角标的药丸按键。
 class LyricTogglePill extends StatelessWidget {
   const LyricTogglePill({
@@ -249,7 +250,7 @@ class LyricBottomBar extends StatelessWidget {
   final ValueChanged<String>? onOpenComment;
 
   void _showFontSizeSheet(BuildContext context) {
-    showModalBottomSheet<void>(
+    showCoolBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) => _LyricFontSizeSheet(

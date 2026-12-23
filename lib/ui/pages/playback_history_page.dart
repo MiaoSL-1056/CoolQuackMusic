@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../controllers/auth_controller.dart';
+import '../../controllers/theme_controller.dart';
 import '../../controllers/player_controller.dart';
 import '../../models/music_models.dart';
 import '../../services/music_api.dart';
@@ -136,7 +137,7 @@ class _PlaybackHistoryPageState extends State<PlaybackHistoryPage> {
                       )
                     else
                       SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+                        padding: const EdgeInsets.fromLTRB(0, 4, 0, 12),
                         sliver: SliverList.separated(
                           itemCount: songs.length,
                           separatorBuilder: (_, _) => const SizedBox(height: 2),
@@ -178,7 +179,9 @@ class _PlaybackHistoryPageState extends State<PlaybackHistoryPage> {
       pinned: true,
       // 全局 AppBarTheme 背景透明，歌曲上滑会从标题/清空按钮下透出来；
       // 与歌单详情页同写法：不透明 surface 遮挡滚动内容。
-      backgroundColor: colorScheme.surface,
+      backgroundColor: ThemeController.instance.isCoolQuack
+          ? Colors.transparent
+          : colorScheme.surface,
       surfaceTintColor: Colors.transparent,
       title: const Text(
         '播放历史',
@@ -218,6 +221,46 @@ class _HistorySongRow extends StatelessWidget {
   final VoidCallback onAddToPlaylist;
   final VoidCallback onViewArtist;
 
+  void _showMenu(BuildContext context, {Offset? anchor}) {
+    showSongActionSheet(
+      context: context,
+      anchor: anchor,
+      song: song,
+      actions: [
+        SongSheetAction(
+          icon: Icons.queue_music_rounded,
+          title: '下一首播放',
+          onTap: () => addSongToQueueWithFeedback(
+            context: context,
+            player: player,
+            song: song,
+          ),
+        ),
+        SongSheetAction(
+          icon: Icons.playlist_add_rounded,
+          title: '添加到歌单',
+          onTap: onAddToPlaylist,
+        ),
+        SongSheetAction(
+          icon: Icons.person_rounded,
+          title: '查看歌手',
+          onTap: onViewArtist,
+        ),
+        if (player.downloadController != null)
+          SongSheetAction(
+            icon: player.downloadController!.isDownloaded(song)
+                ? Icons.download_done_rounded
+                : Icons.download_rounded,
+            title: player.downloadController!.isDownloaded(song) ? '已下载' : '下载',
+            onTap: () => player.downloadController!.download(
+              song,
+              player.audioQuality,
+            ),
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // 行视觉与歌单/搜索/歌手页统一见 AppSongRow；这里只组装
@@ -226,50 +269,14 @@ class _HistorySongRow extends StatelessWidget {
       song: song,
       player: player,
       onTap: onTap,
+      onLongPress: () => _showMenu(context),
       trailing: [
         Builder(builder: (moreButtonContext) {
           return AppSongRowMenuButton(
-            onPressed: () {
-              showSongActionSheet(
-                context: moreButtonContext,
-                anchor: anchorBelow(moreButtonContext),
-                song: song,
-                actions: [
-                  SongSheetAction(
-                    icon: Icons.queue_music_rounded,
-                    title: '下一首播放',
-                    onTap: () => addSongToQueueWithFeedback(
-                      context: context,
-                      player: player,
-                      song: song,
-                    ),
-                  ),
-                  SongSheetAction(
-                    icon: Icons.playlist_add_rounded,
-                    title: '添加到歌单',
-                    onTap: onAddToPlaylist,
-                  ),
-                  SongSheetAction(
-                    icon: Icons.person_rounded,
-                    title: '查看歌手',
-                    onTap: onViewArtist,
-                  ),
-                  if (player.downloadController != null)
-                    SongSheetAction(
-                      icon: player.downloadController!.isDownloaded(song)
-                          ? Icons.download_done_rounded
-                          : Icons.download_rounded,
-                      title: player.downloadController!.isDownloaded(song)
-                          ? '已下载'
-                          : '下载',
-                      onTap: () => player.downloadController!.download(
-                        song,
-                        player.audioQuality,
-                      ),
-                    ),
-                ],
-              );
-            },
+            onPressed: () => _showMenu(
+              moreButtonContext,
+              anchor: anchorBelow(moreButtonContext),
+            ),
           );
         }),
       ],

@@ -31,6 +31,7 @@ import '../player/song_tap_handler.dart';
 import 'artist_detail_page.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
+import '../cool/cool_sheet.dart';
 /// 已下载歌曲与播放缓存管理页。
 class DownloadedSongsPage extends StatefulWidget {
   const DownloadedSongsPage({
@@ -502,6 +503,7 @@ class _DownloadedSongRow extends StatelessWidget {
       song: song,
       player: player,
       onTap: play,
+      onLongPress: () => _showActions(context, song),
       // 本页整页都是已下载歌曲，行内再挂「已下载」角标纯冗余。
       showDownloadedBadge: false,
       trailing: [
@@ -515,7 +517,7 @@ class _DownloadedSongRow extends StatelessWidget {
   void _showActions(BuildContext context, Song song) {
     final filePath = entry.filePath;
 
-    showModalBottomSheet(
+    showCoolBottomSheet(
       context: context,
       builder: (ctx) => SafeArea(
         child: Column(

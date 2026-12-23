@@ -29,6 +29,7 @@ import '../widgets/toast.dart';
 import 'artist_detail_page.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
+import '../cool/cool_sheet.dart';
 class PlayerPage extends StatefulWidget {
   const PlayerPage({super.key, required this.player, required this.auth});
 
@@ -607,7 +608,7 @@ class _PlayerBodyState extends State<_PlayerBody>
     if (artists.length == 1) {
       selected = artists.first;
     } else {
-      selected = await showModalBottomSheet<ArtistRef>(
+      selected = await showCoolBottomSheet<ArtistRef>(
         context: context,
         showDragHandle: true,
         backgroundColor: Theme.of(context).colorScheme.surface,

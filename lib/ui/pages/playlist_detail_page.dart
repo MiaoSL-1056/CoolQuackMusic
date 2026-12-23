@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import '../../config/app_config.dart';
 import '../../controllers/auth_controller.dart';
+import '../../controllers/theme_controller.dart';
 import '../../controllers/player_controller.dart';
 import '../../core/pinyin_utils.dart';
 import '../../models/music_models.dart';
@@ -30,6 +31,7 @@ import '../player/song_tap_handler.dart';
 import 'artist_detail_page.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
+import '../cool/cool_sheet.dart';
 /// 缓存中完整歌单歌曲列表的 key 后缀。
 const _fullSongsCacheSuffix = '_full';
 
@@ -205,7 +207,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
   }
 
   Future<void> _showSortSheet(BuildContext context) async {
-    final selected = await showModalBottomSheet<_SongSortMode>(
+    final selected = await showCoolBottomSheet<_SongSortMode>(
       context: context,
       showDragHandle: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
@@ -1746,7 +1748,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
     }
     if (options.isEmpty) return;
 
-    showModalBottomSheet<void>(
+    showCoolBottomSheet<void>(
       context: context,
       showDragHandle: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
@@ -1914,7 +1916,9 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                       scrolledUnderElevation: 1,
                       shadowColor: Colors.black.withValues(alpha: .08),
                       // 修复穿透：收起时用不透明 surface 遮挡滚动内容，展开时被 _HeroHeader 覆盖
-                      backgroundColor: Theme.of(context).colorScheme.surface,
+                      backgroundColor: ThemeController.instance.isCoolQuack
+                          ? Colors.transparent
+                          : Theme.of(context).colorScheme.surface,
                       // 选择模式也保留默认返回箭头（参考主流 App）：
                       // PopScope 会把返回拦截为退出选择，不需要 X。
                       title: _isSearching
@@ -2277,9 +2281,9 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                         else
                           SliverPadding(
                             padding: EdgeInsets.fromLTRB(
-                              16,
+                              0,
                               4,
-                              16,
+                              0,
                               _isSelecting ? 110 : 16,
                             ),
                             sliver: SliverList.separated(
@@ -3677,6 +3681,7 @@ class _SongRow extends StatelessWidget {
       player: player,
       unavailable: unavailable,
       onTap: onTap,
+      onLongPress: selecting ? null : () => _showMenu(context),
       excludeSemantics: isDesktopPlatform,
       highlighted: selecting && selected,
       leading: selecting

@@ -7,14 +7,17 @@ import 'package:flutter/services.dart';
 
 import '../../config/app_config.dart';
 import '../../controllers/auth_controller.dart';
+import '../../controllers/theme_controller.dart';
 import '../../models/music_models.dart';
 import '../../services/music_api.dart';
+import '../cool/cool_widgets.dart';
 import '../form_factor.dart';
 import '../widgets/app_dialog.dart';
 import '../widgets/saved_accounts_quick_login.dart';
 import '../widgets/toast.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
+import '../cool/cool_sheet.dart';
 class LoginPage extends StatefulWidget {
   const LoginPage({
     super.key,
@@ -315,7 +318,7 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
       return;
     }
 
-    final selected = await showModalBottomSheet<MobileLoginAccount>(
+    final selected = await showCoolBottomSheet<MobileLoginAccount>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
@@ -453,6 +456,91 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
+    // CQ：苹果式极简登录页——无装饰、居中品牌标识、表单内收。
+    if (ThemeController.instance.isCoolQuack) {
+      final scheme = colorScheme;
+      return Scaffold(
+        resizeToAvoidBottomInset: true,
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                22,
+                24,
+                22,
+                24 + MediaQuery.viewInsetsOf(context).bottom,
+              ),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 430),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (widget.isAddAccount)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: IconButton(
+                          tooltip: '关闭',
+                          onPressed: () => Navigator.of(context).maybePop(),
+                          icon: const Icon(Icons.close_rounded),
+                        ),
+                      )
+                    else
+                      const SizedBox(height: 8),
+                    Center(
+                      child: Container(
+                        width: 64,
+                        height: 64,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(18),
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              scheme.primary,
+                              scheme.primary.withValues(alpha: .72),
+                            ],
+                          ),
+                        ),
+                        child: Icon(
+                          Icons.music_note_rounded,
+                          size: 34,
+                          color: scheme.onPrimary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Text(
+                      AppConfig.appName,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -.4,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '登录以同步收藏、歌单与播放记录',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 28),
+                    _buildLoginForm(context, scheme),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     // —— Material 3 登录页 ——
     //
     // 旧实现：全屏渐变 + 自绘装饰画 + 顶部左对齐标题堆叠。
@@ -521,18 +609,23 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
         const SizedBox(height: 20),
         SegmentedButton<int>(
           showSelectedIcon: false,
-          segments: const [
-            ButtonSegment(
-              value: 0,
-              icon: Icon(Icons.sms_outlined),
-              label: Text('手机号登录'),
-            ),
-            ButtonSegment(
-              value: 1,
-              icon: Icon(Icons.qr_code_2),
-              label: Text('扫码登录'),
-            ),
-          ],
+          segments: ThemeController.instance.isCoolQuack
+              ? const [
+                  ButtonSegment(value: 0, label: Text('手机号')),
+                  ButtonSegment(value: 1, label: Text('扫码')),
+                ]
+              : const [
+                  ButtonSegment(
+                    value: 0,
+                    icon: Icon(Icons.sms_outlined),
+                    label: Text('手机号登录'),
+                  ),
+                  ButtonSegment(
+                    value: 1,
+                    icon: Icon(Icons.qr_code_2),
+                    label: Text('扫码登录'),
+                  ),
+                ],
           selected: {_tabIndex},
           onSelectionChanged: (values) {
             final i = values.first;
@@ -546,16 +639,10 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
           },
         ),
         const SizedBox(height: 20),
-        // 表单区放进 M3「outlined card」风格的容器（surfaceContainerLow）。
-        Card(
-          color: scheme.surfaceContainerLow,
-          shape: const RoundedSuperellipseBorder(
-            borderRadius: BorderRadius.all(Radius.circular(16)),
-            side: BorderSide.none,
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: AnimatedSwitcher(
+        // 表单区：CQ 用液态玻璃片，MD3 保持 outlined card。
+        Builder(
+          builder: (context) {
+            final formChild = AnimatedSwitcher(
               duration: const Duration(milliseconds: 200),
               switchInCurve: Curves.easeOutCubic,
               switchOutCurve: Curves.easeInCubic,
@@ -580,8 +667,26 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
                       isExpired: _qrExpired,
                       onRefresh: _loadQrCode,
                     ),
-            ),
-          ),
+            );
+            if (ThemeController.instance.isCoolQuack) {
+              return CoolGlassPanel(
+                radius: 28,
+                padding: const EdgeInsets.all(18),
+                child: formChild,
+              );
+            }
+            return Card(
+              color: scheme.surfaceContainerLow,
+              shape: const RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.all(Radius.circular(16)),
+                side: BorderSide.none,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: formChild,
+              ),
+            );
+          },
         ),
       ],
     );

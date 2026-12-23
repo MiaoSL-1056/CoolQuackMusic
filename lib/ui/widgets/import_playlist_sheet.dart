@@ -11,13 +11,14 @@ import '../../services/playlist_import_service.dart';
 import 'toast.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
+import '../cool/cool_sheet.dart';
 /// 弹出「歌单分享链接导入」面板。
 Future<void> showImportPlaylistSheet({
   required BuildContext context,
   required MusicApi api,
   required AuthController auth,
 }) {
-  return showModalBottomSheet<void>(
+  return showCoolBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,

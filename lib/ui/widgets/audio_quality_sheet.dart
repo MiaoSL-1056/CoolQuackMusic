@@ -5,6 +5,7 @@ import '../form_factor.dart';
 import 'desktop_anchored_menu.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
+import '../cool/cool_sheet.dart';
 Future<AudioQuality?> showAudioQualitySheet({
   required BuildContext context,
   required AudioQuality selected,
@@ -122,7 +123,7 @@ Future<AudioQuality?> showAudioQualitySheet({
     );
   }
 
-  return showModalBottomSheet<AudioQuality>(
+  return showCoolBottomSheet<AudioQuality>(
     context: context,
     showDragHandle: true,
     backgroundColor: Theme.of(context).colorScheme.surface,

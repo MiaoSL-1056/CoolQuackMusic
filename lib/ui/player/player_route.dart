@@ -18,18 +18,28 @@ class PlayerPageRoute<T> extends PageRouteBuilder<T> {
               builder(context),
           transitionsBuilder:
               (context, animation, secondaryAnimation, child) {
-            return SlideTransition(
+            final curved = CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeOutCubic,
+              reverseCurve: Curves.easeInCubic,
+            );
+            final slide = SlideTransition(
               position: Tween<Offset>(
                 begin: const Offset(0, 1),
                 end: Offset.zero,
-              ).animate(
-                CurvedAnimation(
-                  parent: animation,
-                  curve: Curves.easeOutCubic,
-                  reverseCurve: Curves.easeInCubic,
-                ),
-              ),
+              ).animate(curved),
               child: child,
+            );
+            // CQ：底部胶囊向上「长大」成播放页，返回时缩小落回胶囊；
+            // MD3 保持原有整页上滑。
+            if (!ThemeController.instance.isCoolQuack) return slide;
+            return FadeTransition(
+              opacity: Tween<double>(begin: .55, end: 1).animate(curved),
+              child: ScaleTransition(
+                scale: Tween<double>(begin: .94, end: 1).animate(curved),
+                alignment: Alignment.bottomCenter,
+                child: slide,
+              ),
             );
           },
           transitionDuration: const Duration(milliseconds: 300),

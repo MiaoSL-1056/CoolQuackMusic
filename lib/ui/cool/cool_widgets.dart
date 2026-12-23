@@ -109,6 +109,29 @@ class CoolCard extends StatelessWidget {
   }
 }
 
+/// CQ 玻璃光学参数：低 frost、高透、明显边缘高光与轻微色散，
+/// 避免看起来像一整块白雾（毛玻璃）。
+LiquidGlassSettings coolGlassSettings(BuildContext context) {
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  return LiquidGlassSettings(
+    thickness: 28,
+    blur: .8,
+    frost: 2.5,
+    frostOpacity: dark ? .52 : .30,
+    frostClamp: dark ? -.45 : .38,
+    glassColor: Colors.white.withValues(alpha: dark ? .08 : .18),
+    refractiveIndex: 1.26,
+    saturation: 1.85,
+    chromaticAberration: .025,
+    fresnelStrength: .55,
+    lightIntensity: .55,
+    rimLight: 1.05,
+    edgeAbsorption: .035,
+    glowIntensity: .25,
+    shadowElevation: .8,
+  );
+}
+
 /// 导航层玻璃面板（内容层不要用）。
 class CoolGlassPanel extends StatelessWidget {
   const CoolGlassPanel({
@@ -132,11 +155,36 @@ class CoolGlassPanel extends StatelessWidget {
       useOwnLayer: true,
       allowElevation: true,
       glowIntensity: .28,
+      quality: GlassQuality.premium,
+      settings: coolGlassSettings(context),
       height: height,
       padding: EdgeInsets.zero,
       shape: LiquidRoundedSuperellipse(borderRadius: radius),
       clipBehavior: Clip.antiAlias,
       child: Padding(padding: padding, child: child),
+    );
+  }
+}
+
+/// CQ 底部弹层玻璃底板：悬浮圆角玻璃片，统一三点菜单/播放列表等弹层。
+class CoolGlassSheet extends StatelessWidget {
+  const CoolGlassSheet({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+      child: GlassContainer(
+        useOwnLayer: true,
+        quality: GlassQuality.premium,
+        glowIntensity: .22,
+        settings: coolGlassSettings(context),
+        shape: const LiquidRoundedSuperellipse(borderRadius: 28),
+        clipBehavior: Clip.antiAlias,
+        child: child,
+      ),
     );
   }
 }
@@ -236,6 +284,7 @@ class CoolSongRow extends StatelessWidget {
     this.trailing,
     this.coverSize = 48,
     this.showCover = true,
+    this.active = false,
   });
 
   final Song song;
@@ -244,6 +293,9 @@ class CoolSongRow extends StatelessWidget {
   final Widget? trailing;
   final double coverSize;
   final bool showCover;
+
+  /// 当前播放：歌名与歌手用主题色标记（与其余歌曲列表一致）。
+  final bool active;
 
   @override
   Widget build(BuildContext context) {
@@ -279,7 +331,7 @@ class CoolSongRow extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
-                      color: scheme.onSurface,
+                      color: active ? scheme.primary : scheme.onSurface,
                     ),
                   ),
                   const SizedBox(height: 2),

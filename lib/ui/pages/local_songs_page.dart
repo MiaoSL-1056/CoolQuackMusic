@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../m3/m3_global_search_bar.dart';
 import '../adaptive_layout.dart';
 import '../../controllers/auth_controller.dart';
+import '../../controllers/theme_controller.dart';
 import '../../controllers/player_controller.dart';
 import '../../controllers/local_music_controller.dart';
 import '../../models/music_models.dart';
@@ -17,6 +18,7 @@ import '../widgets/song_action_sheets.dart';
 import '../player/song_tap_handler.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
+import '../cool/cool_sheet.dart';
 class LocalSongsPage extends StatefulWidget {
   const LocalSongsPage({
     super.key,
@@ -168,10 +170,12 @@ class _LocalSongsPageState extends State<LocalSongsPage> {
 
   /// 打开「扫描目录设置」：勾选/取消勾选文件夹以排除录音等目录。
   void _showFolderFilterSheet() {
-    showModalBottomSheet<void>(
+    showCoolBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor: ThemeController.instance.isCoolQuack
+          ? Colors.transparent
+          : Theme.of(context).colorScheme.surface,
       isScrollControlled: true,
       builder: (sheetContext) {
         final colorScheme = Theme.of(sheetContext).colorScheme;
@@ -538,7 +542,7 @@ class _LocalSongsPageState extends State<LocalSongsPage> {
                               : null,
                         )
                       : ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 120),
+                          padding: const EdgeInsets.fromLTRB(0, 0, 0, 120),
                           itemCount: filteredSongs.length,
                           separatorBuilder: (_, _) =>
                               const SizedBox(height: 2),

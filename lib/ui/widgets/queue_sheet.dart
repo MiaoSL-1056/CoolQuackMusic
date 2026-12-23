@@ -11,6 +11,7 @@ import 'queue_locate.dart';
 import 'toast.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
+import '../cool/cool_sheet.dart';
 /// 弹出播放队列面板（底部弹层）。
 ///
 /// 移动端播放页（player_page.dart）的队列入口；桌面播放栏不走本面板，
@@ -19,10 +20,13 @@ Future<void> showQueueSheet(
   BuildContext context,
   PlayerController player,
 ) {
-  return showModalBottomSheet<void>(
+  return showCoolBottomSheet<void>(
     context: context,
     showDragHandle: true,
     backgroundColor: Theme.of(context).colorScheme.surface,
+    shape: const RoundedSuperellipseBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
     builder: (_) => _QueueSheetBody(player: player),
   );
 }

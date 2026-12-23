@@ -23,6 +23,7 @@ import '../form_factor.dart';
 import '../widgets/desktop_anchored_menu.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
+import '../cool/cool_sheet.dart';
 /// 打开移动端「调整歌词进度」底部弹层（详情弹层入口 / 长按歌词行）。
 ///
 /// 桌面形态走居中小窗（与倍速 / 定时面板同一形态），移动端走标准底部弹层。
@@ -52,7 +53,7 @@ Future<void> showLyricOffsetSheet(
       },
     );
   }
-  return showModalBottomSheet<void>(
+  return showCoolBottomSheet<void>(
     context: context,
     showDragHandle: true,
     // 与歌曲详情抽屉同一语言：浅蓝灰底 + 白色悬浮钮 + 24 顶圆角。

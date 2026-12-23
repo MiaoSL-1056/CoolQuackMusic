@@ -109,13 +109,17 @@ class _AppSongRowState extends State<AppSongRow> {
                             : colorScheme.surfaceContainerHighest
                                 .withValues(alpha: .5))
                         : Colors.transparent;
+            // 当前播放/多选高亮整行贴边：去掉圆角与左右留白，由行内
+            // 16px 内边距保证封面与高亮左缘的呼吸感。
+            final fullBleed = active || widget.highlighted;
+            final rowRadius = fullBleed ? BorderRadius.zero : BorderRadius.circular(10);
             return Container(
               decoration: CqSquircleDecoration(
                 color: bgColor,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: rowRadius,
               ),
               child: InkWell(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: rowRadius,
                 onTap: widget.onTap,
                 onLongPress: widget.onLongPress,
                 onSecondaryTapDown: widget.onSecondaryTapDown == null
@@ -125,9 +129,9 @@ class _AppSongRowState extends State<AppSongRow> {
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 180),
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 4, vertical: 7),
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
                   decoration: CqSquircleDecoration(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: rowRadius,
                   ),
                   child: Row(
                     children: [

@@ -14,6 +14,7 @@ import '../widgets/toast.dart';
 import 'background_crop_page.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
+import '../cool/cool_sheet.dart';
 /// 「外观与个性化」二级页：外观模式 + 皮肤配色 + 自定义背景图 +
 /// 字体大小/横屏/车机模式 + 车机显示。
 ///
@@ -592,7 +593,7 @@ class _PersonalizationSettingsPageState
         },
       );
     } else {
-      selected = await showModalBottomSheet<double>(
+      selected = await showCoolBottomSheet<double>(
         context: context,
         showDragHandle: true,
         backgroundColor: Theme.of(context).colorScheme.surface,

@@ -15,6 +15,7 @@ import '../pages/artist_detail_page.dart';
 import '../pages/playlist_detail_page.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
+import '../cool/cool_sheet.dart';
 /// 打开歌曲信息底部弹层。
 Future<void> showSongInfoSheet({
   required BuildContext context,
@@ -22,7 +23,7 @@ Future<void> showSongInfoSheet({
   required AuthController auth,
   required Song song,
 }) {
-  return showModalBottomSheet<void>(
+  return showCoolBottomSheet<void>(
     context: context,
     showDragHandle: true,
     backgroundColor: Theme.of(context).colorScheme.surfaceContainer,

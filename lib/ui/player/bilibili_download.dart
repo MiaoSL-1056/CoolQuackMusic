@@ -10,6 +10,7 @@ import '../../audio_source/models.dart';
 import '../../config/app_config.dart';
 import '../widgets/toast.dart';
 
+import '../cool/cool_sheet.dart';
 /// 已下载视频的记录（本地索引，供「我的 → 已下载」列表展示）。
 class BilibiliVideoStore {
   static const _key = 'bilibili_video_downloads';
@@ -89,7 +90,7 @@ class BilibiliDownload {
         Toast.info('该视频没有可下载的音频');
         return;
       }
-      final picked = await showModalBottomSheet<Map<String, dynamic>>(
+      final picked = await showCoolBottomSheet<Map<String, dynamic>>(
         context: context,
         showDragHandle: true,
         builder: (_) => SafeArea(

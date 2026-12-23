@@ -34,6 +34,7 @@ import 'search_song_results.dart';
 import '../theme/coolquack_ui.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
+import '../cool/cool_sheet.dart';
 /// 搜索页统一过渡：淡入 + 轻微上浮 + 缩放，首页/底栏/桌面入口共用。
 /// 默认主题与 CoolQuack 都走这一套，避免生硬切换或页面重叠。
 Route<void> searchPageRoute({required WidgetBuilder builder}) {
@@ -701,7 +702,9 @@ class _SearchPageState extends State<SearchPage> {
     //   底色、带 leading 图标与 trailing 清除），放在 AppBar 下方独立一行；
     // - **SegmentedButton**：M3 的「视图切换」语义，替代结果类型胶囊。
     return Scaffold(
-      backgroundColor: colorScheme.surface,
+      backgroundColor: ThemeController.instance.isCoolQuack
+          ? Colors.transparent
+          : colorScheme.surface,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -862,7 +865,7 @@ class _SearchPageState extends State<SearchPage> {
 
   /// 弹出音源列表供选择。
   Future<void> _pickSearchSource(List<AudioSourceAdapter> others) async {
-    final picked = await showModalBottomSheet<String>(
+    final picked = await showCoolBottomSheet<String>(
       context: context,
       showDragHandle: true,
       builder: (context) => SafeArea(
@@ -1046,25 +1049,32 @@ class _SearchPageState extends State<SearchPage> {
                         auth: widget.auth,
                         player: widget.player,
                         onViewArtist: _openArtist,
+                        footer: _hasMoreResults
+                            ? Padding(
+                                padding: const EdgeInsets.only(top: 10),
+                                child: Center(
+                                  child: TextButton.icon(
+                                    onPressed: _loadingMore
+                                        ? null
+                                        : _loadMoreResults,
+                                    icon: _loadingMore
+                                        ? const SizedBox(
+                                            width: 16,
+                                            height: 16,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                            ),
+                                          )
+                                        : const Icon(Icons.expand_more),
+                                    label: Text(
+                                      _loadingMore ? '加载中…' : '加载更多',
+                                    ),
+                                  ),
+                                ),
+                              )
+                            : null,
                       ),
                     ),
-                    if (_hasMoreResults)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: TextButton.icon(
-                          onPressed: _loadingMore ? null : _loadMoreResults,
-                          icon: _loadingMore
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Icon(Icons.expand_more),
-                          label: Text(_loadingMore ? '加载中…' : '加载更多'),
-                        ),
-                      ),
                   ],
                 );
         case _SearchType.artist:

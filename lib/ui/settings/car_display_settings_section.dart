@@ -7,6 +7,7 @@ import '../widgets/toast.dart';
 import 'settings_widgets.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
+import '../cool/cool_sheet.dart';
 /// 车机显示缩放档位的中文文案（形如「标准（100%）」）。
 ///
 /// 档位值限定在 [ThemeController.carDisplayScaleOptions] 内，百分数用四舍五入
@@ -116,7 +117,7 @@ class CarDisplaySettingsSection extends StatelessWidget {
   Future<void> _selectLayout(BuildContext context) async {
     final current = player?.carPlayerLayout;
     if (current == null) return;
-    final selected = await showModalBottomSheet<CarPlayerLayout>(
+    final selected = await showCoolBottomSheet<CarPlayerLayout>(
       context: context,
       showDragHandle: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
@@ -286,7 +287,7 @@ class CarDisplaySettingsSection extends StatelessWidget {
       );
     }
 
-    final selected = await showModalBottomSheet<double>(
+    final selected = await showCoolBottomSheet<double>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
@@ -328,7 +329,7 @@ class CarDisplaySettingsSection extends StatelessWidget {
   /// 留白先随弹窗 `pop` 返回、再 `await` 写入：留白会移动整个视口内容（弹窗
   /// 也在视口内），弹窗存活期间改值会让它自己跳变并遮住真实让位效果。
   Future<void> _editMargin(BuildContext context, {required bool top}) async {
-    final selected = await showModalBottomSheet<double>(
+    final selected = await showCoolBottomSheet<double>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,

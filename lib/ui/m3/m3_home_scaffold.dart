@@ -28,6 +28,7 @@ class M3HomeScaffold extends StatelessWidget {
     this.onSearchWithQuery,
     this.pinnedUnderTabs,
     this.showTitleRow = true,
+    this.bare = false,
   });
 
   final String title;
@@ -50,6 +51,9 @@ class M3HomeScaffold extends StatelessWidget {
   /// 壳层提供固定标题/设置时隐藏页内标题行。
   final bool showTitleRow;
 
+  /// CQ 推荐页整页纵向滚动且壳层自带标题栏：不渲染搜索/分区页签等 M3 顶栏。
+  final bool bare;
+
   static const List<(String, IconData)> _sections = [
     ('推荐', Icons.auto_awesome_outlined),
     ('排行榜', Icons.bar_chart),
@@ -59,6 +63,18 @@ class M3HomeScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final bareContent = Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1200),
+        child: body,
+      ),
+    );
+    if (bare) {
+      return Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(bottom: false, child: bareContent),
+      );
+    }
     return Scaffold(
       // 启用自定义背景时透明，避免盖住背景图层。
       backgroundColor: ThemeController.instance.isCoolQuack
@@ -288,4 +304,3 @@ class _TabChipState extends State<_TabChip>
     );
   }
 }
-

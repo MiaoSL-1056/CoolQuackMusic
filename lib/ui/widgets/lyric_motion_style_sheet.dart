@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/lyric_motion_style.dart';
 import '../form_factor.dart';
 
+import '../cool/cool_sheet.dart';
 /// 选择播放页歌词动效样式（issue #26）。
 ///
 /// 移动端底部弹层、PC 居中对话框；返回 null 表示用户取消。
@@ -64,7 +65,7 @@ Future<LyricMotionStyle?> showLyricMotionStyleSheet({
     );
   }
 
-  return showModalBottomSheet<LyricMotionStyle>(
+  return showCoolBottomSheet<LyricMotionStyle>(
     context: context,
     showDragHandle: true,
     // 三个选项在矮屏/横屏下会超过默认半屏高度，允许更高并整体可滚动。

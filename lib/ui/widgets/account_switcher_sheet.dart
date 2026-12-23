@@ -9,6 +9,7 @@ import 'artwork.dart';
 import 'toast.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
+import '../cool/cool_sheet.dart';
 /// 弹出「切换账号」面板。
 ///
 /// 面板自身负责切换/移除；「添加账号」以 true 关闭面板，由本函数接着 push
@@ -25,7 +26,7 @@ Future<void> showAccountSwitcherSheet(
   AuthController auth,
   MusicApi api,
 ) async {
-  final addAccount = await showModalBottomSheet<bool>(
+  final addAccount = await showCoolBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
     // 空闲时允许点遮罩关闭；在途态由面板内 PopScope(canPop:false) 拦下

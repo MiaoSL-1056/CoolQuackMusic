@@ -25,6 +25,7 @@ class SearchSongResults extends StatelessWidget {
     required this.auth,
     required this.player,
     required this.onViewArtist,
+    this.footer,
   });
 
   final List<Song> songs;
@@ -34,6 +35,7 @@ class SearchSongResults extends StatelessWidget {
   final AuthController auth;
   final PlayerController player;
   final void Function(Song song) onViewArtist;
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
@@ -46,10 +48,11 @@ class SearchSongResults extends StatelessWidget {
       animation: auth,
       builder: (context, _) {
         return ListView.separated(
-          padding: const EdgeInsets.fromLTRB(24, 4, 18, 160),
-          itemCount: songs.length,
+          padding: const EdgeInsets.fromLTRB(0, 4, 0, 160),
+          itemCount: songs.length + (footer == null ? 0 : 1),
           separatorBuilder: (_, _) => const SizedBox(height: 2),
           itemBuilder: (context, index) {
+            if (index == songs.length) return footer!;
             final song = songs[index];
             final liked = isLiked(song);
             // 非酷狗歌曲仅支持播放，不支持收藏等操作
@@ -60,6 +63,7 @@ class SearchSongResults extends StatelessWidget {
               song: song,
               player: player,
               onTap: () => onPlay(song),
+              onLongPress: () => _showSongMenu(context, song),
               trailing: [
                 if (!isExternal) ...[
                   IconButton(

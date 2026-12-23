@@ -7,6 +7,7 @@ import '../form_factor.dart';
 import 'desktop_anchored_menu.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
+import '../cool/cool_sheet.dart';
 Future<void> showSleepTimerSheet({
   required BuildContext context,
   required PlayerController player,
@@ -27,7 +28,7 @@ Future<void> showSleepTimerSheet({
       },
     );
   }
-  return showModalBottomSheet<void>(
+  return showCoolBottomSheet<void>(
     context: context,
     showDragHandle: true,
     backgroundColor: Theme.of(context).colorScheme.surface,

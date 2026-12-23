@@ -4,6 +4,7 @@ import '../../controllers/player_controller.dart';
 import '../form_factor.dart';
 import 'desktop_anchored_menu.dart';
 
+import '../cool/cool_sheet.dart';
 /// 倍速档位：滑块与标签共用的唯一事实来源。
 const List<double> kPlaybackSpeedSteps = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0];
 const double kMinPlaybackSpeed = 0.5;
@@ -48,7 +49,7 @@ Future<double?> showPlaybackSpeedSheet({
       },
     );
   }
-  return showModalBottomSheet<double>(
+  return showCoolBottomSheet<double>(
     context: context,
     showDragHandle: true,
     backgroundColor: Theme.of(context).colorScheme.surface,

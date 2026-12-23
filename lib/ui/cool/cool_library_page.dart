@@ -10,6 +10,7 @@ import '../pages/cloud_drive_page.dart';
 import '../pages/downloaded_songs_page.dart';
 import '../pages/local_songs_page.dart';
 import '../pages/playback_history_page.dart';
+import '../pages/login_page.dart';
 import '../pages/playlist_detail_page.dart';
 import '../theme/squircle.dart';
 import '../widgets/artwork.dart';
@@ -61,57 +62,92 @@ class _CoolLibraryPageState extends State<CoolLibraryPage> {
         final created = widget.auth.createdPlaylists;
         final collected = widget.auth.collectedPlaylists;
         final albums = widget.auth.collectedAlbums;
-        final nickname = widget.auth.session?.nickname ?? '未登录';
-        final avatar = widget.auth.session?.avatarUrl;
+        final loggedIn = widget.auth.isLoggedIn;
+        final nickname = loggedIn
+            ? (widget.auth.profile?.nickname ??
+                  widget.auth.session?.nickname ??
+                  '未登录')
+            : '未登录';
+        final avatar = widget.auth.profile?.avatarUrl ??
+            widget.auth.session?.avatarUrl;
         return ListView(
           padding: EdgeInsets.only(top: widget.topPadding, bottom: 150),
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(18, 4, 18, 6),
-              child: Row(
-                children: [
-                  ClipPath(
-                    clipper: ShapeBorderClipper(shape: squircle(22)),
-                    child: SizedBox(
-                      width: 54,
-                      height: 54,
-                      child: avatar == null
-                          ? ColoredBox(
-                              color: scheme.primary.withValues(alpha: .16),
-                              child: Icon(Icons.person_rounded,
-                                  color: scheme.primary),
-                            )
-                          : Artwork(url: avatar, size: 54, borderRadius: 0),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+              child: CoolGlassPanel(
+                radius: 26,
+                padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+                child: CoolPress(
+                  scale: .98,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => LoginPage(
+                        auth: widget.auth,
+                        api: widget.api,
+                        isAddAccount: loggedIn,
+                      ),
                     ),
                   ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          nickname,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                          ),
+                  child: Row(
+                    children: [
+                      ClipPath(
+                        clipper:
+                            ShapeBorderClipper(shape: squircle(22)),
+                        child: SizedBox(
+                          width: 58,
+                          height: 58,
+                          child: avatar == null
+                              ? ColoredBox(
+                                  color: scheme.primary
+                                      .withValues(alpha: .16),
+                                  child: Icon(
+                                    Icons.person_rounded,
+                                    color: scheme.primary,
+                                  ),
+                                )
+                              : Artwork(
+                                  url: avatar,
+                                  size: 58,
+                                  borderRadius: 0,
+                                ),
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          widget.auth.isLoggedIn
-                              ? '${created.length + collected.length} 个歌单'
-                              : '登录后同步你的歌单',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: scheme.onSurfaceVariant,
-                          ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              nickname,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              loggedIn
+                                  ? '已登录 · 点击切换账号'
+                                  : '未登录 · 点击登录同步云端歌单',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                      ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 20,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
             const CoolSectionTitle(title: '我的音乐'),

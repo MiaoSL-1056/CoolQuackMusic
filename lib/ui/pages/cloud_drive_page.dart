@@ -211,7 +211,7 @@ class _CloudDrivePageState extends State<CloudDrivePage> {
                     )
                   else ...[
                     SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+                      padding: const EdgeInsets.fromLTRB(0, 4, 0, 12),
                       sliver: SliverList.separated(
                         itemCount: _songs.length,
                         separatorBuilder: (_, _) => const SizedBox(height: 2),
@@ -442,6 +442,41 @@ class _CloudSongRow extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onViewArtist;
 
+  void _showMenu(BuildContext context, {Offset? anchor}) {
+    showSongActionSheet(
+      context: context,
+      anchor: anchor,
+      song: song,
+      actions: [
+        SongSheetAction(
+          icon: Icons.queue_music_rounded,
+          title: '下一首播放',
+          onTap: () => addSongToQueueWithFeedback(
+            context: context,
+            player: player,
+            song: song,
+          ),
+        ),
+        SongSheetAction(
+          icon: Icons.person_rounded,
+          title: '查看歌手',
+          onTap: onViewArtist,
+        ),
+        if (player.downloadController != null)
+          SongSheetAction(
+            icon: player.downloadController!.isDownloaded(song)
+                ? Icons.download_done_rounded
+                : Icons.download_rounded,
+            title: player.downloadController!.isDownloaded(song) ? '已下载' : '下载',
+            onTap: () => player.downloadController!.download(
+              song,
+              player.audioQuality,
+            ),
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // 行视觉与歌单/搜索/歌手页统一见 AppSongRow；这里只组装
@@ -450,50 +485,15 @@ class _CloudSongRow extends StatelessWidget {
       song: song,
       player: player,
       onTap: onTap,
+      onLongPress: () => _showMenu(context),
       trailing: [
         Builder(
           builder: (moreButtonContext) {
             return AppSongRowMenuButton(
-              onPressed: () {
-                showSongActionSheet(
-                  context: moreButtonContext,
-                  anchor: anchorBelow(moreButtonContext),
-                  song: song,
-                  actions: [
-                    SongSheetAction(
-                      icon: Icons.queue_music_rounded,
-                      title: '下一首播放',
-                      onTap: () => addSongToQueueWithFeedback(
-                        context: context,
-                        player: player,
-                        song: song,
-                      ),
-                    ),
-                    SongSheetAction(
-                      icon: Icons.person_rounded,
-                      title: '查看歌手',
-                      onTap: onViewArtist,
-                    ),
-                    if (player.downloadController != null)
-                      SongSheetAction(
-                        icon: player.downloadController!.isDownloaded(
-                          song,
-                        )
-                            ? Icons.download_done_rounded
-                            : Icons.download_rounded,
-                        title: player.downloadController!.isDownloaded(
-                          song,
-                        )
-                            ? '已下载'
-                            : '下载',
-                        onTap: () => player.downloadController!.download(
-                          song,
-                          player.audioQuality,
-                        ),
-                      ),
-                  ],
-                );
-              },
+              onPressed: () => _showMenu(
+                moreButtonContext,
+                anchor: anchorBelow(moreButtonContext),
+              ),
             );
           },
         ),

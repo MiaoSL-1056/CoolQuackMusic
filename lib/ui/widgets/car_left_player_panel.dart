@@ -15,6 +15,7 @@ import 'song_action_sheets.dart' show toggleLikeWithFeedback;
 import 'toast.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
+import '../cool/cool_sheet.dart';
 class CarLeftPlayerPanel extends StatelessWidget {
   const CarLeftPlayerPanel({
     super.key,
@@ -503,7 +504,7 @@ class CarLeftPlayerPanel extends StatelessWidget {
   }
 
   void _showQueue(BuildContext context) {
-    showModalBottomSheet<void>(
+    showCoolBottomSheet<void>(
       context: context,
       showDragHandle: true,
       backgroundColor: Theme.of(context).colorScheme.surface,

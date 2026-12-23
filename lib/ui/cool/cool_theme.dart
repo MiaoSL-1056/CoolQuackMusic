@@ -50,8 +50,16 @@ ThemeData coolThemeData({
     useMaterial3: true,
     brightness: brightness,
     colorScheme: scheme,
-    scaffoldBackgroundColor: bg,
+    // CQ 页面背景统一由 MaterialApp 层的 CQ 底色提供，页面透明后在
+    // 玻璃卡片下才能看到折射背景。
+    scaffoldBackgroundColor: Colors.transparent,
     canvasColor: bg,
+    appBarTheme: const AppBarTheme(
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+    ),
     fontFamily: fontFamily,
     fontFamilyFallback: fontFamilyFallback,
     splashFactory: NoSplash.splashFactory,

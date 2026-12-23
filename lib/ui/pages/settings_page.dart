@@ -22,6 +22,7 @@ import '../widgets/toast.dart';
 import 'personalization_settings_page.dart';
 import 'playback_settings_page.dart';
 
+import '../cool/cool_sheet.dart';
 /// 设置主页面：只做「目录」。
 ///
 /// 每个分节长度控制在 1–4 项，最长的「播放」与「外观与个性化」下沉到二级页，
@@ -246,7 +247,7 @@ class SettingsPage extends StatelessWidget {
       return;
     }
 
-    await showModalBottomSheet<void>(
+    await showCoolBottomSheet<void>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,

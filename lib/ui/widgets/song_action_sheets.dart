@@ -13,8 +13,10 @@ import 'desktop_anchored_menu.dart';
 import 'song_share.dart';
 import 'toast.dart';
 import '../theme/coolquack_ui.dart';
+import '../cool/cool_widgets.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
+import '../cool/cool_sheet.dart';
 class SongSheetAction {
   const SongSheetAction({
     required this.icon,
@@ -150,7 +152,7 @@ Future<void> showSongActionSheet({
     }
   }
 
-  return showModalBottomSheet<void>(
+  return showCoolBottomSheet<void>(
     context: context,
     showDragHandle: true,
     // 参考稿（截图 2）：浅蓝灰底 + 白色浮起按钮/卡片。
@@ -167,7 +169,7 @@ Future<void> showSongActionSheet({
       final floatColor = isDark
           ? colorScheme.surfaceContainerHighest
           : Colors.white;
-      return SafeArea(
+      final content = SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 2, 16, 20),
           child: SingleChildScrollView(
@@ -282,6 +284,7 @@ Future<void> showSongActionSheet({
           ),
         ),
       );
+      return content;
     },
   );
 }
@@ -420,7 +423,7 @@ Future<bool> showAddSongsToPlaylistSheet({
       ),
     );
   } else {
-    picked = await showModalBottomSheet<PlaylistSummary>(
+    picked = await showCoolBottomSheet<PlaylistSummary>(
       context: context,
       showDragHandle: true,
       backgroundColor: Theme.of(context).colorScheme.surface,

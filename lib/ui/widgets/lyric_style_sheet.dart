@@ -4,6 +4,7 @@ import '../../models/music_models.dart';
 import '../form_factor.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
+import '../cool/cool_sheet.dart';
 /// 「歌词样式」弹层：字重 / 对齐 / 行距（issue #42）。
 ///
 /// 车机用户反馈歌词只能吃死样式——字太粗、行距改不了、想居中也不行。三项
@@ -40,7 +41,7 @@ Future<LyricAppearance?> showLyricStyleSheet({
     );
   }
 
-  return showModalBottomSheet<LyricAppearance>(
+  return showCoolBottomSheet<LyricAppearance>(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,

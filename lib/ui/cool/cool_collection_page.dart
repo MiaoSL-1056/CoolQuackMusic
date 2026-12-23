@@ -6,8 +6,9 @@ import '../../models/music_models.dart';
 import '../../services/music_api.dart';
 import '../pages/login_page.dart';
 import '../player/song_tap_handler.dart';
-import '../widgets/song_action_sheets.dart';
+import '../widgets/toast.dart';
 import 'cool_widgets.dart';
+import 'cool_song_actions.dart';
 
 /// 默认开屏：极简收藏页。单列收藏歌曲，不展示管理菜单/扫描/统计。
 class CoolCollectionPage extends StatefulWidget {
@@ -25,10 +26,14 @@ class CoolCollectionPage extends StatefulWidget {
   final double topPadding;
 
   @override
-  State<CoolCollectionPage> createState() => _CoolCollectionPageState();
+  State<CoolCollectionPage> createState() => CoolCollectionPageState();
 }
 
-class _CoolCollectionPageState extends State<CoolCollectionPage> {
+class CoolCollectionPageState extends State<CoolCollectionPage> {
+  final ScrollController _scroll = ScrollController();
+  final GlobalKey _currentRowKey = GlobalKey();
+  List<Song> _songs = const [];
+
   Future<List<Song>>? _future;
   String? _playlistId;
 
@@ -43,7 +48,40 @@ class _CoolCollectionPageState extends State<CoolCollectionPage> {
   @override
   void dispose() {
     widget.auth.removeListener(_onAuthChanged);
+    _scroll.dispose();
     super.dispose();
+  }
+
+  /// 定位到正在播放的歌曲（底部迷你播放器右上角定位按钮调用）。
+  Future<void> locateCurrentSong() async {
+    final current = widget.player.currentSong;
+    final index = current == null
+        ? -1
+        : _songs.indexWhere((song) => isSameSong(current, song));
+    if (index < 0) {
+      Toast.info('当前歌曲不在收藏列表中');
+      return;
+    }
+    if (!_scroll.hasClients) return;
+    // 行高约 68（52 封面 + 上下各 8 内边距），先滚到估算位置，再用
+    // ensureVisible 精修到可见区域内。
+    final target = (widget.topPadding + 6 + index * 68.0)
+        .clamp(0.0, _scroll.position.maxScrollExtent);
+    await _scroll.animateTo(
+      target,
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOutCubic,
+    );
+    if (!mounted) return;
+    final rowContext = _currentRowKey.currentContext;
+    if (rowContext != null && rowContext.mounted) {
+      await Scrollable.ensureVisible(
+        rowContext,
+        duration: const Duration(milliseconds: 160),
+        curve: Curves.easeOutCubic,
+        alignment: .35,
+      );
+    }
   }
 
   void _onAuthChanged() {
@@ -56,10 +94,15 @@ class _CoolCollectionPageState extends State<CoolCollectionPage> {
     });
   }
 
-  Future<List<Song>> _load() {
+  Future<List<Song>> _load() async {
     final liked = widget.auth.likedPlaylist;
-    if (liked == null) return Future.value(const []);
-    return widget.api.playlistSongs(liked.id, fetchAll: true);
+    if (liked == null) {
+      _songs = const [];
+      return const [];
+    }
+    final songs = await widget.api.playlistSongs(liked.id, fetchAll: true);
+    _songs = songs;
+    return songs;
   }
 
   void _refresh() {
@@ -76,14 +119,6 @@ class _CoolCollectionPageState extends State<CoolCollectionPage> {
       return;
     }
     widget.player.playSong(song, queue: List<Song>.of(queue));
-  }
-
-  Future<void> _addToPlaylist(Song song) async {
-    await showAddToPlaylistSheet(
-      context: context,
-      auth: widget.auth,
-      song: song,
-    );
   }
 
   @override
@@ -123,32 +158,61 @@ class _CoolCollectionPageState extends State<CoolCollectionPage> {
         return RefreshIndicator(
           onRefresh: () async => _refresh(),
           child: ListView.builder(
+            controller: _scroll,
             padding: EdgeInsets.only(top: widget.topPadding + 6, bottom: 140),
             physics: const AlwaysScrollableScrollPhysics(),
             itemCount: songs.length,
             itemBuilder: (context, i) {
               final song = songs[i];
-              return CoolSongRow(
-                song: song,
-                coverSize: 52,
-                onTap: () => _play(song, songs),
-                trailing: CoolPress(
-                  scale: .9,
-                  onTap: () => _addToPlaylist(song),
-                  child: Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: Icon(
-                      Icons.playlist_add_rounded,
-                      size: 18,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
+              return AnimatedBuilder(
+                animation: widget.player,
+                builder: (context, _) {
+                  final current = widget.player.currentSong;
+                  final active = current != null &&
+                      song.hash.isNotEmpty &&
+                      current.hash == song.hash;
+                  return _coolRow(song, songs, active);
+                },
               );
             },
           ),
         );
       },
+    );
+  }
+
+  Widget _coolRow(Song song, List<Song> songs, bool active) {
+    return CoolSongRow(
+      key: active ? _currentRowKey : null,
+      song: song,
+      coverSize: 52,
+      active: active,
+      onTap: () => _play(song, songs),
+      onLongPress: () => showCoolSongActions(
+        context: context,
+        song: song,
+        api: widget.api,
+        auth: widget.auth,
+        player: widget.player,
+      ),
+      trailing: CoolPress(
+        scale: .9,
+        onTap: () => showCoolSongActions(
+          context: context,
+          song: song,
+          api: widget.api,
+          auth: widget.auth,
+          player: widget.player,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Icon(
+            Icons.more_horiz_rounded,
+            size: 20,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ),
     );
   }
 

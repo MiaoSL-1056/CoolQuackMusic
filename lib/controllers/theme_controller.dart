@@ -111,6 +111,7 @@ class ThemeController extends ChangeNotifier {
   static const _landscapeEnabledKey = 'theme.landscape_enabled';
   static const _homeIdentifyIconKey = 'theme.home_identify_icon';
   static const _startupPageKey = 'theme.startup_page';
+  static const _startupPageExplicitKey = 'theme.startup_page_explicit';
 
   /// 「我的」页云盘入口位置（issue #45 那次布局改动的可选项）：
   /// false = 页面底部独立折叠分组（默认，改动前的原形态）；
@@ -215,6 +216,7 @@ class ThemeController extends ChangeNotifier {
 
   /// 启动打开页面：CoolQuack 默认收藏；MD3 默认推荐。
   StartupPage _startupPage = StartupPage.favorite;
+  bool _startupPageExplicit = false;
 
   /// 「我的」页云盘入口是否并入顶部快捷网格。
   ///
@@ -483,9 +485,18 @@ class ThemeController extends ChangeNotifier {
         : StartupPage.recommended;
     try {
       final rawStartup = prefs.getString(_startupPageKey);
+      _startupPageExplicit = prefs.getBool(_startupPageExplicitKey) ?? false;
       _startupPage = rawStartup == null
           ? startupFallback
           : StartupPage.fromStorageValue(rawStartup, fallback: startupFallback);
+      // CQ 默认开「收藏」。旧版本曾把 MD3 的默认「推荐」写入同一键，
+      // 对从未在设置里主动选过启动页的用户迁移到 CQ 默认值。
+      if (loadedUiStyle == UiStyle.coolQuack &&
+          !_startupPageExplicit &&
+          _startupPage == StartupPage.recommended) {
+        _startupPage = StartupPage.favorite;
+        await prefs.setString(_startupPageKey, StartupPage.favorite.storageValue);
+      }
       // 切换过主题后遗留的、当前主题不适用的启动页（如 MD3 的排行榜 /
       // 电台 或 CoolQuack 的收藏 / 下载）回落到本主题默认。
       final valid = loadedUiStyle == UiStyle.coolQuack
@@ -567,10 +578,8 @@ class ThemeController extends ChangeNotifier {
         _ => ThemeMode.system,
       };
       _googleBeforeCoolQuack = prefs.getBool(_uiStyleBeforeGoogleKey) ?? _googlePalette;
-      // CoolQuack 主题固定默认色 + 日间模式；谷歌风格配色由用户自行开启
-      //（默认关闭）。
+      // CoolQuack 固定品牌色；保留用户当前的浅/深色模式。
       _seedColor = defaultSeedColor;
-      _themeMode = ThemeMode.light;
     }
     applyOrientations(AdaptiveLayout.isTabletByPlatform());
     notifyListeners();
@@ -605,7 +614,7 @@ class ThemeController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// 切换界面主题。CoolQuack：固定默认主题色 + 日间模式；切回默认时恢复。
+  /// 切换界面主题。CoolQuack 固定品牌色，但允许浅/深色模式。
   Future<void> setUiStyle(UiStyle style) async {
     if (_uiStyle == style) return;
     final prefs = await SharedPreferences.getInstance();
@@ -614,7 +623,7 @@ class ThemeController extends ChangeNotifier {
       _modeBeforeCoolQuack = _themeMode;
       _googleBeforeCoolQuack = _googlePalette;
       _seedColor = defaultSeedColor;
-      _themeMode = ThemeMode.light;
+      // 保留当前深浅模式，CQ 侧栏可继续切换。
       // 进入 CoolQuack 默认关闭谷歌风格配色（仍可手动开启）；切回恢复。
       _googlePalette = false;
       await prefs.setInt(_uiStyleBeforeSeedKey, _seedBeforeCoolQuack!.toARGB32());
@@ -643,7 +652,10 @@ class ThemeController extends ChangeNotifier {
     final validStartup = style == UiStyle.coolQuack
         ? StartupPage.coolOptions.contains(_startupPage)
         : StartupPage.md3Options.contains(_startupPage);
-    if (!validStartup) {
+    if (!validStartup ||
+        (style == UiStyle.coolQuack &&
+            !_startupPageExplicit &&
+            _startupPage == StartupPage.recommended)) {
       _startupPage = style == UiStyle.coolQuack
           ? StartupPage.favorite
           : StartupPage.recommended;
@@ -656,7 +668,6 @@ class ThemeController extends ChangeNotifier {
 
   /// 设置外观模式（跟随系统/浅色/深色），持久化并通知 UI 重建。
   Future<void> setThemeMode(ThemeMode mode) async {
-    if (_uiStyle == UiStyle.coolQuack) return;
     if (_themeMode == mode) return;
     _themeMode = mode;
     final prefs = await SharedPreferences.getInstance();
@@ -715,9 +726,11 @@ class ThemeController extends ChangeNotifier {
   Future<void> setStartupPage(StartupPage page) async {
     if (_startupPage == page) return;
     _startupPage = page;
+    _startupPageExplicit = true;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_startupPageKey, page.storageValue);
+      await prefs.setBool(_startupPageExplicitKey, true);
     } catch (_) {
       // 写盘失败不阻断本次会话生效。
     }

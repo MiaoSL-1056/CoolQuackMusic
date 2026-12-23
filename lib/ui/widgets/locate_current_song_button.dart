@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+
+import '../../controllers/theme_controller.dart';
 
 /// 「定位到当前播放」圆形悬浮按钮（歌单/列表页右下角）。
 ///
@@ -21,6 +24,38 @@ class LocateCurrentSongButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    if (ThemeController.instance.isCoolQuack) {
+      return Semantics(
+        label: '定位到当前播放',
+        button: true,
+        child: Tooltip(
+          message: '定位到当前播放',
+          child: GlassContainer(
+            useOwnLayer: true,
+            quality: GlassQuality.premium,
+            glowIntensity: .16,
+            shape: const LiquidOval(),
+            clipBehavior: Clip.antiAlias,
+            width: size,
+            height: size,
+            child: Material(
+              color: Colors.transparent,
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: onPressed,
+                mouseCursor: SystemMouseCursors.click,
+                child: Icon(
+                  Icons.my_location_rounded,
+                  size: size * .44,
+                  color: colorScheme.primary,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     return Semantics(
       label: '定位到当前播放',
       button: true,

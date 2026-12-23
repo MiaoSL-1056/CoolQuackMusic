@@ -34,12 +34,21 @@ class RankPage extends StatefulWidget {
     required this.auth,
     required this.player,
     required this.cache,
+    this.showNewSongs = true,
+    this.embedded = false,
   });
 
   final MusicApi api;
   final AuthController auth;
   final PlayerController player;
   final CacheService cache;
+
+  /// CQ 首页把排行榜纵向接在推荐页「新歌速递」之后，此时不再重复显示
+  /// 排行榜页自带的「新歌推荐」区域。
+  final bool showNewSongs;
+
+  /// 嵌入 CQ 推荐长页时收掉为迷你播放器预留的底部留白。
+  final bool embedded;
 
   @override
   State<RankPage> createState() => RankPageState();
@@ -280,14 +289,14 @@ class RankPageState extends SwrSectionState<RankPage, List<RankCategory>>
           children: [
             // 顶部均衡器刷新动画：刷新在途时出现，平时收起不占位。
             RefreshEqualizer(visible: showRefreshEqualizer),
-            // 新歌推荐区域
-            _NewSongsSection(
-              key: ValueKey('rank_newsongs_$railResetEpoch'),
-              future: _newSongsFuture,
-              player: widget.player,
-              auth: widget.auth,
-              fallback: _cachedNewSongs ?? const <Song>[],
-            ),
+            if (widget.showNewSongs)
+              _NewSongsSection(
+                key: ValueKey('rank_newsongs_$railResetEpoch'),
+                future: _newSongsFuture,
+                player: widget.player,
+                auth: widget.auth,
+                fallback: _cachedNewSongs ?? const <Song>[],
+              ),
             // 榜单标题：M3 统一分组标题（与首页电台分组同源组件）。
             const Padding(
               padding: EdgeInsets.fromLTRB(16, 0, 16, 0),
@@ -369,7 +378,7 @@ class RankPageState extends SwrSectionState<RankPage, List<RankCategory>>
                 },
               ),
             ),
-            const SizedBox(height: 166),
+            SizedBox(height: widget.embedded ? 24 : 166),
           ],
         );
       },
@@ -1236,7 +1245,9 @@ class _RankDetailPageState extends State<RankDetailPage> {
       pinned: true,
       expandedHeight: 200,
       surfaceTintColor: Colors.transparent,
-      backgroundColor: colorScheme.surface,
+      backgroundColor: ThemeController.instance.isCoolQuack
+          ? Colors.transparent
+          : colorScheme.surface,
       elevation: 0,
       scrolledUnderElevation: 1,
       shadowColor: Colors.black.withValues(alpha: .08),

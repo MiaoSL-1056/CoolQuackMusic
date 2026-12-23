@@ -212,13 +212,14 @@ class M3SearchCapsuleState extends State<M3SearchCapsule> {
         ),
         // 设计稿 z2：61×38 实心「搜索」胶囊。
         if (ThemeController.instance.isCoolQuack)
-          SizedBox.square(
-            dimension: 42,
-            child: IconButton(
-              tooltip: '搜索',
-              padding: EdgeInsets.zero,
-              onPressed: _submit,
-              icon: Icon(Icons.search_rounded, size: 22, color: scheme.primary),
+          SizedBox(
+            width: 48,
+            height: 48,
+            child: Image.asset(
+              'lib/assets/coolquack/search.png',
+              width: 48,
+              height: 48,
+              fit: BoxFit.contain,
             ),
           )
         else

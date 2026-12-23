@@ -4,7 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shiyin_music/controllers/theme_controller.dart';
 import 'package:shiyin_music/models/music_models.dart';
 
-/// 界面主题：默认 CoolQuack；MD3 可改配色/模式，切回 CoolQuack 固定默认色/日间。
+/// 界面主题：默认 CoolQuack；MD3 可改配色/模式，切回 CoolQuack 保留当前深浅模式。
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -27,20 +27,21 @@ void main() {
     await theme.setUiStyle(UiStyle.coolQuack);
     expect(theme.isCoolQuack, isTrue);
     expect(theme.seedColor, ThemeController.defaultSeedColor);
-    expect(theme.themeMode, ThemeMode.light);
+    // CQ 也允许切换深浅模式：切入时保留原模式，不再强制日间。
+    expect(theme.themeMode, ThemeMode.dark);
     expect(theme.googlePalette, isFalse);
     await theme.setSeedColor(const Color(0xFF00C853));
     await theme.setThemeMode(ThemeMode.system);
     await theme.setGooglePalette(true);
     expect(theme.seedColor, ThemeController.defaultSeedColor);
-    expect(theme.themeMode, ThemeMode.light);
+    expect(theme.themeMode, ThemeMode.system);
     expect(theme.googlePalette, isTrue);
 
     final restarted = ThemeController();
     await restarted.load();
     expect(restarted.uiStyle, UiStyle.coolQuack);
     expect(restarted.seedColor, ThemeController.defaultSeedColor);
-    expect(restarted.themeMode, ThemeMode.light);
+    expect(restarted.themeMode, ThemeMode.system);
     expect(restarted.googlePalette, isTrue);
 
     await restarted.setUiStyle(UiStyle.material);

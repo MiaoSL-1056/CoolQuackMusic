@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../controllers/auth_controller.dart';
+import '../../controllers/theme_controller.dart';
 import '../../controllers/player_controller.dart';
 import '../../models/music_models.dart';
 import '../../services/music_api.dart';
@@ -435,7 +436,9 @@ class _ArtistDetailPageState extends State<ArtistDetailPage> {
       pinned: true,
       expandedHeight: _headerExpandedHeightDesktop,
       surfaceTintColor: Colors.transparent,
-      backgroundColor: colorScheme.surface,
+      backgroundColor: ThemeController.instance.isCoolQuack
+          ? Colors.transparent
+          : colorScheme.surface,
       elevation: 0,
       scrolledUnderElevation: 1,
       shadowColor: Colors.black.withValues(alpha: .08),
@@ -619,7 +622,7 @@ class _ArtistDetailPageState extends State<ArtistDetailPage> {
                           ),
                         ] else ...[
                           SliverPadding(
-                            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                            padding: const EdgeInsets.fromLTRB(0, 0, 0, 12),
                             sliver: SliverList.separated(
                               itemCount: _songs.length,
                               separatorBuilder: (_, _) => const SizedBox(height: 2),
@@ -630,6 +633,7 @@ class _ArtistDetailPageState extends State<ArtistDetailPage> {
                                 return AppSongRow(
                                   song: song,
                                   player: widget.player,
+                                  onLongPress: () => _showSongMenu(song),
                                   subtitle: [
                                     song.artist,
                                     if (song.albumName?.isNotEmpty == true)

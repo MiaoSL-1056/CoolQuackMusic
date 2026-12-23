@@ -9,6 +9,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../../controllers/auth_controller.dart';
+import '../../controllers/theme_controller.dart';
 import '../../controllers/player_controller.dart';
 import '../../models/music_models.dart';
 import '../../services/music_api.dart';
@@ -168,7 +169,9 @@ class _SongDetailPageState extends State<SongDetailPage>
     return Scaffold(
       // 不透明底：全屏路由直推时也不透出下层（播放页深色背景）；
       // 内容区内与 shell 底色一致，观感不变。
-      backgroundColor: colorScheme.surface,
+      backgroundColor: ThemeController.instance.isCoolQuack
+          ? Colors.transparent
+          : colorScheme.surface,
       body: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

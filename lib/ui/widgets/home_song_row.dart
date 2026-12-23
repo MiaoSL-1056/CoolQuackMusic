@@ -140,6 +140,7 @@ class _HomeSongRowState extends State<HomeSongRow> {
               onTap: isDesktop
                   ? null
                   : () => widget.onPlay(widget.song, widget.queue),
+              onLongPress: () => _showActionMenu(context),
               onDoubleTap: isDesktop
                   ? () => widget.onPlay(widget.song, widget.queue)
                   : null,

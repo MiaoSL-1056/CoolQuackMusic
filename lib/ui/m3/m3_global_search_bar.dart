@@ -247,19 +247,25 @@ class _M3GlobalSearchBarState extends State<M3GlobalSearchBar>
                   ),
                 ),
                 if (ThemeController.instance.isCoolQuack)
-                  // CoolQuack：只保留简洁的放大镜图标，去掉图片与圆环。
+                  // CoolQuack：与左侧识曲按钮对称的 38px 搜索按钮，保留鸭子图。
                   Padding(
                     padding: const EdgeInsets.only(right: 5),
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: widget._input ? _submit : _handleTap,
-                      child: SizedBox(
+                      child: Container(
                         width: 38,
                         height: 38,
-                        child: Icon(
-                          Icons.search_rounded,
-                          size: 22,
-                          color: scheme.primary,
+                        padding: const EdgeInsets.all(2),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: scheme.primary, width: 2),
+                        ),
+                        child: ClipOval(
+                          child: Image.asset(
+                            'lib/assets/coolquack/search.png',
+                            fit: BoxFit.cover,
+                          ),
                         ),
                       ),
                     ),

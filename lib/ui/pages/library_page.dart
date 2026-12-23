@@ -28,6 +28,7 @@ import '../theme/coolquack_ui.dart';
 import '../theme/squircle.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
+import '../cool/cool_sheet.dart';
 /// 歌单排序模式。
 enum _PlaylistSortMode { defaultOrder, byName, bySongCount, byCreatedTime }
 
@@ -392,10 +393,12 @@ class LibraryPageState extends State<LibraryPage> {
   }
 
   Future<void> _showSortSheet(BuildContext context) async {
-    final selected = await showModalBottomSheet<_PlaylistSortMode>(
+    final selected = await showCoolBottomSheet<_PlaylistSortMode>(
       context: context,
       showDragHandle: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor: ThemeController.instance.isCoolQuack
+          ? Colors.transparent
+          : Theme.of(context).colorScheme.surface,
       builder: (sheetContext) {
         final colorScheme = Theme.of(sheetContext).colorScheme;
         final options = [
