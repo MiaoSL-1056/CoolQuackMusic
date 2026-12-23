@@ -596,7 +596,8 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (widget.isAddAccount)
+        // CQ 的关闭按钮在页面顶部左侧统一提供，这里不再重复渲染第二个叉号。
+        if (widget.isAddAccount && !ThemeController.instance.isCoolQuack)
           Align(
             alignment: Alignment.centerRight,
             child: IconButton(

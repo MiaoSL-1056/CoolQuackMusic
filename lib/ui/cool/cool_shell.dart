@@ -60,6 +60,9 @@ class _CoolShellState extends State<CoolShell>
   late int _tab = widget.startupPage.coolTab;
   final GlobalKey<CoolCollectionPageState> _collectionKey =
       GlobalKey<CoolCollectionPageState>();
+  final GlobalKey _miniOriginKey = GlobalKey();
+  final ValueNotifier<double> _miniLift = ValueNotifier(0.0);
+  bool _miniDragging = false;
 
   static const double _sideW = 182;
   static const double _peek = .085;
@@ -179,7 +182,42 @@ class _CoolShellState extends State<CoolShell>
   @override
   void dispose() {
     _side.dispose();
+    _miniLift.dispose();
     super.dispose();
+  }
+
+  /// 底部胶囊在屏幕上的静止矩形，用于播放页整框展开/收回动画的起点。
+  Rect? _miniOrigin() {
+    final box = _miniOriginKey.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return null;
+    return box.localToGlobal(Offset.zero) & box.size;
+  }
+
+  void _openPlayerFromMini() {
+    PlayerPageRoute.open(
+      context,
+      player: widget.player,
+      auth: widget.auth,
+      origin: _miniOrigin(),
+    );
+  }
+
+  void _onMiniDragStart(DragStartDetails details) {
+    _miniDragging = true;
+    _miniLift.value = 0;
+  }
+
+  void _onMiniDragUpdate(DragUpdateDetails details) {
+    final next = (_miniLift.value - (details.primaryDelta ?? 0)).clamp(0.0, 48.0);
+    _miniLift.value = next;
+  }
+
+  void _onMiniDragEnd(DragEndDetails details) {
+    final velocity = details.primaryVelocity ?? 0;
+    final shouldOpen = _miniLift.value > 22 || velocity < -320;
+    _miniDragging = false;
+    _miniLift.value = 0;
+    if (shouldOpen) _openPlayerFromMini();
   }
 
   @override
@@ -348,42 +386,40 @@ class _CoolShellState extends State<CoolShell>
 
   Widget _miniPlayer(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return AnimatedBuilder(
-      animation: widget.player,
-      builder: (context, _) {
-        final song = widget.player.currentSong;
-        if (song == null) return const SizedBox.shrink();
-        return CoolGlassPanel(
+    return SizedBox(
+      key: _miniOriginKey,
+      child: AnimatedBuilder(
+        animation: widget.player,
+        builder: (context, _) {
+          final song = widget.player.currentSong;
+          if (song == null) return const SizedBox.shrink();
+          return ValueListenableBuilder<double>(
+            valueListenable: _miniLift,
+            builder: (context, lift, _) {
+              return AnimatedContainer(
+                duration: _miniDragging
+                    ? Duration.zero
+                    : const Duration(milliseconds: 180),
+                curve: Curves.easeOutCubic,
+                transform: Matrix4.translationValues(0, -lift, 0),
+                child: CoolGlassPanel(
             height: 64,
             radius: 32,
             padding: const EdgeInsets.symmetric(horizontal: 8),
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: () => PlayerPageRoute.open(
-                context,
-                player: widget.player,
-                auth: widget.auth,
-              ),
-              onVerticalDragEnd: (details) {
-                if ((details.primaryVelocity ?? 0) < -280) {
-                  PlayerPageRoute.open(
-                    context,
-                    player: widget.player,
-                    auth: widget.auth,
-                  );
-                }
-              },
+              onTap: _openPlayerFromMini,
+              onVerticalDragStart: _onMiniDragStart,
+              onVerticalDragUpdate: _onMiniDragUpdate,
+              onVerticalDragEnd: _onMiniDragEnd,
               child: Row(
                 children: [
-                  Hero(
-                    tag: 'player_cover',
-                    child: ClipPath(
-                      clipper: ShapeBorderClipper(shape: const CircleBorder()),
-                      child: Artwork(
-                        url: song.coverUrl,
-                        size: 46,
-                        borderRadius: 23,
-                      ),
+                  ClipPath(
+                    clipper: ShapeBorderClipper(shape: const CircleBorder()),
+                    child: Artwork(
+                      url: song.coverUrl,
+                      size: 46,
+                      borderRadius: 23,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -438,9 +474,13 @@ class _CoolShellState extends State<CoolShell>
                 ],
               ),
             ),
-        );
-      },
-    );
+            ),
+          );
+        },
+      );
+    },
+    ),
+  );
   }
 
   Widget _sidebar(BuildContext context) {
@@ -463,8 +503,9 @@ class _CoolShellState extends State<CoolShell>
         child: SizedBox(
           width: _sideW,
           height: double.infinity,
-          child: CoolGlassPanel(
-            radius: 26,
+          // 侧栏与正常界面同底色，不做单独的玻璃板/边框。
+          child: Container(
+            color: Colors.transparent,
             child: SafeArea(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(12, 28, 12, 16),
@@ -576,19 +617,6 @@ class _CoolShellState extends State<CoolShell>
         ),
       ],
     );
-    // 选中项用真正的玻璃胶囊（有自己的层与边缘高光），未选中项保持透明。
-    if (selected) {
-      return CoolPress(
-        scale: .97,
-        onTap: onTap,
-        child: CoolGlassPanel(
-          height: 50,
-          radius: 18,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          child: content,
-        ),
-      );
-    }
     return CoolPress(
       scale: .97,
       onTap: onTap,

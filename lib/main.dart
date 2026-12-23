@@ -223,7 +223,7 @@ Future<void> main(List<String> args) async {
 
     runApp(
       LiquidGlassWidgets.wrap(
-        theme: const GlassThemeData.ios27(),
+        theme: coolGlassThemeData(),
         brightnessResolver: Theme.maybeBrightnessOf,
         respectSystemAccessibility: true,
         child: ShiyinApp(
@@ -1028,7 +1028,7 @@ class _CoolBackdrop extends StatelessWidget {
             right: -90,
             child: _CoolBlob(
               size: 300,
-              color: scheme.primary.withValues(alpha: dark ? .34 : .20),
+              color: scheme.primary.withValues(alpha: dark ? .42 : .30),
             ),
           ),
           Positioned(
@@ -1036,7 +1036,7 @@ class _CoolBackdrop extends StatelessWidget {
             left: -140,
             child: _CoolBlob(
               size: 340,
-              color: scheme.tertiary.withValues(alpha: dark ? .24 : .16),
+              color: scheme.tertiary.withValues(alpha: dark ? .34 : .26),
             ),
           ),
           Positioned(
@@ -1044,7 +1044,7 @@ class _CoolBackdrop extends StatelessWidget {
             right: -120,
             child: _CoolBlob(
               size: 380,
-              color: scheme.secondary.withValues(alpha: dark ? .22 : .14),
+              color: scheme.secondary.withValues(alpha: dark ? .30 : .22),
             ),
           ),
           child,

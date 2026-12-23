@@ -3,6 +3,7 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import 'm3_floating_nav_bar.dart';
 import '../../controllers/theme_controller.dart';
+import '../cool/cool_widgets.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 全局搜索框（唯一实现，全站复用）。
@@ -320,25 +321,14 @@ class _SearchCapsuleSurface extends StatelessWidget {
     if (!cool) {
       return CustomPaint(painter: borderPainter, child: child);
     }
-    final isDark = scheme.brightness == Brightness.dark;
     return GlassContainer(
       useOwnLayer: true,
-      allowElevation: true,
-      glowIntensity: .35,
+      allowElevation: false,
+      glowIntensity: 0,
       height: 48,
       padding: EdgeInsets.zero,
       shape: const LiquidRoundedSuperellipse(borderRadius: 24),
-      color: isDark
-          ? Colors.white.withValues(alpha: .10)
-          : Colors.white.withValues(alpha: .14),
-      settings: const LiquidGlassSettings(
-        thickness: 20,
-        blur: 10,
-        saturation: 1.6,
-        chromaticAberration: .01,
-        lightIntensity: .5,
-        shadowElevation: 1.0,
-      ),
+      settings: coolGlassSettings(context),
       clipBehavior: Clip.antiAlias,
       child: child,
     );

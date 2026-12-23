@@ -9,6 +9,7 @@ import '../pages/player_page.dart';
 class PlayerPageRoute<T> extends PageRouteBuilder<T> {
   PlayerPageRoute({
     required WidgetBuilder builder,
+    this.origin,
     super.settings,
   }) : super(
           opaque: false, // 关键：使底层页面保持渲染可见
@@ -16,41 +17,75 @@ class PlayerPageRoute<T> extends PageRouteBuilder<T> {
           barrierDismissible: false,
           pageBuilder: (context, animation, secondaryAnimation) =>
               builder(context),
-          transitionsBuilder:
-              (context, animation, secondaryAnimation, child) {
-            final curved = CurvedAnimation(
-              parent: animation,
-              curve: Curves.easeOutCubic,
-              reverseCurve: Curves.easeInCubic,
-            );
-            final slide = SlideTransition(
-              position: Tween<Offset>(
-                begin: const Offset(0, 1),
-                end: Offset.zero,
-              ).animate(curved),
-              child: child,
-            );
-            // CQ：底部胶囊向上「长大」成播放页，返回时缩小落回胶囊；
-            // MD3 保持原有整页上滑。
-            if (!ThemeController.instance.isCoolQuack) return slide;
-            return FadeTransition(
-              opacity: Tween<double>(begin: .55, end: 1).animate(curved),
-              child: ScaleTransition(
-                scale: Tween<double>(begin: .94, end: 1).animate(curved),
-                alignment: Alignment.bottomCenter,
-                child: slide,
-              ),
-            );
-          },
-          transitionDuration: const Duration(milliseconds: 300),
-          reverseTransitionDuration: const Duration(milliseconds: 250),
+          transitionDuration: const Duration(milliseconds: 320),
+          reverseTransitionDuration: const Duration(milliseconds: 280),
         );
+
+  /// CQ 下胶囊所在屏幕矩形；打开/关闭时整页从这个矩形展开/收回。
+  final Rect? origin;
+
+  @override
+  Widget buildTransitions(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    final curved = CurvedAnimation(
+      parent: animation,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+    final slide = SlideTransition(
+      position: Tween<Offset>(
+        begin: const Offset(0, 1),
+        end: Offset.zero,
+      ).animate(curved),
+      child: child,
+    );
+    if (!ThemeController.instance.isCoolQuack) return slide;
+
+    // CQ：整页（连同边框与圆角）从底部胶囊矩形放大成播放页，返回时
+    // 原路缩回胶囊；不再只让封面唱片单独飞。
+    final screen = MediaQuery.sizeOf(context);
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final from =
+        origin ??
+        Rect.fromLTWH(
+          12,
+          screen.height - bottomInset - 12 - 64,
+          screen.width - 24,
+          64,
+        );
+    final to = Offset.zero & screen;
+    return AnimatedBuilder(
+      animation: curved,
+      child: child,
+      builder: (context, child) {
+        final t = curved.value.clamp(0.0, 1.0);
+        final rect = Rect.lerp(from, to, t)!;
+        final sx = (rect.width / screen.width).clamp(0.001, 1.0);
+        final sy = (rect.height / screen.height).clamp(0.001, 1.0);
+        return Transform(
+          alignment: Alignment.topLeft,
+          transform: Matrix4.identity()
+            ..translate(rect.left, rect.top)
+            ..scale(sx, sy),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(32 * (1 - t)),
+            child: child,
+          ),
+        );
+      },
+    );
+  }
 
   /// 跨平台自适应打开播放页：PC 桌面端或车机横屏双拼模式走普通 MaterialPageRoute，移动端竖屏走 PlayerPageRoute
   static Future<T?> open<T>(
     BuildContext context, {
     required PlayerController player,
     required AuthController auth,
+    Rect? origin,
   }) {
     final size = MediaQuery.sizeOf(context);
     final landscape = size.width > size.height;
@@ -65,6 +100,7 @@ class PlayerPageRoute<T> extends PageRouteBuilder<T> {
     }
     return Navigator.of(context).push<T>(
       PlayerPageRoute(
+        origin: origin,
         builder: (_) => PlayerPage(player: player, auth: auth),
       ),
     );

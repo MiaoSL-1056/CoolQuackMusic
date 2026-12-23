@@ -50,11 +50,11 @@ class SettingsCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cool = ThemeController.instance.isCoolQuack;
     if (cool) {
-      // CQ 设置分组：真正落在玻璃层里，透出全局底色并带边缘高光。
+      // CQ 设置分组：真正落在玻璃层里，透出全局底色与高饱和折射色。
       return GlassContainer(
         useOwnLayer: true,
         quality: GlassQuality.standard,
-        glowIntensity: .16,
+        glowIntensity: 0,
         settings: coolGlassSettings(context),
         shape: LiquidRoundedSuperellipse(
           borderRadius: SaltTokens.cornerMedium,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import '../../controllers/theme_controller.dart';
+import '../cool/cool_widgets.dart';
 
 /// 设计稿的搜索胶囊（自带输入能力）。
 ///
@@ -111,25 +112,14 @@ class M3SearchCapsuleState extends State<M3SearchCapsule> {
                 child: _buildRow(context, scheme),
               );
             }
-            final isDark = scheme.brightness == Brightness.dark;
             return GlassContainer(
               useOwnLayer: true,
-              allowElevation: true,
-              glowIntensity: .35,
+              allowElevation: false,
+              glowIntensity: 0,
               height: 48,
               padding: EdgeInsets.zero,
               shape: const LiquidRoundedSuperellipse(borderRadius: 24),
-              color: isDark
-                  ? Colors.white.withValues(alpha: .10)
-                  : Colors.white.withValues(alpha: .14),
-              settings: const LiquidGlassSettings(
-                thickness: 20,
-                blur: 10,
-                saturation: 1.6,
-                chromaticAberration: .01,
-                lightIntensity: .5,
-                shadowElevation: 1.0,
-              ),
+              settings: coolGlassSettings(context),
               clipBehavior: Clip.antiAlias,
               child: _buildRow(context, scheme),
             );

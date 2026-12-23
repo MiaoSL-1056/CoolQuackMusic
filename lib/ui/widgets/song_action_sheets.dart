@@ -165,13 +165,14 @@ Future<void> showSongActionSheet({
     builder: (sheetContext) {
       final colorScheme = Theme.of(sheetContext).colorScheme;
       final isDark = Theme.of(sheetContext).brightness == Brightness.dark;
+      final cool = ThemeController.instance.isCoolQuack;
       // 宫格浮起钮：浅色纯白 + 柔阴影（参考稿的悬浮质感），深色用最高层 + 细边框。
       final floatColor = isDark
           ? colorScheme.surfaceContainerHighest
           : Colors.white;
       final content = SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 2, 16, 20),
+          padding: EdgeInsets.fromLTRB(16, cool ? 18 : 2, 16, 20),
           child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,

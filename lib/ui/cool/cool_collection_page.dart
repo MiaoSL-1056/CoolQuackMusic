@@ -31,7 +31,6 @@ class CoolCollectionPage extends StatefulWidget {
 
 class CoolCollectionPageState extends State<CoolCollectionPage> {
   final ScrollController _scroll = ScrollController();
-  final GlobalKey _currentRowKey = GlobalKey();
   List<Song> _songs = const [];
 
   Future<List<Song>>? _future;
@@ -63,25 +62,20 @@ class CoolCollectionPageState extends State<CoolCollectionPage> {
       return;
     }
     if (!_scroll.hasClients) return;
-    // 行高约 68（52 封面 + 上下各 8 内边距），先滚到估算位置，再用
-    // ensureVisible 精修到可见区域内。
-    final target = (widget.topPadding + 6 + index * 68.0)
-        .clamp(0.0, _scroll.position.maxScrollExtent);
+    // 行高固定 68（52 封面 + 上下各 8 内边距）。只做一次滚动动画，把
+    // 当前曲目停在视口约 1/3 处；不要在滚动结束后再 ensureVisible 二段
+    // 矫正，否则会出现「先飞到顶部再滑下来」的抽搐感。
+    final position = _scroll.position;
+    final target = (widget.topPadding +
+            6 +
+            index * 68.0 -
+            position.viewportDimension * .28)
+        .clamp(0.0, position.maxScrollExtent);
     await _scroll.animateTo(
       target,
-      duration: const Duration(milliseconds: 260),
+      duration: const Duration(milliseconds: 280),
       curve: Curves.easeOutCubic,
     );
-    if (!mounted) return;
-    final rowContext = _currentRowKey.currentContext;
-    if (rowContext != null && rowContext.mounted) {
-      await Scrollable.ensureVisible(
-        rowContext,
-        duration: const Duration(milliseconds: 160),
-        curve: Curves.easeOutCubic,
-        alignment: .35,
-      );
-    }
   }
 
   void _onAuthChanged() {
@@ -159,6 +153,7 @@ class CoolCollectionPageState extends State<CoolCollectionPage> {
           onRefresh: () async => _refresh(),
           child: ListView.builder(
             controller: _scroll,
+            itemExtent: 68,
             padding: EdgeInsets.only(top: widget.topPadding + 6, bottom: 140),
             physics: const AlwaysScrollableScrollPhysics(),
             itemCount: songs.length,
@@ -183,7 +178,6 @@ class CoolCollectionPageState extends State<CoolCollectionPage> {
 
   Widget _coolRow(Song song, List<Song> songs, bool active) {
     return CoolSongRow(
-      key: active ? _currentRowKey : null,
       song: song,
       coverSize: 52,
       active: active,

@@ -295,8 +295,15 @@ class ChangelogVersion {
 /// 与根目录 [update.md] 同步维护：发版时两处都要加上本版条目。
 const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
-    tag: 'v1.25',
+    tag: 'v1.26',
     expanded: true,
+    body: '液态玻璃去掉白色边缘高光与灰色暗边，改为高饱和折射颜色并加入少量磨砂；详情弹层更不透明、顶部留白加大；'
+        'CQ 侧栏取消独立底色和边框；修复 CQ 深浅色切换、定位滚动抽搐、登录页重复叉号；'
+        '底栏迷你播放器整框上下拖动，整页从胶囊展开成播放页并收回。',
+  ),
+  _ChangelogVersion(
+    tag: 'v1.25',
+    expanded: false,
     body: 'CoolQuack 侧边栏缩窄、展开收起加速、选中项玻璃胶囊；新增明暗切换；推荐页改为整页纵向（推荐→新歌速递→排行榜→电台）；'
         '底部胶囊支持放大进入播放页与收起动画，右上加玻璃定位；设置与弹层玻璃化；'
         '我的页显示用户信息/未登录状态；登录页简洁化；歌曲列表长按操作面板；搜索加载更多移至列表底部；'

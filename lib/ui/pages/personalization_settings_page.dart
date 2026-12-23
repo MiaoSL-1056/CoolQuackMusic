@@ -75,13 +75,7 @@ class _PersonalizationSettingsPageState
                 children: [
                   ThemeModeSelector(
                     currentMode: tc.themeMode,
-                    onChanged: (mode) {
-                      if (tc.isCoolQuack) {
-                        Toast.info('CoolQuack 主题固定使用日间模式');
-                        return;
-                      }
-                      tc.setThemeMode(mode);
-                    },
+                    onChanged: (mode) => tc.setThemeMode(mode),
                   ),
                 ],
               ),

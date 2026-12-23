@@ -109,25 +109,51 @@ class CoolCard extends StatelessWidget {
   }
 }
 
-/// CQ 玻璃光学参数：低 frost、高透、明显边缘高光与轻微色散，
-/// 避免看起来像一整块白雾（毛玻璃）。
+/// CQ 玻璃光学参数：不要白色边缘高光/灰色暗边，靠高饱和折射下方
+/// 物体颜色产生层次；加一点磨砂避免完全透明。
 LiquidGlassSettings coolGlassSettings(BuildContext context) {
   final dark = Theme.of(context).brightness == Brightness.dark;
   return LiquidGlassSettings(
     thickness: 28,
     blur: .8,
-    frost: 2.5,
-    frostOpacity: dark ? .52 : .30,
-    frostClamp: dark ? -.45 : .38,
-    glassColor: Colors.white.withValues(alpha: dark ? .08 : .18),
+    frost: 5,
+    frostOpacity: dark ? .54 : .38,
+    frostClamp: dark ? -.4 : .36,
+    glassColor: Colors.white.withValues(alpha: dark ? .07 : .12),
     refractiveIndex: 1.26,
-    saturation: 1.85,
-    chromaticAberration: .025,
-    fresnelStrength: .55,
-    lightIntensity: .55,
-    rimLight: 1.05,
-    edgeAbsorption: .035,
-    glowIntensity: .25,
+    saturation: 2.35,
+    chromaticAberration: .012,
+    fresnelStrength: 0,
+    lightIntensity: 0,
+    rimLight: 0,
+    rimShade: 0,
+    edgeAbsorption: 0,
+    glowIntensity: 0,
+    shadowElevation: .8,
+  );
+}
+
+/// 弹出详情窗口（底部弹层）：更不透明 + 更强磨砂以防透出下方文字，
+/// 但仍保留高饱和折射色彩。
+LiquidGlassSettings coolGlassSheetSettings(BuildContext context) {
+  final scheme = Theme.of(context).colorScheme;
+  final dark = scheme.brightness == Brightness.dark;
+  return LiquidGlassSettings(
+    thickness: 30,
+    blur: 1.6,
+    frost: 8,
+    frostOpacity: dark ? .64 : .58,
+    frostClamp: dark ? -.42 : .4,
+    glassColor: scheme.surface.withValues(alpha: dark ? .62 : .68),
+    refractiveIndex: 1.26,
+    saturation: 2.4,
+    chromaticAberration: .012,
+    fresnelStrength: 0,
+    lightIntensity: 0,
+    rimLight: 0,
+    rimShade: 0,
+    edgeAbsorption: 0,
+    glowIntensity: 0,
     shadowElevation: .8,
   );
 }
@@ -154,7 +180,7 @@ class CoolGlassPanel extends StatelessWidget {
     return GlassContainer(
       useOwnLayer: true,
       allowElevation: true,
-      glowIntensity: .28,
+      glowIntensity: 0,
       quality: GlassQuality.premium,
       settings: coolGlassSettings(context),
       height: height,
@@ -179,8 +205,8 @@ class CoolGlassSheet extends StatelessWidget {
       child: GlassContainer(
         useOwnLayer: true,
         quality: GlassQuality.premium,
-        glowIntensity: .22,
-        settings: coolGlassSettings(context),
+        glowIntensity: 0,
+        settings: coolGlassSheetSettings(context),
         shape: const LiquidRoundedSuperellipse(borderRadius: 28),
         clipBehavior: Clip.antiAlias,
         child: child,
@@ -214,7 +240,9 @@ class CoolGlassIconButton extends StatelessWidget {
       useOwnLayer: true,
       semanticLabel: semanticLabel,
       iconColor: scheme.onSurface,
-      color: Colors.white.withValues(alpha: .14),
+      color: Colors.transparent,
+      settings: coolGlassSettings(context),
+      quality: GlassQuality.premium,
       interactionScale: .92,
     );
   }
