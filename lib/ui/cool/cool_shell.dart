@@ -272,6 +272,9 @@ class _CoolShellState extends State<CoolShell>
     final topInset = MediaQuery.paddingOf(context).top;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     return Stack(
+      // 内容、标题栏、迷你播放器和定位按钮全部是 Positioned；没有
+      // 非定位子项时 Stack 在松约束下会收缩为 0，必须显式铺满。
+      fit: StackFit.expand,
       children: [
         Positioned.fill(
           key: const ValueKey('cq-main-content'),

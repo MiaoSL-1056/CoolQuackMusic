@@ -4852,7 +4852,7 @@ class _HomeSkeleton extends StatelessWidget {
             const SizedBox(height: 14),
             LayoutBuilder(
               builder: (context, constraints) {
-                final cardSize = (constraints.maxWidth - 10) / 2;
+                final cardSize = ((constraints.maxWidth - 10) / 2).clamp(0.0, double.infinity);
                 return Row(
                   children: [
                     _SkeletonBox(width: cardSize, height: cardSize, radius: 12),

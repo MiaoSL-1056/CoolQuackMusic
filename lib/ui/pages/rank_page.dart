@@ -2138,7 +2138,8 @@ class _RankSkeleton extends StatelessWidget {
           const spacing = 12.0;
           const cardHeight = 148.0;
           final cellWidth =
-              (constraints.maxWidth - spacing * (count - 1)) / count;
+              ((constraints.maxWidth - spacing * (count - 1)) / count)
+                  .clamp(1.0, double.infinity);
           return GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
