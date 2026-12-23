@@ -45,6 +45,7 @@ import 'ui/m3/interaction.dart';
 import 'ui/m3/m3_theme.dart';
 import 'ui/cool/cool_theme.dart';
 import 'ui/cool/cool_backdrop.dart';
+import 'ui/cool/cool_glass_scope.dart';
 import 'ui/theme/salt_tokens.dart';
 import 'audio_source/manager/source_manager.dart';
 import 'ui/m3/monet_scheme_controller.dart';
@@ -932,6 +933,7 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
             if (_theme.isCoolQuack) {
               child = CoolBackdrop(child: child);
             }
+            child = CqGlassScope(controller: _theme, child: child);
             // 全局字体大小（保留系统无障碍缩放）。
             final baseScale = MediaQuery.textScalerOf(context).scale(1.0);
             final textScaler = TextScaler.linear(baseScale * _theme.fontScale);
@@ -956,7 +958,10 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
                     // →「全屏播放页快捷键（作用域在 Navigator 之上）」。
                     child: AppShortcutScope(
                       player: _player,
-                      child: routeChild,
+                      // 必须使用包装后的 child（输入方式 + CoolQuack 背景 +
+                      // 玻璃开关 scope）；此前误传 routeChild 导致这些包装
+                      // 全部失效，背景回退成系统窗口的纯黑色。
+                      child: child!,
                     ),
                   ),
                 ),

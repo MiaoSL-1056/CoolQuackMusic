@@ -3,6 +3,7 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import 'm3_floating_nav_bar.dart';
 import '../../controllers/theme_controller.dart';
+import '../cool/cool_glass_scope.dart';
 import '../cool/cool_theme.dart';
 import '../cool/cool_widgets.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
@@ -322,7 +323,7 @@ class _SearchCapsuleSurface extends StatelessWidget {
     if (!cool) {
       return CustomPaint(painter: borderPainter, child: child);
     }
-    final glass = ThemeController.instance.glassEnabled;
+    final glass = CqGlassScope.glassEnabledOf(context);
     return GlassContainer(
       useOwnLayer: true,
       allowElevation: false,

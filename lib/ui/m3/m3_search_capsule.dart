@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import '../../controllers/theme_controller.dart';
+import '../cool/cool_glass_scope.dart';
 import '../cool/cool_theme.dart';
 import '../cool/cool_widgets.dart';
 
@@ -113,7 +114,7 @@ class M3SearchCapsuleState extends State<M3SearchCapsule> {
                 child: _buildRow(context, scheme),
               );
             }
-            final glass = ThemeController.instance.glassEnabled;
+            final glass = CqGlassScope.glassEnabledOf(context);
             return GlassContainer(
               useOwnLayer: true,
               allowElevation: false,

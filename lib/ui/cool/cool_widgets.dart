@@ -3,6 +3,7 @@ import 'package:flutter/physics.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../../controllers/theme_controller.dart';
+import 'cool_glass_scope.dart';
 import '../../models/music_models.dart' show Song;
 import '../theme/squircle.dart';
 import '../widgets/artwork.dart';
@@ -232,7 +233,7 @@ class CoolGlassPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final glass = ThemeController.instance.glassEnabled;
+    final glass = CqGlassScope.glassEnabledOf(context);
     return GlassContainer(
       useOwnLayer: true,
       allowElevation: false,
@@ -259,10 +260,10 @@ class CoolGlassSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final content = Padding(
-      padding: const EdgeInsets.only(top: 18),
+      padding: const EdgeInsets.only(top: 22),
       child: child,
     );
-    final glass = ThemeController.instance.glassEnabled;
+    final glass = CqGlassScope.glassEnabledOf(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
       child: GlassContainer(
@@ -289,7 +290,7 @@ class CoolFrostedBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final glass = ThemeController.instance.glassEnabled;
+    final glass = CqGlassScope.glassEnabledOf(context);
     return GlassContainer(
       useOwnLayer: true,
       allowElevation: false,
@@ -323,7 +324,7 @@ class CoolGlassIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    if (!ThemeController.instance.glassEnabled) {
+    if (!CqGlassScope.glassEnabledOf(context)) {
       return Semantics(
         label: semanticLabel,
         button: true,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../../controllers/theme_controller.dart';
+import '../cool/cool_glass_scope.dart';
 import '../cool/cool_theme.dart';
 import '../cool/cool_widgets.dart';
 
@@ -27,7 +28,7 @@ class LocateCurrentSongButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     if (ThemeController.instance.isCoolQuack) {
-      final glass = ThemeController.instance.glassEnabled;
+      final glass = CqGlassScope.glassEnabledOf(context);
       return Semantics(
         label: '定位到当前播放',
         button: true,
