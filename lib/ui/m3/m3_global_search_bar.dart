@@ -319,18 +319,21 @@ class _SearchCapsuleSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cool = ThemeController.instance.isCoolQuack;
-    if (!cool || !ThemeController.instance.glassEnabled) {
+    if (!cool) {
       return CustomPaint(painter: borderPainter, child: child);
     }
+    final glass = ThemeController.instance.glassEnabled;
     return GlassContainer(
       useOwnLayer: true,
       allowElevation: false,
       glowIntensity: 0,
-      quality: coolGlassQuality,
+      quality: glass ? coolGlassQuality : GlassQuality.minimal,
       height: 48,
       padding: EdgeInsets.zero,
-      shape: const LiquidRoundedSuperellipse(borderRadius: 24),
-      settings: coolGlassSettings(context),
+      shape: const LiquidRoundedSuperellipse(borderRadius: 28),
+      settings: glass
+          ? coolGlassSettings(context)
+          : coolFrostedSettings(context),
       clipBehavior: Clip.antiAlias,
       child: child,
     );

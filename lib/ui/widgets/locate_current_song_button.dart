@@ -26,8 +26,8 @@ class LocateCurrentSongButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    if (ThemeController.instance.isCoolQuack &&
-        ThemeController.instance.glassEnabled) {
+    if (ThemeController.instance.isCoolQuack) {
+      final glass = ThemeController.instance.glassEnabled;
       return Semantics(
         label: '定位到当前播放',
         button: true,
@@ -35,9 +35,11 @@ class LocateCurrentSongButton extends StatelessWidget {
           message: '定位到当前播放',
           child: GlassContainer(
             useOwnLayer: true,
-            quality: coolGlassButtonQuality,
+            quality: glass ? coolGlassButtonQuality : GlassQuality.minimal,
             glowIntensity: 0,
-            settings: coolGlassSettings(context),
+            settings: glass
+                ? coolGlassSmallSettings(context)
+                : coolFrostedSettings(context),
             shape: const LiquidOval(),
             clipBehavior: Clip.antiAlias,
             width: size,

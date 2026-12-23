@@ -3,14 +3,15 @@ import 'package:flutter/material.dart';
 /// 全局设计规范 Token：圆角 / 间距 / 阴影。
 /// 新代码请优先使用这里定义的常量，避免散落魔法数值。
 abstract final class AppRadius {
-  static const double xs = 6;
-  static const double sm = 8;
-  /// 底部弹窗顶部圆角（紧凑、优雅，QQ 音乐风格）
-  static const double sheet = 10;
-  static const double md = 12;
-  static const double lg = 16;
-  static const double xl = 20;
-  static const double xxl = 24;
+  // 苹果式大圆角：卡片/底部弹层统一用大半径的连续曲线。
+  static const double xs = 8;
+  static const double sm = 12;
+  /// 底部弹窗/菜单圆角（苹果大圆角）
+  static const double sheet = 28;
+  static const double md = 18;
+  static const double lg = 24;
+  static const double xl = 28;
+  static const double xxl = 32;
 
   /// 悬浮胶囊统一圆角（底部导航栏与迷你播放条共用）。
   ///

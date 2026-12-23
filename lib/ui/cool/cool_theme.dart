@@ -1,8 +1,7 @@
-import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
-import '../../config/app_config.dart';
+import 'cool_backdrop.dart';
 
 /// CoolQuack 全新配色：暖纸底 + 墨色文字 + 琥珀强调色。
 /// 与默认主题（Material 蓝灰）完全不同，也不复用旧 CoolQuack 的 M3 色板。
@@ -20,23 +19,20 @@ abstract final class CoolPalette {
   static const darkAccent = Color(0xFF0A84FF);
 }
 
-/// CQ 大面积玻璃使用实时 BackdropFilter（minimal）：库内标准/折射着色器
-/// 需要捕获背景，文字会发灰、边缘出现锯齿。小按钮在 Impeller 上仍可走
-/// premium 折射；大面积面板一律走无捕获路径。
-const GlassQuality coolGlassQuality = GlassQuality.minimal;
+/// CQ 玻璃统一走完整折射档位（Impeller 下为真实折射；Skia 会自动回退到
+/// 轻量着色器）。此前为了消除灰边把大面积改成 minimal，导致折射完全消失；
+/// 现在保留折射，通过降低 frost 云团厚度来消除文字灰边。
+const GlassQuality coolGlassQuality = GlassQuality.premium;
 
-/// 小型交互玻璃（图标按钮/定位按钮）：Impeller 上保留折射，Skia 上用
-/// 轻量档，避免大字/密集文字区域出现灰边和锯齿。
-GlassQuality get coolGlassButtonQuality =>
-    AppConfig.renderer == 'skia' ? GlassQuality.minimal : GlassQuality.premium;
+/// 小型交互玻璃（图标按钮/定位按钮）同样保留折射。
+const GlassQuality coolGlassButtonQuality = GlassQuality.premium;
 
 /// CQ 玻璃全局主题：去掉白色边缘高光 / 灰色暗边，保留高饱和折射与
 /// 一点磨砂。交互控件（GlassIconButton 等）也统一走这套参数。
 GlassThemeData coolGlassThemeData() {
-  final minimal = coolGlassQuality == GlassQuality.minimal;
   GlassThemeSettings tune(GlassThemeSettings base, {required bool dark}) {
     return base.copyWith(
-      blur: minimal ? 5 : .6,
+      blur: .6,
       // 不放白色高光与暗色描边：高光只来自下方场景的折射色彩。
       rimLight: 0,
       rimShade: 0,
@@ -44,12 +40,13 @@ GlassThemeData coolGlassThemeData() {
       lightIntensity: 0,
       ambientStrength: 0,
       fresnelStrength: 0,
-      // 高饱和折射 + 少量磨砂。
+      // 高饱和折射 + 极少量磨砂。frost 是覆盖在折射层上的高斯云团，
+      // 数值过大会把下方文字变成带灰边的大块光晕；这里只用很薄一层。
       saturation: 2.35,
-      chromaticAberration: .012,
-      frost: 5,
-      frostOpacity: dark ? .54 : .38,
-      frostClamp: dark ? -.4 : .36,
+      chromaticAberration: 0,
+      frost: 1.2,
+      frostOpacity: dark ? .30 : .22,
+      frostClamp: 0,
       edgeAbsorption: 0,
       bodyShade: 0,
       shadowElevation: 0,
@@ -141,15 +138,18 @@ ThemeData coolThemeData({
         TargetPlatform.android: _CqPageTransitionsBuilder(),
         TargetPlatform.linux: _CqPageTransitionsBuilder(),
         TargetPlatform.windows: _CqPageTransitionsBuilder(),
-        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-        TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.iOS: _CqPageTransitionsBuilder(),
+        TargetPlatform.macOS: _CqPageTransitionsBuilder(),
       },
     ),
   );
 }
 
 
-/// CQ 透明页面转场：只做淡入/轻微上浮，不铺不透明过渡背景。
+/// CQ 页面转场：每个页面路由自带不透明底色，再做水平滑入。
+///
+/// 之前用淡入时透明页面互相透出，设置页会出现两个界面重合；改成
+/// 不透明底 + 纯滑动后，新页面完整盖住旧页面，不再叠影。
 class _CqPageTransitionsBuilder extends PageTransitionsBuilder {
   const _CqPageTransitionsBuilder();
 
@@ -161,21 +161,21 @@ class _CqPageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return child;
+    final covered = CoolBackdrop(child: child);
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      return covered;
+    }
     final curved = CurvedAnimation(
       parent: animation,
       curve: Curves.easeOutCubic,
       reverseCurve: Curves.easeInCubic,
     );
-    return FadeTransition(
-      opacity: curved,
-      child: SlideTransition(
-        position: Tween<Offset>(
-          begin: const Offset(0, .025),
-          end: Offset.zero,
-        ).animate(curved),
-        child: child,
-      ),
+    return SlideTransition(
+      position: Tween<Offset>(
+        begin: const Offset(.08, 0),
+        end: Offset.zero,
+      ).animate(curved),
+      child: covered,
     );
   }
 }

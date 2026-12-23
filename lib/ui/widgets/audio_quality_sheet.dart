@@ -51,7 +51,7 @@ Future<AudioQuality?> showAudioQualitySheet({
         final colorScheme = Theme.of(dialogContext).colorScheme;
         return Dialog(
           backgroundColor: colorScheme.surface,
-          shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(28)),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 400),
             child: Padding(
@@ -88,7 +88,7 @@ Future<AudioQuality?> showAudioQualitySheet({
                   const SizedBox(height: 16),
                   Material(
                     color: colorScheme.surfaceContainer,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(28),
                     clipBehavior: Clip.antiAlias,
                     child: Column(
                       children: [
@@ -154,7 +154,7 @@ Future<AudioQuality?> showAudioQualitySheet({
               const SizedBox(height: 12),
               Material(
                 color: colorScheme.surfaceContainer,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(28),
                 clipBehavior: Clip.antiAlias,
                 child: Column(
                   children: [

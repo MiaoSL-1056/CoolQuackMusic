@@ -147,7 +147,7 @@ class AppTheme {
         margin: EdgeInsets.zero,
         color: scheme.surface,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(AppRadius.xl)),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: scheme.surface,

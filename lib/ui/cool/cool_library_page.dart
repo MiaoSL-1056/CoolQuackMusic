@@ -78,7 +78,7 @@ class _CoolLibraryPageState extends State<CoolLibraryPage> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
               child: CoolGlassPanel(
-                radius: 26,
+                radius: 28,
                 padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
                 child: CoolPress(
                   scale: .98,

@@ -107,21 +107,24 @@ class M3SearchCapsuleState extends State<M3SearchCapsule> {
         child: Builder(
           builder: (context) {
             final cool = ThemeController.instance.isCoolQuack;
-            if (!cool || !ThemeController.instance.glassEnabled) {
+            if (!cool) {
               return CustomPaint(
                 painter: _CapsuleBorderPainter(color: scheme.primary, width: 3),
                 child: _buildRow(context, scheme),
               );
             }
+            final glass = ThemeController.instance.glassEnabled;
             return GlassContainer(
               useOwnLayer: true,
               allowElevation: false,
               glowIntensity: 0,
-              quality: coolGlassQuality,
+              quality: glass ? coolGlassQuality : GlassQuality.minimal,
               height: 48,
               padding: EdgeInsets.zero,
-              shape: const LiquidRoundedSuperellipse(borderRadius: 24),
-              settings: coolGlassSettings(context),
+              shape: const LiquidRoundedSuperellipse(borderRadius: 28),
+              settings: glass
+                  ? coolGlassSettings(context)
+                  : coolFrostedSettings(context),
               clipBehavior: Clip.antiAlias,
               child: _buildRow(context, scheme),
             );

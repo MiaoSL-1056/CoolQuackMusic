@@ -283,8 +283,16 @@ class ChangelogVersion {
 /// 与根目录 [update.md] 同步维护：发版时两处都要加上本版条目。
 const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
-    tag: 'v1.27',
+    tag: 'v1.28',
     expanded: true,
+    body: 'CQ 大面积玻璃恢复真实折射并降低磨砂云团，消除被折射文字的灰边；'
+        '液态玻璃开关关闭后改为磨砂玻璃（仅关闭折射）；'
+        '设置页等页面转场用不透明背景+水平滑入，不再透明重合；'
+        '主题切换新增“深色界面”开关并强制壳层刷新；全应用圆角升级为苹果式大圆角。',
+  ),
+  _ChangelogVersion(
+    tag: 'v1.27',
+    expanded: false,
     body: 'CQ 切页去灰闪，玻璃改为实时模糊并去除白色高光/灰边与锯齿，新增液态玻璃开关；'
         '侧栏和底部长播放框在页面间常驻，移除右下角圆唱片；设置分类容器化、去多余副标题，关于页与登录页重构；'
         '启动页「下载」修复；MD3 字体还原并调整我的页标题；音质选择按钮文字居中。',
@@ -694,7 +702,7 @@ class _AboutMenuCard extends StatelessWidget {
       decoration: ShapeDecoration(
         color: scheme.surface,
         shape: squircle(
-          18,
+          28,
           side: BorderSide(
             color: scheme.outlineVariant.withValues(alpha: .16),
           ),
@@ -709,7 +717,7 @@ class _AboutMenuCard extends StatelessWidget {
       ),
       child: Material(
         color: Colors.transparent,
-        shape: squircle(18),
+        shape: squircle(28),
         clipBehavior: Clip.antiAlias,
         child: Column(mainAxisSize: MainAxisSize.min, children: children),
       ),

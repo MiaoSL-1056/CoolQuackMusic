@@ -594,6 +594,7 @@ class _CoolShellState extends State<CoolShell>
                             ),
                           ),
                           CoolGlassIconButton(
+                            semanticLabel: '切换深浅色',
                             icon: Theme.of(context).brightness == Brightness.dark
                                 ? Icons.light_mode_rounded
                                 : Icons.dark_mode_rounded,

@@ -44,6 +44,7 @@ import 'ui/app_theme.dart';
 import 'ui/m3/interaction.dart';
 import 'ui/m3/m3_theme.dart';
 import 'ui/cool/cool_theme.dart';
+import 'ui/cool/cool_backdrop.dart';
 import 'ui/theme/salt_tokens.dart';
 import 'audio_source/manager/source_manager.dart';
 import 'ui/m3/monet_scheme_controller.dart';
@@ -929,7 +930,7 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
               child: InputModeScope(notifier: _inputMode, child: routeChild),
             );
             if (_theme.isCoolQuack) {
-              child = _CoolBackdrop(child: child);
+              child = CoolBackdrop(child: child);
             }
             // 全局字体大小（保留系统无障碍缩放）。
             final baseScale = MediaQuery.textScalerOf(context).scale(1.0);
@@ -980,7 +981,9 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
             return result;
           },
           home: AnimatedBuilder(
-            animation: _auth,
+            // 主题变化时强制重建 home 子树，确保 CQ 壳层/页面不会只更新
+            // 文字样式而遗留旧背景或旧亮度。
+            animation: Listenable.merge([_auth, _theme]),
             builder: (context, _) {
               if (!_auth.isRestoring && !_auth.isLoggedIn) {
                 return LoginPage(auth: _auth, api: _api);
@@ -1000,85 +1003,6 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
           ),
         );
       },
-    );
-  }
-}
-
-/// CQ 全局柔和底色：页面透明后通过玻璃卡片折射出底色层次。
-class _CoolBackdrop extends StatelessWidget {
-  const _CoolBackdrop({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final glassEnabled = ThemeController.instance.glassEnabled;
-    if (!glassEnabled) {
-      return DecoratedBox(
-        decoration: BoxDecoration(
-          color: dark ? Colors.black : const Color(0xFFF4F6FB),
-        ),
-        child: child,
-      );
-    }
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: dark ? Colors.black : const Color(0xFFF4F6FB),
-      ),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Positioned(
-            top: -120,
-            right: -90,
-            child: _CoolBlob(
-              size: 300,
-              color: scheme.primary.withValues(alpha: dark ? .42 : .30),
-            ),
-          ),
-          Positioned(
-            top: 260,
-            left: -140,
-            child: _CoolBlob(
-              size: 340,
-              color: scheme.tertiary.withValues(alpha: dark ? .34 : .26),
-            ),
-          ),
-          Positioned(
-            bottom: -160,
-            right: -120,
-            child: _CoolBlob(
-              size: 380,
-              color: scheme.secondary.withValues(alpha: dark ? .30 : .22),
-            ),
-          ),
-          child,
-        ],
-      ),
-    );
-  }
-}
-
-class _CoolBlob extends StatelessWidget {
-  const _CoolBlob({required this.size, required this.color});
-
-  final double size;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: RadialGradient(
-            colors: [color, color.withValues(alpha: 0)],
-          ),
-        ),
-        child: SizedBox.square(dimension: size),
-      ),
     );
   }
 }

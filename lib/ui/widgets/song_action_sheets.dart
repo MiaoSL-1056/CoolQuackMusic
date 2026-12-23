@@ -109,7 +109,7 @@ Future<void> showSongActionSheet({
             width: 320,
             decoration: CqSquircleDecoration(
               color: Theme.of(context).colorScheme.surface,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(28),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.2),
@@ -329,7 +329,7 @@ class _GridItem extends StatelessWidget {
               color: active
                   ? colorScheme.primary.withValues(alpha: .12)
                   : floatColor,
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(28),
               border: active
                   ? Border.all(
                       color: colorScheme.primary.withValues(alpha: .35),
@@ -524,7 +524,7 @@ class _DesktopAddToPlaylistDialog extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     return Dialog(
       backgroundColor: colorScheme.surface,
-      shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(28)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 400, maxHeight: 480),
         child: Padding(

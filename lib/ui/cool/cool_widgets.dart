@@ -1,5 +1,3 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
@@ -116,16 +114,41 @@ class CoolCard extends StatelessWidget {
 /// 物体颜色产生层次；加一点磨砂避免完全透明。
 LiquidGlassSettings coolGlassSettings(BuildContext context) {
   final dark = Theme.of(context).brightness == Brightness.dark;
-  final minimal = coolGlassQuality == GlassQuality.minimal;
   return LiquidGlassSettings(
-    thickness: 28,
-    blur: minimal ? 5 : .8,
-    frost: 5,
-    frostOpacity: dark ? .54 : .38,
-    frostClamp: dark ? -.4 : .36,
+    thickness: 20,
+    blur: .5,
+    // 只留很薄的一层磨砂云，避免下方文字被拉出大块灰边。
+    frost: 1.2,
+    frostOpacity: dark ? .30 : .22,
+    frostClamp: 0,
     glassColor: Colors.white.withValues(alpha: dark ? .07 : .12),
-    refractiveIndex: 1.26,
+    refractiveIndex: 1.24,
     saturation: 2.35,
+    chromaticAberration: 0,
+    fresnelStrength: 0,
+    lightIntensity: 0,
+    rimLight: 0,
+    rimShade: 0,
+    edgeAbsorption: 0,
+    glowIntensity: 0,
+    shadowElevation: 0,
+    shadow: const [],
+  );
+}
+
+/// 小型玻璃按钮参数：折射更克制、frost 更薄，避免小按钮下方文字出现
+/// 灰色光晕（定位按钮和图标按钮共用）。
+LiquidGlassSettings coolGlassSmallSettings(BuildContext context) {
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  return LiquidGlassSettings(
+    thickness: 16,
+    blur: .35,
+    frost: .3,
+    frostOpacity: dark ? .10 : .06,
+    frostClamp: 0,
+    glassColor: Colors.white.withValues(alpha: dark ? .07 : .12),
+    refractiveIndex: 1.22,
+    saturation: 2.1,
     chromaticAberration: 0,
     fresnelStrength: 0,
     lightIntensity: 0,
@@ -143,16 +166,43 @@ LiquidGlassSettings coolGlassSettings(BuildContext context) {
 LiquidGlassSettings coolGlassSheetSettings(BuildContext context) {
   final scheme = Theme.of(context).colorScheme;
   final dark = scheme.brightness == Brightness.dark;
-  final minimal = coolGlassQuality == GlassQuality.minimal;
   return LiquidGlassSettings(
-    thickness: 30,
-    blur: minimal ? 10 : 1.6,
-    frost: 8,
-    frostOpacity: dark ? .64 : .58,
-    frostClamp: dark ? -.42 : .4,
-    glassColor: scheme.surface.withValues(alpha: dark ? .62 : .68),
-    refractiveIndex: 1.26,
-    saturation: 2.4,
+    thickness: 22,
+    blur: 1.0,
+    frost: 1.6,
+    frostOpacity: dark ? .42 : .32,
+    frostClamp: 0,
+    glassColor: scheme.surface.withValues(alpha: dark ? .60 : .68),
+    refractiveIndex: 1.24,
+    saturation: 2.3,
+    chromaticAberration: 0,
+    fresnelStrength: 0,
+    lightIntensity: 0,
+    rimLight: 0,
+    rimShade: 0,
+    edgeAbsorption: 0,
+    glowIntensity: 0,
+    shadowElevation: 0,
+    shadow: const [],
+  );
+}
+
+/// 关闭液态玻璃（关闭折射）时使用的磨砂玻璃参数。
+///
+/// minimal 路径只做 BackdropFilter + 饱和度 + surface 染色，不做折射，
+/// 但仍是磨砂玻璃；开关关闭不等于变成实色块。
+LiquidGlassSettings coolFrostedSettings(BuildContext context, {bool sheet = false}) {
+  final scheme = Theme.of(context).colorScheme;
+  final dark = scheme.brightness == Brightness.dark;
+  return LiquidGlassSettings(
+    thickness: 0,
+    blur: sheet ? 14 : 9,
+    frost: 0,
+    frostOpacity: 0,
+    frostClamp: 0,
+    glassColor: scheme.surface.withValues(alpha: dark ? .44 : .62),
+    refractiveIndex: 1.2,
+    saturation: 1.15,
     chromaticAberration: 0,
     fresnelStrength: 0,
     lightIntensity: 0,
@@ -182,31 +232,15 @@ class CoolGlassPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    if (!ThemeController.instance.glassEnabled) {
-      return Container(
-        height: height,
-        padding: padding,
-        decoration: ShapeDecoration(
-          color: scheme.surface,
-          shape: squircle(radius),
-          shadows: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: .12),
-              blurRadius: 18,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: child,
-      );
-    }
+    final glass = ThemeController.instance.glassEnabled;
     return GlassContainer(
       useOwnLayer: true,
       allowElevation: false,
       glowIntensity: 0,
-      quality: coolGlassQuality,
-      settings: coolGlassSettings(context),
+      quality: glass ? coolGlassQuality : GlassQuality.minimal,
+      settings: glass
+          ? coolGlassSettings(context)
+          : coolFrostedSettings(context),
       height: height,
       padding: EdgeInsets.zero,
       shape: LiquidRoundedSuperellipse(borderRadius: radius),
@@ -224,7 +258,6 @@ class CoolGlassSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final content = Padding(
       padding: const EdgeInsets.only(top: 18),
       child: child,
@@ -232,36 +265,22 @@ class CoolGlassSheet extends StatelessWidget {
     final glass = ThemeController.instance.glassEnabled;
     return Padding(
       padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-      child: glass
-          ? GlassContainer(
-              useOwnLayer: true,
-              quality: coolGlassQuality,
-              glowIntensity: 0,
-              settings: coolGlassSheetSettings(context),
-              shape: const LiquidRoundedSuperellipse(borderRadius: 18),
-              clipBehavior: Clip.antiAlias,
-              child: content,
-            )
-          : Container(
-              decoration: ShapeDecoration(
-                color: scheme.surface,
-                shape: squircle(18),
-                shadows: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: .18),
-                    blurRadius: 24,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
-              ),
-              child: content,
-            ),
+      child: GlassContainer(
+        useOwnLayer: true,
+        quality: glass ? coolGlassQuality : GlassQuality.minimal,
+        glowIntensity: 0,
+        settings: glass
+            ? coolGlassSheetSettings(context)
+            : coolFrostedSettings(context, sheet: true),
+        shape: const LiquidRoundedSuperellipse(borderRadius: 28),
+        clipBehavior: Clip.antiAlias,
+        child: content,
+      ),
     );
   }
 }
 
-/// CQ 顶栏/吸顶栏的实时磨砂底板：不参与折射（避免文字锯齿与灰边），
-/// 只做高斯模糊 + 主题表面染色，用于滚动时保持标题栏有稳定的可读背景。
+/// CQ 顶栏/吸顶栏：与大面积玻璃同一套折射参数（关闭玻璃开关时退回磨砂）。
 class CoolFrostedBar extends StatelessWidget {
   const CoolFrostedBar({super.key, required this.child, this.radius = 0});
 
@@ -270,23 +289,18 @@ class CoolFrostedBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    if (!ThemeController.instance.glassEnabled) {
-      return ColoredBox(color: scheme.surface, child: child);
-    }
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(radius),
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(
-          sigmaX: 16,
-          sigmaY: 16,
-          tileMode: TileMode.clamp,
-        ),
-        child: ColoredBox(
-          color: scheme.surface.withValues(alpha: .78),
-          child: child,
-        ),
-      ),
+    final glass = ThemeController.instance.glassEnabled;
+    return GlassContainer(
+      useOwnLayer: true,
+      allowElevation: false,
+      glowIntensity: 0,
+      quality: glass ? coolGlassQuality : GlassQuality.minimal,
+      settings: glass
+          ? coolGlassSheetSettings(context)
+          : coolFrostedSettings(context, sheet: true),
+      shape: LiquidRoundedRectangle(borderRadius: radius),
+      clipBehavior: Clip.antiAlias,
+      child: child,
     );
   }
 }
@@ -310,16 +324,27 @@ class CoolGlassIconButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     if (!ThemeController.instance.glassEnabled) {
-      return SizedBox(
-        width: size,
-        height: size,
-        child: IconButton(
-          padding: EdgeInsets.zero,
-          iconSize: 21,
-          tooltip: semanticLabel,
-          onPressed: onPressed,
-          icon: Icon(icon),
-          color: scheme.onSurface,
+      return Semantics(
+        label: semanticLabel,
+        button: true,
+        child: GlassContainer(
+          useOwnLayer: true,
+          allowElevation: false,
+          quality: GlassQuality.minimal,
+          settings: coolFrostedSettings(context),
+          width: size,
+          height: size,
+          shape: const LiquidOval(),
+          clipBehavior: Clip.antiAlias,
+          child: Material(
+            color: Colors.transparent,
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: onPressed,
+              child: Icon(icon, size: 21, color: scheme.onSurface),
+            ),
+          ),
         ),
       );
     }
@@ -331,7 +356,7 @@ class CoolGlassIconButton extends StatelessWidget {
       semanticLabel: semanticLabel,
       iconColor: scheme.onSurface,
       color: Colors.transparent,
-      settings: coolGlassSettings(context),
+      settings: coolGlassSmallSettings(context),
       quality: coolGlassButtonQuality,
       interactionScale: .92,
     );

@@ -85,6 +85,15 @@ class _PersonalizationSettingsPageState
                   if (tc.isCoolQuack) ...[
                     const SettingsDivider(),
                     SettingsSwitchTile(
+                      icon: Icons.dark_mode_rounded,
+                      title: '深色界面',
+                      value: Theme.of(context).brightness == Brightness.dark,
+                      onChanged: (v) => tc.setThemeMode(
+                        v ? ThemeMode.dark : ThemeMode.light,
+                      ),
+                    ),
+                    const SettingsDivider(),
+                    SettingsSwitchTile(
                       icon: Icons.blur_on_rounded,
                       title: '液态玻璃',
                       value: tc.glassEnabled,

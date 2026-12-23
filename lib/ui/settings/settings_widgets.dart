@@ -53,7 +53,7 @@ class SettingsCard extends StatelessWidget {
         decoration: ShapeDecoration(
           color: scheme.surface,
           shape: squircle(
-            18,
+            28,
             side: BorderSide(
               color: scheme.outlineVariant.withValues(alpha: .16),
             ),
@@ -68,7 +68,7 @@ class SettingsCard extends StatelessWidget {
         ),
         child: Material(
           color: Colors.transparent,
-          shape: squircle(18),
+          shape: squircle(28),
           clipBehavior: Clip.antiAlias,
           child: Column(mainAxisSize: MainAxisSize.min, children: children),
         ),
@@ -77,7 +77,7 @@ class SettingsCard extends StatelessWidget {
     final card = Container(
       decoration: ShapeDecoration(
         shape: squircle(
-          16,
+          28,
           side: BorderSide(
             color: isDark
                 ? Colors.white.withValues(alpha: .10)
@@ -96,7 +96,7 @@ class SettingsCard extends StatelessWidget {
       ),
       child: Material(
         color: Colors.transparent,
-        shape: squircle(16),
+        shape: squircle(28),
         clipBehavior: Clip.antiAlias,
         child: Column(mainAxisSize: MainAxisSize.min, children: children),
       ),
