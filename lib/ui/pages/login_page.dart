@@ -655,7 +655,7 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
             foregroundColor: Colors.white,
             minimumSize: const Size(44, 44),
             padding: const EdgeInsets.symmetric(horizontal: 8),
-            textStyle: const TextStyle(
+            textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
               fontSize: 15,
               fontWeight: FontWeight.w600,
             ),
@@ -1189,7 +1189,10 @@ class _CqModeSwitchButton extends StatelessWidget {
           foregroundColor: _CqColors.secondaryText,
           minimumSize: const Size(44, 44),
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+          textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+          ),
         ),
         child: Text(label),
       ),
