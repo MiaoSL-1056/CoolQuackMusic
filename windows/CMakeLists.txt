@@ -72,13 +72,15 @@ else()
     set(RUST_BUILD_FLAG "--release")
   endif()
 endif()
-set(RUST_TARGET_DIR "${RUST_LIB_DIR}/target/${RUST_BUILD_TYPE}")
-
-# 每次构建都调用 cargo，由 cargo 自身的增量编译判断是否需要重编。
-# BYPRODUCTS 不在多配置生成器里使用（产物路径含 $<CONFIG>）；本 target
-# 始终 ALL，因此不会跳过 Rust 构建。
+# 将 Rust 产物复制到一个固定路径再安装：避开 install(FILES) 在多配置
+# 生成器下对 $<CONFIG> 路径的支持差异，也让 install 阶段无需知道配置名。
+# 每次构建都会跑本 target（ALL），因此复制结果始终对应当前配置。
+set(RUST_DLL_OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/kugou_engine.dll")
 add_custom_target(rust_engine_build ALL
   COMMAND cargo build ${RUST_BUILD_FLAG}
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different
+          "${RUST_LIB_DIR}/target/${RUST_BUILD_TYPE}/kugou_engine.dll"
+          "${RUST_DLL_OUTPUT}"
   WORKING_DIRECTORY "${RUST_LIB_DIR}"
   COMMENT "Building Rust kugou_engine library"
   VERBATIM
@@ -143,6 +145,6 @@ install(FILES "${AOT_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
   COMPONENT Runtime)
 
 # Install the Rust kugou_engine DLL.
-install(FILES "${RUST_TARGET_DIR}/kugou_engine.dll"
+install(FILES "${RUST_DLL_OUTPUT}"
   DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
   COMPONENT Runtime)
