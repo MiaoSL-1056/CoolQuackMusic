@@ -391,7 +391,7 @@ class _PlayerBodyState extends State<_PlayerBody>
                 //  底部：M3 播放控制栏（进度条 + 五个动作位）。
                 body: Stack(
                   children: [
-                    // 自定义背景只在播放页生效：启用时铺图 + 压暗，否则用封面模糊。
+                    // 播放页自己的背景：启用自定义图时铺图 + 压暗，否则用封面模糊。
                     if (ThemeController.instance.backgroundEnabled &&
                         ThemeController.instance.backgroundImagePath != null)
                       Positioned.fill(

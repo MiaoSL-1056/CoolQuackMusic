@@ -62,6 +62,115 @@ void main() {
     expect(theme.fontScale, 1.2, reason: '单个脏键不能中断整段设置恢复');
   });
 
+  for (final page in [StartupPage.mine, StartupPage.rank]) {
+    test('MD3 显式选过 ${page.name} 后切到 CQ 默认收藏，切回 MD3 仍保留', () async {
+      SharedPreferences.setMockInitialValues({'theme.ui_style': 'material'});
+      final theme = ThemeController();
+      await theme.load();
+      expect(theme.startupPage, StartupPage.recommended);
+
+      await theme.setStartupPage(page);
+      await theme.setUiStyle(UiStyle.coolQuack);
+      await pumpEventQueue();
+      expect(
+        theme.startupPage,
+        StartupPage.favorite,
+        reason: 'MD3 的选择不能带进从未改过启动页的 CQ',
+      );
+
+      await theme.setUiStyle(UiStyle.material);
+      await pumpEventQueue();
+      expect(theme.startupPage, page, reason: 'MD3 自己的选择不能被切换丢掉');
+    });
+  }
+
+  for (final page in [StartupPage.download, StartupPage.mine]) {
+    test('CQ 主动改成 ${page.name} 后切 MD3 再切回 CQ 仍保留，重启后也保留', () async {
+      SharedPreferences.setMockInitialValues({});
+      final theme = ThemeController();
+      await theme.load();
+      expect(theme.uiStyle, UiStyle.coolQuack);
+      expect(theme.startupPage, StartupPage.favorite);
+
+      await theme.setStartupPage(page);
+      await theme.setUiStyle(UiStyle.material);
+      await pumpEventQueue();
+      expect(theme.uiStyle, UiStyle.material);
+      expect(theme.startupPage, StartupPage.recommended);
+
+      await theme.setUiStyle(UiStyle.coolQuack);
+      await pumpEventQueue();
+      expect(theme.startupPage, page);
+
+      // 新实例重新加载 = 模拟应用重启。
+      final restarted = ThemeController();
+      await restarted.load();
+      expect(restarted.uiStyle, UiStyle.coolQuack);
+      expect(restarted.startupPage, page);
+    });
+  }
+
+  test('旧数据：MD3 显式选的排行榜迁移后切 CQ 仍默认收藏，切回 MD3 保留', () async {
+    SharedPreferences.setMockInitialValues({
+      'theme.ui_style': 'material',
+      'theme.startup_page': 'rank',
+      'theme.startup_page_explicit': true,
+    });
+    final theme = ThemeController();
+    await theme.load();
+    expect(theme.startupPage, StartupPage.rank);
+
+    await theme.setUiStyle(UiStyle.coolQuack);
+    await pumpEventQueue();
+    expect(theme.startupPage, StartupPage.favorite);
+
+    await theme.setUiStyle(UiStyle.material);
+    await pumpEventQueue();
+    expect(theme.startupPage, StartupPage.rank);
+  });
+
+  test('旧数据：CQ 未显式选择过的推荐迁移为收藏', () async {
+    SharedPreferences.setMockInitialValues({
+      'theme.ui_style': 'cool_quack',
+      'theme.startup_page': 'recommend',
+    });
+    final theme = ThemeController();
+    await theme.load();
+
+    expect(theme.startupPage, StartupPage.favorite);
+  });
+
+  test('主题专属键为非法值或坏类型时不抛错，回落该主题默认', () async {
+    SharedPreferences.setMockInitialValues({
+      'theme.ui_style': 'material',
+      'theme.startup_page_material': 'rank',
+      'theme.startup_page_material_explicit': true,
+      'theme.startup_page_cool_quack': 123,
+      'theme.startup_page_cool_quack_explicit': 'yes',
+      'theme.startup_page': ['bad'],
+      'theme.font_scale': 1.2,
+    });
+    final theme = ThemeController();
+    await theme.load();
+    expect(theme.startupPage, StartupPage.rank);
+
+    await theme.setUiStyle(UiStyle.coolQuack);
+    await pumpEventQueue();
+    expect(theme.startupPage, StartupPage.favorite);
+    expect(theme.fontScale, 1.2);
+  });
+
+  test('非法字符串持久化到主题专属键时回落该主题默认', () async {
+    SharedPreferences.setMockInitialValues({
+      'theme.ui_style': 'cool_quack',
+      'theme.startup_page_cool_quack': 'nope',
+    });
+    final theme = ThemeController();
+    await theme.load();
+
+    expect(theme.startupPage, StartupPage.favorite);
+  });
+
   test('页面到 shell 索引 / 桌面首页子 tab 的映射', () {
     expect(StartupPage.mine.shellIndex, 0);
     expect(StartupPage.recommended.shellIndex, 1);

@@ -112,6 +112,16 @@ class ThemeController extends ChangeNotifier {
   static const _homeIdentifyIconKey = 'theme.home_identify_icon';
   static const _startupPageKey = 'theme.startup_page';
   static const _startupPageExplicitKey = 'theme.startup_page_explicit';
+  /// 按主题分别记忆启动页：主题切换只改各自的记录，互不覆盖。
+  ///
+  /// 旧的 `theme.startup_page(_explicit)` 继续作为当前主题的兼容镜像读写，
+  /// 升级时若主题键缺失则从旧键迁移。
+  static const _startupPageMaterialKey = 'theme.startup_page_material';
+  static const _startupPageMaterialExplicitKey =
+      'theme.startup_page_material_explicit';
+  static const _startupPageCoolQuackKey = 'theme.startup_page_cool_quack';
+  static const _startupPageCoolQuackExplicitKey =
+      'theme.startup_page_cool_quack_explicit';
 
   /// 「我的」页云盘入口位置（issue #45 那次布局改动的可选项）：
   /// false = 页面底部独立折叠分组（默认，改动前的原形态）；
@@ -487,32 +497,45 @@ class ThemeController extends ChangeNotifier {
     // 注意：此处 _uiStyle 还没被后面的赋值覆盖，先用 prefs 里读到的值判断，
     // 否则 MD3 用户升级/重启后启动页会错判成 CoolQuack 默认。
     final loadedUiStyle = UiStyle.fromStorage(prefs.getString(_uiStyleKey));
-    final startupFallback = loadedUiStyle == UiStyle.coolQuack
-        ? StartupPage.favorite
-        : StartupPage.recommended;
+    final startupFallback = _startupFallbackFor(loadedUiStyle);
     try {
-      final rawStartup = prefs.getString(_startupPageKey);
-      _startupPageExplicit = prefs.getBool(_startupPageExplicitKey) ?? false;
+      // 优先读当前主题自己的记忆；没有则从旧版单一键迁移。
+      String? rawStartup = _readStringOrNull(
+        prefs,
+        _startupPageKeyFor(loadedUiStyle),
+      );
+      bool explicit;
+      if (rawStartup != null) {
+        explicit = _readBoolOrFalse(
+          prefs,
+          _startupPageExplicitKeyFor(loadedUiStyle),
+        );
+      } else {
+        rawStartup = _readStringOrNull(prefs, _startupPageKey);
+        explicit = _readBoolOrFalse(prefs, _startupPageExplicitKey);
+      }
+      _startupPageExplicit = rawStartup == null ? false : explicit;
       _startupPage = rawStartup == null
           ? startupFallback
-          : StartupPage.fromStorageValue(rawStartup, fallback: startupFallback);
-      // CQ 默认开「收藏」。旧版本曾把 MD3 的默认「推荐」写入同一键，
-      // 对从未在设置里主动选过启动页的用户迁移到 CQ 默认值。
-      if (loadedUiStyle == UiStyle.coolQuack &&
-          !_startupPageExplicit &&
-          _startupPage == StartupPage.recommended) {
-        _startupPage = StartupPage.favorite;
-        await prefs.setString(_startupPageKey, StartupPage.favorite.storageValue);
-      }
-      // 切换过主题后遗留的、当前主题不适用的启动页（如 MD3 的排行榜 /
-      // 电台 或 CoolQuack 的收藏 / 下载）回落到本主题默认。
-      final valid = loadedUiStyle == UiStyle.coolQuack
-          ? StartupPage.coolOptions.contains(_startupPage)
-          : StartupPage.md3Options.contains(_startupPage);
-      if (!valid) _startupPage = startupFallback;
+          : _normalizeStartupPage(
+              loadedUiStyle,
+              StartupPage.fromStorageValue(
+                rawStartup,
+                fallback: startupFallback,
+              ),
+              _startupPageExplicit,
+            );
+      // 迁移后的结果与当前主题的兼容镜像落盘。
+      await _persistStartupPageState(
+        prefs,
+        loadedUiStyle,
+        _startupPage,
+        _startupPageExplicit,
+      );
     } catch (_) {
-      // 同上：坏类型只丢这一项。
+      // 坏类型只丢这一项，不中断其余设置恢复。
       _startupPage = startupFallback;
+      _startupPageExplicit = false;
     }
     // 云盘入口位置（issue #45 的布局改动做成可选项）：缺省、手改坏类型都回到
     // 底部折叠分组的原形态，老用户升级后视觉不变。
@@ -630,6 +653,13 @@ class ThemeController extends ChangeNotifier {
   Future<void> setUiStyle(UiStyle style) async {
     if (_uiStyle == style) return;
     final prefs = await SharedPreferences.getInstance();
+    // 先记下当前主题的启动页，主题切换不能丢掉用户在本主题的选择。
+    await _persistStartupPageState(
+      prefs,
+      _uiStyle,
+      _startupPage,
+      _startupPageExplicit,
+    );
     if (style == UiStyle.coolQuack) {
       _seedBeforeCoolQuack = _seedColor;
       _modeBeforeCoolQuack = _themeMode;
@@ -660,21 +690,9 @@ class ThemeController extends ChangeNotifier {
     }
     _uiStyle = style;
     await prefs.setString(_uiStyleKey, style.storageValue);
-    // 启动页选项随主题不同；旧值不在新主题的选项里时回到新主题默认。
-    final validStartup = style == UiStyle.coolQuack
-        ? StartupPage.coolOptions.contains(_startupPage)
-        : StartupPage.md3Options.contains(_startupPage);
-    if (!validStartup ||
-        (style == UiStyle.coolQuack &&
-            !_startupPageExplicit &&
-            _startupPage == StartupPage.recommended)) {
-      _startupPage = style == UiStyle.coolQuack
-          ? StartupPage.favorite
-          : StartupPage.recommended;
-      try {
-        await prefs.setString(_startupPageKey, _startupPage.storageValue);
-      } catch (_) {}
-    }
+    // 启动页按主题分别记忆：目标主题没有记录时使用它的默认值
+    // （CoolQuack 收藏 / MD3 推荐），不继承另一主题的选择。
+    await _restoreStartupPageForStyle(prefs, style);
     notifyListeners();
   }
 
@@ -754,12 +772,116 @@ class ThemeController extends ChangeNotifier {
     _startupPageExplicit = true;
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_startupPageKey, page.storageValue);
-      await prefs.setBool(_startupPageExplicitKey, true);
+      await _persistStartupPageState(prefs, _uiStyle, page, true);
     } catch (_) {
       // 写盘失败不阻断本次会话生效。
     }
     notifyListeners();
+  }
+
+  static StartupPage _startupFallbackFor(UiStyle style) {
+    return style == UiStyle.coolQuack
+        ? StartupPage.favorite
+        : StartupPage.recommended;
+  }
+
+  static String _startupPageKeyFor(UiStyle style) {
+    return style == UiStyle.coolQuack
+        ? _startupPageCoolQuackKey
+        : _startupPageMaterialKey;
+  }
+
+  static String _startupPageExplicitKeyFor(UiStyle style) {
+    return style == UiStyle.coolQuack
+        ? _startupPageCoolQuackExplicitKey
+        : _startupPageMaterialExplicitKey;
+  }
+
+  /// 主题不适用的旧值回落本主题默认；CQ 未显式选择过的「推荐」是旧版
+  /// 从 MD3 带过来的默认值，迁移为 CQ 默认的「收藏」。
+  static StartupPage _normalizeStartupPage(
+    UiStyle style,
+    StartupPage page,
+    bool explicit,
+  ) {
+    final valid = style == UiStyle.coolQuack
+        ? StartupPage.coolOptions.contains(page)
+        : StartupPage.md3Options.contains(page);
+    if (!valid) return _startupFallbackFor(style);
+    if (style == UiStyle.coolQuack &&
+        !explicit &&
+        page == StartupPage.recommended) {
+      return StartupPage.favorite;
+    }
+    return page;
+  }
+
+  /// 单独读取字符串，键被写成其它类型时按缺失处理。
+  static String? _readStringOrNull(SharedPreferences prefs, String key) {
+    try {
+      return prefs.getString(key);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// 单独读取标记，缺失或类型不符都按 false 处理。
+  static bool _readBoolOrFalse(SharedPreferences prefs, String key) {
+    try {
+      return prefs.getBool(key) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// 同时写主题自己的键和旧的兼容键；任一项写失败都不影响其它项。
+  static Future<void> _persistStartupPageState(
+    SharedPreferences prefs,
+    UiStyle style,
+    StartupPage page,
+    bool explicit,
+  ) async {
+    try {
+      await prefs.setString(_startupPageKeyFor(style), page.storageValue);
+    } catch (_) {}
+    try {
+      await prefs.setBool(_startupPageExplicitKeyFor(style), explicit);
+    } catch (_) {}
+    try {
+      await prefs.setString(_startupPageKey, page.storageValue);
+    } catch (_) {}
+    try {
+      await prefs.setBool(_startupPageExplicitKey, explicit);
+    } catch (_) {}
+  }
+
+  /// 切到某个主题时读取它自己的启动页记忆。
+  ///
+  /// 这里**不能**回退读旧的 `theme.startup_page`：那个键刚被上一主题写过，
+  /// 读了会把 MD3 的选择带进 CQ（反之亦然）。
+  Future<void> _restoreStartupPageForStyle(
+    SharedPreferences prefs,
+    UiStyle style,
+  ) async {
+    final fallback = _startupFallbackFor(style);
+    final raw = _readStringOrNull(prefs, _startupPageKeyFor(style));
+    final explicit = raw == null
+        ? false
+        : _readBoolOrFalse(prefs, _startupPageExplicitKeyFor(style));
+    _startupPageExplicit = explicit;
+    _startupPage = raw == null
+        ? fallback
+        : _normalizeStartupPage(
+            style,
+            StartupPage.fromStorageValue(raw, fallback: fallback),
+            explicit,
+          );
+    await _persistStartupPageState(
+      prefs,
+      style,
+      _startupPage,
+      _startupPageExplicit,
+    );
   }
 
   /// 设置「我的」页云盘入口是否并入顶部快捷网格（issue #45 布局改动改为

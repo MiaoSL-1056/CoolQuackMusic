@@ -5,6 +5,7 @@ import '../../controllers/download_controller.dart';
 import '../../controllers/local_music_controller.dart';
 import '../../controllers/player_controller.dart';
 import '../../controllers/theme_controller.dart';
+import '../../core/utils/app_haptics.dart';
 import '../../models/startup_page.dart';
 import '../../services/cache_service.dart';
 import '../../services/music_api.dart';
@@ -94,7 +95,11 @@ class _CoolShellState extends State<CoolShell>
     );
   }
 
-  void _openSidebar() => _animateSide(1, bouncy: true);
+  void _openSidebar() {
+    AppHaptics.lightImpact(HapticCategory.navigation);
+    _animateSide(1, bouncy: true);
+  }
+
   void _closeSidebar() => _animateSide(0);
 
   void _onEdgeUpdate(DragUpdateDetails d) {
@@ -116,6 +121,7 @@ class _CoolShellState extends State<CoolShell>
     if (_dragStartValue > .01 && leftSwipe) {
       _animateSide(0);
     } else if (rightSwipe && v > .15) {
+      AppHaptics.lightImpact(HapticCategory.navigation);
       _animateSide(1, bouncy: true);
     } else if (v > .30) {
       _animateSide(1, bouncy: true);
@@ -137,6 +143,9 @@ class _CoolShellState extends State<CoolShell>
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: _closeSidebar,
+            onHorizontalDragStart: _onEdgeStart,
+            onHorizontalDragUpdate: _onEdgeUpdate,
+            onHorizontalDragEnd: _onEdgeEnd,
             child: const SizedBox.expand(),
           ),
         );
@@ -145,6 +154,7 @@ class _CoolShellState extends State<CoolShell>
   }
 
   void _goTab(int t) {
+    AppHaptics.lightImpact(HapticCategory.navigation);
     _navigatorKey.currentState?.popUntil((route) => route.isFirst);
     setState(() {
       _tab = t;
@@ -233,7 +243,10 @@ class _CoolShellState extends State<CoolShell>
     final shouldOpen = _miniLift.value > 22 || velocity < -320;
     _miniDragging = false;
     _miniLift.value = 0;
-    if (shouldOpen) _openPlayerFromMini();
+    if (shouldOpen) {
+      AppHaptics.lightImpact(HapticCategory.navigation);
+      _openPlayerFromMini();
+    }
   }
 
   @override
@@ -275,14 +288,23 @@ class _CoolShellState extends State<CoolShell>
       children: [
         Positioned.fill(
           key: const ValueKey('cq-main-content'),
-          child: NavigatorPopHandler<Object?>(
-            onPopWithResult: (_) => _navigatorKey.currentState?.maybePop(),
-            child: Navigator(
-              key: _navigatorKey,
-              observers: [_routeObserver],
-              onGenerateRoute: (settings) => MaterialPageRoute<void>(
-                settings: settings,
-                builder: _tabStack,
+          child: GestureDetector(
+            // 用户要求全内容区域右滑都能拉出侧栏，而不只是左边缘。
+            // 横向滚动子控件的 drag recognizer 仍会先在 gesture arena 中竞争，
+            // 因此保留原有列表横向/纵向滚动能力。
+            behavior: HitTestBehavior.translucent,
+            onHorizontalDragStart: _onEdgeStart,
+            onHorizontalDragUpdate: _onEdgeUpdate,
+            onHorizontalDragEnd: _onEdgeEnd,
+            child: NavigatorPopHandler<Object?>(
+              onPopWithResult: (_) => _navigatorKey.currentState?.maybePop(),
+              child: Navigator(
+                key: _navigatorKey,
+                observers: [_routeObserver],
+                onGenerateRoute: (settings) => MaterialPageRoute<void>(
+                  settings: settings,
+                  builder: _tabStack,
+                ),
               ),
             ),
           ),
@@ -418,7 +440,10 @@ class _CoolShellState extends State<CoolShell>
           ),
           GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: _openSearch,
+              onTap: () {
+                AppHaptics.lightImpact(HapticCategory.navigation);
+                _openSearch();
+              },
               child: SizedBox(
                 width: 46,
                 height: 46,
@@ -459,7 +484,10 @@ class _CoolShellState extends State<CoolShell>
             padding: const EdgeInsets.symmetric(horizontal: 8),
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: _openPlayerFromMini,
+              onTap: () {
+                AppHaptics.lightImpact(HapticCategory.navigation);
+                _openPlayerFromMini();
+              },
               onVerticalDragStart: _onMiniDragStart,
               onVerticalDragUpdate: _onMiniDragUpdate,
               onVerticalDragEnd: _onMiniDragEnd,
@@ -718,7 +746,7 @@ class _CoolShellState extends State<CoolShell>
             ignoring: open,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: () => _animateSide(1, bouncy: true),
+              onTap: _openSidebar,
               onHorizontalDragStart: _onEdgeStart,
               onHorizontalDragUpdate: _onEdgeUpdate,
               onHorizontalDragEnd: _onEdgeEnd,

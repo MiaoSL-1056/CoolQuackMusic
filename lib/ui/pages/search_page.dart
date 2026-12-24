@@ -34,33 +34,39 @@ import 'search_song_results.dart';
 import '../theme/coolquack_ui.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
+import '../cool/cool_backdrop.dart';
+import '../widgets/app_background_image.dart';
 import '../cool/cool_sheet.dart';
-/// 搜索页统一过渡：淡入 + 轻微上浮 + 缩放，首页/底栏/桌面入口共用。
-/// 默认主题与 CoolQuack 都走这一套，避免生硬切换或页面重叠。
+/// 搜索页统一过渡：轻量横向滑入，退出时短暂停顿后消失；CQ 下自带不透明
+/// 背景，避免透明搜索页与旧页面重叠。
 Route<void> searchPageRoute({required WidgetBuilder builder}) {
   return PageRouteBuilder<void>(
-    transitionDuration: const Duration(milliseconds: 300),
-    reverseTransitionDuration: const Duration(milliseconds: 220),
-    pageBuilder: (context, animation, secondaryAnimation) => builder(context),
+    transitionDuration: const Duration(milliseconds: 220),
+    reverseTransitionDuration: const Duration(milliseconds: 160),
+    pageBuilder: (context, animation, secondaryAnimation) {
+      final page = builder(context);
+      if (ThemeController.instance.isCoolQuack) {
+        return CoolBackdrop(child: page);
+      }
+      if (ThemeController.instance.backgroundEnabled &&
+          ThemeController.instance.backgroundImagePath != null) {
+        return AppBackgroundImage(child: page);
+      }
+      return page;
+    },
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
       if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return child;
-      final curved = CurvedAnimation(
-        parent: animation,
-        curve: Curves.easeOutCubic,
-        reverseCurve: Curves.easeInCubic,
-      );
-      return FadeTransition(
-        opacity: curved,
-        child: SlideTransition(
-          position: Tween<Offset>(
-            begin: const Offset(0, .035),
-            end: Offset.zero,
-          ).animate(curved),
-          child: ScaleTransition(
-            scale: Tween<double>(begin: .98, end: 1).animate(curved),
+      return AnimatedBuilder(
+        animation: animation,
+        child: child,
+        builder: (context, child) {
+          if (animation.status == AnimationStatus.reverse) return child!;
+          final t = Curves.easeOutCubic.transform(animation.value);
+          return FractionalTranslation(
+            translation: Offset((1 - t) * .045, 0),
             child: child,
-          ),
-        ),
+          );
+        },
       );
     },
   );

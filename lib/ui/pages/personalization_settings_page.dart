@@ -163,15 +163,15 @@ class _PersonalizationSettingsPageState
               ],
               const SizedBox(height: 24),
               // ===== 自定义背景图 =====
-              SectionHeader(title: '播放页背景图'),
+              SectionHeader(title: '全局背景图'),
               const SizedBox(height: 8),
               SettingsCard(
                 children: [
                   SettingsSwitchTile(
                     icon: Icons.image_rounded,
                     iconColor: colorScheme.primary,
-                    title: '启用自定义播放页背景',
-                    subtitle: '只在播放界面显示自定义背景图',
+                    title: '启用自定义背景',
+                    subtitle: '在各页面和播放界面持续显示',
                     value: tc.backgroundEnabled,
                     onChanged:
                         tc.backgroundImagePath == null ||

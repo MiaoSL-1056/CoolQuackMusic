@@ -23,7 +23,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('一个第三方音乐客户端 v${AppConfig.appVersion}'),
+      find.text('https://github.com/MiaoSL-1056/CoolQuackMusic'),
       findsOneWidget,
     );
     expect(find.text('更新日志'), findsOneWidget);
@@ -34,7 +34,6 @@ void main() {
     // 底部无容器区域显示邮箱与相关项目。
     expect(find.text('sdrmzf@163.com'), findsOneWidget);
     expect(find.text('相关项目'), findsOneWidget);
-    expect(find.text('CoolQuackMusic 仓库'), findsOneWidget);
     expect(find.text('参考项目'), findsNothing);
     expect(find.text('致谢与上游关系'), findsNothing);
     expect(find.text('免责声明'), findsNothing);

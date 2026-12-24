@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../core/utils/app_haptics.dart';
 import '../../controllers/player_controller.dart';
+import '../../controllers/theme_controller.dart';
 import '../../models/music_models.dart';
 import 'player_comment_button.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
@@ -140,7 +142,10 @@ class _LyricRoundPlayPauseButton extends StatelessWidget {
           child: InkWell(
             key: const ValueKey('lyric_round_play_pause_button'),
             borderRadius: BorderRadius.circular(20),
-            onTap: () => player.togglePlay(),
+            onTap: () {
+              AppHaptics.lightImpact(HapticCategory.transport);
+              player.togglePlay();
+            },
             child: Container(
               width: 40,
               height: 40,
@@ -250,6 +255,7 @@ class LyricBottomBar extends StatelessWidget {
   final ValueChanged<String>? onOpenComment;
 
   void _showFontSizeSheet(BuildContext context) {
+    AppHaptics.lightImpact(HapticCategory.control);
     showCoolBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -293,7 +299,10 @@ class LyricBottomBar extends StatelessWidget {
                 label: '译',
                 isOn: showTranslation,
                 tooltip: '翻译 (${showTranslation ? '已开启' : '已关闭'})',
-                onToggle: () => onToggleTranslation(!showTranslation),
+                onToggle: () {
+                  AppHaptics.lightImpact(HapticCategory.control);
+                  onToggleTranslation(!showTranslation);
+                },
               ),
               SizedBox(width: pillGap),
             ],
@@ -304,7 +313,10 @@ class LyricBottomBar extends StatelessWidget {
                 label: '音',
                 isOn: showRomanization,
                 tooltip: '拼音/音译 (${showRomanization ? '已开启' : '已关闭'})',
-                onToggle: () => onToggleRomanization(!showRomanization),
+                onToggle: () {
+                  AppHaptics.lightImpact(HapticCategory.control);
+                  onToggleRomanization(!showRomanization);
+                },
               ),
               SizedBox(width: pillGap),
             ],
@@ -396,90 +408,137 @@ class _LyricFontSizeSheetState extends State<_LyricFontSizeSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final isCool = ThemeController.instance.isCoolQuack;
+    // CQ 下外层 [CoolGlassSheet] 已经提供玻璃底板，内部不再叠一层带边框/
+    // 阴影的容器，避免「大框套小框」；MD3 仍保留可见容器作为弹层底板。
+    // SafeArea + SingleChildScrollView 兜底窄屏/大字体下的纵向溢出。
     return SafeArea(
       child: Container(
         margin: const EdgeInsets.all(16),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        decoration: CqSquircleDecoration(
-          color: const Color(0xFF1E1E24).withValues(alpha: 0.95),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.4),
-              blurRadius: 16,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                const Icon(
-                  Icons.format_size_rounded,
-                  color: Colors.white,
-                  size: 20,
+        decoration: isCool
+            ? null
+            : CqSquircleDecoration(
+                color: const Color(0xFF1E1E24).withValues(alpha: 0.95),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.12),
                 ),
-                const SizedBox(width: 8),
-                const Text(
-                  '歌词字体大小',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.4),
+                    blurRadius: 16,
+                    offset: const Offset(0, 4),
                   ),
-                ),
-                const Spacer(),
-                TextButton(
-                  onPressed: () => _update(1.0),
-                  child: Text(
-                    '恢复默认',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.6),
-                      fontSize: 13,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                IconButton(
-                  tooltip: '缩小字号',
-                  icon: const Icon(Icons.remove_rounded, color: Colors.white),
-                  onPressed: _scale > 0.7 ? () => _update(_scale - 0.1) : null,
-                ),
-                Expanded(
-                  child: Slider(
-                    value: _scale,
-                    min: 0.7,
-                    max: 1.5,
-                    divisions: 8,
-                    label: '${(_scale * 100).round()}%',
-                    activeColor: Colors.white,
-                    inactiveColor: Colors.white.withValues(alpha: 0.24),
-                    onChanged: (val) => _update(val),
-                  ),
-                ),
-                IconButton(
-                  tooltip: '放大字号',
-                  icon: const Icon(Icons.add_rounded, color: Colors.white),
-                  onPressed: _scale < 1.5 ? () => _update(_scale + 0.1) : null,
-                ),
-              ],
-            ),
-            Text(
-              '${(_scale * 100).round()}%',
-              style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.7),
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
+                ],
               ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Wrap 兜底：窄屏/大字体时「恢复默认」换到下一行，标题
+                // 允许换行/省略，避免 Row 横向溢出。
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.format_size_rounded,
+                          color: Colors.white,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            '歌词字体大小',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        AppHaptics.lightImpact(HapticCategory.control);
+                        _update(1.0);
+                      },
+                      child: Text(
+                        '恢复默认',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.6),
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    IconButton(
+                      tooltip: '缩小字号',
+                      icon: const Icon(
+                        Icons.remove_rounded,
+                        color: Colors.white,
+                      ),
+                      onPressed: _scale > 0.7
+                          ? () {
+                              AppHaptics.lightImpact(HapticCategory.control);
+                              _update(_scale - 0.1);
+                            }
+                          : null,
+                    ),
+                    Expanded(
+                      child: Slider(
+                        value: _scale,
+                        min: 0.7,
+                        max: 1.5,
+                        divisions: 8,
+                        // 去掉拖动时上方浮出的百分比气泡，百分比由下方
+                        // 常驻文字展示。
+                        activeColor: Colors.white,
+                        inactiveColor: Colors.white.withValues(alpha: 0.24),
+                        onChanged: (val) => _update(val),
+                        onChangeEnd: (val) {
+                          AppHaptics.selectionClick(HapticCategory.slider);
+                        },
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: '放大字号',
+                      icon: const Icon(Icons.add_rounded, color: Colors.white),
+                      onPressed: _scale < 1.5
+                          ? () {
+                              AppHaptics.lightImpact(HapticCategory.control);
+                              _update(_scale + 0.1);
+                            }
+                          : null,
+                    ),
+                  ],
+                ),
+                Text(
+                  '${(_scale * 100).round()}%',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.7),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

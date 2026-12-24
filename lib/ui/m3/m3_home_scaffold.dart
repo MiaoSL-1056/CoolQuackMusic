@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../controllers/theme_controller.dart';
+import '../../core/utils/app_haptics.dart';
 import 'm3_home_search_header.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
@@ -200,7 +201,10 @@ class _SectionTabsState extends State<_SectionTabs>
                   child: GestureDetector(
                     // 无水波纹：页签只负责点击切换（分区不再支持滑动）。
                     behavior: HitTestBehavior.opaque,
-                    onTap: () => widget.onSelected(i),
+                    onTap: () {
+                    AppHaptics.lightImpact(HapticCategory.navigation);
+                    widget.onSelected(i);
+                  },
                     child: _TabChip(
                       index: i,
                       label: item.$1,

@@ -487,7 +487,7 @@ class _MobileLyricListState extends State<MobileLyricList>
             ? widget.lyrics[currentFocusIdx]
             : null;
 
-        return Stack(
+        final content = Stack(
           children: [
             Listener(
               behavior: HitTestBehavior.translucent,
@@ -672,6 +672,30 @@ class _MobileLyricListState extends State<MobileLyricList>
             // 分割线与进度时刻胶囊按设计要求不再显示；
             // 拖动对焦、松手跳转等逻辑保持不变。
           ],
+        );
+
+        // 视口上下边缘渐隐：只做绘制期 alpha 蒙版，不参与命中测试，
+        // 因此点击歌词、滑动拖动定位与滚动逻辑完全不变；渐隐只作用在
+        // 歌词列表自己的视口内，不会盖住页面顶部歌名或底部控制栏。
+        if (viewportHeight <= 0) return content;
+        final fadeFraction =
+            (math.min(40.0, viewportHeight * 0.18) / viewportHeight)
+                .clamp(0.0, 0.45)
+                .toDouble();
+        return ShaderMask(
+          blendMode: BlendMode.dstIn,
+          shaderCallback: (bounds) => LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Colors.white.withValues(alpha: 0.0),
+              Colors.white,
+              Colors.white,
+              Colors.white.withValues(alpha: 0.0),
+            ],
+            stops: [0.0, fadeFraction, 1.0 - fadeFraction, 1.0],
+          ).createShader(bounds),
+          child: content,
         );
       },
     );

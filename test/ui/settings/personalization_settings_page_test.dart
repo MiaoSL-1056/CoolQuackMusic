@@ -41,7 +41,7 @@ void main() {
 
     expect(find.text('外观模式'), findsOneWidget);
     expect(find.text('配色方案'), findsOneWidget);
-    expect(find.text('播放页背景图'), findsOneWidget);
+    expect(find.text('全局背景图'), findsOneWidget);
     expect(find.text('字体与布局'), findsOneWidget);
 
     expect(find.text('跟随系统'), findsOneWidget);
@@ -55,7 +55,7 @@ void main() {
     await pumpPage(tester, theme);
 
     expect(find.text('配色方案'), findsNothing);
-    expect(find.text('播放页背景图'), findsOneWidget);
+    expect(find.text('全局背景图'), findsOneWidget);
     expect(find.text('MD3主题'), findsOneWidget);
     expect(find.text('CoolQuack'), findsWidgets);
     expect(find.text('启动页面'), findsOneWidget);

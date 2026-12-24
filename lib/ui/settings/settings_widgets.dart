@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../form_factor.dart';
 import '../theme/coolquack_ui.dart';
 import '../../controllers/theme_controller.dart';
+import '../../core/utils/app_haptics.dart';
 import '../theme/squircle.dart';
 
 /// 字号档位对应的中文文案。
@@ -143,7 +144,12 @@ class SettingsTile extends StatelessWidget {
                     ? SystemMouseCursors.click
                     : SystemMouseCursors.basic)
               : null,
-          onTap: onTap,
+          onTap: onTap == null
+              ? null
+              : () {
+                  AppHaptics.lightImpact(HapticCategory.control);
+                  onTap!.call();
+                },
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: Row(
@@ -326,7 +332,12 @@ class SettingsSwitchTile extends StatelessWidget {
                     ? SystemMouseCursors.click
                     : SystemMouseCursors.basic)
               : null,
-          onTap: onChanged == null ? null : () => onChanged!(!value),
+          onTap: onChanged == null
+              ? null
+              : () {
+                  AppHaptics.lightImpact(HapticCategory.control);
+                  onChanged!(!value);
+                },
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
             child: Row(
@@ -343,7 +354,12 @@ class SettingsSwitchTile extends StatelessWidget {
                 ),
                 Switch(
                   value: value,
-                  onChanged: onChanged,
+                  onChanged: onChanged == null
+                      ? null
+                      : (next) {
+                          AppHaptics.lightImpact(HapticCategory.control);
+                          onChanged!(next);
+                        },
                 ),
               ],
             ),
@@ -360,7 +376,12 @@ class SettingsSwitchTile extends StatelessWidget {
                   ? SystemMouseCursors.click
                   : SystemMouseCursors.basic)
             : null,
-        onTap: onChanged == null ? null : () => onChanged!(!value),
+        onTap: onChanged == null
+              ? null
+              : () {
+                  AppHaptics.lightImpact(HapticCategory.control);
+                  onChanged!(!value);
+                },
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           child: Row(

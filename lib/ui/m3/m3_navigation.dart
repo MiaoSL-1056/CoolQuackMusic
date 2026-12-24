@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../core/utils/app_haptics.dart';
 
 import '../../config/app_config.dart';
 
@@ -79,6 +80,11 @@ class M3NavigationScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    void selectDestination(int index) {
+      AppHaptics.lightImpact(HapticCategory.navigation);
+      onDestinationSelected(index);
+    }
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
@@ -89,7 +95,7 @@ class M3NavigationScaffold extends StatelessWidget {
           return _DrawerLayout(
             scheme: scheme,
             selectedIndex: selectedIndex,
-            onDestinationSelected: onDestinationSelected,
+            onDestinationSelected: selectDestination,
             onSearch: onSearch,
             body: body,
             player: player,
@@ -100,7 +106,7 @@ class M3NavigationScaffold extends StatelessWidget {
         if (M3WindowClass.usesRail(width)) {
           return _RailLayout(
             selectedIndex: selectedIndex,
-            onDestinationSelected: onDestinationSelected,
+            onDestinationSelected: selectDestination,
             onSearch: onSearch,
             body: body,
             player: player,
@@ -109,7 +115,7 @@ class M3NavigationScaffold extends StatelessWidget {
         }
         return _BarLayout(
           selectedIndex: selectedIndex,
-          onDestinationSelected: onDestinationSelected,
+          onDestinationSelected: selectDestination,
           body: body,
           player: player,
           onOpenPlayer: onOpenPlayer,
@@ -401,19 +407,28 @@ class _RailMiniPlayer extends StatelessWidget {
                     children: [
                       IconButton(
                         tooltip: '上一首',
-                        onPressed: player.previous,
+                        onPressed: () {
+                          AppHaptics.lightImpact(HapticCategory.transport);
+                          player.previous();
+                        },
                         icon: const Icon(Icons.skip_previous),
                       ),
                       IconButton.filled(
                         tooltip: player.isPlaying ? '暂停' : '播放',
-                        onPressed: player.togglePlay,
+                        onPressed: () {
+                          AppHaptics.lightImpact(HapticCategory.transport);
+                          player.togglePlay();
+                        },
                         icon: Icon(
                           player.isPlaying ? Icons.pause : Icons.play_arrow,
                         ),
                       ),
                       IconButton(
                         tooltip: '下一首',
-                        onPressed: player.next,
+                        onPressed: () {
+                          AppHaptics.lightImpact(HapticCategory.transport);
+                          player.next();
+                        },
                         icon: const Icon(Icons.skip_next),
                       ),
                     ],

@@ -154,6 +154,13 @@ class _CqPageTransitionsBuilder extends PageTransitionsBuilder {
   const _CqPageTransitionsBuilder();
 
   @override
+  Duration get transitionDuration => const Duration(milliseconds: 220);
+
+  /// 退出只保留一个短暂停顿，不再整页反向滑走。
+  @override
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 160);
+
+  @override
   Widget buildTransitions<T>(
     PageRoute<T> route,
     BuildContext context,
@@ -165,17 +172,20 @@ class _CqPageTransitionsBuilder extends PageTransitionsBuilder {
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
       return covered;
     }
-    final curved = CurvedAnimation(
-      parent: animation,
-      curve: Curves.easeOutCubic,
-      reverseCurve: Curves.easeInCubic,
-    );
-    return SlideTransition(
-      position: Tween<Offset>(
-        begin: const Offset(.08, 0),
-        end: Offset.zero,
-      ).animate(curved),
+    return AnimatedBuilder(
+      animation: animation,
       child: covered,
+      builder: (context, child) {
+        // 退出（pop）时页面保持原样 160ms 后直接消失，顿一下但不滑走。
+        if (animation.status == AnimationStatus.reverse) {
+          return child!;
+        }
+        final t = Curves.easeOutCubic.transform(animation.value);
+        return FractionalTranslation(
+          translation: Offset((1 - t) * .045, 0),
+          child: child,
+        );
+      },
     );
   }
 }

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/utils/app_haptics.dart';
+
 import '../../controllers/auth_controller.dart';
 import '../../controllers/player_controller.dart';
 import '../../controllers/theme_controller.dart';
@@ -357,7 +359,10 @@ class Controls extends StatelessWidget {
             color: color,
             iconSize: skipIconSize,
             padding: EdgeInsets.zero,
-            onPressed: player.previous,
+            onPressed: () {
+              AppHaptics.lightImpact(HapticCategory.transport);
+              player.previous();
+            },
             icon: CqIcon(
               CqIconKind.prev,
               icon: Icons.skip_previous_rounded,
@@ -372,7 +377,12 @@ class Controls extends StatelessWidget {
             tooltip: player.isPlaying ? '暂停' : '播放',
             color: color,
             padding: EdgeInsets.zero,
-            onPressed: player.isPreparing ? null : player.togglePlay,
+            onPressed: player.isPreparing
+                ? null
+                : () {
+                    AppHaptics.lightImpact(HapticCategory.transport);
+                    player.togglePlay();
+                  },
             iconSize: playIconSize,
             icon: player.isPreparing
                 ? SizedBox.square(
@@ -399,7 +409,10 @@ class Controls extends StatelessWidget {
             color: color,
             iconSize: skipIconSize,
             padding: EdgeInsets.zero,
-            onPressed: player.next,
+            onPressed: () {
+              AppHaptics.lightImpact(HapticCategory.transport);
+              player.next();
+            },
             icon: CqIcon(
               CqIconKind.next,
               icon: Icons.skip_next_rounded,

@@ -54,6 +54,7 @@ import 'ui/global_shortcuts.dart';
 import 'ui/keyboard_shortcuts.dart';
 import 'ui/pages/app_shell.dart';
 import 'ui/pages/login_page.dart';
+import 'ui/widgets/app_background_image.dart';
 import 'ui/widgets/song_action_sheets.dart' show likeFailureMessage;
 import 'ui/widgets/toast.dart';
 
@@ -907,7 +908,20 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
                 fontFamily: appFont?.family,
                 fontFamilyFallback: appFont?.fallback,
               );
-        // 自定义背景只在播放界面生效，不再让全局 Scaffold 透明。
+        // MD3 也要全局背景：把背景图放进每个路由的转场包装里，并让
+        // Scaffold 透明；CQ 继续由 CoolBackdrop 在透明页面上绘制。
+        if (!_theme.isCoolQuack &&
+            _theme.backgroundEnabled &&
+            _theme.backgroundImagePath != null) {
+          lightTheme = lightTheme.copyWith(
+            scaffoldBackgroundColor: Colors.transparent,
+            pageTransitionsTheme: appBackgroundPageTransitionsTheme,
+          );
+          darkTheme = darkTheme.copyWith(
+            scaffoldBackgroundColor: Colors.transparent,
+            pageTransitionsTheme: appBackgroundPageTransitionsTheme,
+          );
+        }
         if (!_loggedThemeBuild) {
           _loggedThemeBuild = true;
           debugPrint(
@@ -932,6 +946,11 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
             );
             if (_theme.isCoolQuack) {
               child = CoolBackdrop(child: child);
+            } else if (_theme.backgroundEnabled &&
+                _theme.backgroundImagePath != null) {
+              // MD3 立即显示全局底图；路由转场里还会再包一层不透明底，
+              // 避免透明 Scaffold 在页面切换时露出旧页面。
+              child = AppBackgroundImage(child: child);
             }
             child = CqGlassScope(controller: _theme, child: child);
             // 全局字体大小（保留系统无障碍缩放）。

@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/app_config.dart';
+import '../../core/utils/app_haptics.dart';
 import '../../services/music_api.dart';
 import '../widgets/toast.dart';
 import '../adaptive_layout.dart';
 import '../../controllers/theme_controller.dart';
-import '../theme/salt_tokens.dart';
 import '../theme/squircle.dart';
 
 class AboutPage extends StatefulWidget {
@@ -20,6 +20,7 @@ class AboutPage extends StatefulWidget {
 
 class _AboutPageState extends State<AboutPage> {
   void _openChangelog(BuildContext context) {
+    AppHaptics.click(HapticCategory.navigation);
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => const _AboutChangelogPage(),
@@ -28,11 +29,37 @@ class _AboutPageState extends State<AboutPage> {
   }
 
   void _openLicenses(BuildContext context) {
-    showLicensePage(
-      context: context,
-      applicationName: AppConfig.appName,
-      applicationVersion: 'v${AppConfig.appVersion}',
-      applicationLegalese: '作者 MiaoSL · 第三方音乐客户端',
+    AppHaptics.click(HapticCategory.navigation);
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (pageContext) {
+          final theme = Theme.of(pageContext);
+          final scheme = theme.colorScheme;
+          // CQ 的 scaffoldBackgroundColor 是全透明的（靠壳层底色透出玻璃），
+          // 直接 showLicensePage 会让许可页面浮在透明背景上。这里只给许可
+          // 路由套一层局部 Theme：Scaffold / AppBar / 卡片全部换成不透明
+          // surface，M3 与 CQ、日间与夜间都能读清，且不动全局主题。
+          return Theme(
+            data: theme.copyWith(
+              scaffoldBackgroundColor: scheme.surface,
+              canvasColor: scheme.surface,
+              cardColor: scheme.surface,
+              appBarTheme: theme.appBarTheme.copyWith(
+                backgroundColor: scheme.surface,
+                surfaceTintColor: Colors.transparent,
+                foregroundColor: scheme.onSurface,
+                elevation: 0,
+                scrolledUnderElevation: 0,
+              ),
+            ),
+            child: LicensePage(
+              applicationName: AppConfig.appName,
+              applicationVersion: 'v${AppConfig.appVersion}',
+              applicationLegalese: '作者 MiaoSL · 第三方音乐客户端',
+            ),
+          );
+        },
+      ),
     );
   }
 
@@ -67,14 +94,7 @@ class _AboutPageState extends State<AboutPage> {
                     ),
                   ),
                   const SizedBox(height: 5),
-                  Text(
-                    '一个第三方音乐客户端 v${AppConfig.appVersion}',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                      fontSize: 13.5,
-                    ),
-                  ),
+                  const _AboutRepoLink(),
                 ],
               ),
             ),
@@ -172,6 +192,59 @@ class _AppLogo extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// 应用名下方的仓库链接：只展示 URL 本身，不加「仓库 / GitHub」标签。
+class _AboutRepoLink extends StatelessWidget {
+  const _AboutRepoLink();
+
+  static const String url = 'https://github.com/MiaoSL-1056/CoolQuackMusic';
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      link: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: () => _openAboutLink(context, url),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          child: Text(
+            url,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: scheme.primary,
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              decoration: TextDecoration.underline,
+              decorationColor: scheme.primary.withValues(alpha: .35),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 打开外部链接：统一走已有 url_launcher 逻辑，失败时给出友好提示。
+Future<void> _openAboutLink(BuildContext context, String url) async {
+  AppHaptics.click(HapticCategory.navigation);
+  final uri = Uri.tryParse(url);
+  if (uri == null) {
+    Toast.error('链接无效，无法打开');
+    return;
+  }
+  var opened = false;
+  try {
+    opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+  } catch (_) {
+    opened = false;
+  }
+  if (!opened && context.mounted) {
+    Toast.error('无法打开链接，请检查浏览器或网络后重试');
   }
 }
 
@@ -283,8 +356,17 @@ class ChangelogVersion {
 /// 与根目录 [update.md] 同步维护：发版时两处都要加上本版条目。
 const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
-    tag: 'v1.29',
+    tag: 'v1.30',
     expanded: true,
+    body: 'CQ 主内容区右滑恢复打开侧栏；退出页面改为短暂停顿；滚动内容中的玻璃账号卡与歌单横幅改为实时磨砂，修复白天模式发黑；'
+        '降低玻璃折射强度，减轻边缘文字扭曲；自定义背景图升级为全局背景，背景光斑恢复白色；'
+        'CQ 登录页按深色参考图重做；关于页简介改为仓库链接，开源许可改用不透明可读页面，更新日志改为版本卡片列表；'
+        'CoolQuack 与 MD3 分别记忆启动页，MD3 切到 CQ 默认收藏；歌词视口上下边缘渐隐，字号弹层去掉双层框和百分比气泡；'
+        '各操作补充可配置震动反馈。',
+  ),
+  _ChangelogVersion(
+    tag: 'v1.29',
+    expanded: false,
     body: '修复账号恢复/切号缓存竞态、CQ 收藏列表红心同步、各类旧请求覆盖；'
         'Android 音频采集安全释放与权限 Future 收尾；播放页/首页动画尊重减少动画；'
         'M3 宽屏播放入口、CQ 抽屉边缘手势、分页重试、历史/统计重试、窄屏 M3 布局；'
@@ -569,127 +651,188 @@ class _ChangelogVersion {
   final bool expanded;
 }
 
-/// 更新日志卡片：每个版本一行，可展开/收起。
-class _ChangelogCard extends StatelessWidget {
-  const _ChangelogCard({required this.versions});
+/// 单个版本的更新日志卡片：点击标题行展开/收起本版正文。
+///
+/// 最新版本用 [featured] 突出（主色描边、主色标题、展开态标签），历史版本
+/// 各自独立折叠，不再把所有历史塞进同一个大 ExpansionTile。
+class _ChangelogVersionCard extends StatefulWidget {
+  const _ChangelogVersionCard({
+    required this.entry,
+    this.featured = false,
+    this.initiallyExpanded = false,
+  });
 
-  final List<_ChangelogVersion> versions;
+  final _ChangelogVersion entry;
+  final bool featured;
+  final bool initiallyExpanded;
 
-  Widget _body(BuildContext context, String body) {
-    final textTheme = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Text(
-        body,
-        style: textTheme.bodySmall?.copyWith(
-          color: scheme.onSurfaceVariant,
-          height: 1.6,
-        ),
-      ),
-    );
-  }
+  @override
+  State<_ChangelogVersionCard> createState() => _ChangelogVersionCardState();
+}
+
+class _ChangelogVersionCardState extends State<_ChangelogVersionCard> {
+  late bool _expanded = widget.initiallyExpanded;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    if (versions.isEmpty) return const SizedBox.shrink();
-    final current = versions.first;
-    final history = versions.skip(1).toList();
-    // 用 Material 而不是带背景色的 Container：ExpansionTile 里的 ListTile
-    // 需要最近的 Material 承载水波纹，否则水波纹会被卡片背景盖住。
-    final cool = ThemeController.instance.isCoolQuack;
+    final featured = widget.featured;
+    final headerColor = featured
+        ? Color.alphaBlend(
+            scheme.primary.withValues(alpha: .10),
+            scheme.surface,
+          )
+        : Colors.transparent;
     return Material(
-      color: cool ? scheme.surfaceContainerLow : scheme.surfaceContainerLow,
+      color: scheme.surface,
       shape: RoundedSuperellipseBorder(
-        borderRadius: BorderRadius.circular(
-          cool ? SaltTokens.cornerMedium : 16,
+        borderRadius: BorderRadius.circular(featured ? 24 : 20),
+        side: BorderSide(
+          color: featured
+              ? scheme.primary.withValues(alpha: .38)
+              : scheme.outlineVariant.withValues(alpha: .8),
+          width: featured ? 1.2 : 1,
         ),
-        side: cool ? BorderSide.none : BorderSide(color: scheme.outlineVariant),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
-            child: Row(
-              children: [
-                Icon(Icons.auto_awesome_rounded, size: 20, color: scheme.primary),
-                const SizedBox(width: 8),
-                Text(
-                  '更新日志',
-                  style: textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
+          Material(
+            color: headerColor,
+            child: InkWell(
+              onTap: () {
+                AppHaptics.click(HapticCategory.control);
+                setState(() => _expanded = !_expanded);
+              },
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  featured ? 16 : 14,
+                  featured ? 15 : 12,
+                  10,
+                  featured ? 13 : 10,
                 ),
-              ],
-            ),
-          ),
-          Theme(
-            data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-            child: ExpansionTile(
-              initiallyExpanded: current.expanded,
-              minTileHeight: 48,
-              tilePadding: const EdgeInsets.symmetric(horizontal: 16),
-              childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-              expandedCrossAxisAlignment: CrossAxisAlignment.start,
-              title: Text(
-                current.tag,
-                style: textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: scheme.primary,
-                ),
-              ),
-              children: [_body(context, current.body)],
-            ),
-          ),
-          if (history.isNotEmpty)
-            Theme(
-              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-              child: ExpansionTile(
-                // 历史日志默认全部收起，点击收纳框一次展开全部历史版本。
-                initiallyExpanded: false,
-                minTileHeight: 48,
-                tilePadding: const EdgeInsets.symmetric(horizontal: 16),
-                childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-                expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                title: Text(
-                  '历史日志',
-                  style: textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: scheme.primary,
-                  ),
-                ),
-                subtitle: Text(
-                  '共 ${history.length} 个历史版本',
-                  style: textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-                children: [
-                  for (var i = 0; i < history.length; i++) ...[
-                    if (i > 0)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        child: Divider(
-                          height: 1,
-                          color: scheme.outlineVariant.withValues(alpha: .5),
+                child: Row(
+                  children: [
+                    if (featured) ...[
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: scheme.primary.withValues(alpha: .14),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.auto_awesome_rounded,
+                          size: 18,
+                          color: scheme.primary,
                         ),
                       ),
-                    Text(
-                      history[i].tag,
-                      style: textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: scheme.primary,
+                      const SizedBox(width: 12),
+                    ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Text(
+                                widget.entry.tag,
+                                style: (featured
+                                        ? textTheme.titleLarge
+                                        : textTheme.titleSmall)
+                                    ?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: featured
+                                          ? scheme.primary
+                                          : scheme.onSurface,
+                                    ),
+                              ),
+                              if (featured) ...[
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: scheme.primary.withValues(alpha: .14),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Text(
+                                    '最新版本',
+                                    style: textTheme.labelSmall?.copyWith(
+                                      color: scheme.primary,
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            featured
+                                ? '当前版本更新内容'
+                                : _expanded
+                                    ? '收起本版本更新内容'
+                                    : '查看本版本更新内容',
+                            style: textTheme.labelSmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                              fontSize: 11.5,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    _body(context, history[i].body),
+                    const SizedBox(width: 6),
+                    AnimatedRotation(
+                      turns: _expanded ? .5 : 0,
+                      duration: const Duration(milliseconds: 180),
+                      curve: Curves.easeOutCubic,
+                      child: Icon(
+                        Icons.expand_more_rounded,
+                        size: 22,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
                   ],
-                ],
+                ),
               ),
             ),
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: _expanded
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Divider(
+                          height: 1,
+                          color: scheme.outlineVariant.withValues(alpha: .8),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          widget.entry.body,
+                          style: (featured
+                                  ? textTheme.bodyMedium
+                                  : textTheme.bodySmall)
+                              ?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                                height: 1.6,
+                              ),
+                        ),
+                      ],
+                    ),
+                  )
+                : const SizedBox.shrink(),
+          ),
         ],
       ),
     );
@@ -775,17 +918,9 @@ class _AboutFooter extends StatelessWidget {
   const _AboutFooter();
 
   static const _links = <(String, String)>[
-    ('CoolQuackMusic 仓库', 'https://github.com/MiaoSL-1056/CoolQuackMusic'),
     ('kgka_Music_hl', 'https://github.com/umr-xiaomai/kgka_Music_hl'),
     ('shiyin-music', 'https://github.com/bamboostrip/shiyin-music'),
   ];
-
-  Future<void> _open(BuildContext context, String url) async {
-    final uri = Uri.tryParse(url);
-    if (uri == null) return;
-    final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
-    if (!ok && context.mounted) Toast.error('无法打开链接');
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -823,7 +958,7 @@ class _AboutFooter extends StatelessWidget {
         const SizedBox(height: 6),
         for (final (name, url) in _links)
           InkWell(
-            onTap: () => _open(context, url),
+            onTap: () => _openAboutLink(context, url),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Row(
@@ -849,6 +984,15 @@ class _AboutFooter extends StatelessWidget {
               ),
             ),
           ),
+        const SizedBox(height: 18),
+        Text(
+          '${AppConfig.appName} v${AppConfig.appVersion} · 作者 MiaoSL',
+          style: textTheme.labelSmall?.copyWith(
+            color: scheme.onSurfaceVariant,
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
       ],
     );
   }
@@ -860,18 +1004,79 @@ class _AboutChangelogPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final latest = _aboutChangelog.isEmpty ? null : _aboutChangelog.first;
+    final history = _aboutChangelog.length > 1
+        ? _aboutChangelog.sublist(1)
+        : const <_ChangelogVersion>[];
+    final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
     return Scaffold(
-      appBar: AppBar(title: const Text('更新日志')),
-      body: AdaptiveContentPadding(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-          children: [
-            const _ChangelogCard(versions: _aboutChangelog),
-            SizedBox(
-              height: ThemeController.instance.isCoolQuack ? 140 : 24,
-            ),
-          ],
+      // 许可页已单独处理透明背景；这里再显式指定 surface，避免 CQ 壳层
+      // 透出背景导致卡片文字与底层内容叠加。
+      backgroundColor: scheme.surface,
+      appBar: AppBar(
+        title: const Text('更新日志'),
+        backgroundColor: scheme.surface,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+      ),
+      body: ListView(
+        padding: EdgeInsets.fromLTRB(
+          16,
+          16,
+          16,
+          bottomInset +
+              28 +
+              (ThemeController.instance.isCoolQuack ? 96 : 0),
         ),
+        children: [
+          if (latest == null)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 48),
+              child: Text(
+                '暂无更新日志',
+                textAlign: TextAlign.center,
+                style: textTheme.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          if (latest != null)
+            _ChangelogVersionCard(
+              entry: latest,
+              featured: true,
+              initiallyExpanded: true,
+            ),
+          if (history.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 26, 4, 10),
+              child: Row(
+                children: [
+                  Text(
+                    '历史日志',
+                    style: textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    '${history.length} 个版本',
+                    style: textTheme.labelSmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            for (final version in history)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _ChangelogVersionCard(entry: version),
+              ),
+          ],
+        ],
       ),
     );
   }

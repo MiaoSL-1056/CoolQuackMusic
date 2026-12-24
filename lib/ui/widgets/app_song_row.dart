@@ -8,6 +8,7 @@ import 'now_playing_badge.dart';
 import 'toast.dart';
 import '../theme/coolquack_ui.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
+import '../../core/utils/app_haptics.dart';
 
 /// 移动端统一歌曲行（歌单 / 搜索结果 / 歌手页共用；桌面端表格不动）。
 ///
@@ -120,8 +121,16 @@ class _AppSongRowState extends State<AppSongRow> {
               ),
               child: InkWell(
                 borderRadius: rowRadius,
-                onTap: widget.onTap,
-                onLongPress: widget.onLongPress,
+                onTap: () {
+                  AppHaptics.lightImpact(HapticCategory.listItem);
+                  widget.onTap();
+                },
+                onLongPress: widget.onLongPress == null
+                    ? null
+                    : () {
+                        AppHaptics.mediumImpact(HapticCategory.listItem);
+                        widget.onLongPress!.call();
+                      },
                 onSecondaryTapDown: widget.onSecondaryTapDown == null
                     ? null
                     // 对外只暴露全局坐标：调用方（桌面锚定菜单）不需要手势细节。

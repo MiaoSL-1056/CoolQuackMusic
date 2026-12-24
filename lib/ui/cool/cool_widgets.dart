@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
-import '../../controllers/theme_controller.dart';
+import '../../core/utils/app_haptics.dart';
 import 'cool_glass_scope.dart';
 import '../../models/music_models.dart' show Song;
 import '../theme/squircle.dart';
@@ -58,8 +58,18 @@ class _CoolPressState extends State<CoolPress>
         scale: _c,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: widget.onTap,
-          onLongPress: widget.onLongPress,
+          onTap: widget.onTap == null
+              ? null
+              : () {
+                  AppHaptics.lightImpact(HapticCategory.control);
+                  widget.onTap!.call();
+                },
+          onLongPress: widget.onLongPress == null
+              ? null
+              : () {
+                  AppHaptics.mediumImpact(HapticCategory.control);
+                  widget.onLongPress!.call();
+                },
           child: widget.child,
         ),
       ),
@@ -116,15 +126,16 @@ class CoolCard extends StatelessWidget {
 LiquidGlassSettings coolGlassSettings(BuildContext context) {
   final dark = Theme.of(context).brightness == Brightness.dark;
   return LiquidGlassSettings(
-    thickness: 20,
-    blur: .5,
+    // 背景文字在边缘被拉得太夸张会显得不自然；保留折射但降低厚度/折射率。
+    thickness: 15,
+    blur: .45,
     // 只留很薄的一层磨砂云，避免下方文字被拉出大块灰边。
-    frost: 1.2,
-    frostOpacity: dark ? .30 : .22,
+    frost: 1.0,
+    frostOpacity: dark ? .26 : .19,
     frostClamp: 0,
     glassColor: Colors.white.withValues(alpha: dark ? .07 : .12),
-    refractiveIndex: 1.24,
-    saturation: 2.35,
+    refractiveIndex: 1.17,
+    saturation: 2.1,
     chromaticAberration: 0,
     fresnelStrength: 0,
     lightIntensity: 0,
@@ -142,14 +153,14 @@ LiquidGlassSettings coolGlassSettings(BuildContext context) {
 LiquidGlassSettings coolGlassSmallSettings(BuildContext context) {
   final dark = Theme.of(context).brightness == Brightness.dark;
   return LiquidGlassSettings(
-    thickness: 16,
+    thickness: 11,
     blur: .35,
     frost: .3,
     frostOpacity: dark ? .10 : .06,
     frostClamp: 0,
     glassColor: Colors.white.withValues(alpha: dark ? .07 : .12),
-    refractiveIndex: 1.22,
-    saturation: 2.1,
+    refractiveIndex: 1.13,
+    saturation: 1.9,
     chromaticAberration: 0,
     fresnelStrength: 0,
     lightIntensity: 0,
@@ -168,14 +179,14 @@ LiquidGlassSettings coolGlassSheetSettings(BuildContext context) {
   final scheme = Theme.of(context).colorScheme;
   final dark = scheme.brightness == Brightness.dark;
   return LiquidGlassSettings(
-    thickness: 22,
+    thickness: 17,
     blur: 1.0,
-    frost: 1.6,
-    frostOpacity: dark ? .42 : .32,
+    frost: 1.4,
+    frostOpacity: dark ? .40 : .30,
     frostClamp: 0,
     glassColor: scheme.surface.withValues(alpha: dark ? .60 : .68),
-    refractiveIndex: 1.24,
-    saturation: 2.3,
+    refractiveIndex: 1.19,
+    saturation: 2.1,
     chromaticAberration: 0,
     fresnelStrength: 0,
     lightIntensity: 0,
@@ -216,6 +227,37 @@ LiquidGlassSettings coolFrostedSettings(BuildContext context, {bool sheet = fals
   );
 }
 
+/// 滚动内容里的玻璃：premium 折射在滚动重排/合成时会出现整块发黑，
+/// 这里改用 minimal 实时磨砂（无折射），仍然透出并虚化背景。
+LiquidGlassSettings coolGlassScrollSettings(
+  BuildContext context, {
+  bool bar = false,
+}) {
+  final scheme = Theme.of(context).colorScheme;
+  final dark = scheme.brightness == Brightness.dark;
+  return LiquidGlassSettings(
+    thickness: 0,
+    blur: bar ? 14 : 9,
+    frost: 0,
+    frostOpacity: 0,
+    frostClamp: 0,
+    glassColor: scheme.surface.withValues(
+      alpha: bar ? (dark ? .52 : .68) : (dark ? .36 : .54),
+    ),
+    refractiveIndex: 1.0,
+    saturation: 1.2,
+    chromaticAberration: 0,
+    fresnelStrength: 0,
+    lightIntensity: 0,
+    rimLight: 0,
+    rimShade: 0,
+    edgeAbsorption: 0,
+    glowIntensity: 0,
+    shadowElevation: 0,
+    shadow: const [],
+  );
+}
+
 /// 导航层玻璃面板（内容层不要用）。
 class CoolGlassPanel extends StatelessWidget {
   const CoolGlassPanel({
@@ -224,6 +266,7 @@ class CoolGlassPanel extends StatelessWidget {
     this.height,
     this.radius = 28,
     this.padding = EdgeInsets.zero,
+    this.scrollSafe = false,
   });
 
   final Widget child;
@@ -231,16 +274,22 @@ class CoolGlassPanel extends StatelessWidget {
   final double radius;
   final EdgeInsetsGeometry padding;
 
+  /// 放在可滚动内容里时传 true：避开 premium 折射在滚动时的黑块。
+  final bool scrollSafe;
+
   @override
   Widget build(BuildContext context) {
     final glass = CqGlassScope.glassEnabledOf(context);
+    final premium = glass && !scrollSafe;
     return GlassContainer(
       useOwnLayer: true,
       allowElevation: false,
       glowIntensity: 0,
-      quality: glass ? coolGlassQuality : GlassQuality.minimal,
-      settings: glass
+      quality: premium ? coolGlassQuality : GlassQuality.minimal,
+      settings: premium
           ? coolGlassSettings(context)
+          : glass
+          ? coolGlassScrollSettings(context)
           : coolFrostedSettings(context),
       height: height,
       padding: EdgeInsets.zero,
@@ -291,13 +340,15 @@ class CoolFrostedBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final glass = CqGlassScope.glassEnabledOf(context);
+    // 吸顶栏/歌单横幅位于滚动区域，premium 折射在滚动时会出现黑块；
+    // 这里固定用实时磨砂（minimal），保留模糊/染色但不做折射。
     return GlassContainer(
       useOwnLayer: true,
       allowElevation: false,
       glowIntensity: 0,
-      quality: glass ? coolGlassQuality : GlassQuality.minimal,
+      quality: GlassQuality.minimal,
       settings: glass
-          ? coolGlassSheetSettings(context)
+          ? coolGlassScrollSettings(context, bar: true)
           : coolFrostedSettings(context, sheet: true),
       shape: LiquidRoundedRectangle(borderRadius: radius),
       clipBehavior: Clip.antiAlias,
@@ -342,7 +393,12 @@ class CoolGlassIconButton extends StatelessWidget {
             shape: const CircleBorder(),
             child: InkWell(
               customBorder: const CircleBorder(),
-              onTap: onPressed,
+              onTap: onPressed == null
+                  ? null
+                  : () {
+                      AppHaptics.lightImpact(HapticCategory.control);
+                      onPressed!.call();
+                    },
               child: Icon(icon, size: 21, color: scheme.onSurface),
             ),
           ),
@@ -351,7 +407,12 @@ class CoolGlassIconButton extends StatelessWidget {
     }
     return GlassIconButton(
       icon: Icon(icon, size: 21),
-      onPressed: onPressed,
+      onPressed: onPressed == null
+          ? null
+          : () {
+              AppHaptics.lightImpact(HapticCategory.control);
+              onPressed!.call();
+            },
       size: size,
       useOwnLayer: true,
       semanticLabel: semanticLabel,

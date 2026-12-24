@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/controllers/auth_controller.dart';
 import 'package:shiyin_music/controllers/download_controller.dart';
@@ -9,6 +10,8 @@ import 'package:shiyin_music/models/music_models.dart';
 import 'package:shiyin_music/services/cache_service.dart';
 import 'package:shiyin_music/services/music_api.dart';
 import 'package:shiyin_music/ui/form_factor.dart';
+import 'package:shiyin_music/ui/cool/cool_shell.dart';
+import 'package:shiyin_music/ui/cool/cool_theme.dart';
 import 'package:shiyin_music/ui/m3/m3_floating_nav_bar.dart';
 import 'package:shiyin_music/ui/m3/m3_home_scaffold.dart';
 import 'package:shiyin_music/ui/pages/app_shell.dart';
@@ -151,6 +154,12 @@ class _FakeAuthController extends ChangeNotifier implements AuthController {
   String? get currentUserId => 'test_uid';
   @override
   int identityRevision = 0;
+
+  @override
+  int get likedRevision => 0;
+
+  @override
+  LoginSession? get session => null;
 
   @override
   bool isLiked(Song song) => false;
@@ -767,5 +776,39 @@ void main() {
       nearestScrollableOf(tester, sectionTitle('推荐电台')).position.pixels,
       48.0,
     );
+  });
+
+  testWidgets('CQ 主内容右滑可以打开侧栏', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    debugDesktopFormFactorOverride = false;
+    addTearDown(() => debugDesktopFormFactorOverride = null);
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final theme = ThemeController();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: coolThemeData(brightness: Brightness.light),
+        home: CoolShell(
+          api: _FakeMusicApi(),
+          auth: _FakeAuthController(),
+          player: _FakePlayerController(),
+          cache: _FakeCache(),
+          downloads: _FakeDownloadController(),
+          theme: theme,
+          localMusic: _FakeLocalMusicController(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('设置'), findsNothing);
+
+    // 从内容中部右滑，而不是只从左边缘起手。
+    await tester.dragFrom(const Offset(120, 420), const Offset(130, 0));
+    await tester.pumpAndSettle();
+
+    expect(find.text('设置'), findsOneWidget);
   });
 }
