@@ -40,6 +40,7 @@ class _RecommendedPlaylistsPageState extends State<RecommendedPlaylistsPage> {
   bool _isLoadingMore = false;
   bool _hasMore = true;
   bool _loadFailed = false;
+  bool _loadMoreFailed = false;
   String? _loadError;
 
   /// 加载代数：下拉刷新开启新代数后，在途的 _loadMore 响应整体作废，
@@ -80,7 +81,9 @@ class _RecommendedPlaylistsPageState extends State<RecommendedPlaylistsPage> {
     final generation = ++_generation;
     setState(() {
       _isLoading = true;
+      _isLoadingMore = false;
       _loadFailed = false;
+      _loadMoreFailed = false;
       _loadError = null;
     });
     try {
@@ -95,12 +98,12 @@ class _RecommendedPlaylistsPageState extends State<RecommendedPlaylistsPage> {
         _isLoading = false;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || generation != _generation) return;
       setState(() {
         _isLoading = false;
         // 已有内容时保留列表不闪错误页；只有彻底没数据才进入错误态。
         _loadFailed = _playlists.isEmpty;
-        _loadError = error.toString();
+        _loadError = '加载失败，请稍后重试';
       });
     }
   }
@@ -122,8 +125,9 @@ class _RecommendedPlaylistsPageState extends State<RecommendedPlaylistsPage> {
           _hasMore = false;
         } else {
           final existingIds = _playlists.map((p) => p.id).toSet();
-          final newItems =
-              list.where((p) => !existingIds.contains(p.id)).toList();
+          final newItems = list
+              .where((p) => !existingIds.contains(p.id))
+              .toList();
           if (newItems.isEmpty) {
             _hasMore = false;
           } else {
@@ -132,10 +136,14 @@ class _RecommendedPlaylistsPageState extends State<RecommendedPlaylistsPage> {
           }
         }
         _isLoadingMore = false;
+        _loadMoreFailed = false;
       });
     } catch (_) {
-      if (!mounted) return;
-      setState(() => _isLoadingMore = false);
+      if (!mounted || generation != _generation) return;
+      setState(() {
+        _isLoadingMore = false;
+        _loadMoreFailed = true;
+      });
     }
   }
 
@@ -182,7 +190,8 @@ class _RecommendedPlaylistsPageState extends State<RecommendedPlaylistsPage> {
     final isDark = theme.brightness == Brightness.dark;
     final screenSize = MediaQuery.sizeOf(context);
     // 车机横屏才走车机专属列数/字号，普通横屏与竖屏保持原样。
-    final isCarMode = screenSize.width > screenSize.height &&
+    final isCarMode =
+        screenSize.width > screenSize.height &&
         ThemeController.instance.carModeEnabled;
     final bodyBg = isDark ? colorScheme.surface : const Color(0xFFF7F8FA);
 
@@ -195,8 +204,10 @@ class _RecommendedPlaylistsPageState extends State<RecommendedPlaylistsPage> {
           // SliverToBoxAdapter 里会一次性构建全部卡片，翻页后越来越卡。
           LayoutBuilder(
             builder: (context, constraints) {
-              final crossAxisCount =
-                  _resolveCrossAxisCount(constraints.maxWidth - 32, isCarMode);
+              final crossAxisCount = _resolveCrossAxisCount(
+                constraints.maxWidth - 32,
+                isCarMode,
+              );
 
               return RefreshIndicator(
                 onRefresh: _loadInitial,
@@ -262,9 +273,7 @@ class _RecommendedPlaylistsPageState extends State<RecommendedPlaylistsPage> {
                     if (_isLoading && _playlists.isEmpty)
                       const SliverFillRemaining(
                         hasScrollBody: false,
-                        child: Center(
-                          child: CircularProgressIndicator(),
-                        ),
+                        child: Center(child: CircularProgressIndicator()),
                       )
                     else if (_playlists.isEmpty && _loadFailed)
                       SliverFillRemaining(
@@ -299,11 +308,11 @@ class _RecommendedPlaylistsPageState extends State<RecommendedPlaylistsPage> {
                           child: SliverGrid(
                             gridDelegate:
                                 SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: crossAxisCount,
-                              mainAxisSpacing: isCarMode ? 14 : 18,
-                              crossAxisSpacing: isCarMode ? 12 : 14,
-                              childAspectRatio: isCarMode ? 0.72 : 0.68,
-                            ),
+                                  crossAxisCount: crossAxisCount,
+                                  mainAxisSpacing: isCarMode ? 14 : 18,
+                                  crossAxisSpacing: isCarMode ? 12 : 14,
+                                  childAspectRatio: isCarMode ? 0.72 : 0.68,
+                                ),
                             delegate: SliverChildBuilderDelegate(
                               (context, index) => _buildCard(
                                 context,
@@ -332,16 +341,22 @@ class _RecommendedPlaylistsPageState extends State<RecommendedPlaylistsPage> {
                                     strokeWidth: 2.2,
                                   ),
                                 )
+                              : _loadMoreFailed
+                              ? TextButton.icon(
+                                  onPressed: _loadMore,
+                                  icon: const Icon(Icons.refresh_rounded),
+                                  label: const Text('加载失败，点击重试'),
+                                )
                               : (!_hasMore && _playlists.isNotEmpty
-                                  ? Text(
-                                      '没有更多歌单了',
-                                      style: TextStyle(
-                                        fontSize: isCarMode ? 13.5 : 12,
-                                        color: colorScheme.onSurfaceVariant
-                                            .withValues(alpha: 0.6),
-                                      ),
-                                    )
-                                  : const SizedBox.shrink()),
+                                    ? Text(
+                                        '没有更多歌单了',
+                                        style: TextStyle(
+                                          fontSize: isCarMode ? 13.5 : 12,
+                                          color: colorScheme.onSurfaceVariant
+                                              .withValues(alpha: 0.6),
+                                        ),
+                                      )
+                                    : const SizedBox.shrink()),
                         ),
                       ),
                     ),
@@ -352,7 +367,8 @@ class _RecommendedPlaylistsPageState extends State<RecommendedPlaylistsPage> {
                       child: AnimatedBuilder(
                         animation: widget.player,
                         builder: (context, _) {
-                          final miniPlayerVisible = !isCarMode &&
+                          final miniPlayerVisible =
+                              !isCarMode &&
                               !isDesktopFormFactor &&
                               widget.player.currentSong != null;
                           return Container(
@@ -419,8 +435,9 @@ class _RecommendedPlaylistsPageState extends State<RecommendedPlaylistsPage> {
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color:
-                            Colors.black.withValues(alpha: isDark ? 0.16 : 0.05),
+                        color: Colors.black.withValues(
+                          alpha: isDark ? 0.16 : 0.05,
+                        ),
                         blurRadius: 8,
                         offset: const Offset(0, 3),
                       ),
@@ -474,9 +491,7 @@ class _RecommendedPlaylistsPageState extends State<RecommendedPlaylistsPage> {
           ),
           const SizedBox(height: 3),
           Text(
-            playlist.subtitle ??
-                playlist.creatorName ??
-                '精选优质歌单',
+            playlist.subtitle ?? playlist.creatorName ?? '精选优质歌单',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(

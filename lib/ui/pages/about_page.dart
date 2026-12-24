@@ -283,8 +283,16 @@ class ChangelogVersion {
 /// 与根目录 [update.md] 同步维护：发版时两处都要加上本版条目。
 const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
-    tag: 'v1.28',
+    tag: 'v1.29',
     expanded: true,
+    body: '修复账号恢复/切号缓存竞态、CQ 收藏列表红心同步、各类旧请求覆盖；'
+        'Android 音频采集安全释放与权限 Future 收尾；播放页/首页动画尊重减少动画；'
+        'M3 宽屏播放入口、CQ 抽屉边缘手势、分页重试、历史/统计重试、窄屏 M3 布局；'
+        '补齐 macOS network entitlement、Windows Rust 配置、iOS Intel 模拟器与发布门禁。',
+  ),
+  _ChangelogVersion(
+    tag: 'v1.28',
+    expanded: false,
     body: 'CQ 大面积玻璃恢复真实折射并降低磨砂云团，消除被折射文字的灰边；'
         '液态玻璃开关关闭后改为磨砂玻璃（仅关闭折射）；'
         '设置页等页面转场用不透明背景+水平滑入，不再透明重合；'

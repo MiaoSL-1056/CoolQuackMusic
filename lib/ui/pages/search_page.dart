@@ -110,6 +110,7 @@ class _SearchPageState extends State<SearchPage> {
   int _resultPage = 1;
   bool _hasMoreResults = false;
   bool _loadingMore = false;
+  bool _loadMoreFailed = false;
   List<SearchArtistResult> _artistResults = const [];
   List<SearchAlbumResult> _albumResults = const [];
   List<PlaylistSummary> _playlistResults = const [];
@@ -287,14 +288,16 @@ class _SearchPageState extends State<SearchPage> {
   /// 加载下一页搜索结果（首页只给 20 条，避免只能看到一页）。
   Future<void> _loadMoreResults() async {
     final keyword = _lastSearchedKeyword;
-    if (keyword.isEmpty || _loadingMore) return;
-    setState(() => _loadingMore = true);
+    if (keyword.isEmpty || _loadingMore || !_hasMoreResults) return;
+    final seq = _searchSeq;
+    final page = _resultPage + 1;
+    setState(() {
+      _loadingMore = true;
+      _loadMoreFailed = false;
+    });
     try {
-      final next = await widget.api.searchSongs(
-        keyword,
-        page: _resultPage + 1,
-      );
-      if (!mounted) return;
+      final next = await widget.api.searchSongs(keyword, page: page);
+      if (!mounted || seq != _searchSeq) return;
       setState(() {
         if (next.isEmpty) {
           _hasMoreResults = false;
@@ -306,10 +309,10 @@ class _SearchPageState extends State<SearchPage> {
         _loadingMore = false;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || seq != _searchSeq) return;
       setState(() {
         _loadingMore = false;
-        _hasMoreResults = false;
+        _loadMoreFailed = true;
       });
     }
   }
@@ -325,6 +328,8 @@ class _SearchPageState extends State<SearchPage> {
     final seq = ++_searchSeq;
     setState(() {
       _loading = true;
+      _loadingMore = false;
+      _loadMoreFailed = false;
       _suggestions = const [];
       _searched = true;
       _lastSearchedKeyword = keywords.trim();
@@ -357,7 +362,7 @@ class _SearchPageState extends State<SearchPage> {
         if (mounted && seq == _searchSeq) {
           setState(() {
             _externalGroups = const [];
-            _searchError = error.toString();
+            _searchError = '搜索暂时不可用，请稍后重试';
           });
         }
       } finally {
@@ -404,7 +409,7 @@ class _SearchPageState extends State<SearchPage> {
           _artistResults = const [];
           _albumResults = const [];
           _playlistResults = const [];
-          _searchError = error.toString();
+          _searchError = '搜索暂时不可用，请稍后重试';
         });
       }
     } finally {
@@ -1071,7 +1076,11 @@ class _SearchPageState extends State<SearchPage> {
                                           )
                                         : const Icon(Icons.expand_more),
                                     label: Text(
-                                      _loadingMore ? '加载中…' : '加载更多',
+                                      _loadingMore
+                                          ? '加载中…'
+                                          : (_loadMoreFailed
+                                                ? '加载失败，点击重试'
+                                                : '加载更多'),
                                     ),
                                   ),
                                 ),

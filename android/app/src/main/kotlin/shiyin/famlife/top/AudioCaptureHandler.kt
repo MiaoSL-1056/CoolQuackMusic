@@ -81,6 +81,14 @@ internal object AudioCaptureHandler {
         pendingPermissionResult = null
     }
 
+    /** Activity 销毁时，权限弹窗可能不会再回调；结束等待中的 MethodChannel。 */
+    fun onActivityDestroyed() {
+        val result = pendingPermissionResult
+        pendingPermissionResult = null
+        runCatching { result?.error("cancelled", "Activity 已销毁", null) }
+        release()
+    }
+
     private fun requestPermission(result: MethodChannel.Result, activity: MainActivity) {
         if (activity.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) ==
             android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -129,17 +137,25 @@ internal object AudioCaptureHandler {
             val chunk = ByteArray(BYTES_PER_MS * 200) // 200ms 一块
             // 循环条件绑定本会话的存活标记(而非共享全局标记):
             // 旧会话失效后即使标记被新会话复用也不会复活。
-            while (s.alive.get()) {
-                val n = rec.read(chunk, 0, chunk.size)
-                if (n <= 0) break
-                synchronized(buffer) {
-                    buffer.addLast(chunk.copyOf(n))
-                    bufferedBytes += n
-                    val cap = BYTES_PER_MS * MAX_BUFFER_MS
-                    while (bufferedBytes > cap) {
-                        bufferedBytes -= buffer.removeFirst().size
+            try {
+                while (s.alive.get()) {
+                    val n = rec.read(chunk, 0, chunk.size)
+                    if (n <= 0) break
+                    synchronized(buffer) {
+                        if (s.alive.get()) {
+                            buffer.addLast(chunk.copyOf(n))
+                            bufferedBytes += n
+                            val cap = BYTES_PER_MS * MAX_BUFFER_MS
+                            while (bufferedBytes > cap) {
+                                bufferedBytes -= buffer.removeFirst().size
+                            }
+                        }
                     }
                 }
+            } finally {
+                // A timed-out join must not release while read() is still in flight.
+                // The reader owns final release so it also cleans up after a later read return.
+                runCatching { rec.release() }
             }
         }
         result.success(null)
@@ -179,8 +195,13 @@ internal object AudioCaptureHandler {
         // 阻塞中的 read 尽快返回,join 兜底等线程退出后再 release。
         s.alive.set(false)
         try { s.record.stop() } catch (_: IllegalStateException) {}
-        try { s.thread.join(300) } catch (_: InterruptedException) {}
-        s.record.release()
+        try {
+            s.thread.join(1_000)
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+        }
+        // The reader thread releases its AudioRecord in finally. In particular, never
+        // release here after a timed-out join: read() may still be using the native object.
         synchronized(buffer) { buffer.clear(); bufferedBytes = 0 }
     }
 }

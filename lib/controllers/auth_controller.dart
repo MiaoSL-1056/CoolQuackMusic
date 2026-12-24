@@ -35,6 +35,7 @@ class AuthController extends ChangeNotifier {
   static const _sessionIdKey = 'shiyin_session_id';
   static const _userIdKey = 'shiyin_user_id';
   static const _savedAccountsKey = 'shiyin_saved_accounts';
+
   /// 「正在移除当前账号」的标记（值为 uid）。见 [restore] 的自愈分支。
   static const _pendingRemovalKey = 'shiyin_pending_account_removal';
   static const _playlistCachePrefix = 'shiyin_cached_playlists';
@@ -142,6 +143,12 @@ class AuthController extends ChangeNotifier {
   /// 察觉不到这次「脏窗口」，会把新账号的数据继续挂在原账号界面上。
   int get identityRevision => _accountGeneration;
 
+  /// 红心内容修订号：收藏/取消成功或回滚、切号重置、服务端同步后递增。
+  /// 收藏列表等依赖“红心内容”而非仅“我喜欢歌单 id”的页面应监听它。
+  int _likedRevision = 0;
+  int get likedRevision => _likedRevision;
+  void _bumpLikedRevision() => _likedRevision++;
+
   /// 查本机已保存账号；不存在返回 null。
   SavedAccount? savedAccountFor(String userId) {
     for (final account in savedAccounts) {
@@ -187,6 +194,7 @@ class AuthController extends ChangeNotifier {
     } else {
       _likedHashes.add(song.hash);
     }
+    _bumpLikedRevision();
     notifyListeners();
 
     // 账号代次快照（同步段，无 await）：切号会把这条写操作顶到新会话上——
@@ -305,6 +313,7 @@ class AuthController extends ChangeNotifier {
           }
         }
         _updateLikedCountFromResponse(resp);
+        _bumpLikedRevision();
         // 先通知再落盘：红心不经过磁盘写等待；await 的仍是完整任务。
         notifyListeners();
         await _persistLikedHashes(uid);
@@ -322,6 +331,7 @@ class AuthController extends ChangeNotifier {
           _likedHashes.remove(song.hash);
           _hashToFileId.remove(song.hash);
         }
+        _bumpLikedRevision();
         notifyListeners();
         rethrow;
       }
@@ -423,9 +433,7 @@ class AuthController extends ChangeNotifier {
     final target = findUserPlaylist(playlist) ?? playlist;
     if (target.isLikedPlaylist || target.isSystemDefaultCollect) {
       throw Exception(
-        target.isSystemDefaultCollect
-            ? '「默认收藏」为系统歌单，无法删除'
-            : '「我喜欢」无法删除',
+        target.isSystemDefaultCollect ? '「默认收藏」为系统歌单，无法删除' : '「我喜欢」无法删除',
       );
     }
     final listId = _playlistListId(target);
@@ -527,11 +535,7 @@ class AuthController extends ChangeNotifier {
       if (fileIds.isEmpty) {
         throw Exception('无法定位歌曲在歌单中的 fileid');
       }
-      await _api.removeSongsFromPlaylist(
-        listId,
-        songs,
-        fileIds: fileIds,
-      );
+      await _api.removeSongsFromPlaylist(listId, songs, fileIds: fileIds);
       if (!_sameAccount(gen, uid)) return;
       // 同 addSongs：拉歌单是 await 点，赋值前再验身份。
       final refreshedPlaylists = await _loadUserPlaylistsWithCache(uid);
@@ -571,6 +575,13 @@ class AuthController extends ChangeNotifier {
     // 比对，一旦被别人接管就原地收手——否则 restore 会把刚被登出的会话重新
     // 写回四个活动键，表现就是「退出登录被撤销」。
     final gen = _accountGeneration;
+    String? restoreUid;
+    bool stillCurrent() =>
+        gen == _accountGeneration &&
+        session != null &&
+        (restoreUid == null ||
+            session!.userId == null ||
+            session!.userId == restoreUid);
     try {
       final prefs = await SharedPreferences.getInstance();
       // 先加载账号列表：旧红心键能否迁移依赖「活动 userId 是否等于会话
@@ -609,13 +620,16 @@ class AuthController extends ChangeNotifier {
         // 账号的分键数据，直接清会把它的数据留在盘上。
         session = restored;
         _api.setSession(restored);
-        await _clearSession();
+        if (!stillCurrent()) return;
         await prefs.removeIfExists(_pendingRemovalKey);
+        if (!stillCurrent()) return;
+        await _clearSession();
         return;
       }
 
       session = restored;
       _api.setSession(restored);
+      restoreUid = restored.userId;
 
       try {
         final refreshed = await _api.refreshToken();
@@ -629,24 +643,31 @@ class AuthController extends ChangeNotifier {
           // 该条目的凭证已被服务端判给另一个账号：本地活动键作废，同时把
           // 这条脏数据从保存列表里摘掉——否则它留在快速登录/切换面板里，
           // 用户点一次失败一次。
-          await _clearSession();
           savedAccounts = savedAccounts
               .where((account) => account.userId != storedUserId)
               .toList();
           await _persistSavedAccounts();
+          if (!stillCurrent()) return;
+          await _clearSession();
           return;
         }
         session = refreshed;
         _api.setSession(refreshed);
+        restoreUid = refreshed.userId ?? restoreUid;
         await prefs.setStringIfChanged(_tokenKey, refreshed.token ?? '');
+        if (!stillCurrent()) return;
         await prefs.setStringIfChanged(_t1Key, refreshed.t1 ?? '');
+        if (!stillCurrent()) return;
         await _writeUserIdKey(prefs, refreshed.userId);
+        if (!stillCurrent()) return;
       } catch (_) {
         // /login/token failed, continue with stored token
       }
       if (gen != _accountGeneration) return;
 
-      playlists = await _loadCachedPlaylists();
+      final cachedPlaylists = await _loadCachedPlaylists(restoreUid);
+      if (!stillCurrent()) return;
+      playlists = cachedPlaylists;
       // 旧版本的红心存在全局键（无 user 后缀），只能认定「活动键里的
       // userId 就是当前会话账号」这一种归属：只有此时才能确定那份数据
       // 属于它。userId 键缺失/与刷新结果不符时无法认定归属，宁可让该
@@ -654,13 +675,19 @@ class AuthController extends ChangeNotifier {
       final sessionUserId = session?.userId;
       final allowLegacyLikedMigration =
           sessionUserId != null && sessionUserId == storedUserId;
-      await _loadLikedHashes(allowLegacyMigration: allowLegacyLikedMigration);
+      await _loadLikedHashes(
+        uid: restoreUid,
+        generation: gen,
+        allowLegacyMigration: allowLegacyLikedMigration,
+      );
+      if (!stillCurrent()) return;
       // 先读缓存的用户信息，静默刷新由 refreshProfile 完成
       final cachedProfile = await _cacheService.read<UserProfile>(
-        _userCacheKey,
+        _userCacheKeyFor(restoreUid),
         decode: UserProfile.fromCache,
         ttl: AppConfig.userProfileTtl,
       );
+      if (!stillCurrent()) return;
       if (cachedProfile != null) {
         profile = cachedProfile.data;
       }
@@ -670,18 +697,31 @@ class AuthController extends ChangeNotifier {
       if (restoredSession != null) {
         // 落列表也是写：期间若已被登出/登录接管，不能再把旧会话写进列表。
         if (gen != _accountGeneration) return;
-        await _upsertSavedAccount(restoredSession);
+        await _upsertSavedAccount(
+          restoredSession,
+          generation: gen,
+          expectedUid: restoreUid,
+        );
+        if (!stillCurrent()) return;
       }
       // 缓存数据已就绪，立即通知 UI 显示，API 刷新在后台进行
+      if (!stillCurrent()) return;
       isRestoring = false;
       notifyListeners();
       await refreshProfile(silent: true);
+      if (!stillCurrent()) return;
       _vipBackgroundTask.schedule(session);
     } catch (error) {
-      errorMessage = error.toString();
+      if (stillCurrent()) errorMessage = error.toString();
     } finally {
-      isRestoring = false;
-      notifyListeners();
+      if (stillCurrent()) {
+        isRestoring = false;
+        notifyListeners();
+      } else {
+        // 身份已被登录/切号/登出接管：旧恢复不能通知或写入新账号数据，
+        // 但不能把全局恢复标志永远留在 true，否则新会话的切号入口会一直被锁。
+        isRestoring = false;
+      }
     }
   }
 
@@ -918,10 +958,7 @@ class AuthController extends ChangeNotifier {
     // 集合里放的是**带超时**的派生 future：真正的请求若永不完成（平台/网络
     // 挂死），原 future 会永久留在集合里，之后每次切号都白等满 3s 超时。
     // 派生 future 超时即完成 → whenComplete 把它摘掉，集合不会累积。
-    final tracked = task.timeout(
-      const Duration(seconds: 15),
-      onTimeout: () {},
-    );
+    final tracked = task.timeout(const Duration(seconds: 15), onTimeout: () {});
     _inflightProfileRefreshes.add(tracked);
     tracked.whenComplete(() {
       _inflightProfileRefreshes.remove(tracked);
@@ -943,6 +980,7 @@ class AuthController extends ChangeNotifier {
     playlists = const [];
     _likedHashes.clear();
     _hashToFileId.clear();
+    _bumpLikedRevision();
   }
 
   /// 切换到本机已保存的其他账号（无需重新输入验证码）。
@@ -1464,6 +1502,7 @@ class AuthController extends ChangeNotifier {
         final fid = int.tryParse(song.id);
         if (fid != null) _hashToFileId[song.hash] = fid;
       }
+      _bumpLikedRevision();
       await _persistLikedHashes(uid);
       return true;
     } catch (_) {
@@ -1480,7 +1519,7 @@ class AuthController extends ChangeNotifier {
   ///
   /// [userId] 显式传入时按该账号的键写（异步任务里必须用它：切号后
   /// `session` 已指向新账号，再用 getter 拼键就把旧账号数据写进新账号槽）。
-  Future<void> _persistLikedHashes([String? userId]) async {
+  Future<void> _persistLikedHashes([String? userId, int? generation]) async {
     // 键与集合快照必须在**任何 await 之前**取：await 期间可能切号并
     // _resetAccountMemory()，那时再取 suffix 会把新账号的集合写进旧账号键
     // （或反之）——串号就是这么进盘子的。
@@ -1494,15 +1533,14 @@ class AuthController extends ChangeNotifier {
     final hashes = jsonEncode(_likedHashes.toList());
     final fileIds = jsonEncode(_hashToFileId.map((k, v) => MapEntry(k, v)));
     final prefs = await SharedPreferences.getInstance();
+    if (generation != null && !_sameAccount(generation, owner)) return;
     await prefs.setStringIfChanged('${_likedHashesPrefix}_$suffix', hashes);
+    if (generation != null && !_sameAccount(generation, owner)) return;
     // fileId 映射同样落盘：否则重启后 _hashToFileId 为空，取消收藏时
     // 回退用 song.id（MixSongID，非 fileid）删服务端会静默失败，
     // 本地乐观移除在下次同步时被打回——“取消红心不生效”。
     try {
-      await prefs.setStringIfChanged(
-        '${_likedFileIdsPrefix}_$suffix',
-        fileIds,
-      );
+      await prefs.setStringIfChanged('${_likedFileIdsPrefix}_$suffix', fileIds);
     } catch (_) {}
   }
 
@@ -1516,42 +1554,52 @@ class AuthController extends ChangeNotifier {
   Future<void> _loadLikedHashes({
     String? uid,
     bool allowLegacyMigration = false,
+    int? generation,
   }) async {
     final prefs = await SharedPreferences.getInstance();
-    final suffix = _uidSuffix(uid ?? session?.userId);
+    final owner = uid ?? session?.userId;
+    if (generation != null && !_sameAccount(generation, owner)) return;
+    final suffix = _uidSuffix(owner);
     final raw = prefs.getString('${_likedHashesPrefix}_$suffix');
+    final loadedHashes = <String>{};
     if (raw != null && raw.isNotEmpty) {
       try {
         final list = jsonDecode(raw);
         if (list is List) {
-          _likedHashes.addAll(list.whereType<String>());
+          loadedHashes.addAll(list.whereType<String>());
         }
       } catch (_) {}
     }
     // 兼容老版本：没有 fileId 映射时保持空，toggleLike 会按需全量同步补齐。
     final rawIds = prefs.getString('${_likedFileIdsPrefix}_$suffix');
-    if (rawIds != null && rawIds.isNotEmpty) {
-      _readFileIdMap(rawIds);
-    }
-
-    if (!allowLegacyMigration) return;
     final legacyRaw = prefs.getString(_legacyLikedHashesKey);
     final legacyIds = prefs.getString(_legacyLikedFileIdsKey);
+    if (generation != null && !_sameAccount(generation, owner)) return;
+    _likedHashes.addAll(loadedHashes);
+    if (rawIds != null && rawIds.isNotEmpty) _readFileIdMap(rawIds);
+    _bumpLikedRevision();
+
+    if (!allowLegacyMigration) return;
     if (legacyRaw == null && legacyIds == null) return;
     // 分键已有数据则以分键为准（只补缺），避免覆盖更新的服务端同步结果。
     if (raw == null || raw.isEmpty) {
       try {
         final list = jsonDecode(legacyRaw ?? '[]');
         if (list is List) {
+          if (generation != null && !_sameAccount(generation, owner)) return;
           _likedHashes.addAll(list.whereType<String>());
+          _bumpLikedRevision();
         }
       } catch (_) {}
     }
     if ((rawIds == null || rawIds.isEmpty) && legacyIds != null) {
+      if (generation != null && !_sameAccount(generation, owner)) return;
       _readFileIdMap(legacyIds);
     }
-    await _persistLikedHashes(uid ?? session?.userId);
+    await _persistLikedHashes(owner, generation);
+    if (generation != null && !_sameAccount(generation, owner)) return;
     await prefs.removeIfExists(_legacyLikedHashesKey);
+    if (generation != null && !_sameAccount(generation, owner)) return;
     await prefs.removeIfExists(_legacyLikedFileIdsKey);
   }
 
@@ -1573,7 +1621,9 @@ class AuthController extends ChangeNotifier {
     } catch (_) {}
   }
 
-  Future<List<PlaylistSummary>> _loadUserPlaylistsWithCache([String? uid]) async {
+  Future<List<PlaylistSummary>> _loadUserPlaylistsWithCache([
+    String? uid,
+  ]) async {
     final owner = uid ?? session?.userId;
     final fetched = await _api.userPlaylists(pageSize: 100);
 
@@ -1586,22 +1636,23 @@ class AuthController extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
 
     if (fetched.isNotEmpty) {
-      await prefs.setIntIfChanged(_playlistEmptyCountKeyFor(uid), 0);
-      await _saveCachedPlaylists(fetched, uid);
+      await prefs.setIntIfChanged(_playlistEmptyCountKeyFor(owner), 0);
+      await _saveCachedPlaylists(fetched, owner);
       return fetched;
     }
 
-    final emptyCount = (prefs.getInt(_playlistEmptyCountKeyFor(uid)) ?? 0) + 1;
-    await prefs.setIntIfChanged(_playlistEmptyCountKeyFor(uid), emptyCount);
+    final emptyCount =
+        (prefs.getInt(_playlistEmptyCountKeyFor(owner)) ?? 0) + 1;
+    await prefs.setIntIfChanged(_playlistEmptyCountKeyFor(owner), emptyCount);
 
-    final cached = await _loadCachedPlaylists(uid);
+    final cached = await _loadCachedPlaylists(owner);
     if (cached.isNotEmpty && emptyCount < 2) {
       return cached;
     }
 
     // 清理旧 key 与 CacheService 索引
-    await prefs.removeIfExists(_playlistCacheKeyFor(uid));
-    await _cacheService.remove(_playlistCacheKeyV2For(uid));
+    await prefs.removeIfExists(_playlistCacheKeyFor(owner));
+    await _cacheService.remove(_playlistCacheKeyV2For(owner));
     return const [];
   }
 
@@ -1614,7 +1665,7 @@ class AuthController extends ChangeNotifier {
     }
     // 优先读 CacheService（统一管理），回退旧 key（兼容旧版本）
     final cached = await _cacheService.read<List<PlaylistSummary>>(
-      _playlistCacheKeyV2For(uid),
+      _playlistCacheKeyV2For(owner),
       decode: (json) => (json['playlists'] as List? ?? const [])
           .whereType<Map<String, dynamic>>()
           .map(PlaylistSummary.fromCache)
@@ -1627,7 +1678,7 @@ class AuthController extends ChangeNotifier {
     }
     // 回退旧 key
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_playlistCacheKeyFor(uid));
+    final raw = prefs.getString(_playlistCacheKeyFor(owner));
     if (raw == null || raw.isEmpty) {
       return const [];
     }
@@ -1699,8 +1750,6 @@ class AuthController extends ChangeNotifier {
 
   String get _likedFileIdsKey => _likedFileIdsKeyFor(session?.userId);
 
-  String get _userCacheKey => _userCacheKeyFor(session?.userId);
-
   String _userCacheKeyFor(String? userId) =>
       'cache_user_${_uidSuffix(_keyUid(userId))}';
 
@@ -1755,8 +1804,14 @@ class AuthController extends ChangeNotifier {
     }
   }
 
-  Future<void> _persistSavedAccounts() async {
+  Future<void> _persistSavedAccounts({
+    int? generation,
+    String? expectedUid,
+  }) async {
     final prefs = await SharedPreferences.getInstance();
+    if (generation != null && !_sameAccount(generation, expectedUid ?? '')) {
+      return;
+    }
     await prefs.setStringIfChanged(
       _savedAccountsKey,
       jsonEncode(savedAccounts.map((account) => account.toJson()).toList()),
@@ -1773,14 +1828,20 @@ class AuthController extends ChangeNotifier {
   Future<void> _upsertSavedAccount(
     LoginSession session, {
     UserProfile? profile,
+    int? generation,
+    String? expectedUid,
   }) async {
     final uid = session.userId?.trim() ?? '';
     if (uid.isEmpty) return;
+    bool stillCurrent() =>
+        generation == null || _sameAccount(generation, expectedUid ?? uid);
     // 冷启动路径都先跑了 restore()（内部已加载列表），但为避免任何调用顺序
     // 下把「本机已有账号」覆盖成只剩当前账号，首次写入前补一次加载。
     if (!_savedAccountsLoaded) {
       await _loadSavedAccounts();
+      if (!stillCurrent()) return;
     }
+    if (!stillCurrent()) return;
     var newest = 0;
     for (final account in savedAccounts) {
       if (account.lastUsedAt > newest) newest = account.lastUsedAt;
@@ -1805,7 +1866,11 @@ class AuthController extends ChangeNotifier {
     );
     savedAccounts = [merged, ...savedAccounts.where((a) => a.userId != uid)]
       ..sort((a, b) => b.lastUsedAt.compareTo(a.lastUsedAt));
-    await _persistSavedAccounts();
+    if (!stillCurrent()) return;
+    await _persistSavedAccounts(
+      generation: generation,
+      expectedUid: expectedUid ?? uid,
+    );
   }
 
   /// 丢弃旧版全局红心键（无 userId 后缀）。

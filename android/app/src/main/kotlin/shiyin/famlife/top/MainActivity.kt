@@ -1897,6 +1897,9 @@ class MainActivity : AudioServiceActivity() {
         // 一直转圈到超时），先按未授权结束；引擎已失效时忽略失败。
         runCatching { pendingStorageResult?.success(false) }
         pendingStorageResult = null
+        runCatching { pendingPermissionResult?.error("cancelled", "Activity 已销毁", null) }
+        pendingPermissionResult = null
+        AudioCaptureHandler.onActivityDestroyed()
         releaseEqualizer()
         releaseBassBoost()
         releaseVirtualizer()

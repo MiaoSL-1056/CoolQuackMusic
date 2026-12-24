@@ -7,9 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../widgets/app_feedback.dart' show friendlyServiceErrorMessage;
 import '../widgets/app_section.dart';
-import '../player/player_route.dart';
 import '../widgets/queue_sheet.dart';
-import '../m3/m3_marquee_text.dart';
 
 import '../../config/app_config.dart';
 import '../../controllers/auth_controller.dart';
@@ -283,7 +281,7 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
   @override
   void dispose() {
     _headerSnapController?.dispose();
-    _pullAnimController?.dispose();
+    _cancelPullAnim();
     for (final pull in _pullExtents) {
       pull.dispose();
     }
@@ -514,6 +512,10 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     final target = current < _headerCollapseRange / 2
         ? 0.0
         : _headerCollapseRange;
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      _headerShrink.value = target;
+      return;
+    }
     final snap = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 200),
@@ -564,6 +566,10 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     final notifier = _pullExtents[tabIndex];
     final start = notifier.value;
     if ((start - target).abs() < 0.5) {
+      notifier.value = target;
+      return Future<void>.value();
+    }
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
       notifier.value = target;
       return Future<void>.value();
     }
@@ -1873,13 +1879,18 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
                       final target = offset < _headerCollapseRange / 2
                           ? 0.0
                           : _headerCollapseRange;
-                      unawaited(
-                        controller.animateTo(
-                          target,
-                          duration: const Duration(milliseconds: 250),
-                          curve: Curves.easeOutCubic,
-                        ),
-                      );
+                      if (MediaQuery.maybeDisableAnimationsOf(context) ??
+                          false) {
+                        controller.jumpTo(target);
+                      } else {
+                        unawaited(
+                          controller.animateTo(
+                            target,
+                            duration: const Duration(milliseconds: 250),
+                            curve: Curves.easeOutCubic,
+                          ),
+                        );
+                      }
                     } else if (offset >= _headerCollapseRange) {
                       _snapHeaderDeep();
                     }

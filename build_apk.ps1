@@ -134,8 +134,9 @@ if (Test-Path $apk) {
     Write-Host "  [成功] 构建成功！（$mb MB）" -ForegroundColor Green
     Write-Host "  APK：$apk"
 } else {
-    Write-Host '  [成功] 构建命令已完成，但未找到预期产物：' -ForegroundColor Yellow
+    Write-Error '构建命令退出成功，但未找到预期 APK 产物：'
     Write-Host "  $apk"
+    exit 1
 }
 Write-Host '============================================'
 Write-Host ''

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../controllers/auth_controller.dart';
-import '../../controllers/theme_controller.dart';
 import '../../controllers/player_controller.dart';
 import '../../models/music_models.dart';
 import '../../services/music_api.dart';
@@ -65,6 +64,7 @@ class _ArtistDetailPageState extends State<ArtistDetailPage> {
   var _isHeaderCollapsed = false;
   String? _errorMessage;
   String? _loadMoreError;
+  int _requestGeneration = 0;
 
   /// 专辑卡片路由防重入时间戳（桌面双击会连触两次 onTap）。
   DateTime? _lastAlbumNavAt;
@@ -88,6 +88,7 @@ class _ArtistDetailPageState extends State<ArtistDetailPage> {
   }
 
   Future<void> _loadInitial() async {
+    final generation = ++_requestGeneration;
     _progressiveEpoch++;
     setState(() {
       _detail = null;
@@ -115,6 +116,7 @@ class _ArtistDetailPageState extends State<ArtistDetailPage> {
           widget.artist.name,
           pageSize: 10,
         );
+        if (!mounted || generation != _requestGeneration) return;
         for (final song in searchResults) {
           for (final a in song.artists) {
             if (a.id.isNotEmpty && a.name.toLowerCase().contains(targetName)) {
@@ -147,7 +149,7 @@ class _ArtistDetailPageState extends State<ArtistDetailPage> {
         ),
         _loadAlbumsSafe(artistId),
       ]);
-      if (!mounted) return;
+      if (!mounted || generation != _requestGeneration) return;
 
       final detail = results[0] as ArtistDetail;
       final songs = results[1] as List<Song>;
@@ -164,9 +166,9 @@ class _ArtistDetailPageState extends State<ArtistDetailPage> {
         _startProgressiveLoading();
       }
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || generation != _requestGeneration) return;
       setState(() {
-        _errorMessage = error.toString();
+        _errorMessage = '歌手信息加载失败，请稍后重试';
         _isInitialLoading = false;
       });
     }
@@ -204,7 +206,9 @@ class _ArtistDetailPageState extends State<ArtistDetailPage> {
         });
       }
     } catch (_) {
-      // 静默加载失败忽略，由用户触底手动重试
+      if (mounted && epoch == _progressiveEpoch) {
+        setState(() => _loadMoreError = '加载失败');
+      }
     } finally {
       if (epoch == _progressiveEpoch) {
         if (mounted) {
@@ -253,6 +257,8 @@ class _ArtistDetailPageState extends State<ArtistDetailPage> {
 
   Future<void> _loadMore() async {
     if (_isLoadingMore || !_hasMore || _isProgressiveLoading) return;
+    final epoch = _progressiveEpoch;
+    final page = _nextPage;
 
     setState(() {
       _isLoadingMore = true;
@@ -262,11 +268,11 @@ class _ArtistDetailPageState extends State<ArtistDetailPage> {
     try {
       final songs = await widget.api.artistAudios(
         _resolvedArtistId ?? widget.artist.id,
-        page: _nextPage,
+        page: page,
         pageSize: _pageSize,
         sort: 'hot',
       );
-      if (!mounted) return;
+      if (!mounted || epoch != _progressiveEpoch) return;
 
       setState(() {
         _songs.addAll(songs);
@@ -275,9 +281,9 @@ class _ArtistDetailPageState extends State<ArtistDetailPage> {
         _isLoadingMore = false;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || epoch != _progressiveEpoch) return;
       setState(() {
-        _loadMoreError = error.toString();
+        _loadMoreError = '加载失败，请点击重试';
         _isLoadingMore = false;
       });
     }

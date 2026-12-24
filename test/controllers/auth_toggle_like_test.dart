@@ -265,4 +265,25 @@ void main() {
     expect(auth.isLiked(_songNoFileId), isTrue);
     expect(client.posts, isNot(contains('/playlist/tracks/del')));
   });
+
+  test('红心修订号在乐观翻转、服务端确认时递增', () async {
+    final client = _FakeLikeClient()..addGate = Completer();
+    final auth = _buildAuth(client);
+    final before = auth.likedRevision;
+
+    final future = auth.toggleLike(_song);
+    expect(auth.likedRevision, greaterThan(before),
+        reason: '乐观翻转后依赖红心内容的列表应收到变化信号');
+    final afterOptimistic = auth.likedRevision;
+
+    client.addGate!.complete({
+      'info': [
+        {'fileid': 7}
+      ],
+      'count': 1,
+    });
+    await future;
+    expect(auth.likedRevision, greaterThan(afterOptimistic),
+        reason: '服务端确认后应再次通知，允许列表刷新到服务端真值');
+  });
 }

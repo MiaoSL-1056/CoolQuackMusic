@@ -115,9 +115,7 @@ class _M3FloatingNavBarState extends State<M3FloatingNavBar> {
     // 位移超过 12% 屏宽即切页，否则弹回当前页。
     // 注意起点是「拖动开始时的真实进度」而不是 selectedIndex：动画中途
     // 抓住底栏也不会误切。
-    final target = moved > .12
-        ? (p >= .5 ? 1 : 0)
-        : _selectedProgress.round();
+    final target = moved > .12 ? (p >= .5 ? 1 : 0) : _selectedProgress.round();
     setState(() => _dragging = false);
     widget.onDragStateChanged?.call(false);
     // 不在这里直接回写 pageProgress=target：上层会从当前位置弹性动画到
@@ -129,11 +127,11 @@ class _M3FloatingNavBarState extends State<M3FloatingNavBar> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         M3FloatingNavBar.horizontalInset,
         0,
         M3FloatingNavBar.horizontalInset,
-        26,
+        26 + MediaQuery.paddingOf(context).bottom,
       ),
       child: Row(
         children: [
@@ -195,7 +193,8 @@ class _M3FloatingNavBarState extends State<M3FloatingNavBar> {
               progress: progress,
               dragging: _dragging || widget.pageDragging,
               color: scheme.primary,
-              radius: M3FloatingNavBar.containerRadius -
+              radius:
+                  M3FloatingNavBar.containerRadius -
                   M3FloatingNavBar.borderWidth -
                   M3FloatingNavBar.innerPadding,
             ),
@@ -209,9 +208,7 @@ class _M3FloatingNavBarState extends State<M3FloatingNavBar> {
                   label: i == 0 ? '首页' : '我的',
                   icon: ThemeController.instance.isCoolQuack
                       ? (i == 0 ? LucideIcons.home : LucideIcons.user)
-                      : (i == 0
-                            ? Icons.home_outlined
-                            : Icons.person_outline),
+                      : (i == 0 ? Icons.home_outlined : Icons.person_outline),
                   // 0=首页（左），1=我的（右）。
                   weight: i == 0
                       ? (1 - progress).clamp(0.0, 1.0).toDouble()
@@ -292,9 +289,11 @@ class _NavBarSurface extends StatelessWidget {
       ),
       child: ClipPath(
         clipper: ShapeBorderClipper(
-          shape: squircle(M3FloatingNavBar.containerRadius -
-              M3FloatingNavBar.borderWidth -
-              M3FloatingNavBar.innerPadding),
+          shape: squircle(
+            M3FloatingNavBar.containerRadius -
+                M3FloatingNavBar.borderWidth -
+                M3FloatingNavBar.innerPadding,
+          ),
         ),
         child: child,
       ),

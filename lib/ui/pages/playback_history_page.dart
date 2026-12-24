@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../controllers/auth_controller.dart';
-import '../../controllers/theme_controller.dart';
 import '../../controllers/player_controller.dart';
 import '../../models/music_models.dart';
 import '../../services/music_api.dart';
@@ -43,9 +42,9 @@ class _PlaybackHistoryPageState extends State<PlaybackHistoryPage> {
   }
 
   void _reload() {
-    setState(() {
-      _future = widget.player.getPlaybackHistory(limit: _limit);
-    });
+    final future = widget.player.getPlaybackHistory(limit: _limit);
+    if (!mounted) return;
+    setState(() => _future = future);
   }
 
   Future<void> _confirmClear() async {
@@ -116,7 +115,8 @@ class _PlaybackHistoryPageState extends State<PlaybackHistoryPage> {
                         child: _EmptyOrError(
                           icon: Icons.error_outline_rounded,
                           title: '加载失败',
-                          message: '${snapshot.error}',
+                          message: '请检查网络后重试',
+                          onRetry: _reload,
                         ),
                       ),
                     ],
@@ -147,8 +147,7 @@ class _PlaybackHistoryPageState extends State<PlaybackHistoryPage> {
                               song: song,
                               player: widget.player,
                               onTap: () => _play(song, songs),
-                              onAddToPlaylist: () =>
-                                  _addSongToPlaylist(song),
+                              onAddToPlaylist: () => _addSongToPlaylist(song),
                               onViewArtist: () => _openArtist(song),
                             );
                           },
@@ -250,10 +249,8 @@ class _HistorySongRow extends StatelessWidget {
                 ? Icons.download_done_rounded
                 : Icons.download_rounded,
             title: player.downloadController!.isDownloaded(song) ? '已下载' : '下载',
-            onTap: () => player.downloadController!.download(
-              song,
-              player.audioQuality,
-            ),
+            onTap: () =>
+                player.downloadController!.download(song, player.audioQuality),
           ),
       ],
     );
@@ -269,14 +266,16 @@ class _HistorySongRow extends StatelessWidget {
       onTap: onTap,
       onLongPress: () => _showMenu(context),
       trailing: [
-        Builder(builder: (moreButtonContext) {
-          return AppSongRowMenuButton(
-            onPressed: () => _showMenu(
-              moreButtonContext,
-              anchor: anchorBelow(moreButtonContext),
-            ),
-          );
-        }),
+        Builder(
+          builder: (moreButtonContext) {
+            return AppSongRowMenuButton(
+              onPressed: () => _showMenu(
+                moreButtonContext,
+                anchor: anchorBelow(moreButtonContext),
+              ),
+            );
+          },
+        ),
       ],
     );
   }
@@ -287,11 +286,13 @@ class _EmptyOrError extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.message,
+    this.onRetry,
   });
 
   final IconData icon;
   final String title;
   final String message;
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -309,9 +310,9 @@ class _EmptyOrError extends StatelessWidget {
           const SizedBox(height: 14),
           Text(
             title,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w800,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 6),
           Text(
@@ -321,6 +322,14 @@ class _EmptyOrError extends StatelessWidget {
               color: colorScheme.onSurfaceVariant,
             ),
           ),
+          if (onRetry != null) ...[
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh_rounded),
+              label: const Text('重试'),
+            ),
+          ],
         ],
       ),
     );

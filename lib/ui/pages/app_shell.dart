@@ -206,6 +206,13 @@ class _AppShellState extends State<AppShell>
     });
   }
 
+  @override
+  void dispose() {
+    _pageSpring?.dispose();
+    _pageProgress.dispose();
+    super.dispose();
+  }
+
   void _handleHomeDoubleTap() {
     final now = appShellNow();
     if (_lastDoubleTapExecutedTime != null &&
@@ -1005,7 +1012,10 @@ class _FixedShellTitle extends StatelessWidget {
               child: Transform.translate(
                 offset: Offset(-36 * p, 0),
                 child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 180),
+                  duration:
+                      (MediaQuery.maybeDisableAnimationsOf(context) ?? false)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 180),
                   transitionBuilder: (child, animation) => FadeTransition(
                     opacity: animation,
                     child: SlideTransition(

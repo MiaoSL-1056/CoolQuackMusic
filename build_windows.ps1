@@ -199,9 +199,9 @@ $setupPath = Join-Path $distDir $setupName
 if (-not $NoInstaller) {
     $iscc = Find-Iscc
     if (-not $iscc) {
-        Write-Host "  [跳过] 未找到 ISCC.exe，跳过安装包编译" -ForegroundColor Yellow
-        Write-Host "  安装 Inno Setup 6 后重试：winget install JRSoftware.InnoSetup" -ForegroundColor Yellow
-        Write-Host "  或官网：https://jrsoftware.org/isinfo.php" -ForegroundColor Yellow
+        Write-Error '未找到 ISCC.exe。默认构建需要安装包；如只需 portable 包，请显式传入 -NoInstaller。'
+        Write-Host "安装 Inno Setup 6：winget install JRSoftware.InnoSetup" -ForegroundColor Yellow
+        exit 1
     } else {
         Write-Host "  编译 $setupName ..."
         Ensure-ChineseLanguage -IsccPath $iscc

@@ -92,6 +92,8 @@ class M3NavigationScaffold extends StatelessWidget {
             onDestinationSelected: onDestinationSelected,
             onSearch: onSearch,
             body: body,
+            player: player,
+            onOpenPlayer: onOpenPlayer,
             railExtended: railExtended,
           );
         }
@@ -102,6 +104,7 @@ class M3NavigationScaffold extends StatelessWidget {
             onSearch: onSearch,
             body: body,
             player: player,
+            onOpenPlayer: onOpenPlayer,
           );
         }
         return _BarLayout(
@@ -189,6 +192,7 @@ class _RailLayout extends StatelessWidget {
     required this.onSearch,
     required this.body,
     required this.player,
+    required this.onOpenPlayer,
   });
 
   final int selectedIndex;
@@ -196,6 +200,7 @@ class _RailLayout extends StatelessWidget {
   final VoidCallback onSearch;
   final Widget body;
   final PlayerController player;
+  final VoidCallback onOpenPlayer;
 
   @override
   Widget build(BuildContext context) {
@@ -230,7 +235,11 @@ class _RailLayout extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  _RailMiniPlayer(player: player, extended: extended),
+                  _RailMiniPlayer(
+                    player: player,
+                    extended: extended,
+                    onOpenPlayer: onOpenPlayer,
+                  ),
                   const SizedBox(height: 12),
                 ],
               ),
@@ -260,6 +269,8 @@ class _DrawerLayout extends StatelessWidget {
     required this.onDestinationSelected,
     required this.onSearch,
     required this.body,
+    required this.player,
+    required this.onOpenPlayer,
     required this.railExtended,
   });
 
@@ -268,6 +279,8 @@ class _DrawerLayout extends StatelessWidget {
   final ValueChanged<int> onDestinationSelected;
   final VoidCallback onSearch;
   final Widget body;
+  final PlayerController player;
+  final VoidCallback onOpenPlayer;
   final bool railExtended;
 
   @override
@@ -308,6 +321,14 @@ class _DrawerLayout extends StatelessWidget {
                   selectedIcon: Icon(d.selectedIcon),
                   label: Text(d.label),
                 ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
+                child: _RailMiniPlayer(
+                  player: player,
+                  extended: true,
+                  onOpenPlayer: onOpenPlayer,
+                ),
+              ),
             ],
           ),
           const VerticalDivider(width: 1),
@@ -320,10 +341,15 @@ class _DrawerLayout extends StatelessWidget {
 
 /// rail / drawer 底部的迷你播放器（M3 卡片式，点击进全屏播放页）。
 class _RailMiniPlayer extends StatelessWidget {
-  const _RailMiniPlayer({required this.player, required this.extended});
+  const _RailMiniPlayer({
+    required this.player,
+    required this.extended,
+    required this.onOpenPlayer,
+  });
 
   final PlayerController player;
   final bool extended;
+  final VoidCallback onOpenPlayer;
 
   @override
   Widget build(BuildContext context) {
@@ -336,7 +362,7 @@ class _RailMiniPlayer extends StatelessWidget {
         if (!extended) {
           return IconButton(
             tooltip: '正在播放：${song.title}',
-            onPressed: () => Navigator.of(context).maybePop(),
+            onPressed: onOpenPlayer,
             icon: const Icon(Icons.album_outlined),
           );
         }
@@ -344,9 +370,12 @@ class _RailMiniPlayer extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8),
           child: Card(
             color: scheme.secondaryContainer,
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
+            child: InkWell(
+              onTap: onOpenPlayer,
+              borderRadius: BorderRadius.circular(12),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
@@ -390,6 +419,7 @@ class _RailMiniPlayer extends StatelessWidget {
                     ],
                   ),
                 ],
+              ),
               ),
             ),
           ),

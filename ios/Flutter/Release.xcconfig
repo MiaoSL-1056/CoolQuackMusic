@@ -8,9 +8,10 @@
 // 报 file not found。
 //
 // RUST_IOS_TARGET_DIR：真机与模拟器是不同的 Rust target 目录，供
-// project.pbxproj 里 Runner target 的 OTHER_LDFLAGS 展开。macOS Intel 宿主的
-// 模拟器还需另装 x86_64-apple-ios，届时按 `[arch=x86_64]` 再细分。
+// project.pbxproj 里 Runner target 的 OTHER_LDFLAGS 展开。Apple Silicon
+// 与 Intel 模拟器分别使用 aarch64-apple-ios-sim / x86_64-apple-ios。
 RUST_IOS_TARGET_DIR[sdk=iphonesimulator*] = aarch64-apple-ios-sim
+RUST_IOS_TARGET_DIR[sdk=iphonesimulator*][arch=x86_64] = x86_64-apple-ios
 RUST_IOS_TARGET_DIR[sdk=iphoneos*] = aarch64-apple-ios
 RUST_IOS_TARGET_DIR = aarch64-apple-ios
 

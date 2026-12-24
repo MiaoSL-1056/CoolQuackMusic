@@ -4,6 +4,7 @@ import '../../controllers/auth_controller.dart';
 import '../../controllers/player_controller.dart';
 import '../../models/music_models.dart';
 import '../../services/music_api.dart';
+import '../widgets/app_feedback.dart';
 import '../widgets/app_song_row.dart';
 import '../widgets/desktop_anchored_menu.dart';
 import '../widgets/mini_player.dart';
@@ -43,6 +44,7 @@ class _CloudDrivePageState extends State<CloudDrivePage> {
   var _isLoadingMore = false;
   String? _errorMessage;
   String? _loadMoreError;
+  int _generation = 0;
 
   @override
   void initState() {
@@ -62,6 +64,7 @@ class _CloudDrivePageState extends State<CloudDrivePage> {
   }
 
   Future<void> _loadInitial() async {
+    final generation = ++_generation;
     setState(() {
       _isInitialLoading = true;
       _isLoadingMore = false;
@@ -75,7 +78,7 @@ class _CloudDrivePageState extends State<CloudDrivePage> {
 
     try {
       final page = await widget.api.cloudDrive(page: 1, pageSize: _pageSize);
-      if (!mounted) return;
+      if (!mounted || generation != _generation) return;
       setState(() {
         _info = page.info;
         _songs.addAll(page.songs);
@@ -86,9 +89,9 @@ class _CloudDrivePageState extends State<CloudDrivePage> {
         _isInitialLoading = false;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || generation != _generation) return;
       setState(() {
-        _errorMessage = error.toString();
+        _errorMessage = friendlyServiceErrorMessage(error);
         _isInitialLoading = false;
       });
     }
@@ -108,6 +111,8 @@ class _CloudDrivePageState extends State<CloudDrivePage> {
 
   Future<void> _loadMore() async {
     if (_isLoadingMore || !_hasMore) return;
+    final generation = _generation;
+    final pageNumber = _nextPage;
 
     setState(() {
       _isLoadingMore = true;
@@ -116,10 +121,10 @@ class _CloudDrivePageState extends State<CloudDrivePage> {
 
     try {
       final page = await widget.api.cloudDrive(
-        page: _nextPage,
+        page: pageNumber,
         pageSize: _pageSize,
       );
-      if (!mounted) return;
+      if (!mounted || generation != _generation) return;
       setState(() {
         _songs.addAll(page.songs);
         _nextPage++;
@@ -129,9 +134,9 @@ class _CloudDrivePageState extends State<CloudDrivePage> {
         _isLoadingMore = false;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || generation != _generation) return;
       setState(() {
-        _loadMoreError = error.toString();
+        _loadMoreError = friendlyServiceErrorMessage(error);
         _isLoadingMore = false;
       });
     }
@@ -468,10 +473,8 @@ class _CloudSongRow extends StatelessWidget {
                 ? Icons.download_done_rounded
                 : Icons.download_rounded,
             title: player.downloadController!.isDownloaded(song) ? '已下载' : '下载',
-            onTap: () => player.downloadController!.download(
-              song,
-              player.audioQuality,
-            ),
+            onTap: () =>
+                player.downloadController!.download(song, player.audioQuality),
           ),
       ],
     );

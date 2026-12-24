@@ -41,6 +41,7 @@ class _TopSongsPageState extends State<TopSongsPage> {
   bool _isLoadingMore = false;
   bool _hasMore = true;
   bool _loadFailed = false;
+  bool _loadMoreFailed = false;
   String? _loadError;
 
   /// 加载代数：下拉刷新开启新代数后，在途的 _loadMore 响应整体作废，
@@ -80,7 +81,9 @@ class _TopSongsPageState extends State<TopSongsPage> {
     final generation = ++_generation;
     setState(() {
       _isLoading = true;
+      _isLoadingMore = false;
       _loadFailed = false;
+      _loadMoreFailed = false;
       _loadError = null;
     });
     try {
@@ -95,12 +98,12 @@ class _TopSongsPageState extends State<TopSongsPage> {
         _isLoading = false;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || generation != _generation) return;
       setState(() {
         _isLoading = false;
         // 已有内容时保留列表不闪错误页；只有彻底没数据才进入错误态。
         _loadFailed = _songs.isEmpty;
-        _loadError = error.toString();
+        _loadError = '加载失败，请稍后重试';
       });
     }
   }
@@ -122,8 +125,9 @@ class _TopSongsPageState extends State<TopSongsPage> {
           _hasMore = false;
         } else {
           final existingHashes = _songs.map((s) => s.hash).toSet();
-          final newItems =
-              list.where((s) => !existingHashes.contains(s.hash)).toList();
+          final newItems = list
+              .where((s) => !existingHashes.contains(s.hash))
+              .toList();
           if (newItems.isEmpty) {
             _hasMore = false;
           } else {
@@ -132,10 +136,14 @@ class _TopSongsPageState extends State<TopSongsPage> {
           }
         }
         _isLoadingMore = false;
+        _loadMoreFailed = false;
       });
     } catch (_) {
-      if (!mounted) return;
-      setState(() => _isLoadingMore = false);
+      if (!mounted || generation != _generation) return;
+      setState(() {
+        _isLoadingMore = false;
+        _loadMoreFailed = true;
+      });
     }
   }
 
@@ -170,7 +178,8 @@ class _TopSongsPageState extends State<TopSongsPage> {
     final colorScheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
     final screenSize = MediaQuery.sizeOf(context);
-    final isCarMode = screenSize.width > screenSize.height &&
+    final isCarMode =
+        screenSize.width > screenSize.height &&
         ThemeController.instance.carModeEnabled;
     final bodyBg = isDark ? colorScheme.surface : const Color(0xFFF7F8FA);
 
@@ -183,8 +192,10 @@ class _TopSongsPageState extends State<TopSongsPage> {
           // SliverToBoxAdapter 里会一次性构建全部卡片，翻页后越来越卡。
           LayoutBuilder(
             builder: (context, constraints) {
-              final crossAxisCount =
-                  _resolveCrossAxisCount(constraints.maxWidth - 32, isCarMode);
+              final crossAxisCount = _resolveCrossAxisCount(
+                constraints.maxWidth - 32,
+                isCarMode,
+              );
 
               return RefreshIndicator(
                 onRefresh: _loadInitial,
@@ -250,9 +261,7 @@ class _TopSongsPageState extends State<TopSongsPage> {
                     if (_isLoading && _songs.isEmpty)
                       const SliverFillRemaining(
                         hasScrollBody: false,
-                        child: Center(
-                          child: CircularProgressIndicator(),
-                        ),
+                        child: Center(child: CircularProgressIndicator()),
                       )
                     else if (_songs.isEmpty && _loadFailed)
                       SliverFillRemaining(
@@ -287,11 +296,11 @@ class _TopSongsPageState extends State<TopSongsPage> {
                           child: SliverGrid(
                             gridDelegate:
                                 SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: crossAxisCount,
-                              mainAxisSpacing: isCarMode ? 14 : 18,
-                              crossAxisSpacing: isCarMode ? 12 : 14,
-                              childAspectRatio: isCarMode ? 0.74 : 0.72,
-                            ),
+                                  crossAxisCount: crossAxisCount,
+                                  mainAxisSpacing: isCarMode ? 14 : 18,
+                                  crossAxisSpacing: isCarMode ? 12 : 14,
+                                  childAspectRatio: isCarMode ? 0.74 : 0.72,
+                                ),
                             delegate: SliverChildBuilderDelegate(
                               (context, index) => _buildCard(
                                 context,
@@ -320,16 +329,22 @@ class _TopSongsPageState extends State<TopSongsPage> {
                                     strokeWidth: 2.2,
                                   ),
                                 )
+                              : _loadMoreFailed
+                              ? TextButton.icon(
+                                  onPressed: _loadMore,
+                                  icon: const Icon(Icons.refresh_rounded),
+                                  label: const Text('加载失败，点击重试'),
+                                )
                               : (!_hasMore && _songs.isNotEmpty
-                                  ? Text(
-                                      '没有更多新歌了',
-                                      style: TextStyle(
-                                        fontSize: isCarMode ? 13.5 : 12,
-                                        color: colorScheme.onSurfaceVariant
-                                            .withValues(alpha: 0.6),
-                                      ),
-                                    )
-                                  : const SizedBox.shrink()),
+                                    ? Text(
+                                        '没有更多新歌了',
+                                        style: TextStyle(
+                                          fontSize: isCarMode ? 13.5 : 12,
+                                          color: colorScheme.onSurfaceVariant
+                                              .withValues(alpha: 0.6),
+                                        ),
+                                      )
+                                    : const SizedBox.shrink()),
                         ),
                       ),
                     ),
@@ -340,7 +355,8 @@ class _TopSongsPageState extends State<TopSongsPage> {
                       child: AnimatedBuilder(
                         animation: widget.player,
                         builder: (context, _) {
-                          final miniPlayerVisible = !isCarMode &&
+                          final miniPlayerVisible =
+                              !isCarMode &&
                               !isDesktopFormFactor &&
                               widget.player.currentSong != null;
                           return Container(
@@ -381,7 +397,8 @@ class _TopSongsPageState extends State<TopSongsPage> {
     return AnimatedBuilder(
       animation: widget.player,
       builder: (context, _) {
-        final active = song.hash.isNotEmpty &&
+        final active =
+            song.hash.isNotEmpty &&
             widget.player.currentSong?.hash == song.hash;
         final isDesktop = isDesktopFormFactor;
         final cardRadius = isDesktop ? 8.0 : 12.0;
@@ -442,10 +459,9 @@ class _TopSongsPageState extends State<TopSongsPage> {
                         bottom: 6,
                         child: DecoratedBox(
                           decoration: CqSquircleDecoration(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .surface
-                                .withValues(alpha: .88),
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.surface.withValues(alpha: .88),
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Padding(

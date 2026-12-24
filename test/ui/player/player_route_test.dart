@@ -84,6 +84,43 @@ void main() {
       );
     });
 
+    testWidgets('减少动画时直接渲染播放页，不创建滑入转场', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: true),
+            child: child!,
+          ),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: ElevatedButton(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    PlayerPageRoute<void>(
+                      builder: (_) => const Scaffold(
+                        body: Center(child: Text('Motionless Player')),
+                      ),
+                    ),
+                  );
+                },
+                child: const Text('Open Player'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open Player'));
+      await tester.pumpAndSettle();
+      expect(find.text('Motionless Player'), findsOneWidget);
+      expect(
+        find.ancestor(
+          of: find.text('Motionless Player'),
+          matching: find.byType(SlideTransition),
+        ),
+        findsNothing,
+      );
+    });
+
     testWidgets(
       'slides up from bottom and keeps background route rendered',
       (tester) async {

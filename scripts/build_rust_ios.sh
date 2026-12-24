@@ -11,7 +11,7 @@
 #
 # 用法（仅 macOS，iOS 构建离不开 Xcode 工具链）：
 #   bash scripts/build_rust_ios.sh          # 只构建真机 arm64（CI 用这个）
-#   bash scripts/build_rust_ios.sh --sim    # 额外构建 Apple Silicon 模拟器版
+#   bash scripts/build_rust_ios.sh --sim    # 额外构建模拟器版（arm64 + x86_64）
 #
 # 前置：Xcode 命令行工具（xcode-select --install）与 rustup。
 set -euo pipefail
@@ -20,7 +20,7 @@ cd "$(dirname "$0")/.."
 
 targets=(aarch64-apple-ios)
 if [[ "${1:-}" == "--sim" ]]; then
-  targets+=(aarch64-apple-ios-sim)
+  targets+=(aarch64-apple-ios-sim x86_64-apple-ios)
 fi
 
 for target in "${targets[@]}"; do

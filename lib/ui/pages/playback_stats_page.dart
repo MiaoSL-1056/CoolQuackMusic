@@ -68,7 +68,9 @@ class _PlaybackStatsPageState extends State<PlaybackStatsPage> {
             builder: (context, snapshot) {
               final hasData = snapshot.hasData;
               final stats = snapshot.data;
-              final hasStats = hasData && stats != null &&
+              final hasStats =
+                  hasData &&
+                  stats != null &&
                   (stats.totalPlays > 0 ||
                       stats.totalListenTime > Duration.zero);
               return IconButton(
@@ -88,7 +90,7 @@ class _PlaybackStatsPageState extends State<PlaybackStatsPage> {
               return const Center(child: CircularProgressIndicator());
             }
             if (snapshot.hasError) {
-              return _ErrorView(message: '${snapshot.error}');
+              return _ErrorView(message: '请稍后重试', onRetry: _reload);
             }
             final stats = snapshot.data ?? const PlaybackStats();
             if (stats.totalPlays == 0 &&
@@ -252,9 +254,9 @@ class _StatRow extends StatelessWidget {
           Expanded(
             child: Text(
               title,
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
             ),
           ),
           Text(
@@ -308,9 +310,9 @@ class _RankRow extends StatelessWidget {
               title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
             ),
           ),
           const SizedBox(width: 10),
@@ -335,10 +337,7 @@ class _StatsDivider extends StatelessWidget {
     return Divider(
       height: 1,
       indent: 62,
-      color: Theme.of(context)
-          .colorScheme
-          .outlineVariant
-          .withValues(alpha: .4),
+      color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: .4),
     );
   }
 }
@@ -363,9 +362,9 @@ class _EmptyView extends StatelessWidget {
             const SizedBox(height: 16),
             Text(
               '暂无播放统计',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 8),
             Text(
@@ -382,9 +381,10 @@ class _EmptyView extends StatelessWidget {
 }
 
 class _ErrorView extends StatelessWidget {
-  const _ErrorView({required this.message});
+  const _ErrorView({required this.message, required this.onRetry});
 
   final String message;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -403,6 +403,12 @@ class _ErrorView extends StatelessWidget {
               textAlign: TextAlign.center,
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh_rounded),
+              label: const Text('重试'),
             ),
           ],
         ),

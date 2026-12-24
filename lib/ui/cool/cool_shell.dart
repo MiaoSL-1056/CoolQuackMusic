@@ -137,9 +137,6 @@ class _CoolShellState extends State<CoolShell>
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: _closeSidebar,
-            onHorizontalDragStart: _onEdgeStart,
-            onHorizontalDragUpdate: _onEdgeUpdate,
-            onHorizontalDragEnd: _onEdgeEnd,
             child: const SizedBox.expand(),
           ),
         );
@@ -278,23 +275,14 @@ class _CoolShellState extends State<CoolShell>
       children: [
         Positioned.fill(
           key: const ValueKey('cq-main-content'),
-          child: GestureDetector(
-            // Parent recognizer sees swipes on all nested pages without taking
-            // their taps; the player page is pushed on the root Navigator and
-            // therefore remains outside this CQ drawer gesture layer.
-            behavior: HitTestBehavior.translucent,
-            onHorizontalDragStart: _onEdgeStart,
-            onHorizontalDragUpdate: _onEdgeUpdate,
-            onHorizontalDragEnd: _onEdgeEnd,
-            child: NavigatorPopHandler<Object?>(
-              onPopWithResult: (_) => _navigatorKey.currentState?.maybePop(),
-              child: Navigator(
-                key: _navigatorKey,
-                observers: [_routeObserver],
-                onGenerateRoute: (settings) => MaterialPageRoute<void>(
-                  settings: settings,
-                  builder: _tabStack,
-                ),
+          child: NavigatorPopHandler<Object?>(
+            onPopWithResult: (_) => _navigatorKey.currentState?.maybePop(),
+            child: Navigator(
+              key: _navigatorKey,
+              observers: [_routeObserver],
+              onGenerateRoute: (settings) => MaterialPageRoute<void>(
+                settings: settings,
+                builder: _tabStack,
               ),
             ),
           ),

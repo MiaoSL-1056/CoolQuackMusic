@@ -302,6 +302,7 @@ class _PlayerBodyState extends State<_PlayerBody>
     final velocity = details.primaryVelocity ?? 0.0;
     if (_dragDistance > 80.0 || velocity > 800.0) {
       _isDismissing = true;
+      if (mounted) setState(() => _dragDistance = 0.0);
       widget.onClose();
     } else {
       _animateReset();
@@ -317,6 +318,10 @@ class _PlayerBodyState extends State<_PlayerBody>
 
   void _animateReset() {
     _isDismissing = false;
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      if (mounted) setState(() => _dragDistance = 0.0);
+      return;
+    }
     _dismissAnimation = Tween<double>(begin: _dragDistance, end: 0.0).animate(
       CurvedAnimation(parent: _dismissController, curve: Curves.easeOutCubic),
     );
@@ -514,7 +519,15 @@ class _PlayerBodyState extends State<_PlayerBody>
                                   children: [
                                     for (var i = 0; i < 2; i++)
                                       AnimatedContainer(
-                                        duration: const Duration(milliseconds: 220),
+                                        duration:
+                                            (MediaQuery.maybeDisableAnimationsOf(
+                                                      context,
+                                                    ) ??
+                                                    false)
+                                                ? Duration.zero
+                                                : const Duration(
+                                                    milliseconds: 220,
+                                                  ),
                                         curve: Curves.easeOutCubic,
                                         margin: const EdgeInsets.symmetric(
                                           horizontal: 4,

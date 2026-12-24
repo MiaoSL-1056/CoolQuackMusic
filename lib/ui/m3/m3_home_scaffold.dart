@@ -119,7 +119,10 @@ class M3HomeScaffold extends StatelessWidget {
             if (!compactHeight) {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [...header, Expanded(child: content)],
+                children: [
+                  ...header,
+                  Expanded(child: content),
+                ],
               );
             }
             // 极矮视口（车机横屏）：头部只占必要高度，剩余区域滚动，
@@ -176,40 +179,42 @@ class _SectionTabsState extends State<_SectionTabs>
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    final expanded = MediaQuery.sizeOf(context).width >= 840;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      child: Row(
-        children: [
-          for (final (i, item) in widget.sections.indexed)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: AnimatedContainer(
-                duration: _duration,
-                curve: _spring,
-                decoration: CqSquircleDecoration(
-                  color: i == widget.selectedIndex
-                      ? scheme.secondaryContainer
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: GestureDetector(
-                  // 无水波纹：页签只负责点击切换（分区不再支持滑动）。
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => widget.onSelected(i),
-                  child: _TabChip(
-                    index: i,
-                    label: item.$1,
-                    icon: item.$2,
-                    selected: i == widget.selectedIndex,
-                    duration: Curves.easeOutCubic,
-                    scheme: scheme,
-                    textTheme: textTheme,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (final (i, item) in widget.sections.indexed)
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: AnimatedContainer(
+                  duration: _duration,
+                  curve: _spring,
+                  decoration: CqSquircleDecoration(
+                    color: i == widget.selectedIndex
+                        ? scheme.secondaryContainer
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: GestureDetector(
+                    // 无水波纹：页签只负责点击切换（分区不再支持滑动）。
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => widget.onSelected(i),
+                    child: _TabChip(
+                      index: i,
+                      label: item.$1,
+                      icon: item.$2,
+                      selected: i == widget.selectedIndex,
+                      duration: Curves.easeOutCubic,
+                      scheme: scheme,
+                      textTheme: textTheme,
+                    ),
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -246,8 +251,10 @@ class _TabChipState extends State<_TabChip>
     duration: const Duration(milliseconds: 120),
     reverseDuration: const Duration(milliseconds: 240),
   );
-  late final Animation<double> _scale = Tween<double>(begin: 0, end: 1)
-      .animate(CurvedAnimation(parent: _press, curve: Curves.easeOut));
+  late final Animation<double> _scale = Tween<double>(
+    begin: 0,
+    end: 1,
+  ).animate(CurvedAnimation(parent: _press, curve: Curves.easeOut));
 
   @override
   void dispose() {
@@ -268,10 +275,8 @@ class _TabChipState extends State<_TabChip>
       onPointerCancel: (_) => _press.reverse(),
       child: AnimatedBuilder(
         animation: _scale,
-        builder: (context, child) => Transform.scale(
-          scale: 1 - .04 * _scale.value,
-          child: child,
-        ),
+        builder: (context, child) =>
+            Transform.scale(scale: 1 - .04 * _scale.value, child: child),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 220),
           curve: Curves.easeOutCubic,

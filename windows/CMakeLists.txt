@@ -57,23 +57,29 @@ add_subdirectory(${FLUTTER_MANAGED_DIR})
 
 # Rust library build (kugou_engine)
 set(RUST_LIB_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../rust")
-if(CMAKE_BUILD_TYPE STREQUAL "Debug")
-  set(RUST_BUILD_TYPE "debug")
-  set(RUST_BUILD_FLAG "")
+if(IS_MULTICONFIG)
+  # Visual Studio is a multi-config generator: CMAKE_BUILD_TYPE is usually
+  # empty, so selecting the Rust profile once at configure time silently links
+  # release DLLs into Debug builds. Evaluate the profile at build time instead.
+  set(RUST_BUILD_TYPE "$<IF:$<CONFIG:Debug>,debug,release>")
+  set(RUST_BUILD_FLAG "$<$<NOT:$<CONFIG:Debug>>:--release>")
 else()
-  set(RUST_BUILD_TYPE "release")
-  set(RUST_BUILD_FLAG "--release")
+  if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+    set(RUST_BUILD_TYPE "debug")
+    set(RUST_BUILD_FLAG "")
+  else()
+    set(RUST_BUILD_TYPE "release")
+    set(RUST_BUILD_FLAG "--release")
+  endif()
 endif()
 set(RUST_TARGET_DIR "${RUST_LIB_DIR}/target/${RUST_BUILD_TYPE}")
 
-# 每次构建都调用 cargo，由 cargo 自身的增量编译判断是否需要重编
-# （无源码改动时秒级返回）。旧写法 add_custom_command(OUTPUT dll) 没有
-# 源码依赖，DLL 文件一旦存在 CMake 就视为最新，导致 8 月的 Rust 改动
-# 一直没进调试包（表现为歌手页专辑消失等"功能凭空不见"）。
+# 每次构建都调用 cargo，由 cargo 自身的增量编译判断是否需要重编。
+# BYPRODUCTS 不在多配置生成器里使用（产物路径含 $<CONFIG>）；本 target
+# 始终 ALL，因此不会跳过 Rust 构建。
 add_custom_target(rust_engine_build ALL
   COMMAND cargo build ${RUST_BUILD_FLAG}
   WORKING_DIRECTORY "${RUST_LIB_DIR}"
-  BYPRODUCTS "${RUST_TARGET_DIR}/kugou_engine.dll"
   COMMENT "Building Rust kugou_engine library"
   VERBATIM
 )

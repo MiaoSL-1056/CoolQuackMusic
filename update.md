@@ -1,3 +1,15 @@
+## v1.29
+
+- 账号恢复/切号并发：restore 在每个 await 后校验 generation 与账号身份；歌单/红心/profile 缓存使用捕获的 uid 作为键；旧 restore 不再污染新账号内存与持久化
+- CQ 收藏页新增红心内容修订号（likedRevision）：收藏/取消/服务端确认/切号后刷新列表；加载用请求代次防止旧账号/旧操作覆盖 `_songs` 与定位结果
+- Android 音频采集：reader 线程持有 AudioRecord 最终释放权，join 超时不再在 read 中强制 release；Activity 销毁时结束 pending 录音/媒体权限 Future
+- 动画与交互：播放页路由遵循减少动画；下滑关闭不再叠加页内位移与路由退场；Home pull 销毁时完成等待 Future；播放页/首页/壳层标题/页签动画尊重减少动画；AppShell 释放 pageSpring/pageProgress
+- CQ 壳层只保留左边缘抽屉手势，不再抢占页面内任意横向滑动；M3 Rail/Drawer 底部迷你播放器正确打开播放页
+- 搜索、新歌、推荐歌单分页失败保留重试入口；云盘/歌手页请求代次防止旧响应覆盖；历史/播放统计错误态可重试；错误文案不再直接展示原始异常
+- M3 首页分类页签支持窄屏横向滚动；M3 悬浮底栏适配系统底部安全区
+- 平台/构建：macOS Debug/Release 沙盒增加 network.client；Windows multi-config 按构建配置选择 Rust Debug/Release；iOS 模拟器脚本补 x86_64 目标；Android tag 构建缺 release keystore 直接失败，手动验证才允许 debug fallback；Release 工作流按四个 workflow 逐一去重核对状态
+- 新增红心修订、CQ 收藏刷新、M3 宽屏播放入口与播放页减少动画回归测试
+
 ## v1.28
 
 - 大面积液态玻璃恢复真实折射（CoolQuack 顶栏、底栏、卡片、弹层、搜索框、歌单标题栏统一走折射档位）

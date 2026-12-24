@@ -17,8 +17,8 @@ class PlayerPageRoute<T> extends PageRouteBuilder<T> {
           barrierDismissible: false,
           pageBuilder: (context, animation, secondaryAnimation) =>
               builder(context),
-          transitionDuration: const Duration(milliseconds: 320),
-          reverseTransitionDuration: const Duration(milliseconds: 280),
+          transitionDuration: const Duration(milliseconds: 300),
+          reverseTransitionDuration: const Duration(milliseconds: 250),
         );
 
   /// CQ 下胶囊所在屏幕矩形；打开/关闭时整页从这个矩形展开/收回。
@@ -31,12 +31,16 @@ class PlayerPageRoute<T> extends PageRouteBuilder<T> {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      return child;
+    }
     final curved = CurvedAnimation(
       parent: animation,
       curve: Curves.easeOutCubic,
       reverseCurve: Curves.easeInCubic,
     );
     final slide = SlideTransition(
+      key: const ValueKey('player-route-slide'),
       position: Tween<Offset>(
         begin: const Offset(0, 1),
         end: Offset.zero,

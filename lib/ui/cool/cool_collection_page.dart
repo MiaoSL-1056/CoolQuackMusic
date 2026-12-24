@@ -35,11 +35,16 @@ class CoolCollectionPageState extends State<CoolCollectionPage> {
 
   Future<List<Song>>? _future;
   String? _playlistId;
+  int _likedRevision = 0;
+  int _identityRevision = 0;
+  int _loadGeneration = 0;
 
   @override
   void initState() {
     super.initState();
     _playlistId = widget.auth.likedPlaylist?.id;
+    _likedRevision = widget.auth.likedRevision;
+    _identityRevision = widget.auth.identityRevision;
     _future = _load();
     widget.auth.addListener(_onAuthChanged);
   }
@@ -80,27 +85,41 @@ class CoolCollectionPageState extends State<CoolCollectionPage> {
 
   void _onAuthChanged() {
     final id = widget.auth.likedPlaylist?.id;
-    if (id == _playlistId) return;
+    final likedRevision = widget.auth.likedRevision;
+    final identityRevision = widget.auth.identityRevision;
+    if (id == _playlistId &&
+        likedRevision == _likedRevision &&
+        identityRevision == _identityRevision) {
+      return;
+    }
     if (!mounted) return;
     setState(() {
       _playlistId = id;
+      _likedRevision = likedRevision;
+      _identityRevision = identityRevision;
       _future = _load();
     });
   }
 
   Future<List<Song>> _load() async {
+    final generation = ++_loadGeneration;
     final liked = widget.auth.likedPlaylist;
     if (liked == null) {
-      _songs = const [];
+      if (mounted && generation == _loadGeneration) _songs = const [];
       return const [];
     }
     final songs = await widget.api.playlistSongs(liked.id, fetchAll: true);
-    _songs = songs;
+    // A slow response from the previous account/mutation must not overwrite
+    // the list used by locateCurrentSong or the next FutureBuilder request.
+    if (mounted && generation == _loadGeneration) _songs = songs;
     return songs;
   }
 
-  void _refresh() {
-    setState(() => _future = _load());
+  Future<void> _refresh() async {
+    final future = _load();
+    if (!mounted) return;
+    setState(() => _future = future);
+    await future;
   }
 
   void _play(Song song, List<Song> queue) {
@@ -150,7 +169,7 @@ class CoolCollectionPageState extends State<CoolCollectionPage> {
           return _empty();
         }
         return RefreshIndicator(
-          onRefresh: () async => _refresh(),
+          onRefresh: _refresh,
           child: ListView.builder(
             controller: _scroll,
             itemExtent: 68,
