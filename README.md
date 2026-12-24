@@ -98,7 +98,7 @@ flutter build apk --release --flavor skia --target-platform android-arm64
 
 本项目早期基于 [umr-xiaomai/kgka_Music_hl](https://github.com/umr-xiaomai/kgka_Music_hl) 与 [bamboostrip/shiyin-music](https://github.com/bamboostrip/shiyin-music) 二次开发，感谢原作者的卓越工作。
 
-经过 MD3、液态玻璃UI和界面简洁化等重构、多音源聚合、B站播放页、桌面端适配、本地音频引擎等重构，本仓库架构已与上游显著分化，不再从上游同步，只围绕自己的多音乐源方向独立发展。
+经过MD3风格化、液态玻璃风格化和界面全部简洁重置并添加多音源聚合、B站播放页、桌面端适配、本地音频引擎等重大重构，本仓库架构已与上游显著分化，不再从上游同步，只围绕自己的多音乐源和简洁化体验方向独立发展。
 
 本仓库中作者原创部分采用 MIT 许可证；上游代码及第三方接口、内容、商标等不属作者可授权范围，仍遵循原权利人条款。若本声明与 LICENSE 冲突，以 LICENSE 及原权利人授权条款为准。
 
