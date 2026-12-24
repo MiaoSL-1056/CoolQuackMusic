@@ -16,10 +16,11 @@
 
 | 项目 | 内容 |
 |---|---|
-| 项目名称 | **CoolQuackMusic**（应用名：**CoolQuack**） |
+| 项目名称 | **CoolQuackMusic**
+（应用名：**CoolQuack**） |
 | 作者 | **MiaoSL** |
 | 许可证 | [MIT](LICENSE) |
-| 包名 | `coolquack.miaosl.cxy`（新包名；旧 `kggm.miaosl.cxy` 不再覆盖安装） |
+| 包名 | `coolquack.miaosl.cxy` |
 | 仓库 | [MiaoSL-1056/CoolQuackMusic](https://github.com/MiaoSL-1056/CoolQuackMusic) |
 
 ## 更新日志
