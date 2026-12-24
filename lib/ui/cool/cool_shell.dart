@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../../controllers/auth_controller.dart';
@@ -83,6 +84,46 @@ class _CoolShellState extends State<CoolShell>
   double _dragStartValue = 0;
   double _dragAccum = 0;
 
+  /// 根页签的原始指针右滑跟踪（不参与 gesture arena）。
+  int? _rootSwipePointer;
+  double _rootSwipeDx = 0;
+  double _rootSwipeDy = 0;
+  bool _rootSwipeClaimed = false;
+
+  void _onRootPointerDown(PointerDownEvent event) {
+    if (_side.value > .01 || _nestedRouteDepth > 1) return;
+    _rootSwipePointer = event.pointer;
+    _rootSwipeDx = 0;
+    _rootSwipeDy = 0;
+    _rootSwipeClaimed = false;
+  }
+
+  void _onRootPointerMove(PointerMoveEvent event) {
+    if (_rootSwipeClaimed || event.pointer != _rootSwipePointer) return;
+    _rootSwipeDx += event.delta.dx;
+    _rootSwipeDy += event.delta.dy;
+    if (_rootSwipeDx > 12 &&
+        _rootSwipeDx > _rootSwipeDy.abs() * 1.2) {
+      _rootSwipeClaimed = true;
+      // 取消歌单/PageView 已经开始的横拖，避免侧栏和内容同时移动。
+      GestureBinding.instance.cancelPointer(event.pointer);
+      AppHaptics.lightImpact(HapticCategory.navigation);
+      _animateSide(1, bouncy: true);
+    }
+  }
+
+  void _onRootPointerUp(PointerUpEvent event) {
+    if (event.pointer == _rootSwipePointer) {
+      _rootSwipePointer = null;
+    }
+  }
+
+  void _onRootPointerCancel(PointerCancelEvent event) {
+    if (event.pointer == _rootSwipePointer) {
+      _rootSwipePointer = null;
+    }
+  }
+
   void _animateSide(double target, {bool bouncy = false}) {
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
       _side.value = target;
@@ -154,7 +195,6 @@ class _CoolShellState extends State<CoolShell>
   }
 
   void _goTab(int t) {
-    AppHaptics.lightImpact(HapticCategory.navigation);
     _navigatorKey.currentState?.popUntil((route) => route.isFirst);
     setState(() {
       _tab = t;
@@ -278,6 +318,33 @@ class _CoolShellState extends State<CoolShell>
     return _homeDownloads ? '下载' : '收藏';
   }
 
+  /// 根页签里的横向歌单/推荐卡会先抢走普通父级横拖；根页签改用“右滑
+  /// 优先”的识别器（左滑仍交给页面滚动）。设置等二级页面保留普通识别器，
+  /// 避免把滑杆的右拖误判成打开侧栏。
+  Widget _wrapContentSwipe(Widget child) {
+    if (_nestedRouteDepth <= 1) {
+      // 用原始 Listener 而不是 gesture arena：根页签的横向歌单会先赢下
+      // 普通横拖，导致菜单滑不出来。Listener 始终能看到事件；确认是右向
+      // 横拖后取消子节点手势（防止歌单同时滚动），再打开侧栏。
+      return Listener(
+        key: const ValueKey('cq-root-swipe-priority'),
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: _onRootPointerDown,
+        onPointerMove: _onRootPointerMove,
+        onPointerUp: _onRootPointerUp,
+        onPointerCancel: _onRootPointerCancel,
+        child: child,
+      );
+    }
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onHorizontalDragStart: _onEdgeStart,
+      onHorizontalDragUpdate: _onEdgeUpdate,
+      onHorizontalDragEnd: _onEdgeEnd,
+      child: child,
+    );
+  }
+
   Widget _main(BuildContext context) {
     final topInset = MediaQuery.paddingOf(context).top;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
@@ -288,15 +355,8 @@ class _CoolShellState extends State<CoolShell>
       children: [
         Positioned.fill(
           key: const ValueKey('cq-main-content'),
-          child: GestureDetector(
-            // 用户要求全内容区域右滑都能拉出侧栏，而不只是左边缘。
-            // 横向滚动子控件的 drag recognizer 仍会先在 gesture arena 中竞争，
-            // 因此保留原有列表横向/纵向滚动能力。
-            behavior: HitTestBehavior.translucent,
-            onHorizontalDragStart: _onEdgeStart,
-            onHorizontalDragUpdate: _onEdgeUpdate,
-            onHorizontalDragEnd: _onEdgeEnd,
-            child: NavigatorPopHandler<Object?>(
+          child: _wrapContentSwipe(
+            NavigatorPopHandler<Object?>(
               onPopWithResult: (_) => _navigatorKey.currentState?.maybePop(),
               child: Navigator(
                 key: _navigatorKey,

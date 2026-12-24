@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -8,6 +9,37 @@ import '../widgets/toast.dart';
 import '../adaptive_layout.dart';
 import '../../controllers/theme_controller.dart';
 import '../theme/squircle.dart';
+
+/// 许可页只覆盖本地化标题/数量文案，页面结构与 Flutter 官方 LicensePage
+/// 保持一致；中文标题比默认的 "Licenses" 更明确。
+class _LicenseMaterialLocalizations extends DefaultMaterialLocalizations {
+  const _LicenseMaterialLocalizations();
+
+  @override
+  String get licensesPageTitle => '开放源代码许可';
+
+  @override
+  String licensesPackageDetailText(int licenseCount) => licenseCount == 1
+      ? '1 项许可'
+      : '$licenseCount 项许可';
+}
+
+class _LicenseMaterialLocalizationsDelegate
+    extends LocalizationsDelegate<MaterialLocalizations> {
+  const _LicenseMaterialLocalizationsDelegate();
+
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<MaterialLocalizations> load(Locale locale) =>
+      SynchronousFuture<MaterialLocalizations>(
+        const _LicenseMaterialLocalizations(),
+      );
+
+  @override
+  bool shouldReload(_LicenseMaterialLocalizationsDelegate old) => false;
+}
 
 class AboutPage extends StatefulWidget {
   const AboutPage({super.key, required this.api});
@@ -39,23 +71,27 @@ class _AboutPageState extends State<AboutPage> {
           // 直接 showLicensePage 会让许可页面浮在透明背景上。这里只给许可
           // 路由套一层局部 Theme：Scaffold / AppBar / 卡片全部换成不透明
           // surface，M3 与 CQ、日间与夜间都能读清，且不动全局主题。
-          return Theme(
-            data: theme.copyWith(
-              scaffoldBackgroundColor: scheme.surface,
-              canvasColor: scheme.surface,
-              cardColor: scheme.surface,
-              appBarTheme: theme.appBarTheme.copyWith(
-                backgroundColor: scheme.surface,
-                surfaceTintColor: Colors.transparent,
-                foregroundColor: scheme.onSurface,
-                elevation: 0,
-                scrolledUnderElevation: 0,
+          return Localizations.override(
+            context: pageContext,
+            delegates: const [_LicenseMaterialLocalizationsDelegate()],
+            child: Theme(
+              data: theme.copyWith(
+                scaffoldBackgroundColor: scheme.surface,
+                canvasColor: scheme.surface,
+                cardColor: scheme.surface,
+                appBarTheme: theme.appBarTheme.copyWith(
+                  backgroundColor: scheme.surface,
+                  surfaceTintColor: Colors.transparent,
+                  foregroundColor: scheme.onSurface,
+                  elevation: 0,
+                  scrolledUnderElevation: 0,
+                ),
               ),
-            ),
-            child: LicensePage(
-              applicationName: AppConfig.appName,
-              applicationVersion: 'v${AppConfig.appVersion}',
-              applicationLegalese: '作者 MiaoSL · 第三方音乐客户端',
+              child: LicensePage(
+                applicationName: AppConfig.appName,
+                applicationVersion: 'v${AppConfig.appVersion}',
+                applicationLegalese: '作者 MiaoSL · 第三方音乐客户端',
+              ),
             ),
           );
         },
@@ -215,9 +251,13 @@ class _AboutRepoLink extends StatelessWidget {
           child: Text(
             url,
             textAlign: TextAlign.center,
+            softWrap: true,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: scheme.primary,
-              fontSize: 13,
+              fontSize: 12.5,
+              height: 1.35,
               fontWeight: FontWeight.w500,
               decoration: TextDecoration.underline,
               decorationColor: scheme.primary.withValues(alpha: .35),
@@ -356,8 +396,16 @@ class ChangelogVersion {
 /// 与根目录 [update.md] 同步维护：发版时两处都要加上本版条目。
 const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
-    tag: 'v1.30',
+    tag: 'v1.31',
     expanded: true,
+    body: '重做全局背景：修复白天模式黑色压图，补齐 M3 壳层、首页、我的、推荐歌单、新歌、搜索、歌曲详情、关于/更新日志页面透明，自定义背景图真正全局持续显示；'
+        'CQ 根页签右滑改用原始指针监听，横向歌单与缓存内容下也能可靠打开侧栏；'
+        'CQ 登录页补状态栏图标与根路由返回行为；许可页中文化与更新日志紧凑列表；'
+        '侧栏震动去重，并补充右滑/背景/登录状态栏回归测试。',
+  ),
+  _ChangelogVersion(
+    tag: 'v1.30',
+    expanded: false,
     body: 'CQ 主内容区右滑恢复打开侧栏；退出页面改为短暂停顿；滚动内容中的玻璃账号卡与歌单横幅改为实时磨砂，修复白天模式发黑；'
         '降低玻璃折射强度，减轻边缘文字扭曲；自定义背景图升级为全局背景，背景光斑恢复白色；'
         'CQ 登录页按深色参考图重做；关于页简介改为仓库链接，开源许可改用不透明可读页面，更新日志改为版本卡片列表；'
@@ -998,6 +1046,123 @@ class _AboutFooter extends StatelessWidget {
   }
 }
 
+/// 历史版本列表：用一个表面承载所有版本行，行间细分隔线，避免几十张
+/// 独立描边卡片把页面堆成“卡片墙”。
+class _ChangelogHistoryList extends StatelessWidget {
+  const _ChangelogHistoryList({required this.entries});
+
+  final List<_ChangelogVersion> entries;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.surface,
+      shape: RoundedSuperellipseBorder(
+        borderRadius: BorderRadius.circular(24),
+        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: .8)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          for (var i = 0; i < entries.length; i++) ...[
+            if (i > 0)
+              Divider(
+                height: 1,
+                indent: 16,
+                endIndent: 16,
+                color: scheme.outlineVariant.withValues(alpha: .55),
+              ),
+            _ChangelogHistoryRow(entry: entries[i]),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ChangelogHistoryRow extends StatefulWidget {
+  const _ChangelogHistoryRow({required this.entry});
+
+  final _ChangelogVersion entry;
+
+  @override
+  State<_ChangelogHistoryRow> createState() => _ChangelogHistoryRowState();
+}
+
+class _ChangelogHistoryRowState extends State<_ChangelogHistoryRow> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        InkWell(
+          onTap: () {
+            AppHaptics.click(HapticCategory.control);
+            setState(() => _expanded = !_expanded);
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+            child: Row(
+              children: [
+                Text(
+                  widget.entry.tag,
+                  style: textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  _expanded ? '收起' : '查看',
+                  style: textTheme.labelSmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    fontSize: 11.5,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                AnimatedRotation(
+                  turns: _expanded ? .5 : 0,
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOutCubic,
+                  child: Icon(
+                    Icons.expand_more_rounded,
+                    size: 21,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: _expanded
+              ? Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 15),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      widget.entry.body,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        height: 1.6,
+                      ),
+                    ),
+                  ),
+                )
+              : const SizedBox.shrink(),
+        ),
+      ],
+    );
+  }
+}
+
 /// 更新日志二级页：展示当前版本与历史版本详情。
 class _AboutChangelogPage extends StatelessWidget {
   const _AboutChangelogPage();
@@ -1011,10 +1176,16 @@ class _AboutChangelogPage extends StatelessWidget {
         ? _aboutChangelog.sublist(1)
         : const <_ChangelogVersion>[];
     final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
+    final hasGlobalBackground =
+        ThemeController.instance.backgroundEnabled &&
+        ThemeController.instance.backgroundImagePath != null;
     return Scaffold(
-      // 许可页已单独处理透明背景；这里再显式指定 surface，避免 CQ 壳层
-      // 透出背景导致卡片文字与底层内容叠加。
-      backgroundColor: scheme.surface,
+      // CQ 或启用自定义背景时透出全局背景；卡片自身仍有不透明表面保证
+      // 更新日志文字清晰。
+      backgroundColor:
+          ThemeController.instance.isCoolQuack || hasGlobalBackground
+          ? Colors.transparent
+          : scheme.surface,
       appBar: AppBar(
         title: const Text('更新日志'),
         backgroundColor: scheme.surface,
@@ -1070,11 +1241,7 @@ class _AboutChangelogPage extends StatelessWidget {
                 ],
               ),
             ),
-            for (final version in history)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: _ChangelogVersionCard(entry: version),
-              ),
+            _ChangelogHistoryList(entries: history),
           ],
         ],
       ),

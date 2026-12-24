@@ -519,9 +519,14 @@ class _AppShellState extends State<AppShell>
       ],
     );
 
+    final hasGlobalBackground =
+        ThemeController.instance.backgroundEnabled &&
+        ThemeController.instance.backgroundImagePath != null;
     return Scaffold(
-      // 启用自定义背景时用透明底，让背景图层透出来。
-      backgroundColor: scheme.surface,
+      // 启用自定义背景时用透明底，让路由级背景图层透出来。
+      backgroundColor: hasGlobalBackground
+          ? Colors.transparent
+          : scheme.surface,
       body: M3NavigationScaffold(
         selectedIndex: navIndex,
         onPageProgress: (p) => _pageProgress.value = p,

@@ -11,6 +11,15 @@ import '../widgets/background_crop_view.dart';
 ///
 /// 自定义背景图现在在这里全局绘制；所有 CQ 路由的页面都是透明 Scaffold，
 /// 因此首页、我的、设置、关于等页面都会持续看到同一张图。
+/// 全局背景图的压暗/压亮层。白天用浅色底，夜间用黑色底；不能像播放页
+/// 那样白天也盖黑色，否则整页文字会脏成一片。
+Color coolBackdropScrimColor(Brightness brightness, double imageOpacity) {
+  final base = brightness == Brightness.dark
+      ? Colors.black
+      : const Color(0xFFF4F6FB);
+  return base.withValues(alpha: 1.0 - imageOpacity.clamp(0.0, 1.0));
+}
+
 class CoolBackdrop extends StatelessWidget {
   const CoolBackdrop({super.key, required this.child});
 
@@ -44,8 +53,9 @@ class CoolBackdrop extends StatelessWidget {
                 ),
                 Positioned.fill(
                   child: ColoredBox(
-                    color: Colors.black.withValues(
-                      alpha: 1.0 - tc.backgroundOpacity,
+                    color: coolBackdropScrimColor(
+                      Theme.of(context).brightness,
+                      tc.backgroundOpacity,
                     ),
                   ),
                 ),

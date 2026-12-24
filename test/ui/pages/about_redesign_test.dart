@@ -48,8 +48,8 @@ void main() {
     expect(find.byType(ExpansionTile), findsNothing);
     expect(find.text('历史日志'), findsOneWidget);
     expect(find.text('最新版本'), findsOneWidget);
-    expect(find.text('v1.30'), findsOneWidget);
-    expect(find.textContaining('CQ 主内容区右滑恢复打开侧栏'), findsOneWidget);
+    expect(find.text('v1.31'), findsOneWidget);
+    expect(find.textContaining('重做全局背景'), findsOneWidget);
     expect(find.text('v1.28'), findsOneWidget);
     expect(find.textContaining('CQ 大面积玻璃恢复真实折射'), findsNothing);
     expect(find.text('v0.9'), findsOneWidget);
@@ -68,6 +68,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(LicensePage), findsOneWidget);
+    expect(find.text('开放源代码许可'), findsOneWidget);
     final pageContext = tester.element(find.byType(LicensePage));
     final localTheme = Theme.of(pageContext);
     expect(localTheme.scaffoldBackgroundColor, localTheme.colorScheme.surface);

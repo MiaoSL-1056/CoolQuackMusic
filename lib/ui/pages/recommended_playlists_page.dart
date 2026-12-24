@@ -193,7 +193,13 @@ class _RecommendedPlaylistsPageState extends State<RecommendedPlaylistsPage> {
     final isCarMode =
         screenSize.width > screenSize.height &&
         ThemeController.instance.carModeEnabled;
-    final bodyBg = isDark ? colorScheme.surface : const Color(0xFFF7F8FA);
+    final hasGlobalBackground =
+        ThemeController.instance.backgroundEnabled &&
+        ThemeController.instance.backgroundImagePath != null;
+    final bodyBg = (ThemeController.instance.isCoolQuack ||
+            hasGlobalBackground)
+        ? Colors.transparent
+        : (isDark ? colorScheme.surface : const Color(0xFFF7F8FA));
 
     return Scaffold(
       backgroundColor: bodyBg,

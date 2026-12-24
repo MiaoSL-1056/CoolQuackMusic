@@ -668,7 +668,10 @@ class _SearchPageState extends State<SearchPage> {
     if (widget.embedded) {
       final query = _controller.text.trim();
       return Scaffold(
-        backgroundColor: ThemeController.instance.isCoolQuack
+        backgroundColor:
+            ThemeController.instance.isCoolQuack ||
+                (ThemeController.instance.backgroundEnabled &&
+                    ThemeController.instance.backgroundImagePath != null)
             ? Colors.transparent
             : Theme.of(context).scaffoldBackgroundColor,
         body: AdaptiveContentPadding(
@@ -717,7 +720,10 @@ class _SearchPageState extends State<SearchPage> {
     //   底色、带 leading 图标与 trailing 清除），放在 AppBar 下方独立一行；
     // - **SegmentedButton**：M3 的「视图切换」语义，替代结果类型胶囊。
     return Scaffold(
-      backgroundColor: ThemeController.instance.isCoolQuack
+      backgroundColor:
+          ThemeController.instance.isCoolQuack ||
+              (ThemeController.instance.backgroundEnabled &&
+                  ThemeController.instance.backgroundImagePath != null)
           ? Colors.transparent
           : colorScheme.surface,
       body: SafeArea(

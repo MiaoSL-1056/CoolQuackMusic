@@ -272,6 +272,34 @@ Finder navDestination(String label) {
 void main() {
   ThemeController();
 
+  Future<void> pumpCoolShell(
+    WidgetTester tester, {
+    Size size = const Size(400, 800),
+  }) async {
+    SharedPreferences.setMockInitialValues({});
+    debugDesktopFormFactorOverride = false;
+    addTearDown(() => debugDesktopFormFactorOverride = null);
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: coolThemeData(brightness: Brightness.light),
+        home: CoolShell(
+          api: _FakeMusicApi(),
+          auth: _FakeAuthController(),
+          player: _FakePlayerController(),
+          cache: _FakeCache(),
+          downloads: _FakeDownloadController(),
+          theme: ThemeController(),
+          localMusic: _FakeLocalMusicController(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
   Future<_FakeMusicApi> pumpAppShell(
     WidgetTester tester, {
     Size size = const Size(400, 800),
@@ -779,30 +807,7 @@ void main() {
   });
 
   testWidgets('CQ 主内容右滑可以打开侧栏', (tester) async {
-    SharedPreferences.setMockInitialValues({});
-    debugDesktopFormFactorOverride = false;
-    addTearDown(() => debugDesktopFormFactorOverride = null);
-    tester.view.physicalSize = const Size(400, 800);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    final theme = ThemeController();
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: coolThemeData(brightness: Brightness.light),
-        home: CoolShell(
-          api: _FakeMusicApi(),
-          auth: _FakeAuthController(),
-          player: _FakePlayerController(),
-          cache: _FakeCache(),
-          downloads: _FakeDownloadController(),
-          theme: theme,
-          localMusic: _FakeLocalMusicController(),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
+    await pumpCoolShell(tester);
     expect(find.text('设置'), findsNothing);
 
     // 从内容中部右滑，而不是只从左边缘起手。
@@ -810,5 +815,25 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('设置'), findsOneWidget);
+  });
+
+  testWidgets('CQ 推荐页右滑仍能打开侧栏', (tester) async {
+    await pumpCoolShell(tester);
+    await tester.tap(find.byTooltip('菜单'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.explore_rounded));
+    await tester.pumpAndSettle();
+    expect(find.text('今日份的音乐推荐！'), findsOneWidget);
+    await tester.dragFrom(const Offset(80, 420), const Offset(150, 0));
+    await tester.pumpAndSettle();
+
+    expect(find.text('设置'), findsOneWidget);
+  });
+
+  testWidgets('CQ 根页签左滑不会误开侧栏', (tester) async {
+    await pumpCoolShell(tester);
+    await tester.dragFrom(const Offset(300, 420), const Offset(-150, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('设置'), findsNothing);
   });
 }

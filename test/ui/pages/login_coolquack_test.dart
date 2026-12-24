@@ -1,5 +1,6 @@
 // CoolQuack 登录页：深色参考风格、圆角胶囊、帮助弹窗、扫码切换与返回行为。
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shiyin_music/controllers/auth_controller.dart';
@@ -93,6 +94,11 @@ void main() {
 
     final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
     expect(scaffold.backgroundColor, const Color(0xFF000000));
+    final overlay = tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(
+      find.byType(AnnotatedRegion<SystemUiOverlayStyle>),
+    );
+    expect(overlay.value.statusBarIconBrightness, Brightness.light);
+    expect(overlay.value.systemNavigationBarColor, const Color(0xFF000000));
     expect(tester.takeException(), isNull);
   });
 

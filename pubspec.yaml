@@ -1,7 +1,7 @@
 name: shiyin_music
 description: "KGM - Material 3 音乐客户端"
 publish_to: 'none'
-version: 1.30.0+1030000
+version: 1.31.0+1031000
 
 environment:
   sdk: ^3.11.5

@@ -38,7 +38,7 @@ class AppBackgroundImage extends StatelessWidget {
               ),
               Positioned.fill(
                 child: ColoredBox(
-                  color: Colors.black.withValues(
+                  color: scheme.surface.withValues(
                     alpha: 1.0 - tc.backgroundOpacity,
                   ),
                 ),

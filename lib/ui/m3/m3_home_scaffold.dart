@@ -76,9 +76,13 @@ class M3HomeScaffold extends StatelessWidget {
         body: SafeArea(bottom: false, child: bareContent),
       );
     }
+    final hasGlobalBackground =
+        ThemeController.instance.backgroundEnabled &&
+        ThemeController.instance.backgroundImagePath != null;
     return Scaffold(
-      // 启用自定义背景时透明，避免盖住背景图层。
-      backgroundColor: ThemeController.instance.isCoolQuack
+      // CQ 或启用自定义背景时透明，避免盖住背景图层。
+      backgroundColor: ThemeController.instance.isCoolQuack ||
+              hasGlobalBackground
           ? Colors.transparent
           : scheme.surface,
       body: SafeArea(

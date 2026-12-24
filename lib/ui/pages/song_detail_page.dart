@@ -169,7 +169,10 @@ class _SongDetailPageState extends State<SongDetailPage>
     return Scaffold(
       // 不透明底：全屏路由直推时也不透出下层（播放页深色背景）；
       // 内容区内与 shell 底色一致，观感不变。
-      backgroundColor: ThemeController.instance.isCoolQuack
+      backgroundColor:
+          ThemeController.instance.isCoolQuack ||
+              (ThemeController.instance.backgroundEnabled &&
+                  ThemeController.instance.backgroundImagePath != null)
           ? Colors.transparent
           : colorScheme.surface,
       body: Row(
