@@ -16,8 +16,7 @@
 
 | 项目 | 内容 |
 |---|---|
-| 项目名称 | **CoolQuackMusic**
-（应用名：**CoolQuack**） |
+| 项目名称 | **CoolQuackMusic**（应用名：**CoolQuack**） |
 | 作者 | **MiaoSL** |
 | 许可证 | [MIT](LICENSE) |
 | 包名 | `coolquack.miaosl.cxy` |
