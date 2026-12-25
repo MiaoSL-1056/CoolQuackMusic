@@ -356,7 +356,7 @@ class _WindowsUpdateDialogState extends State<_WindowsUpdateDialog> {
 
     return PopScope(
       // 下载中禁止关闭（遮罩点击/Esc/返回键都会被拦下），
-      // 避免弹窗消失后下载被静默遗弃、用户毫无反馈。
+      // 避免弹窗消失后下载被静默遗弃且没有反馈。
       canPop: !widget.force && _phase != _UpdatePhase.downloading,
       child: AlertDialog(
         icon: const Icon(Icons.system_update_alt_rounded),

@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
-import 'cool_backdrop.dart';
-
 /// CoolQuack 全新配色：暖纸底 + 墨色文字 + 琥珀强调色。
 /// 与默认主题（Material 蓝灰）完全不同，也不复用旧 CoolQuack 的 M3 色板。
 abstract final class CoolPalette {
@@ -145,20 +143,15 @@ ThemeData coolThemeData({
   );
 }
 
-
-/// CQ 页面转场：每个页面路由自带不透明底色，再做水平滑入。
-///
-/// 之前用淡入时透明页面互相透出，设置页会出现两个界面重合；改成
-/// 不透明底 + 纯滑动后，新页面完整盖住旧页面，不再叠影。
+/// CQ 页面转场：根视口背景保持固定，新旧页面沿同一水平轴反向滑动。
 class _CqPageTransitionsBuilder extends PageTransitionsBuilder {
   const _CqPageTransitionsBuilder();
 
   @override
-  Duration get transitionDuration => const Duration(milliseconds: 220);
+  Duration get transitionDuration => const Duration(milliseconds: 260);
 
-  /// 退出只保留一个短暂停顿，不再整页反向滑走。
   @override
-  Duration get reverseTransitionDuration => const Duration(milliseconds: 160);
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 220);
 
   @override
   Widget buildTransitions<T>(
@@ -168,21 +161,21 @@ class _CqPageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    final covered = CoolBackdrop(child: child);
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
-      return covered;
+      return child;
     }
     return AnimatedBuilder(
-      animation: animation,
-      child: covered,
+      animation: Listenable.merge([animation, secondaryAnimation]),
+      child: child,
       builder: (context, child) {
-        // 退出（pop）时页面保持原样 160ms 后直接消失，顿一下但不滑走。
-        if (animation.status == AnimationStatus.reverse) {
-          return child!;
-        }
-        final t = Curves.easeOutCubic.transform(animation.value);
+        final enter = Curves.easeOutCubic.transform(
+          animation.value.clamp(0.0, 1.0),
+        );
+        final covered = Curves.easeInOutCubic.transform(
+          secondaryAnimation.value.clamp(0.0, 1.0),
+        );
         return FractionalTranslation(
-          translation: Offset((1 - t) * .045, 0),
+          translation: Offset((1 - enter) - covered, 0),
           child: child,
         );
       },

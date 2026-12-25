@@ -59,8 +59,7 @@ Future<void> _pumpLoginPage(WidgetTester tester) async {
     ),
   );
   // 默认短信登录 tab：手机号/验证码输入卡片直接可见
-  //（「手机号登录」既是 tab 标签也是卡片标题，出现两次）。
-  expect(find.text('手机号登录'), findsWidgets);
+  expect(find.text('验证码登录'), findsOneWidget);
 }
 
 void main() {
@@ -79,8 +78,10 @@ void main() {
     // 淡出（widget 仍留在树里），故断言其透明度而非 findsNothing。
     await tester.enterText(mobileField, '13800138000');
     await tester.pumpAndSettle();
-    expect(tester.widget<TextField>(mobileField).controller?.text,
-        '13800138000');
+    expect(
+      tester.widget<TextField>(mobileField).controller?.text,
+      '13800138000',
+    );
     expect(find.text('13800138000'), findsOneWidget);
     expect(
       find

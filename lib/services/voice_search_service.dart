@@ -74,7 +74,7 @@ class VoiceSearchService {
     _channel.setMethodCallHandler(null);
   }
 
-  /// 语音点歌的用户反馈：Android 走原生 Toast，其余回落应用内 Toast。
+  /// 语音点歌结果提示：Android 走原生 Toast，其余回落应用内 Toast。
   ///
   /// 车机/锁屏是语音点歌的主场景，那时 Flutter 的应用内 Toast 不可见（见
   /// toast.dart 的 navigatorKey 判空），只有原生 Toast 能被看到。

@@ -819,7 +819,7 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
   /// 桌面侧栏双击传 [refreshInParallel]：立即起刷新让均衡器当帧出现，
   /// 回顶动画并行进行，不等滚动完成。
   Future<void> scrollToTopAndRefresh({bool refreshInParallel = false}) async {
-    // 用户显式要求回顶：作废未完成的点按飞行对齐，避免落地帧把本页
+    // 显式回顶操作会作废未完成的点按飞行对齐，避免落地帧把本页
     // 又推回顶栏地板高度（飞行中重按目标 tab / 对齐重试未完时双击）。
     _switchTarget = null;
     final size = MediaQuery.sizeOf(context);

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/controllers/download_controller.dart';
 import 'package:shiyin_music/controllers/player_controller.dart';
 import 'package:shiyin_music/models/music_models.dart';
+import 'package:shiyin_music/ui/widgets/artwork.dart';
 import 'package:shiyin_music/ui/widgets/app_song_row.dart';
 import 'package:shiyin_music/ui/widgets/now_playing_badge.dart';
 
@@ -249,6 +250,30 @@ void main() {
 
       expect(received, isNotNull);
       expect(received, tester.getCenter(find.text('海阔天空')));
+    });
+  });
+
+  group('AppSongRow 推荐页同款行样式', () {
+    testWidgets('homeStyle 使用 48 封面与 8/6 行内间距', (tester) async {
+      await tester.pumpWidget(
+        wrap(
+          AppSongRow(
+            song: _song,
+            player: _FakePlayerController(),
+            onTap: () {},
+            homeStyle: true,
+          ),
+        ),
+      );
+
+      expect(tester.getSize(find.byType(Artwork)), const Size(48, 48));
+      final container = tester.widget<AnimatedContainer>(
+        find.byType(AnimatedContainer).first,
+      );
+      expect(
+        container.padding,
+        const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      );
     });
   });
 }

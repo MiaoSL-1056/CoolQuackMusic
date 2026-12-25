@@ -2162,8 +2162,8 @@ Widget buildOverlayLyricsBody({
       required TextAlign textAlign,
     }) {
       // 下一句只做轻度弱化（颜色 alpha 0.85），不再叠 textOpacity 折扣：
-      // 悬浮窗背景默认全透明，双重压暗会让下一句糊在桌面上看不清
-      //（用户反馈）。层级区分靠 1.0 与 0.85 的轻微差异即可。
+      // 悬浮窗背景默认全透明，双重压暗会让下一句难以辨认；层级区分靠
+      // 1.0 与 0.85 的轻微差异即可。
       return Align(
         alignment: align,
         child: LyricsKaraokeLine(

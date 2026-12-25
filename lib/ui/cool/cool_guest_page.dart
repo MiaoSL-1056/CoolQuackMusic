@@ -29,7 +29,12 @@ class CoolGuestPage extends StatelessWidget {
   void _openSearch(BuildContext context) {
     Navigator.of(context).push(
       searchPageRoute(
-        builder: (_) => SearchPage(api: api, auth: auth, player: player),
+        builder: (_) => SearchPage(
+          api: api,
+          auth: auth,
+          player: player,
+          initialSourceId: 'netease',
+        ),
       ),
     );
   }
@@ -90,7 +95,8 @@ class CoolGuestPage extends StatelessWidget {
             label: '登录',
             onTap: onRequestLogin!,
           ),
-        ],      ],
+        ],
+      ],
     );
   }
 }

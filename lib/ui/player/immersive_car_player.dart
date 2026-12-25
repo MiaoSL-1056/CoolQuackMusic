@@ -159,7 +159,7 @@ class _ImmersiveCarPlayerContentState extends State<ImmersiveCarPlayerContent> {
                           //
                           // 不再加「播放队列」页签：控制行的队列按钮弹层已
                           // 带定位/删除/清空，右栏再来一份既重复又有对比度、
-                          // 定位问题（issue #42 复核后按用户意见收敛）。
+                          // 定位问题。
                           Expanded(
                             child: LandscapeLyricPanel(
                               player: player,

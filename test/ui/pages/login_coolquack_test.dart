@@ -1,4 +1,6 @@
 // CoolQuack 登录页：浅/深色适配、胶囊点击、跳过登录与标题布局。
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,13 +10,14 @@ import 'package:shiyin_music/controllers/theme_controller.dart';
 import 'package:shiyin_music/models/music_models.dart';
 import 'package:shiyin_music/services/music_api.dart';
 import 'package:shiyin_music/ui/pages/login_page.dart';
-import 'package:shiyin_music/ui/cool/cool_widgets.dart';
 
 class _FakeAuth extends ChangeNotifier implements AuthController {
-  _FakeAuth({this.sendCodeError});
+  _FakeAuth({this.sendCodeError, this.onLogin});
 
   final String? sendCodeError;
+  Future<PhoneLoginResult?> Function(String mobile, String code)? onLogin;
   int sendCodeCalls = 0;
+  int loginCalls = 0;
   String? lastMobile;
 
   @override
@@ -40,6 +43,24 @@ class _FakeAuth extends ChangeNotifier implements AuthController {
     lastMobile = mobile;
     final error = sendCodeError;
     if (error != null) errorMessage = error;
+  }
+
+  @override
+  Future<PhoneLoginResult?> login(
+    String mobile,
+    String code, {
+    String? userId,
+  }) async {
+    loginCalls++;
+    errorMessage = null;
+    isLoading = true;
+    notifyListeners();
+    try {
+      return await (onLogin?.call(mobile, code) ?? Future.value());
+    } finally {
+      isLoading = false;
+      notifyListeners();
+    }
   }
 
   @override
@@ -112,33 +133,30 @@ void main() {
     expect(find.widgetWithText(TextField, '验证码'), findsOneWidget);
     expect(find.text('发送验证码'), findsOneWidget);
     expect(find.text('登录'), findsOneWidget);
-    // 不再出现旧版的 Logo、副标题和玻璃卡片。
     expect(find.byType(Image), findsNothing);
-    expect(find.text('登录以同步收藏、歌单与播放记录'), findsNothing);
+    expect(find.text('登录后同步收藏、歌单与播放记录'), findsOneWidget);
     expect(find.byType(SegmentedButton<int>), findsNothing);
 
     final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
-    expect(scaffold.backgroundColor, Colors.transparent);
-    final backdrop = tester.widget<DecoratedBox>(
-      find.byKey(const ValueKey('cq-login-backdrop')),
-    );
-    final gradient = (backdrop.decoration as BoxDecoration).gradient!
-        as LinearGradient;
-    expect(gradient.colors.first, const Color(0xFFFCFDFF));
+    expect(scaffold.backgroundColor, const Color(0xFFFFFFFF));
+    expect(find.byKey(const ValueKey('cq-login-backdrop')), findsNothing);
     final title = tester.widget<Text>(find.text('验证码登录'));
     expect(title.style?.color, const Color(0xFF1C1C1E));
     final phoneField = tester.widget<TextField>(
       find.widgetWithText(TextField, '手机号'),
     );
     expect(phoneField.style?.color, const Color(0xFF1C1C1E));
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('cq-mobile-pill')),
-        matching: find.byType(CoolGlassPanel),
-      ),
-      findsOneWidget,
-      reason: '输入胶囊使用液态玻璃底座',
+    final phonePill = tester.widget<AnimatedContainer>(
+      find
+          .descendant(
+            of: find.byKey(const ValueKey('cq-mobile-pill')),
+            matching: find.byType(AnimatedContainer),
+          )
+          .first,
     );
+    final phoneDecoration = phonePill.decoration! as BoxDecoration;
+    expect(phoneDecoration.gradient, isNull);
+    expect(phoneDecoration.color, const Color(0xFFF2F2F7));
 
     final overlay = tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(
       find.byType(AnnotatedRegion<SystemUiOverlayStyle>),
@@ -159,33 +177,67 @@ void main() {
     await tester.pumpAndSettle();
 
     final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
-    expect(scaffold.backgroundColor, Colors.transparent);
-    final backdrop = tester.widget<DecoratedBox>(
-      find.byKey(const ValueKey('cq-login-backdrop')),
-    );
-    final gradient = (backdrop.decoration as BoxDecoration).gradient!
-        as LinearGradient;
-    expect(gradient.colors.first, const Color(0xFF05070B));
+    expect(scaffold.backgroundColor, const Color(0xFF000000));
+    expect(find.byKey(const ValueKey('cq-login-backdrop')), findsNothing);
     final title = tester.widget<Text>(find.text('验证码登录'));
     expect(title.style?.color, const Color(0xFFFFFFFF));
     final phoneField = tester.widget<TextField>(
       find.widgetWithText(TextField, '手机号'),
     );
     expect(phoneField.style?.color, const Color(0xFFFFFFFF));
-    expect(
-      find.descendant(
-        of: find.byKey(const ValueKey('cq-mobile-pill')),
-        matching: find.byType(CoolGlassPanel),
-      ),
-      findsOneWidget,
-      reason: '输入胶囊使用液态玻璃底座',
+    final phonePill = tester.widget<AnimatedContainer>(
+      find
+          .descendant(
+            of: find.byKey(const ValueKey('cq-mobile-pill')),
+            matching: find.byType(AnimatedContainer),
+          )
+          .first,
     );
+    final phoneDecoration = phonePill.decoration! as BoxDecoration;
+    expect(phoneDecoration.gradient, isNull);
+    expect(phoneDecoration.color, const Color(0xFF1C1C1E));
 
     final overlay = tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(
       find.byType(AnnotatedRegion<SystemUiOverlayStyle>),
     );
     expect(overlay.value.statusBarIconBrightness, Brightness.light);
     expect(overlay.value.systemNavigationBarColor, const Color(0xFF000000));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('点击登录后 loading 与认证错误会实时显示', (tester) async {
+    final pending = Completer<PhoneLoginResult?>();
+    late _FakeAuth auth;
+    auth = _FakeAuth(onLogin: (_, _) => pending.future);
+    await tester.pumpWidget(_page(auth: auth));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(TextField, '手机号'),
+      '13800138000',
+    );
+    await tester.enterText(find.widgetWithText(TextField, '验证码'), '123456');
+    await tester.tap(find.text('登录'));
+    await tester.pump();
+
+    expect(auth.loginCalls, 1);
+    expect(
+      find.byType(CircularProgressIndicator),
+      findsOneWidget,
+      reason: '认证控制器通知 loading 后，登录按钮必须立即刷新',
+    );
+
+    pending.complete(null);
+    await tester.pumpAndSettle();
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+
+    auth.onLogin = (_, _) async {
+      auth.errorMessage = '验证码错误';
+      return null;
+    };
+    await tester.tap(find.text('登录'));
+    await tester.pumpAndSettle();
+    expect(find.text('验证码错误'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

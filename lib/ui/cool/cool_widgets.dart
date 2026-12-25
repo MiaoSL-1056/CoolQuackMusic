@@ -63,7 +63,6 @@ class _CoolPressState extends State<CoolPress>
           onTap: widget.onTap == null
               ? null
               : () {
-                  AppHaptics.lightImpact(HapticCategory.control);
                   widget.onTap!.call();
                 },
           onLongPress: widget.onLongPress == null
@@ -435,7 +434,6 @@ class CoolGlassIconButton extends StatelessWidget {
               onTap: onPressed == null
                   ? null
                   : () {
-                      AppHaptics.lightImpact(HapticCategory.control);
                       onPressed!.call();
                     },
               child: Icon(icon, size: 21, color: scheme.onSurface),
@@ -449,7 +447,6 @@ class CoolGlassIconButton extends StatelessWidget {
       onPressed: onPressed == null
           ? null
           : () {
-              AppHaptics.lightImpact(HapticCategory.control);
               onPressed!.call();
             },
       size: size,

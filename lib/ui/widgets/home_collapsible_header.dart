@@ -262,7 +262,7 @@ class HomeCollapsibleHeaderDelegate extends SliverPersistentHeaderDelegate {
 /// 首页顶部识曲入口（issue #43）。
 ///
 /// 默认波形图标，与搜索页/桌面顶栏统一；[HomeIdentifyIconStyle.brandLogo]
-/// 可切回原来的品牌线稿 Logo（用户偏好）。颜色随主题（深色高亮白、
+/// 可切回原来的品牌线稿 Logo。颜色随主题（深色高亮白、
 /// 浅色深灰墨色）。
 class HomeIdentifyButton extends StatelessWidget {
   const HomeIdentifyButton({

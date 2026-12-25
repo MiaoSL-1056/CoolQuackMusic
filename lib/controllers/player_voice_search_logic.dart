@@ -242,8 +242,8 @@ VoiceSearchCommand resolveVoiceSearchCommand(String raw) {
   // 「播放，下一首」更是整句播控判不中。
   final stripped = _normalize(_stripPolitePrefix(normalized));
   if (stripped.isEmpty || _fillerOnlyPhrases.contains(stripped.toLowerCase())) {
-    // 整句就是一个礼貌前缀（「播放」「来一首」）：用户要的是「接着放」，
-    // 不是搜索一个叫「播放」的歌名。剥完只剩语气词（「帮我播放一下」→
+    // 整句只有礼貌前缀（「播放」「来一首」）时，语义是继续播放，
+    // 而不是搜索一个叫「播放」的歌名。剥完只剩语气词（「帮我播放一下」→
     // 「一下」）同理——拿「一下」去搜只会搜到垃圾。
     if (_searchOnlyPrefixes.contains(normalized.toLowerCase())) {
       // 「搜索」「帮我找」只表达了动作、没给对象：交给调用方提示没听清。

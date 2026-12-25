@@ -1678,7 +1678,7 @@ abstract class _PlayerControllerBase extends ChangeNotifier {
     final song = currentSong;
     if (song == null || song.hash.isEmpty) return;
     if (_positionOwnerHash != song.hash) return;
-    // 音源已归属但还在加载/定位：此刻的 0 是中间态，不是用户要的位置。
+    // 音源已归属但仍在加载/定位时，position 的 0 是中间态，不能落盘为播放位置。
     if (!allowWhilePreparing &&
         (isPreparing || _pendingInitialPosition != null)) {
       return;

@@ -56,7 +56,7 @@ Future<void> _pumpLoginPage(WidgetTester tester, {bool isAddAccount = false}) {
 }
 
 void main() {
-  testWidgets('已保存账号区插在页头与登录 Tab 之间，且不打乱既有布局', (tester) async {
+  testWidgets('已保存账号区位于登录说明与手机号表单之间', (tester) async {
     await _pumpLoginPage(tester);
     await tester.pumpAndSettle();
 
@@ -65,11 +65,11 @@ void main() {
     expect(find.text('乙乙'), findsOneWidget);
     expect(find.text('或使用其他方式登录'), findsOneWidget);
 
-    final headerY = tester.getTopLeft(find.text('请先登录后继续使用')).dy;
+    final headerY = tester.getTopLeft(find.text('登录后同步收藏、歌单与播放记录')).dy;
     final savedY = tester.getTopLeft(find.text('已保存账号')).dy;
-    final tabY = tester.getTopLeft(find.text('手机号登录').first).dy;
+    final formY = tester.getTopLeft(find.widgetWithText(TextField, '手机号')).dy;
     expect(headerY, lessThan(savedY), reason: '区块必须在页头之下');
-    expect(savedY, lessThan(tabY), reason: '区块必须在登录 Tab 之上');
+    expect(savedY, lessThan(formY), reason: '区块必须在登录表单之上');
     expect(tester.takeException(), isNull);
   });
 

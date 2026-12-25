@@ -750,7 +750,7 @@ class LineRenderer {
     // （旧实现固定 `translationOpacity × 进度`，主行变了副行不动）。
     // 刻意**不用 [_currentAlpha]**：它含 `(1 - blurFade)`，而副行模糊图是异步
     // 烘焙的，就绪前清晰层要单独撑住副行；乘上去会让副行跟着主行一起被压到 0，
-    // 表现为切行时「整行闪空」。档位 alpha 不含模糊淡出，正好只跟随用户偏好。
+    // 表现为切行时「整行闪空」。档位 alpha 不含模糊淡出，只跟随偏好设置。
     final auxText =
         LyricPreferences.instance.displayMode == LyricDisplayMode.roma
         ? line.roma

@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shiyin_music/config/app_config.dart';
+import 'package:shiyin_music/controllers/theme_controller.dart';
 import 'package:shiyin_music/core/api_client_interface.dart';
 import 'package:shiyin_music/services/music_api.dart';
+import 'package:shiyin_music/ui/cool/cool_widgets.dart';
 import 'package:shiyin_music/ui/cool/cool_theme.dart';
 import 'package:shiyin_music/ui/pages/about_page.dart';
 
@@ -49,8 +52,12 @@ void main() {
     expect(find.byType(ExpansionTile), findsNothing);
     expect(find.text('历史日志'), findsOneWidget);
     expect(find.text('最新版本'), findsOneWidget);
-    expect(find.text('v1.33'), findsOneWidget);
-    expect(find.textContaining('34176'), findsOneWidget);
+    expect(find.text('v1.1.4(33)'), findsOneWidget);
+    expect(find.text('登录/音源反复返工，拖慢验收并浪费你时间'), findsOneWidget);
+    expect(find.textContaining('本版合并此前返工中的积极更新'), findsOneWidget);
+    expect(find.text('v1.33'), findsNothing);
+    expect(find.text('v1.32'), findsNothing);
+    expect(find.text('v1.31'), findsOneWidget);
     expect(find.text('v1.28'), findsOneWidget);
     expect(find.textContaining('CQ 大面积玻璃恢复真实折射'), findsNothing);
     expect(find.text('v0.9'), findsOneWidget);
@@ -60,6 +67,21 @@ void main() {
 
     expect(find.textContaining('CQ 大面积玻璃恢复真实折射'), findsOneWidget);
     expect(find.textContaining('CQ 切页去灰闪'), findsNothing);
+  });
+
+  testWidgets('CQ 更新日志二级页使用透明顶栏与玻璃卡片', (tester) async {
+    SharedPreferences.setMockInitialValues({'theme.ui_style': 'cool_quack'});
+    final controller = ThemeController();
+    await controller.load();
+    await _pumpAbout(tester, theme: coolThemeData(brightness: Brightness.dark));
+
+    await tester.tap(find.text('更新日志'));
+    await tester.pumpAndSettle();
+
+    final appBar = tester.widget<AppBar>(find.byType(AppBar));
+    expect(appBar.backgroundColor, Colors.transparent);
+    expect(find.byType(CoolGlassPanel), findsAtLeastNWidgets(3));
+    expect(find.text('v1.1.4(33)'), findsOneWidget);
   });
 
   testWidgets('许可页面在 CQ 主题下使用不透明表面，保留应用信息与返回键', (tester) async {

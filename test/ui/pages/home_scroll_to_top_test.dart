@@ -12,6 +12,7 @@ import 'package:shiyin_music/services/music_api.dart';
 import 'package:shiyin_music/ui/form_factor.dart';
 import 'package:shiyin_music/ui/cool/cool_shell.dart';
 import 'package:shiyin_music/ui/cool/cool_theme.dart';
+import 'package:shiyin_music/ui/cool/cool_widgets.dart';
 import 'package:shiyin_music/ui/m3/m3_floating_nav_bar.dart';
 import 'package:shiyin_music/ui/m3/m3_home_scaffold.dart';
 import 'package:shiyin_music/ui/pages/app_shell.dart';
@@ -852,21 +853,21 @@ void main() {
     expect(find.text('设置'), findsNothing);
   });
 
-  testWidgets('CQ 免登录默认本地音乐，侧栏可回首页并隐藏个人页面', (tester) async {
+  testWidgets('CQ 免登录默认本地，侧栏可回首页并隐藏个人页面', (tester) async {
     var loginRequested = 0;
     await pumpCoolShell(
       tester,
       guestMode: true,
       onRequestLogin: () => loginRequested++,
     );
-    // 免登录默认进入本地音乐，而不是游客首页。
-    expect(find.text('本地音乐'), findsOneWidget);
+    // 免登录默认进入本地，而不是游客首页。
+    expect(find.text('本地'), findsOneWidget);
     expect(find.byType(LocalSongsPage), findsOneWidget);
     expect(find.text('免登录模式'), findsNothing);
 
     await tester.tap(find.byTooltip('菜单'));
     await tester.pumpAndSettle();
-    expect(find.text('本地音乐'), findsWidgets);
+    expect(find.text('本地'), findsWidgets);
     expect(find.text('首页'), findsOneWidget);
     expect(find.text('下载'), findsNothing);
     expect(find.text('设置'), findsOneWidget);
@@ -887,16 +888,32 @@ void main() {
     expect(loginRequested, 1);
   });
 
-  testWidgets('CQ 侧栏本地音乐使用壳层内嵌本地页', (tester) async {
+  testWidgets('CQ 侧栏本地使用壳层内嵌本地页', (tester) async {
     await pumpCoolShell(tester);
     await tester.tap(find.byTooltip('菜单'));
     await tester.pumpAndSettle();
     expect(find.text('下载'), findsNothing);
 
-    await tester.tap(find.text('本地音乐'));
+    await tester.tap(find.text('本地'));
     await tester.pumpAndSettle();
-    expect(find.text('本地音乐'), findsOneWidget);
+    expect(find.text('本地'), findsOneWidget);
     expect(find.byType(LocalSongsPage), findsOneWidget);
+  });
+
+  testWidgets('CQ 侧栏采用 220 宽玻璃面板与彩色图标入口', (tester) async {
+    await pumpCoolShell(tester);
+    await tester.tap(find.byTooltip('菜单'));
+    await tester.pumpAndSettle();
+
+    final panel = find.ancestor(
+      of: find.text('CoolQuack'),
+      matching: find.byType(CoolGlassPanel),
+    );
+    expect(panel, findsOneWidget);
+    expect(tester.getSize(panel).width, 220);
+    expect(find.text('本地'), findsWidgets);
+    expect(find.byIcon(Icons.music_note_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.library_music_rounded), findsOneWidget);
   });
 
   testWidgets('CQ 迷你播放器随歌曲出现/清空平滑显示收起', (tester) async {

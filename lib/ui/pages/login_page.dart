@@ -5,20 +5,16 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../config/app_config.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/theme_controller.dart';
-import '../../core/utils/app_haptics.dart';
 import '../../models/music_models.dart';
 import '../../services/music_api.dart';
-import '../form_factor.dart';
 import '../widgets/app_dialog.dart';
 import '../widgets/saved_accounts_quick_login.dart';
 import '../widgets/toast.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
 import '../cool/cool_sheet.dart';
-import '../cool/cool_widgets.dart';
 
 /// CoolQuack 登录页配色：跟随应用当前 brightness，白天用浅色胶囊/深色字，
 /// 夜间保持参考图的纯黑背景/深灰胶囊。
@@ -130,8 +126,8 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
   Timer? _qrPollTimer;
   // 上一次轮询请求尚未返回时跳过本次 tick，避免弱网下请求堆积
   bool _qrPollInFlight = false;
-  // 已扫码等待手机确认：期间不自动轮换二维码（换了 key 会使待确认的
-  // 扫码作废，用户需要重扫）
+  // 已扫码等待手机确认：期间不自动轮换二维码（更换 key 会使待确认的
+  // 二维码作废，需要重新扫码）
   bool _qrScanned = false;
   // 二维码自动轮换：固定 30 秒换一张新码（未扫码时）。换码瞬间才有
   // 加载过渡（“闪”），平时轮询状态不再触发任何重建闪烁。
@@ -151,12 +147,18 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    widget.auth.addListener(_onAuthChanged);
     if (widget.isAddAccount) {
       // 记录进入时的活动 userId：之后它发生变化即代表新账号登录被采纳。
       // 用 userId 而不是 session 对象身份——refreshSession 等也会替换对象。
       _userIdAtEntry = widget.auth.session?.userId;
-      widget.auth.addListener(_onAuthChangedForPop);
     }
+  }
+
+  void _onAuthChanged() {
+    if (!mounted) return;
+    setState(() {});
+    if (widget.isAddAccount) _onAuthChangedForPop();
   }
 
   /// 添加账号模式：新账号登录被采纳后自动返回。
@@ -200,9 +202,7 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    if (widget.isAddAccount) {
-      widget.auth.removeListener(_onAuthChangedForPop);
-    }
+    widget.auth.removeListener(_onAuthChanged);
     _codeTimer?.cancel();
     _qrPollTimer?.cancel();
     _qrRotateTimer?.cancel();
@@ -423,7 +423,7 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
       }
       if (result?.requiresUserSelection == true) {
         // 选了账号仍要求再选：本次验证码多半已失效 / 所选账号不可用。
-        // 不能静默返回，否则用户没有任何反馈。
+        // 不能静默返回，否则界面没有失败反馈。
         _showErrorDialog('账号选择未生效，请重新获取验证码后再试');
       }
     } catch (e) {
@@ -534,61 +534,7 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    // CQ：紧凑手机登录页——无 Logo/大卡片，配色跟随应用当前 brightness。
-    // 根页不留 top bar；仅添加账号模式在左上角显示关闭按钮。
-    if (ThemeController.instance.isCoolQuack) {
-      return _buildCoolQuackPage(context);
-    }
-
-    // —— Material 3 登录页 ——
-    //
-    // 旧实现：全屏渐变 + 自绘装饰画 + 顶部左对齐标题堆叠。
-    // 新实现按 M3「single-pane / compact 的 main-content 布局」重建：
-    // 顶部大标题区（display/headline 档）+ 居中最大 480dp 的表单卡片 +
-    // 分段选择（M3 SegmentedButton）切换登录方式，背景只用
-    // surfaceContainer 色阶（无渐变、无装饰画）。
-    final scheme = colorScheme;
-    return Scaffold(
-      resizeToAvoidBottomInset: true,
-      backgroundColor: scheme.surface,
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final wide = constraints.maxWidth >= 840;
-            final form = _buildLoginForm(context, scheme);
-            return Center(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(
-                  24,
-                  isDesktopFormFactor ? 56 : 24,
-                  24,
-                  24 + MediaQuery.viewInsetsOf(context).bottom,
-                ),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    // compact 占满；medium/expanded 限宽 480（M3 表单推荐值）。
-                    maxWidth: wide ? 480 : double.infinity,
-                    minHeight: math.max(0, constraints.maxHeight - 200),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (wide) const SizedBox(height: 40),
-                      _LoginHeader(colorScheme: scheme),
-                      const SizedBox(height: 32),
-                      form,
-                    ],
-                  ),
-                ),
-              ),
-            );
-          },
-        ),
-      ),
-    );
+    return _buildCoolQuackPage(context);
   }
 
   /// CoolQuack 登录页：居中标题、胶囊输入、通栏蓝色按钮。
@@ -596,6 +542,9 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
   /// 配色跟随应用当前 brightness（白天浅色、夜间深色），保持参考图的紧凑
   /// 布局；不渲染 Logo、大卡片和副标题。
   Widget _buildCoolQuackPage(BuildContext context) {
+    final hasBackgroundImage =
+        ThemeController.instance.backgroundEnabled &&
+        (ThemeController.instance.backgroundImagePath?.isNotEmpty ?? false);
     return Theme(
       data: _cqTheme(context),
       child: Builder(
@@ -618,11 +567,12 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
               systemNavigationBarDividerColor: Colors.transparent,
             ),
             child: Scaffold(
-              backgroundColor: Colors.transparent,
+              backgroundColor: hasBackgroundImage
+                  ? Colors.transparent
+                  : palette.background,
               resizeToAvoidBottomInset: true,
-              body: _CqLoginBackdrop(
-                child: SafeArea(
-                  child: LayoutBuilder(
+              body: SafeArea(
+                child: LayoutBuilder(
                   builder: (context, constraints) {
                     return SingleChildScrollView(
                       padding: EdgeInsets.fromLTRB(
@@ -652,15 +602,28 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     color: palette.textPrimary,
-                                    fontSize: 28,
+                                    fontSize: 30,
                                     fontWeight: FontWeight.w700,
-                                    letterSpacing: .2,
+                                    letterSpacing: -.4,
                                     height: 1.2,
                                   ),
                                 ),
-                                const SizedBox(height: 38),
+                                const SizedBox(height: 10),
+                                Text(
+                                  '登录后同步收藏、歌单与播放记录',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: palette.secondaryText,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                                const SizedBox(height: 28),
+                                if (!widget.isAddAccount)
+                                  SavedAccountsQuickLogin(auth: widget.auth),
+                                const SizedBox(height: 26),
                                 AnimatedSwitcher(
-                                  duration: const Duration(milliseconds: 220),
+                                  duration: const Duration(milliseconds: 200),
                                   switchInCurve: Curves.easeOutCubic,
                                   switchOutCurve: Curves.easeInCubic,
                                   child: _tabIndex == 0
@@ -684,18 +647,13 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
                                   label: _tabIndex == 0 ? '扫码登录' : '手机号登录',
                                   onTap: _handleCqModeToggle,
                                 ),
-                                // 已保存账号是原先登录页的能力，保留在轻量切换
-                                // 按钮下方；没有已保存账号时整块不渲染。
-                                if (!widget.isAddAccount)
-                                  SavedAccountsQuickLogin(auth: widget.auth),
                               ],
                             ),
                           ),
                         ),
                       ),
                     );
-                    },
-                  ),
+                  },
                 ),
               ),
             ),
@@ -714,16 +672,18 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: _handleCqClose,
-          child: _CqGlassCapsule(
+          child: Container(
+            width: 44,
             height: 44,
-            radius: 22,
-            tint: palette.topBarButton.withValues(alpha: .55),
-            child: Center(
-              child: Icon(
-                Icons.close_rounded,
-                size: 20,
-                color: palette.textPrimary,
-              ),
+            decoration: BoxDecoration(
+              color: palette.inputBackground,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            alignment: Alignment.center,
+            child: Icon(
+              Icons.close_rounded,
+              size: 20,
+              color: palette.textPrimary,
             ),
           ),
         ),
@@ -801,19 +761,16 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
   }
 
   void _handleCqClose() {
-    AppHaptics.click(HapticCategory.navigation);
     Navigator.of(context).maybePop();
   }
 
   void _handleCqSkipLogin() {
     final callback = widget.onSkipLogin;
     if (callback == null) return;
-    AppHaptics.click(HapticCategory.control);
     callback();
   }
 
   void _handleCqModeToggle() {
-    AppHaptics.click(HapticCategory.navigation);
     final next = _tabIndex == 0 ? 1 : 0;
     setState(() => _tabIndex = next);
     if (next == 1) {
@@ -826,113 +783,19 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
 
   void _handleCqSendCode() {
     if (widget.auth.isLoading || _codeSeconds > 0) return;
-    AppHaptics.click(HapticCategory.control);
     _sendCode();
   }
 
   void _handleCqLogin() {
     if (widget.auth.isLoading) return;
-    AppHaptics.click(HapticCategory.control);
     _login();
   }
 
   void _handleCqRefreshQr() {
-    AppHaptics.click(HapticCategory.control);
     _loadQrCode();
-  }
-
-  /// 表单区：已保存账号 → 登录方式分段选择 → 对应表单。
-  Widget _buildLoginForm(BuildContext context, ColorScheme scheme) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (widget.isAddAccount)
-          Align(
-            alignment: Alignment.centerRight,
-            child: IconButton(
-              tooltip: '关闭',
-              onPressed: () => Navigator.of(context).maybePop(),
-              icon: const Icon(Icons.close_rounded),
-            ),
-          ),
-        if (!widget.isAddAccount) SavedAccountsQuickLogin(auth: widget.auth),
-        const SizedBox(height: 20),
-        SegmentedButton<int>(
-          showSelectedIcon: false,
-          segments: const [
-            ButtonSegment(
-              value: 0,
-              icon: Icon(Icons.sms_outlined),
-              label: Text('手机号登录'),
-            ),
-            ButtonSegment(
-              value: 1,
-              icon: Icon(Icons.qr_code_2),
-              label: Text('扫码登录'),
-            ),
-          ],
-          selected: {_tabIndex},
-          onSelectionChanged: (values) {
-            final i = values.first;
-            setState(() => _tabIndex = i);
-            if (i == 1) {
-              _loadQrCode();
-            } else {
-              _qrPollTimer?.cancel();
-              _qrRotateTimer?.cancel();
-            }
-          },
-        ),
-        const SizedBox(height: 20),
-        // 表单区：MD3 使用 outlined card。
-        Builder(
-          builder: (context) {
-            final formChild = AnimatedSwitcher(
-              duration: const Duration(milliseconds: 200),
-              switchInCurve: Curves.easeOutCubic,
-              switchOutCurve: Curves.easeInCubic,
-              child: _tabIndex == 0
-                  ? _LoginForm(
-                      key: const ValueKey('sms'),
-                      auth: widget.auth,
-                      codeController: _codeController,
-                      codeFocus: _codeFocus,
-                      codeSeconds: _codeSeconds,
-                      errorText: _localError ?? widget.auth.errorMessage,
-                      mobileController: _mobileController,
-                      mobileFocus: _mobileFocus,
-                      onLogin: _login,
-                      onSendCode: _sendCode,
-                    )
-                  : _QrLoginForm(
-                      key: const ValueKey('qr'),
-                      qrCode: _qrCode,
-                      isLoading: _qrLoading,
-                      statusText: _qrStatusText,
-                      isExpired: _qrExpired,
-                      onRefresh: _loadQrCode,
-                    ),
-            );
-            return Card(
-              color: scheme.surfaceContainerLow,
-              shape: const RoundedSuperellipseBorder(
-                borderRadius: BorderRadius.all(Radius.circular(16)),
-                side: BorderSide.none,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: formChild,
-              ),
-            );
-          },
-        ),
-      ],
-    );
   }
 }
 
-/// CQ 局部主题：跟随应用当前 brightness，只包住登录页自身，不污染 MD3 页面。
 ThemeData _cqTheme(BuildContext context) {
   final base = Theme.of(context);
   final palette = _CqPalette.of(context);
@@ -963,112 +826,6 @@ ThemeData _cqTheme(BuildContext context) {
       displayColor: palette.textPrimary,
     ),
   );
-}
-
-/// CQ 大号圆角输入胶囊；[prefixText] 用于左侧「+86」，[trailing] 用于
-/// 验证码输入框内的发送验证码按钮（其前面会加一条竖线分隔）。
-/// 登录页自己的干净渐变底；用户配置了全局背景图时让 CoolBackdrop 继续
-/// 透出图片，不再叠加这层渐变。
-class _CqLoginBackdrop extends StatelessWidget {
-  const _CqLoginBackdrop({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final tc = ThemeController.instance;
-    final hasImage =
-        tc.backgroundEnabled &&
-        (tc.backgroundImagePath?.isNotEmpty ?? false);
-    if (hasImage) return child;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return DecoratedBox(
-      key: const ValueKey('cq-login-backdrop'),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: dark
-              ? const [Color(0xFF05070B), Color(0xFF101722)]
-              : const [Color(0xFFFCFDFF), Color(0xFFE8EEF7)],
-        ),
-      ),
-      child: child,
-    );
-  }
-}
-
-/// CQ 登录页的液态玻璃胶囊：真实玻璃层 + 可调染色 + 可选焦点描边。
-class _CqGlassCapsule extends StatelessWidget {
-  const _CqGlassCapsule({
-    required this.height,
-    required this.radius,
-    required this.child,
-    this.tint,
-    this.borderColor = Colors.transparent,
-  });
-
-  final double height;
-  final double radius;
-  final Widget child;
-  final Color? tint;
-  final Color borderColor;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = tint;
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 160),
-      height: height,
-      decoration: ShapeDecoration(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(radius),
-          side: BorderSide(color: borderColor, width: 1.2),
-        ),
-      ),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          CoolGlassPanel(
-            height: height,
-            radius: radius,
-            scrollSafe: true,
-            child: const SizedBox.expand(),
-          ),
-          if (color != null)
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: color,
-                borderRadius: BorderRadius.circular(radius),
-              ),
-            ),
-          // 玻璃高光：上缘偏亮、下缘压暗，让胶囊在纯色/渐变背景上也能读出
-          // 液态玻璃的厚度；文字仍在最上层。
-          Positioned.fill(
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(radius),
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    stops: const [0, .42, .58, 1],
-                    colors: [
-                      Colors.white.withValues(alpha: .28),
-                      Colors.white.withValues(alpha: .04),
-                      Colors.black.withValues(alpha: .02),
-                      Colors.black.withValues(alpha: .10),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          child,
-        ],
-      ),
-    );
-  }
 }
 
 class _CqInputPill extends StatelessWidget {
@@ -1166,18 +923,20 @@ class _CqInputPill extends StatelessWidget {
               ),
             ),
             if (trailing != null)
-              Container(
-                width: 1,
-                height: 22,
-                color: palette.divider,
-              ),
+              Container(width: 1, height: 22, color: palette.divider),
           ],
         );
-        return _CqGlassCapsule(
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
           height: 60,
-          radius: 30,
-          borderColor: focused ? palette.accent : Colors.transparent,
-          tint: palette.inputBackground.withValues(alpha: .22),
+          decoration: BoxDecoration(
+            color: palette.inputBackground,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: focused ? palette.accent : palette.divider,
+              width: focused ? 1.5 : 1,
+            ),
+          ),
           child: Row(
             children: [
               // 整个左侧（含 +86 前缀与左侧留白）都可点聚焦；用原始
@@ -1252,10 +1011,14 @@ class _CqPrimaryButton extends StatelessWidget {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: isLoading ? null : onTap,
-      child: _CqGlassCapsule(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
         height: 56,
-        radius: 28,
-        tint: palette.accent.withValues(alpha: isLoading ? .42 : .72),
+        decoration: BoxDecoration(
+          color: palette.accent.withValues(alpha: isLoading ? .55 : 1),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        alignment: Alignment.center,
         child: Center(
           child: isLoading
               ? const SizedBox.square(
@@ -1291,18 +1054,25 @@ class _CqModeSwitchButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = _CqPalette.of(context);
     return Center(
-      child: TextButton(
-        onPressed: onTap,
-        style: TextButton.styleFrom(
-          foregroundColor: palette.secondaryText,
-          minimumSize: const Size(44, 44),
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: SizedBox(
+          height: 44,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            child: Center(
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: palette.secondaryText,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
           ),
         ),
-        child: Text(label),
       ),
     );
   }
@@ -1320,12 +1090,14 @@ class _CqSkipButton extends StatelessWidget {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: _CqGlassCapsule(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
         height: 52,
-        radius: 26,
-        tint: palette.skipBackground.withValues(
-          alpha: palette.isDark ? .62 : .72,
+        decoration: BoxDecoration(
+          color: palette.skipBackground,
+          borderRadius: BorderRadius.circular(20),
         ),
+        alignment: Alignment.center,
         child: Center(
           child: Text(
             '但我并不需要',
@@ -1341,167 +1113,6 @@ class _CqSkipButton extends StatelessWidget {
   }
 }
 
-class _LoginHeader extends StatelessWidget {
-  const _LoginHeader({required this.colorScheme});
-
-  final ColorScheme colorScheme;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          AppConfig.appName,
-          style: textTheme.headlineMedium?.copyWith(
-            color: colorScheme.onSurface,
-            fontWeight: FontWeight.w900,
-            height: 1.08,
-          ),
-        ),
-        const SizedBox(height: 10),
-        Text(
-          '请先登录后继续使用',
-          style: textTheme.bodyLarge?.copyWith(
-            color: colorScheme.onSurfaceVariant,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _LoginForm extends StatelessWidget {
-  const _LoginForm({
-    super.key,
-    required this.auth,
-    required this.codeController,
-    required this.codeFocus,
-    required this.codeSeconds,
-    required this.errorText,
-    required this.mobileController,
-    required this.mobileFocus,
-    required this.onLogin,
-    required this.onSendCode,
-  });
-
-  final AuthController auth;
-  final TextEditingController codeController;
-  final FocusNode codeFocus;
-  final int codeSeconds;
-  final String? errorText;
-  final TextEditingController mobileController;
-  final FocusNode mobileFocus;
-  final VoidCallback onLogin;
-  final VoidCallback onSendCode;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    final isBusy = auth.isLoading;
-    final canSendCode = !isBusy && codeSeconds == 0;
-    final cool = ThemeController.instance.isCoolQuack;
-
-    return Container(
-      decoration: cool
-          ? null
-          : CqSquircleDecoration(
-              color: colorScheme.surface.withValues(alpha: .92),
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: colorScheme.outlineVariant),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: .06),
-                  blurRadius: 24,
-                  offset: const Offset(0, 14),
-                ),
-              ],
-            ),
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(18, cool ? 6 : 20, 18, cool ? 6 : 18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (!cool) ...[
-              Text(
-                '手机号登录',
-                style: textTheme.titleLarge?.copyWith(
-                  color: colorScheme.onSurface,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              const SizedBox(height: 18),
-            ],
-            _LoginTextField(
-              controller: mobileController,
-              focusNode: mobileFocus,
-              icon: Icons.phone_iphone_rounded,
-              hintText: '手机号',
-              keyboardType: TextInputType.phone,
-              textInputAction: TextInputAction.next,
-              enabled: !isBusy,
-              maxLength: 11,
-              autofillHints: const [AutofillHints.telephoneNumber],
-              onSubmitted: (_) => codeFocus.requestFocus(),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: _LoginTextField(
-                    controller: codeController,
-                    focusNode: codeFocus,
-                    icon: Icons.password_rounded,
-                    hintText: '验证码',
-                    keyboardType: TextInputType.number,
-                    textInputAction: TextInputAction.done,
-                    enabled: !isBusy,
-                    maxLength: 8,
-                    autofillHints: const [AutofillHints.oneTimeCode],
-                    onSubmitted: (_) => onLogin(),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                _CodeButton(
-                  enabled: canSendCode,
-                  label: codeSeconds > 0 ? '${codeSeconds}s' : '获取验证码',
-                  onTap: onSendCode,
-                ),
-              ],
-            ),
-            const SizedBox(height: 18),
-            _PrimaryLoginButton(isLoading: isBusy, onTap: onLogin),
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 180),
-              child: errorText == null
-                  ? const SizedBox.shrink()
-                  : Padding(
-                      key: ValueKey(errorText),
-                      padding: const EdgeInsets.only(top: 14),
-                      child: Text(
-                        errorText!,
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.bodySmall?.copyWith(
-                          color: colorScheme.error,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _AccountSelectionSheet extends StatelessWidget {
   const _AccountSelectionSheet({required this.accounts, this.message});
 
@@ -1510,8 +1121,7 @@ class _AccountSelectionSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final palette = _CqPalette.of(context);
 
     return SafeArea(
       child: Padding(
@@ -1522,17 +1132,19 @@ class _AccountSelectionSheet extends StatelessWidget {
           children: [
             Text(
               '选择登录账号',
-              style: textTheme.titleLarge?.copyWith(
-                color: colorScheme.onSurface,
-                fontWeight: FontWeight.w900,
+              style: TextStyle(
+                color: palette.textPrimary,
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 8),
             Text(
               message ?? '该手机号绑定了多个账号，请选择要登录的账号',
-              style: textTheme.bodyMedium?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-                fontWeight: FontWeight.w600,
+              style: TextStyle(
+                color: palette.secondaryText,
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
               ),
             ),
             const SizedBox(height: 16),
@@ -1561,292 +1173,97 @@ class _AccountOptionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final palette = _CqPalette.of(context);
 
-    return Material(
-      color: colorScheme.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: () => Navigator.of(context).pop(account),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            children: [
-              CircleAvatar(
-                radius: 24,
-                backgroundColor: colorScheme.primary.withValues(alpha: .12),
-                backgroundImage: account.avatarUrl != null
-                    ? ResizeImage(
-                        NetworkImage(account.avatarUrl!),
-                        width: 96,
-                        height: 96,
-                      )
-                    : null,
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => Navigator.of(context).pop(account),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: palette.inputBackground,
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Row(
+          children: [
+            ClipOval(
+              child: SizedBox.square(
+                dimension: 48,
                 child: account.avatarUrl == null
-                    ? Text(
-                        account.displayName.substring(0, 1),
-                        style: TextStyle(
-                          color: colorScheme.primary,
-                          fontWeight: FontWeight.w900,
+                    ? Container(
+                        color: palette.skipBackground,
+                        alignment: Alignment.center,
+                        child: Text(
+                          account.displayName.substring(0, 1),
+                          style: TextStyle(
+                            color: palette.accent,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       )
-                    : null,
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      account.displayName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.titleMedium?.copyWith(
-                        color: colorScheme.onSurface,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    if (account.subtitle != null) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        account.subtitle!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w600,
+                    : Image.network(
+                        account.avatarUrl!,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => Container(
+                          color: palette.skipBackground,
+                          alignment: Alignment.center,
+                          child: Icon(
+                            Icons.person_rounded,
+                            color: palette.accent,
+                          ),
                         ),
                       ),
-                    ],
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    account.displayName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: palette.textPrimary,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  if (account.subtitle != null) ...[
                     const SizedBox(height: 4),
                     Text(
-                      'UID ${account.userId}',
-                      style: textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                        fontWeight: FontWeight.w600,
+                      account.subtitle!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: palette.secondaryText,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              Icon(
-                Icons.arrow_forward_ios_rounded,
-                size: 16,
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _LoginTextField extends StatelessWidget {
-  const _LoginTextField({
-    required this.controller,
-    required this.focusNode,
-    required this.icon,
-    required this.hintText,
-    required this.keyboardType,
-    required this.textInputAction,
-    required this.enabled,
-    required this.maxLength,
-    required this.autofillHints,
-    required this.onSubmitted,
-  });
-
-  final TextEditingController controller;
-  final FocusNode focusNode;
-  final IconData icon;
-  final String hintText;
-  final TextInputType keyboardType;
-  final TextInputAction textInputAction;
-  final bool enabled;
-  final int maxLength;
-  final Iterable<String> autofillHints;
-  final ValueChanged<String> onSubmitted;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return AnimatedBuilder(
-      animation: focusNode,
-      builder: (context, _) {
-        final focused = focusNode.hasFocus;
-        return AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          height: 64,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: CqSquircleDecoration(
-            color: focused
-                ? colorScheme.primary.withValues(alpha: .08)
-                : colorScheme.surfaceContainer,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: focused ? colorScheme.primary : colorScheme.outlineVariant,
-              width: focused ? 1.4 : 1,
-            ),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                icon,
-                color: focused
-                    ? colorScheme.primary
-                    : colorScheme.onSurfaceVariant,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: TextField(
-                  controller: controller,
-                  focusNode: focusNode,
-                  enabled: enabled,
-                  autofillHints: autofillHints,
-                  keyboardType: keyboardType,
-                  textInputAction: textInputAction,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.digitsOnly,
-                    LengthLimitingTextInputFormatter(maxLength),
-                  ],
-                  cursorColor: colorScheme.primary,
-                  style: TextStyle(
-                    color: colorScheme.onSurface,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 16,
-                  ),
-                  decoration: InputDecoration(
-                    // 主题的 inputDecorationTheme 给了 filled + 14px 圆角
-                    // 的 enabledBorder/focusedBorder；本输入框嵌在自绘胶囊里，
-                    // 只覆盖 border 不够——聚焦时会在胶囊内浮出一圈主题色描边
-                    // 和深色填充块。故把各状态边框一并关掉。
-                    filled: false,
-                    fillColor: Colors.transparent,
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    disabledBorder: InputBorder.none,
-                    errorBorder: InputBorder.none,
-                    focusedErrorBorder: InputBorder.none,
-                    isDense: true,
-                    contentPadding: EdgeInsets.zero,
-                    hintText: hintText,
-                    hintStyle: TextStyle(
-                      color: colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 16,
+                  const SizedBox(height: 4),
+                  Text(
+                    'UID ${account.userId}',
+                    style: TextStyle(
+                      color: palette.hint,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
-                  onSubmitted: onSubmitted,
-                ),
+                ],
               ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _CodeButton extends StatelessWidget {
-  const _CodeButton({
-    required this.enabled,
-    required this.label,
-    required this.onTap,
-  });
-
-  final bool enabled;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: enabled ? onTap : null,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        width: 104,
-        height: 58,
-        alignment: Alignment.center,
-        decoration: CqSquircleDecoration(
-          color: enabled
-              ? colorScheme.primary.withValues(alpha: .12)
-              : colorScheme.surfaceContainerHighest.withValues(alpha: .68),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: enabled
-                ? colorScheme.primary.withValues(alpha: .28)
-                : colorScheme.outlineVariant,
-          ),
-        ),
-        child: Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            color: enabled ? colorScheme.primary : colorScheme.onSurfaceVariant,
-            fontWeight: FontWeight.w900,
-            fontSize: 12,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _PrimaryLoginButton extends StatelessWidget {
-  const _PrimaryLoginButton({required this.isLoading, required this.onTap});
-
-  final bool isLoading;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: isLoading ? null : onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        height: 52,
-        alignment: Alignment.center,
-        decoration: CqSquircleDecoration(
-          color: isLoading
-              ? colorScheme.primary.withValues(alpha: .58)
-              : colorScheme.primary,
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: [
-            BoxShadow(
-              color: colorScheme.primary.withValues(alpha: .24),
-              blurRadius: 18,
-              offset: const Offset(0, 10),
+            ),
+            const SizedBox(width: 12),
+            Icon(
+              Icons.arrow_forward_ios_rounded,
+              size: 16,
+              color: palette.hint,
             ),
           ],
         ),
-        child: isLoading
-            ? SizedBox.square(
-                dimension: 18,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: colorScheme.onPrimary,
-                ),
-              )
-            : Text(
-                '登录',
-                style: TextStyle(
-                  color: colorScheme.onPrimary,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
       ),
     );
   }
@@ -1868,52 +1285,33 @@ class _QrLoginForm extends StatelessWidget {
   final bool isExpired;
   final VoidCallback onRefresh;
 
-  Widget _buildQrCard(ColorScheme colorScheme) {
+  Widget _buildQrCard(_CqPalette palette) {
     return Container(
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
-        shape: BoxShape.rectangle,
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: .45),
-        ),
+        borderRadius: BorderRadius.circular(22),
       ),
       child: _QrImage(
         imageUrl: qrCode!.imageUrl,
         size: 200,
-        fallbackColor: colorScheme.surfaceContainerHighest,
-        iconColor: colorScheme.onSurfaceVariant,
-        borderRadius: 0,
+        fallbackColor: palette.inputBackground,
+        iconColor: palette.secondaryText,
+        borderRadius: 12,
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
     final palette = _CqPalette.of(context);
-    final cool = ThemeController.instance.isCoolQuack;
 
-    // 不套框：与手机号登录一致的「左上角标题 + 内容」结构。
     return Padding(
-      padding: EdgeInsets.only(top: cool ? 2 : 4),
+      padding: const EdgeInsets.only(top: 2),
       child: Column(
-        crossAxisAlignment: cool
-            ? CrossAxisAlignment.center
-            : CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (!cool) ...[
-            Text(
-              '酷狗概念版APP扫码登录',
-              style: textTheme.titleLarge?.copyWith(
-                color: colorScheme.onSurface,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-            const SizedBox(height: 18),
-          ],
           Center(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -1922,41 +1320,43 @@ class _QrLoginForm extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.all(60),
                     child: CircularProgressIndicator(
-                      color: colorScheme.primary,
+                      strokeWidth: 2.4,
+                      color: palette.accent,
                     ),
                   )
                 else if (qrCode != null && qrCode!.imageUrl.isNotEmpty)
-                  cool
-                      ? _CqGlassCapsule(
-                          height: 244,
-                          radius: 34,
-                          tint: palette.inputBackground.withValues(alpha: .22),
-                          child: Center(child: _buildQrCard(colorScheme)),
-                        )
-                      : _buildQrCard(colorScheme)
+                  Container(
+                    width: 244,
+                    height: 244,
+                    decoration: BoxDecoration(
+                      color: palette.inputBackground,
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    alignment: Alignment.center,
+                    child: _buildQrCard(palette),
+                  )
                 else
                   Container(
                     width: 200,
                     height: 200,
-                    decoration: CqSquircleDecoration(
-                      color: colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.zero,
+                    decoration: BoxDecoration(
+                      color: palette.inputBackground,
+                      borderRadius: BorderRadius.circular(24),
                     ),
                     child: Icon(
                       Icons.qr_code_2_rounded,
                       size: 80,
-                      color: colorScheme.onSurfaceVariant,
+                      color: palette.secondaryText,
                     ),
                   ),
                 if (!statusText.startsWith('请使用酷狗')) ...[
                   const SizedBox(height: 24),
                   Text(
                     statusText,
-                    style: textTheme.bodyMedium?.copyWith(
-                      color: isExpired
-                          ? colorScheme.error
-                          : colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w700,
+                    style: TextStyle(
+                      color: isExpired ? palette.error : palette.secondaryText,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
@@ -1964,40 +1364,23 @@ class _QrLoginForm extends StatelessWidget {
                   const SizedBox(height: 20),
                   GestureDetector(
                     onTap: onRefresh,
-                    child: cool
-                        ? _CqGlassCapsule(
-                            height: 44,
-                            radius: 22,
-                            tint: colorScheme.primary.withValues(alpha: .72),
-                            child: Center(
-                              child: Text(
-                                '刷新二维码',
-                                style: TextStyle(
-                                  color: colorScheme.onPrimary,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 14,
-                                ),
-                              ),
-                            ),
-                          )
-                        : Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 24,
-                              vertical: 12,
-                            ),
-                            decoration: CqSquircleDecoration(
-                              color: colorScheme.primary,
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: Text(
-                              '刷新二维码',
-                              style: TextStyle(
-                                color: colorScheme.onPrimary,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 14,
-                              ),
-                            ),
-                          ),
+                    child: Container(
+                      height: 48,
+                      padding: const EdgeInsets.symmetric(horizontal: 26),
+                      decoration: BoxDecoration(
+                        color: palette.accent,
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        '刷新二维码',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ],

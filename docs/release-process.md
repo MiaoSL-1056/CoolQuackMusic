@@ -41,16 +41,19 @@ Windows 分发无签名要求（不做代码签名），但 Inno 的 `AppId` 一
 | 文件 | 字段 | 示例 |
 |------|------|------|
 | `pubspec.yaml` | `version: x.y.z+code` | `2.5.1+2005001` |
-| `lib/config/app_config.dart` | `appVersion` | `'2.5.1'` |
-| `lib/config/app_config.dart` | `appVersionCode` | `'2005001'` |
+| `lib/config/app_config.dart` | `appVersion` | `'1.1.4(33)'` |
+| `lib/config/app_config.dart` | `appVersionCode` | `'11001004'` |
 
 > ⚠️ **必须在打 tag 之前完成版本号升级**，否则 CI 打出的包内部版本号是旧的，
 > 会导致"关于"页显示错误版本、检查更新逻辑异常。
 
 版本号规则：
-- `versionName`：语义化版本 `major.minor.patch`
-- `versionCode`：`major * 1000000 + minor * 1000 + patch`（如 `2.5.1` → `2005001`，pubspec 写作 `2.5.1+2005001`）
+- 常规 `versionName`：语义化版本 `major.minor.patch`
+- 重置版本线 `versionName`：`major.minor.patch(旧版本映射)`，例如 `1.1.4(33)`；`pubspec.yaml` 仍写 `1.1.4+<code>`，Android 构建脚本再拼接括号后缀
+- 常规 `versionCode`：`major * 1000000 + minor * 1000 + patch`（如 `2.5.1` → `2005001`）
+- 重置版本线 `versionCode` 再加 `10000000` 偏移（如 `1.1.4(33)` → `11001004`），确保可覆盖旧版本线并被更新检查识别
 - 约束：`minor` 与 `patch` 须 `< 1000`（各占 3 位），否则高位进位破坏单调性
+- GitHub 会把 Release 附件名中的括号替换为点，README 的 tag 路径必须将括号编码为 `%28` / `%29`，发版后按实际附件名核对链接
 
 ## 四、更新更新日志
 

@@ -38,7 +38,7 @@ Color discRingTrackColor(ColorScheme scheme) =>
 /// - 页面被不透明路由盖住时 Flutter Overlay 会把该路由的 TickerMode 置 false，
 ///   [TickerProviderStateMixin] 的 Ticker 自动静音，不会在后台页面空转；
 /// - BackdropFilter 只作用于 58px 的小圆盘（不覆盖整条迷你条），面积小，
-///   抵消了离屏合成的开销，用来换用户要求的液态玻璃质感。
+///   抵消离屏合成开销以保留液态玻璃质感。
 class NowPlayingDisc extends StatefulWidget {
   const NowPlayingDisc({
     super.key,

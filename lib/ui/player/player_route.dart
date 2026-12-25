@@ -7,18 +7,16 @@ import '../form_factor.dart';
 import '../pages/player_page.dart';
 
 class PlayerPageRoute<T> extends PageRouteBuilder<T> {
-  PlayerPageRoute({
-    required WidgetBuilder builder,
-    super.settings,
-  }) : super(
-          opaque: false, // 关键：使底层页面保持渲染可见
-          barrierColor: Colors.black45, // 类似 QQ 音乐轻微压暗
-          barrierDismissible: false,
-          pageBuilder: (context, animation, secondaryAnimation) =>
-              builder(context),
-          transitionDuration: const Duration(milliseconds: 300),
-          reverseTransitionDuration: const Duration(milliseconds: 250),
-        );
+  PlayerPageRoute({required WidgetBuilder builder, super.settings})
+    : super(
+        opaque: false, // 关键：使底层页面保持渲染可见
+        barrierColor: Colors.black45, // 类似 QQ 音乐轻微压暗
+        barrierDismissible: false,
+        pageBuilder: (context, animation, secondaryAnimation) =>
+            builder(context),
+        transitionDuration: const Duration(milliseconds: 440),
+        reverseTransitionDuration: const Duration(milliseconds: 340),
+      );
 
   @override
   Widget buildTransitions(
@@ -32,18 +30,23 @@ class PlayerPageRoute<T> extends PageRouteBuilder<T> {
     }
     final curved = CurvedAnimation(
       parent: animation,
-      curve: Curves.easeOutCubic,
+      curve: Curves.easeOutQuint,
       reverseCurve: Curves.easeInCubic,
     );
-    final slide = SlideTransition(
+    return SlideTransition(
       key: const ValueKey('player-route-slide'),
       position: Tween<Offset>(
-        begin: const Offset(0, 1),
+        begin: const Offset(0, .18),
         end: Offset.zero,
       ).animate(curved),
-      child: child,
+      child: ScaleTransition(
+        scale: Tween<double>(begin: .94, end: 1).animate(curved),
+        child: FadeTransition(
+          opacity: Tween<double>(begin: .35, end: 1).animate(curved),
+          child: child,
+        ),
+      ),
     );
-    return slide;
   }
 
   /// 跨平台自适应打开播放页：PC 桌面端或车机横屏双拼模式走普通 MaterialPageRoute，移动端竖屏走 PlayerPageRoute

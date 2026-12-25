@@ -151,11 +151,11 @@ mixin _PlayerVoiceSearch on _PlayerControllerBase {
     }
   }
 
-  /// 语音点歌的用户反馈。
+  /// 语音点歌结果提示。
   ///
   /// 不走 `Toast.info` 直接弹：语音点歌的主场景是车机/锁屏，此时 Flutter 的
   /// 应用内 Toast 要么没有 overlay、要么插进去不渲染（见 toast.dart 的
-  /// navigatorKey 判空），用户等于没收到任何反馈。Android 优先走原生 Toast，
+  /// navigatorKey 判空），结果提示会不可见。Android 优先走原生 Toast，
   /// 其余平台/通道不可用时由服务回落到应用内 Toast。
   void _voiceNotify(String message) {
     debugPrint('[shiyin][voice] 反馈: $message');

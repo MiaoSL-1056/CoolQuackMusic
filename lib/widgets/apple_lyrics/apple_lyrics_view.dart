@@ -21,7 +21,6 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/scheduler.dart';
 
-import '../../core/utils/app_haptics.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/build_flags.dart';
@@ -613,7 +612,7 @@ class _AppleLyricsViewState extends State<AppleLyricsView>
   /// 对 [_blurFade] 做「清晰字快速退场」整形 `1-(1-f)²`：模糊图淡入期间，
   /// 清晰字必须比模糊层更快退场。同样 alpha 下清晰字形的峰值亮度远高于模糊图
   /// （模糊把 alpha 摊开），若按线性交叉淡入，前段必然是「先更白、过一会儿
-  /// 才落到透明度偏好对应的正常色」（用户持续反馈的淡入颜色跳变）。
+  /// 才落到透明度偏好对应的正常色」，表现为淡入颜色跳变。
   double get _clearLayerBlurFade {
     final double f = _blurFade.clamp(0.0, 1.0);
     return 1.0 - (1.0 - f) * (1.0 - f);
@@ -3832,7 +3831,6 @@ class _AppleLyricsViewState extends State<AppleLyricsView>
       index = (_lineTops.length - 1).clamp(0, widget.lines.length - 1);
     }
     if (index >= 0 && index < widget.lines.length) {
-      AppHaptics.tick(HapticCategory.gesture);
       // 点歌词跳播 = 浏览结束：立即退出等待回弹态，模糊层下一帧按新的
       // 播放行重算，不再等 5s 倒计时。
       _scrollController.resumeFollowNow();
@@ -3872,8 +3870,8 @@ class _AppleLyricsViewState extends State<AppleLyricsView>
 
   /// 用户垂直拖动歌词：调用 scrollController.onUserScroll 偏移 posY 并重置 5s 回弹倒计时。
   ///
-  /// 之前只挂了 onTapDown/onTapUp，导致用户无法上下滑动歌词（spec 要求
-  /// 用户滚动后 5s 自动回弹到当前行）。这里补上 onVerticalDragUpdate/End。
+  /// 滚动后 5s 自动回弹到当前行；因此这里监听 onVerticalDragUpdate/End，
+  /// 仅处理点按无法覆盖上下滑动歌词的路径。
   void _onVerticalDragUpdate(DragUpdateDetails details) {
     // 省电模式：用户开始滑动歌词立即解锁帧率限制（保持 120Hz 顺滑滚动）。
     // 必须立刻同步驱动源：取消 60fps Timer、确认 Ticker 在跑，
@@ -4465,7 +4463,7 @@ class _AppleLyricsViewState extends State<AppleLyricsView>
           // 缩放中心补偿（副行层）：pivotClear 与副行块中心相差
           //   d_aux = −(主行高/2 + 形变间隙) + 副行高 × (1 − p)/2
           // p=1 时退化为 −(主行高/2 + gap)：副行图整体需上移 d×(1−scale)，
-          // 否则副行模糊影会比清晰副行低约 4px（用户实测的主要偏差来源）。
+          // 否则副行模糊影会比清晰副行低约 4px。
           final double dyAux =
               LyricLayout.blurPivotShiftAux(
                 mainHeight: mainHeight,

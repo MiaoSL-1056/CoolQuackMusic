@@ -30,6 +30,7 @@ class AppSongRow extends StatefulWidget {
     this.unavailable = false,
     this.onLongPress,
     this.onSecondaryTapDown,
+    this.homeStyle = false,
   });
 
   final Song song;
@@ -41,6 +42,9 @@ class AppSongRow extends StatefulWidget {
 
   /// 桌面端右键按下回调，参数为全局坐标（供桌面锚定菜单定位）。
   final ValueChanged<Offset>? onSecondaryTapDown;
+
+  /// 与推荐页保持一致的歌曲行视觉：48 封面、8/18 外边距、12.5 副标题。
+  final bool homeStyle;
 
   /// 副标题文案；为 null 时用歌手名。
   final String? subtitle;
@@ -100,20 +104,27 @@ class _AppSongRowState extends State<AppSongRow> {
                 player.currentSong?.hash == song.hash;
             final activeColor = colorScheme.primary;
             final mutedColor = colorScheme.onSurface.withValues(alpha: .45);
-            final bgColor = widget.highlighted
-                ? activeColor.withValues(alpha: .10)
-                : active
-                    ? activeColor.withValues(alpha: .08)
-                    : _hovering && !unavailable
-                        ? (isDark
-                            ? Colors.white.withValues(alpha: .06)
-                            : colorScheme.surfaceContainerHighest
-                                .withValues(alpha: .5))
-                        : Colors.transparent;
+            final bgColor = widget.homeStyle
+                ? Colors.transparent
+                : widget.highlighted
+                    ? activeColor.withValues(alpha: .10)
+                    : active
+                        ? activeColor.withValues(alpha: .08)
+                        : _hovering && !unavailable
+                            ? (isDark
+                                ? Colors.white.withValues(alpha: .06)
+                                : colorScheme.surfaceContainerHighest
+                                    .withValues(alpha: .5))
+                            : Colors.transparent;
             // 当前播放/多选高亮整行贴边：去掉圆角与左右留白，由行内
             // 16px 内边距保证封面与高亮左缘的呼吸感。
-            final fullBleed = active || widget.highlighted;
-            final rowRadius = fullBleed ? BorderRadius.zero : BorderRadius.circular(10);
+            final fullBleed =
+                !widget.homeStyle && (active || widget.highlighted);
+            final rowRadius = widget.homeStyle
+                ? BorderRadius.circular(12)
+                : fullBleed
+                    ? BorderRadius.zero
+                    : BorderRadius.circular(10);
             return Container(
               decoration: CqSquircleDecoration(
                 color: bgColor,
@@ -122,7 +133,6 @@ class _AppSongRowState extends State<AppSongRow> {
               child: InkWell(
                 borderRadius: rowRadius,
                 onTap: () {
-                  AppHaptics.lightImpact(HapticCategory.listItem);
                   widget.onTap();
                 },
                 onLongPress: widget.onLongPress == null
@@ -137,8 +147,10 @@ class _AppSongRowState extends State<AppSongRow> {
                     : (details) => widget.onSecondaryTapDown!(details.globalPosition),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 180),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: widget.homeStyle ? 8 : 16,
+                    vertical: widget.homeStyle ? 6 : 7,
+                  ),
                   decoration: CqSquircleDecoration(
                     borderRadius: rowRadius,
                   ),
@@ -149,14 +161,14 @@ class _AppSongRowState extends State<AppSongRow> {
                         const SizedBox(width: 8),
                       ],
                       SizedBox.square(
-                        dimension: 46,
+                        dimension: widget.homeStyle ? 48 : 46,
                         child: Stack(
                           children: [
                             Opacity(
                               opacity: unavailable ? .45 : 1,
                               child: Artwork(
                                 url: song.coverUrl,
-                                size: 46,
+                                size: widget.homeStyle ? 48 : 46,
                                 borderRadius: 8,
                               ),
                             ),
@@ -220,7 +232,7 @@ class _AppSongRowState extends State<AppSongRow> {
                                     fontSize: 15,
                                   ),
                             ),
-                            const SizedBox(height: 2),
+                            SizedBox(height: widget.homeStyle ? 3 : 2),
                             Text(
                               widget.subtitle ?? song.artist,
                               maxLines: 1,
@@ -234,6 +246,7 @@ class _AppSongRowState extends State<AppSongRow> {
                                         : active
                                             ? activeColor.withValues(alpha: .72)
                                             : colorScheme.onSurfaceVariant,
+                                    fontSize: widget.homeStyle ? 12.5 : null,
                                   ),
                             ),
                           ],

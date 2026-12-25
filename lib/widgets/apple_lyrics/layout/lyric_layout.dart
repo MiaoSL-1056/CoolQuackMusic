@@ -11,7 +11,7 @@ import 'package:shiyin_music/core/utils/lyric_wrap_plan.dart';
 /// 参照 spec.md "Requirement: 字号与行距" 与 "行为参数" / "alpha 参数" 章节，
 /// 集中定义所有字号、行距、缩放、弹簧、滚动等布局常量与计算函数。
 ///
-/// 字号与行距支持用户偏好调节（[LyricPreferences]），不再使用固定值。
+/// 字号与行距支持偏好设置调节（[LyricPreferences]），不再使用固定值。
 /// 默认字号 15px，默认行间距系数 1.5（可通过设置页滑块或长按菜单调整）。
 class LyricLayout {
   LyricLayout._();
@@ -43,7 +43,7 @@ class LyricLayout {
 
   // ============== 字号与行高（主行） ==============
 
-  /// 字号：返回用户偏好的字号（[LyricPreferences.fontSize]），并按字重钳可读下限。
+  /// 字号：返回偏好设置中的字号（[LyricPreferences.fontSize]），并按字重钳可读下限。
   ///
   /// 之前是 `max(8vw, 12px)` 固定公式，导致字号过大且不可调。
   /// 现在改为从 [LyricPreferences] 读取，默认 15px，范围 12~30px。
@@ -52,7 +52,7 @@ class LyricLayout {
     return clampReadableFontSize(LyricPreferences.instance.fontSize);
   }
 
-  /// 行高系数：返回用户偏好行高系数（基于 [LyricPreferences.lineSpacing]）。
+  /// 行高系数：返回偏好设置中的行高系数（基于 [LyricPreferences.lineSpacing]）。
   ///
   /// 公式：`lineHeight = (fontSize / defaultFontSize) * lineSpacing`
   /// 例如 fontSize=15, lineSpacing=1.5 → 1.5；
@@ -61,7 +61,7 @@ class LyricLayout {
   /// 之前是固定 1.2，现在支持跟随字号缩放 + 用户调节。
   static double get lineHeight => LyricPreferences.instance.lineHeightMultiplier;
 
-  /// 歌词 fontFamily：返回用户偏好的字体 family（system 模式为 null）。
+  /// 歌词 fontFamily：返回偏好设置中的字体 family（system 模式为 null）。
   ///
   /// 所有歌词渲染/测量路径的 [TextStyle] 必须显式传入此值，否则
   /// TextPainter + Canvas 直接绘制路径不会继承 [ThemeData.fontFamily]。
@@ -70,7 +70,7 @@ class LyricLayout {
   /// （内置 SimHei 已移除；bundled 为废弃遗留值，行为等同 null）
   static String? get fontFamily => LyricPreferences.instance.effectiveFontFamily;
 
-  /// 歌词字重：返回用户偏好的字重。
+  /// 歌词字重：返回偏好设置中的字重。
   ///
   /// 所有歌词渲染/测量路径的 [TextStyle] 必须显式传入此值，
   /// 否则 TextPainter + Canvas 直接绘制路径不会继承 `TextStyle.fontWeight`。
@@ -542,7 +542,7 @@ class LyricLayout {
   /// **旧口径的坑**：此前按「相对默认偏好的比例」缩放（`U ÷ 0.4`），与清晰层的
   /// 绝对基线（`U × 0.5`）不是同一口径——默认偏好下未播模糊行就已比清晰层亮
   /// 2.5 倍（0.5 vs 0.2），未播透明度调得越低偏差越大，观感"下方未播歌词的
-  /// 模糊层偏白"（用户 2026-11-13 反馈）。上方已播行两种口径数值相同，所以只有
+  /// 模糊层偏白"。上方已播行两种口径数值相同，所以只有
   /// 未播行露馅。
   ///
   /// 只压暗不提亮：`Opacity` 上限为 1.0，目标 α 最大 0.5（= 烘焙 α）时系数到顶，

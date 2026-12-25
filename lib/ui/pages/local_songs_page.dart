@@ -566,7 +566,12 @@ class _LocalSongsPageState extends State<LocalSongsPage> {
                               : null,
                         )
                       : ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(0, 0, 0, 120),
+                          padding: EdgeInsets.fromLTRB(
+                            ThemeController.instance.isCoolQuack ? 18 : 0,
+                            0,
+                            ThemeController.instance.isCoolQuack ? 18 : 0,
+                            120,
+                          ),
                           itemCount: filteredSongs.length,
                           separatorBuilder: (_, _) =>
                               const SizedBox(height: 2),
@@ -575,6 +580,7 @@ class _LocalSongsPageState extends State<LocalSongsPage> {
                             queue: filteredSongs,
                             player: widget.player,
                             auth: widget.auth,
+                            homeStyle: ThemeController.instance.isCoolQuack,
                           ),
                         ),
                 ),
@@ -654,6 +660,7 @@ class LocalSongRow extends StatelessWidget {
     required this.queue,
     required this.player,
     required this.auth,
+    this.homeStyle = false,
   });
 
   final Song song;
@@ -662,6 +669,7 @@ class LocalSongRow extends StatelessWidget {
   final List<Song> queue;
   final PlayerController player;
   final AuthController auth;
+  final bool homeStyle;
 
   @override
   Widget build(BuildContext context) {
@@ -671,6 +679,7 @@ class LocalSongRow extends StatelessWidget {
       song: song,
       player: player,
       showDownloadedBadge: false,
+      homeStyle: homeStyle,
       onTap: () {
         if (openPlayerIfSameSong(
           context,

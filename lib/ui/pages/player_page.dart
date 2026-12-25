@@ -30,6 +30,7 @@ import 'artist_detail_page.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
 import '../cool/cool_sheet.dart';
+
 class PlayerPage extends StatefulWidget {
   const PlayerPage({super.key, required this.player, required this.auth});
 
@@ -241,7 +242,7 @@ class _PlayerBodyState extends State<_PlayerBody>
     _dismissController =
         AnimationController(
           vsync: this,
-          duration: const Duration(milliseconds: 250),
+          duration: const Duration(milliseconds: 300),
         )..addListener(() {
           setState(() {
             _dragDistance = _dismissAnimation.value;
@@ -302,7 +303,6 @@ class _PlayerBodyState extends State<_PlayerBody>
     final velocity = details.primaryVelocity ?? 0.0;
     if (_dragDistance > 80.0 || velocity > 800.0) {
       _isDismissing = true;
-      if (mounted) setState(() => _dragDistance = 0.0);
       widget.onClose();
     } else {
       _animateReset();
@@ -323,9 +323,9 @@ class _PlayerBodyState extends State<_PlayerBody>
       return;
     }
     _dismissAnimation = Tween<double>(begin: _dragDistance, end: 0.0).animate(
-      CurvedAnimation(parent: _dismissController, curve: Curves.easeOutCubic),
+      CurvedAnimation(parent: _dismissController, curve: Curves.easeOutBack),
     );
-    _dismissController.duration = const Duration(milliseconds: 250);
+    _dismissController.duration = const Duration(milliseconds: 300);
     _dismissController.forward(from: 0.0);
   }
 
@@ -406,7 +406,9 @@ class _PlayerBodyState extends State<_PlayerBody>
                             ),
                             ColoredBox(
                               color: Colors.black.withValues(
-                                alpha: 1.0 - ThemeController.instance.backgroundOpacity,
+                                alpha:
+                                    1.0 -
+                                    ThemeController.instance.backgroundOpacity,
                               ),
                             ),
                           ],
@@ -465,55 +467,81 @@ class _PlayerBodyState extends State<_PlayerBody>
                                     )
                                   : HorizontalWheelPageScroll(
                                       controller: _pageController,
-                                      child: NotificationListener<ScrollNotification>(
-                                        onNotification: _handlePageScrollNotification,
-                                        child: PageView(
-                                          controller: _pageController,
-                                          allowImplicitScrolling: true,
-                                          onPageChanged: (value) =>
-                                              _setPageState(page: value),
-                                          children: [
-                                            PosterPlayerPage(
-                                              key: const PageStorageKey('poster-player-page'),
-                                              player: widget.player,
-                                              song: widget.song,
-                                              onQueue: widget.onQueue,
-                                              auth: widget.auth,
-                                              onArtistTap: _openArtist,
-                                              isPageVisible: _page == 0 || _pageScrolling,
-                                              onCoverTap: () => _showMoreSheet(context),
-                                              onVerticalDragDown: _onVerticalDragDown,
-                                              onVerticalDragStart: _onVerticalDragStart,
-                                              onVerticalDragUpdate: _onVerticalDragUpdate,
-                                              onVerticalDragEnd: _onVerticalDragEnd,
-                                              onVerticalDragCancel: _onVerticalDragCancel,
-                                              onLyricTap: () {
-                                                if (_pageController.hasClients) {
-                                                  _pageController.animateToPage(
-                                                    1,
-                                                    duration: M3Motion.medium2,
-                                                    curve: M3Motion.emphasized,
-                                                  );
-                                                }
-                                              },
+                                      child:
+                                          NotificationListener<
+                                            ScrollNotification
+                                          >(
+                                            onNotification:
+                                                _handlePageScrollNotification,
+                                            child: PageView(
+                                              controller: _pageController,
+                                              allowImplicitScrolling: true,
+                                              onPageChanged: (value) =>
+                                                  _setPageState(page: value),
+                                              children: [
+                                                PosterPlayerPage(
+                                                  key: const PageStorageKey(
+                                                    'poster-player-page',
+                                                  ),
+                                                  player: widget.player,
+                                                  song: widget.song,
+                                                  onQueue: widget.onQueue,
+                                                  auth: widget.auth,
+                                                  onArtistTap: _openArtist,
+                                                  isPageVisible:
+                                                      _page == 0 ||
+                                                      _pageScrolling,
+                                                  onCoverTap: () =>
+                                                      _showMoreSheet(context),
+                                                  onVerticalDragDown:
+                                                      _onVerticalDragDown,
+                                                  onVerticalDragStart:
+                                                      _onVerticalDragStart,
+                                                  onVerticalDragUpdate:
+                                                      _onVerticalDragUpdate,
+                                                  onVerticalDragEnd:
+                                                      _onVerticalDragEnd,
+                                                  onVerticalDragCancel:
+                                                      _onVerticalDragCancel,
+                                                  onLyricTap: () {
+                                                    if (_pageController
+                                                        .hasClients) {
+                                                      _pageController
+                                                          .animateToPage(
+                                                            1,
+                                                            duration: M3Motion
+                                                                .medium2,
+                                                            curve: M3Motion
+                                                                .emphasized,
+                                                          );
+                                                    }
+                                                  },
+                                                ),
+                                                LyricPlayerPage(
+                                                  key: const PageStorageKey(
+                                                    'lyric-player-page',
+                                                  ),
+                                                  player: widget.player,
+                                                  song: widget.song,
+                                                  isPageVisible:
+                                                      _lyricPageVisible,
+                                                  auth: widget.auth,
+                                                  onArtistTap: _openArtist,
+                                                ),
+                                              ],
                                             ),
-                                            LyricPlayerPage(
-                                              key: const PageStorageKey('lyric-player-page'),
-                                              player: widget.player,
-                                              song: widget.song,
-                                              isPageVisible: _lyricPageVisible,
-                                              auth: widget.auth,
-                                              onArtistTap: _openArtist,
-                                            ),
-                                          ],
-                                        ),
-                                      ),
+                                          ),
                                     ),
                             ),
                             // 底部页签：一长一短两个点（当前页为长条）。
                             if (!useSplitLayout && !isBili)
                               Padding(
-                                padding: const EdgeInsets.fromLTRB(24, 4, 24, 8),
+                                padding: const EdgeInsets.fromLTRB(
+                                  24,
+                                  4,
+                                  24,
+                                  8,
+                                ),
                                 child: Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
@@ -521,13 +549,11 @@ class _PlayerBodyState extends State<_PlayerBody>
                                       AnimatedContainer(
                                         duration:
                                             (MediaQuery.maybeDisableAnimationsOf(
-                                                      context,
-                                                    ) ??
-                                                    false)
-                                                ? Duration.zero
-                                                : const Duration(
-                                                    milliseconds: 220,
-                                                  ),
+                                                  context,
+                                                ) ??
+                                                false)
+                                            ? Duration.zero
+                                            : const Duration(milliseconds: 220),
                                         curve: Curves.easeOutCubic,
                                         margin: const EdgeInsets.symmetric(
                                           horizontal: 4,
@@ -541,8 +567,9 @@ class _PlayerBodyState extends State<_PlayerBody>
                                               : Colors.white.withValues(
                                                   alpha: .38,
                                                 ),
-                                          borderRadius:
-                                              BorderRadius.circular(3),
+                                          borderRadius: BorderRadius.circular(
+                                            3,
+                                          ),
                                         ),
                                       ),
                                   ],

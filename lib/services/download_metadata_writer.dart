@@ -96,8 +96,8 @@ abstract final class DownloadMetadataWriter {
     }
 
     var sidecarWritten = false;
-    // 内嵌成功且用户没要求留副本时不再多写一个文件：`.lrc` 只是
-    // 「标签写不进去」时的退路，以及用户显式勾选的可移植副本。
+    // 内嵌成功且未启用保留副本时不再多写一个文件：`.lrc` 只是
+    // 「标签写不进去」时的退路，以及显式勾选的可移植副本。
     if (hasLyrics && (saveLyricsFile || !tagsWritten)) {
       final sidecar = File(lyricsFilePath(filePath));
       final temporary = File('${sidecar.path}.tmp');

@@ -333,7 +333,7 @@ class PlaybackSettingsSection extends StatelessWidget {
             '${player.lyricMotionStyle.description}',
         onTap: onSelectLyricMotionStyle,
       ),
-      // 歌词样式（issue #42）：车机用户反馈字重/行距/对齐都改不了。
+      // 歌词样式（issue #42）：提供字重 / 行距 / 对齐选项。
       // 与「歌词动效」并列放在最前，两者都是播放页歌词的观感设置。
       //
       // 仅非桌面形态提供：PC 分栏歌词走 DesktopLyricList，不消费

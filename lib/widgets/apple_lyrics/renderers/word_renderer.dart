@@ -637,7 +637,7 @@ class WordRenderer {
   ///
   /// 历史实现让当前行未播字随 factor 插值到 `unplayedOpacity`（默认恰为
   /// 2 倍亮），于是"一句刚切到当前行"时，整行未唱部分会突然亮半档、与下方
-  /// 未播歌词明显不同色（用户 2026-11-13 反馈）。未播就是未播，不应因为
+  /// 未播歌词明显不同色。未播就是未播，不应因为
   /// 所在行是否当前行而变亮；已播字仍按 `brightAlphaFor(factor)` 走亮档。
   double get sweepDarkAlpha => LyricLayout.darkAlphaFor(0.0);
 

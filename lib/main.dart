@@ -1093,8 +1093,8 @@ class _SystemUiOverlay extends StatelessWidget {
 
 /// 纯色（非谷歌）主题：主色直接用种子色，保持鲜艳。
 ///
-/// `ColorScheme.fromSeed` 会把种子色降饱和，用户要「鲜艳」，
-/// 因此在派生结果上覆盖主色族为种子色本身。
+/// `ColorScheme.fromSeed` 会降低种子色饱和度，因此在派生结果上
+/// 用种子色本身覆盖主色族，保持纯色主题的饱和度。
 /// CoolQuack / SaltUI 默认色板：从 SaltColors.defaultLight()/defaultDark() 移植。
 ColorScheme _saltScheme(Brightness brightness) {
   final dark = brightness == Brightness.dark;

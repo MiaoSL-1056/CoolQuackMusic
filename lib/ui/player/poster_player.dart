@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
-import '../../core/utils/app_haptics.dart';
 
 import '../../audio_source/bilibili/bilibili_video_box.dart';
 import '../../audio_source/manager/source_manager.dart';
@@ -125,7 +124,6 @@ class _PosterPlayerPageState extends State<PosterPlayerPage>
             onTap: showVideo
                 ? null
                 : () {
-                    AppHaptics.lightImpact(HapticCategory.gesture);
                     widget.onCoverTap?.call();
                   },
             onLongPress: () => downloadCoverToDownloads(

@@ -229,6 +229,14 @@ String stripVersionTagPrefix(String tag) {
   return t;
 }
 
+bool _isResetGeneration(String version) {
+  return RegExp(r'\(\d+\)$').hasMatch(stripVersionTagPrefix(version).trim());
+}
+
+String _stripResetSuffix(String version) {
+  return stripVersionTagPrefix(version).replaceFirst(RegExp(r'\(\d+\)$'), '');
+}
+
 /// 截掉 Release notes 里的「📥 下载」产物清单区（应用内更新弹窗用）。
 ///
 /// 该区是给 Release 网页访客看的下载指引（各平台产物表格 + sha256
@@ -263,26 +271,33 @@ String stripReleaseDownloadSection(String body) {
   return buffer.toString().trimRight();
 }
 
-/// 是否为"正式版" tag：可选 v 前缀 + 纯数字点分段（`v2.4.0`、`2.4`）。
+/// 是否为"正式版" tag：可选 v 前缀 + 纯数字点分段（`v2.4.0`、`2.4`），
+/// 或重置代版本带旧版本映射括号（`v1.1.4(33)`）。
 ///
 /// 预发布（`v2.6.0-beta`、`2.6.0-rc.1`）与任何带后缀的 tag 都不算——
 /// GitHub API 的 /releases/latest 只返回最新正式版，L2（Atom）/L3（302
 /// 探测）降级路径必须同样过滤，否则 API 限流时降级路径会把 beta 当正式
 /// 更新推给用户，与 L1 的语义不一致。
 bool isStableVersionTag(String tag) {
-  return RegExp(r'^[vV]?\d+(\.\d+)*$').hasMatch(tag.trim());
+  return RegExp(r'^[vV]?\d+(\.\d+)*(\(\d+\))?$').hasMatch(tag.trim());
 }
 
 /// 取语义化版本的前三段整数（不足补 0，忽略预发布/构建号）。
 List<int> _semverParts(String version) {
-  final core = stripVersionTagPrefix(version).split('-').first.split('+').first;
+  final core = _stripResetSuffix(version).split('-').first.split('+').first;
   final segs = core.split('.');
   int at(int i) => i < segs.length ? (int.tryParse(segs[i]) ?? 0) : 0;
   return [at(0), at(1), at(2)];
 }
 
 /// 语义化版本比较：`a<b` → -1，相等 → 0，`a>b` → 1。
+///
+/// 重置代版本（带 `(旧号)` 括号）属于新版本线，固定高于不带括号的旧版本线；
+/// 同一版本线内再按前 3 段语义化版本比较。括号里的旧版本号仅作展示映射。
 int compareSemver(String a, String b) {
+  final resetA = _isResetGeneration(a);
+  final resetB = _isResetGeneration(b);
+  if (resetA != resetB) return resetA ? 1 : -1;
   final pa = _semverParts(a);
   final pb = _semverParts(b);
   for (var i = 0; i < 3; i++) {
@@ -293,6 +308,7 @@ int compareSemver(String a, String b) {
 
 /// 由语义化版本生成一个单调的整数 code
 /// （major*[_kMajorStride] + minor*[_kMinorStride] + patch）。
+/// 重置代版本额外加 [_kResetVersionOffset]，保证能覆盖旧版本线并参与更新比较。
 /// 口径必须与 docs/release-process.md 及 pubspec `+<code>` 后缀一致
 /// （如 2.5.1 → 2005001）：fromGitHubRelease 用它与 AppConfig.appVersionCode
 ///（经 normalizedVersionCode 归一）比较新旧，口径分叉会导致同版本恒判"有更新"。
@@ -303,12 +319,14 @@ int compareSemver(String a, String b) {
 /// 新值最少 7 位数），跨版本升级比较不会倒退。
 int semverToCode(String version) {
   final p = _semverParts(version);
-  return p[0] * _kMajorStride + p[1] * _kMinorStride + p[2];
+  final offset = _isResetGeneration(version) ? _kResetVersionOffset : 0;
+  return offset + p[0] * _kMajorStride + p[1] * _kMinorStride + p[2];
 }
 
 /// 版本码十进制位宽（minor/patch 各占 [_kMinorStride] 的 3 位）。
 const int _kMajorStride = 1000000;
 const int _kMinorStride = 1000;
+const int _kResetVersionOffset = 10000000;
 
 int normalizedVersionCode(Object? value) {
   if (value == null) {

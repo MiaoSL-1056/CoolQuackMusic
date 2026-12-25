@@ -34,19 +34,18 @@ import 'search_song_results.dart';
 import '../theme/coolquack_ui.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
-import '../cool/cool_backdrop.dart';
 import '../widgets/app_background_image.dart';
 import '../cool/cool_sheet.dart';
-/// 搜索页统一过渡：轻量横向滑入，退出时短暂停顿后消失；CQ 下自带不透明
-/// 背景，避免透明搜索页与旧页面重叠。
+
+/// 搜索页统一过渡：CQ 使用共享轴切换，根层背景保持固定；MD3 使用轻量滑入。
 Route<void> searchPageRoute({required WidgetBuilder builder}) {
   return PageRouteBuilder<void>(
-    transitionDuration: const Duration(milliseconds: 220),
-    reverseTransitionDuration: const Duration(milliseconds: 160),
+    transitionDuration: const Duration(milliseconds: 240),
+    reverseTransitionDuration: const Duration(milliseconds: 220),
     pageBuilder: (context, animation, secondaryAnimation) {
       final page = builder(context);
       if (ThemeController.instance.isCoolQuack) {
-        return CoolBackdrop(child: page);
+        return page;
       }
       if (ThemeController.instance.backgroundEnabled &&
           ThemeController.instance.backgroundImagePath != null) {
@@ -56,15 +55,36 @@ Route<void> searchPageRoute({required WidgetBuilder builder}) {
     },
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
       if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return child;
+      if (ThemeController.instance.isCoolQuack) {
+        return AnimatedBuilder(
+          animation: Listenable.merge([animation, secondaryAnimation]),
+          child: child,
+          builder: (context, child) {
+            final enter = Curves.easeOutCubic.transform(
+              animation.value.clamp(0.0, 1.0),
+            );
+            final covered = Curves.easeInOutCubic.transform(
+              secondaryAnimation.value.clamp(0.0, 1.0),
+            );
+            return FractionalTranslation(
+              translation: Offset((1 - enter) - covered, 0),
+              child: child,
+            );
+          },
+        );
+      }
       return AnimatedBuilder(
         animation: animation,
         child: child,
         builder: (context, child) {
-          if (animation.status == AnimationStatus.reverse) return child!;
           final t = Curves.easeOutCubic.transform(animation.value);
+          final reversing = animation.status == AnimationStatus.reverse;
           return FractionalTranslation(
-            translation: Offset((1 - t) * .045, 0),
-            child: child,
+            translation: Offset((reversing ? -1 : 1) * (1 - t) * .045, 0),
+            child: Opacity(
+              opacity: reversing ? animation.value.clamp(0.0, 1.0) : 1,
+              child: child,
+            ),
           );
         },
       );
@@ -79,6 +99,7 @@ class SearchPage extends StatefulWidget {
     required this.auth,
     required this.player,
     this.initialQuery,
+    this.initialSourceId,
     this.embedded = false,
   });
 
@@ -88,6 +109,9 @@ class SearchPage extends StatefulWidget {
 
   /// 进入后立即搜索的关键词（桌面顶栏提交 / 移动端深链）。
   final String? initialQuery;
+
+  /// 初始选中的外部音源；游客入口传 `netease`，登录态默认使用酷狗主源。
+  final String? initialSourceId;
 
   /// 桌面内容区嵌入模式：顶栏已持有搜索框，本页不再展示页内搜索条
   /// 与取消按钮，只保留结果与类型切换。
@@ -155,6 +179,7 @@ class _SearchPageState extends State<SearchPage> {
   void initState() {
     super.initState();
     _focusNode.addListener(_handleFocusChanged);
+    _searchSourceId = widget.initialSourceId;
     final initial = widget.initialQuery?.trim() ?? '';
     if (initial.isNotEmpty) {
       _controller.text = initial;
@@ -486,8 +511,7 @@ class _SearchPageState extends State<SearchPage> {
     // 视为正常提交。
     final current = _controller.text.trim();
     // 兜底：若提交时仍在组词（controller 尚未被 framework 清理），直接判选词。
-    if (_lastComposingText.isNotEmpty &&
-        current == _lastComposingText.trim()) {
+    if (_lastComposingText.isNotEmpty && current == _lastComposingText.trim()) {
       _lastComposingText = '';
       return;
     }
@@ -552,9 +576,7 @@ class _SearchPageState extends State<SearchPage> {
       // 接管并持有队列引用；拷贝一份，避免播放器队列与页面结果列表共享同一
       // List（不替换队列的分支由 playSongKeepingQueue 内部自行拷贝
       // fallbackQueue，无需重复）。
-      unawaited(
-        widget.player.playSong(song, queue: List<Song>.of(_results)),
-      );
+      unawaited(widget.player.playSong(song, queue: List<Song>.of(_results)));
     } else {
       unawaited(
         widget.player.playSongKeepingQueue(song, fallbackQueue: _results),
@@ -573,7 +595,8 @@ class _SearchPageState extends State<SearchPage> {
     final size = MediaQuery.sizeOf(context);
     final isCarLandscape =
         size.width > size.height && ThemeController.instance.carModeEnabled;
-    final inContentArea = widget.embedded ||
+    final inContentArea =
+        widget.embedded ||
         isCarLandscape ||
         ThemeController.instance.isCoolQuack;
     Navigator.of(context, rootNavigator: !inContentArea).push(
@@ -814,7 +837,9 @@ class _SearchPageState extends State<SearchPage> {
                                   label: src.displayName,
                                   selected: current == src.sourceId,
                                   onTap: () {
-                                    setState(() => _searchSourceId = src.sourceId);
+                                    setState(
+                                      () => _searchSourceId = src.sourceId,
+                                    );
                                     final kw = _controller.text.trim();
                                     if (kw.isNotEmpty) _search(kw);
                                   },
@@ -846,10 +871,7 @@ class _SearchPageState extends State<SearchPage> {
                 );
               },
             ),
-              _SearchTypeBar(
-                current: _searchType,
-                onChanged: _switchSearchType,
-              ),
+            _SearchTypeBar(current: _searchType, onChanged: _switchSearchType),
             Expanded(
               child: Center(
                 child: ConstrainedBox(
@@ -910,9 +932,7 @@ class _SearchPageState extends State<SearchPage> {
               ListTile(
                 leading: const Icon(Icons.hub_outlined),
                 title: Text(src.displayName),
-                subtitle: Text(
-                  src.health == SourceHealth.ready ? '可用' : '未就绪',
-                ),
+                subtitle: Text(src.health == SourceHealth.ready ? '可用' : '未就绪'),
                 trailing: _searchSourceId == src.sourceId
                     ? const Icon(Icons.check)
                     : null,
@@ -1049,10 +1069,7 @@ class _SearchPageState extends State<SearchPage> {
     if (_searched && text.isNotEmpty && text == _lastSearchedKeyword) {
       // 搜索失败：与"真无结果"区分，展示错误提示与重试（catch 已清空结果列表）。
       if (_searchError != null) {
-        return _SearchErrorView(
-          keyword: text,
-          onRetry: () => _search(text),
-        );
+        return _SearchErrorView(keyword: text, onRetry: () => _search(text));
       }
       // 按类型显示结果
       // 外部源结果优先展示。
@@ -1180,7 +1197,9 @@ class _SearchPageState extends State<SearchPage> {
                           : MouseCursor.defer,
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque,
-                        onTap: () => setState(() => _historyExpanded = !_historyExpanded),
+                        onTap: () => setState(
+                          () => _historyExpanded = !_historyExpanded,
+                        ),
                         child: Icon(
                           _historyExpanded
                               ? Icons.keyboard_arrow_up_rounded
@@ -1217,19 +1236,19 @@ class _SearchPageState extends State<SearchPage> {
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
-                children: (_historyExpanded
-                        ? _searchHistory
-                        : _searchHistory.take(6))
-                    .map((keyword) {
-                  return _HistoryChip(
-                    keyword: keyword,
-                    onTap: () => _onKeywordTap(keyword),
-                    onDelete: () async {
-                      await _historyService.remove(keyword);
-                      _loadSearchHistory();
-                    },
-                  );
-                }).toList(),
+                children:
+                    (_historyExpanded ? _searchHistory : _searchHistory.take(6))
+                        .map((keyword) {
+                          return _HistoryChip(
+                            keyword: keyword,
+                            onTap: () => _onKeywordTap(keyword),
+                            onDelete: () async {
+                              await _historyService.remove(keyword);
+                              _loadSearchHistory();
+                            },
+                          );
+                        })
+                        .toList(),
               ),
               const SizedBox(height: 24),
             ],
@@ -1268,10 +1287,14 @@ class _SearchPageState extends State<SearchPage> {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: CqSquircleDecoration(
-                color: isDark ? Colors.white.withValues(alpha: .06) : Colors.white,
+                color: isDark
+                    ? Colors.white.withValues(alpha: .06)
+                    : Colors.white,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: isDark ? Colors.white.withValues(alpha: .10) : Colors.white.withValues(alpha: .92),
+                  color: isDark
+                      ? Colors.white.withValues(alpha: .10)
+                      : Colors.white.withValues(alpha: .92),
                   width: 1.1,
                 ),
                 boxShadow: [
@@ -1291,16 +1314,23 @@ class _SearchPageState extends State<SearchPage> {
                         width: 28,
                         height: 28,
                         decoration: CqSquircleDecoration(
-                          color: colorScheme.primary.withValues(alpha: isDark ? .18 : .10),
+                          color: colorScheme.primary.withValues(
+                            alpha: isDark ? .18 : .10,
+                          ),
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: Icon(Icons.history_rounded, size: 16, color: colorScheme.primary),
+                        child: Icon(
+                          Icons.history_rounded,
+                          size: 16,
+                          color: colorScheme.primary,
+                        ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
                           '搜索历史',
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(
                                 fontWeight: FontWeight.w900,
                                 fontSize: 16,
                               ),
@@ -1313,13 +1343,16 @@ class _SearchPageState extends State<SearchPage> {
                               : MouseCursor.defer,
                           child: GestureDetector(
                             behavior: HitTestBehavior.opaque,
-                            onTap: () => setState(() => _historyExpanded = !_historyExpanded),
+                            onTap: () => setState(
+                              () => _historyExpanded = !_historyExpanded,
+                            ),
                             child: Container(
                               padding: const EdgeInsets.all(6),
                               decoration: CqSquircleDecoration(
                                 color: isDark
                                     ? Colors.white.withValues(alpha: .08)
-                                    : colorScheme.surfaceContainerHighest.withValues(alpha: .9),
+                                    : colorScheme.surfaceContainerHighest
+                                          .withValues(alpha: .9),
                                 shape: BoxShape.circle,
                               ),
                               child: Icon(
@@ -1349,10 +1382,17 @@ class _SearchPageState extends State<SearchPage> {
                           child: Container(
                             padding: const EdgeInsets.all(6),
                             decoration: CqSquircleDecoration(
-                              color: isDark ? Colors.white.withValues(alpha: .08) : colorScheme.surfaceContainerHighest.withValues(alpha: .9),
+                              color: isDark
+                                  ? Colors.white.withValues(alpha: .08)
+                                  : colorScheme.surfaceContainerHighest
+                                        .withValues(alpha: .9),
                               shape: BoxShape.circle,
                             ),
-                            child: Icon(Icons.delete_outline_rounded, size: 16, color: colorScheme.onSurfaceVariant),
+                            child: Icon(
+                              Icons.delete_outline_rounded,
+                              size: 16,
+                              color: colorScheme.onSurfaceVariant,
+                            ),
                           ),
                         ),
                       ),
@@ -1362,19 +1402,21 @@ class _SearchPageState extends State<SearchPage> {
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
-                    children: (_historyExpanded
-                            ? _searchHistory
-                            : _searchHistory.take(6))
-                        .map((keyword) {
-                      return _HistoryChip(
-                        keyword: keyword,
-                        onTap: () => _onKeywordTap(keyword),
-                        onDelete: () async {
-                          await _historyService.remove(keyword);
-                          _loadSearchHistory();
-                        },
-                      );
-                    }).toList(),
+                    children:
+                        (_historyExpanded
+                                ? _searchHistory
+                                : _searchHistory.take(6))
+                            .map((keyword) {
+                              return _HistoryChip(
+                                keyword: keyword,
+                                onTap: () => _onKeywordTap(keyword),
+                                onDelete: () async {
+                                  await _historyService.remove(keyword);
+                                  _loadSearchHistory();
+                                },
+                              );
+                            })
+                            .toList(),
                   ),
                 ],
               ),
@@ -1387,10 +1429,14 @@ class _SearchPageState extends State<SearchPage> {
             Container(
               padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
               decoration: CqSquircleDecoration(
-                color: isDark ? Colors.white.withValues(alpha: .06) : Colors.white,
+                color: isDark
+                    ? Colors.white.withValues(alpha: .06)
+                    : Colors.white,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: isDark ? Colors.white.withValues(alpha: .10) : Colors.white.withValues(alpha: .92),
+                  color: isDark
+                      ? Colors.white.withValues(alpha: .10)
+                      : Colors.white.withValues(alpha: .92),
                   width: 1.1,
                 ),
                 boxShadow: [
@@ -1619,18 +1665,24 @@ class _HotSearchPanelState extends State<_HotSearchPanel> {
               width: 28,
               height: 28,
               decoration: CqSquircleDecoration(
-                color: colorScheme.primary.withValues(alpha: isDark ? .18 : .10),
+                color: colorScheme.primary.withValues(
+                  alpha: isDark ? .18 : .10,
+                ),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: Icon(Icons.local_fire_department_rounded, size: 16, color: colorScheme.primary),
+              child: Icon(
+                Icons.local_fire_department_rounded,
+                size: 16,
+                color: colorScheme.primary,
+              ),
             ),
             const SizedBox(width: 10),
             Text(
               '热搜',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w900,
-                    fontSize: 16,
-                  ),
+                fontWeight: FontWeight.w900,
+                fontSize: 16,
+              ),
             ),
             const Spacer(),
             // 当前榜单计数 + 左右切换箭头：切换方式一目了然，
@@ -1638,10 +1690,10 @@ class _HotSearchPanelState extends State<_HotSearchPanel> {
             Text(
               '${page + 1} / ${categories.length}',
               style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
+                color: colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w700,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
             const SizedBox(width: 6),
             _HotPageArrow(
@@ -1800,14 +1852,25 @@ class _CategoryTab extends StatelessWidget {
       duration: const Duration(milliseconds: 180),
       decoration: CqSquircleDecoration(
         color: active
-            ? (isDark ? colorScheme.primary.withValues(alpha: .20) : Colors.white)
+            ? (isDark
+                  ? colorScheme.primary.withValues(alpha: .20)
+                  : Colors.white)
             : Colors.transparent,
         borderRadius: BorderRadius.circular(10),
         border: active && !isDark
-            ? Border.all(color: colorScheme.primary.withValues(alpha: .18), width: 1)
+            ? Border.all(
+                color: colorScheme.primary.withValues(alpha: .18),
+                width: 1,
+              )
             : null,
         boxShadow: active && !isDark
-            ? [BoxShadow(color: Colors.black.withValues(alpha: .06), blurRadius: 8, offset: const Offset(0, 2))]
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: .06),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ]
             : null,
       ),
       child: InkWell(
@@ -1819,10 +1882,12 @@ class _CategoryTab extends StatelessWidget {
           child: Text(
             label,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: active ? colorScheme.primary : colorScheme.onSurfaceVariant,
-                  fontWeight: active ? FontWeight.w800 : FontWeight.w600,
-                  fontSize: 13,
-                ),
+              color: active
+                  ? colorScheme.primary
+                  : colorScheme.onSurfaceVariant,
+              fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+              fontSize: 13,
+            ),
           ),
         ),
       ),
@@ -1849,57 +1914,57 @@ class _CategoryKeywordList extends StatelessWidget {
         return InkWell(
           mouseCursor: isDesktopFormFactor ? SystemMouseCursors.click : null,
           onTap: () => onTap(item.keyword),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 28,
-                      child: Text(
-                        '$rank',
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          fontWeight: _rankWeight(rank),
-                          color: _rankColor(rank, colorScheme),
-                        ),
-                      ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 28,
+                  child: Text(
+                    '$rank',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      fontWeight: _rankWeight(rank),
+                      color: _rankColor(rank, colorScheme),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        item.keyword,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    if (rank <= 3 && item.reason != null && item.reason!.isNotEmpty)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: CqSquircleDecoration(
-                          color: _rankColor(
-                            rank,
-                            colorScheme,
-                          ).withValues(alpha: .14),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          '热',
-                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                            color: _rankColor(rank, colorScheme),
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                  ],
+                  ),
                 ),
-              ),
-            );
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    item.keyword,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                if (rank <= 3 && item.reason != null && item.reason!.isNotEmpty)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: CqSquircleDecoration(
+                      color: _rankColor(
+                        rank,
+                        colorScheme,
+                      ).withValues(alpha: .14),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      '热',
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: _rankColor(rank, colorScheme),
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
       },
     );
   }
@@ -1933,7 +1998,9 @@ class _SuggestionList extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardColor = isDark ? Colors.white.withValues(alpha: .06) : Colors.white;
+    final cardColor = isDark
+        ? Colors.white.withValues(alpha: .06)
+        : Colors.white;
     final query = keyword.trim();
     // 真实 /search/suggest 的 RecordDatas 第一条往往就是输入词本身
     // （{"HintInfo":"周杰伦"}），不去重会和首行「搜索 周杰伦」重复成两行。
@@ -1950,7 +2017,9 @@ class _SuggestionList extends StatelessWidget {
         decoration: CqSquircleDecoration(
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isDark ? Colors.white.withValues(alpha: .10) : Colors.white.withValues(alpha: .92),
+            color: isDark
+                ? Colors.white.withValues(alpha: .10)
+                : Colors.white.withValues(alpha: .92),
             width: 1.1,
           ),
           boxShadow: [
@@ -1978,17 +2047,25 @@ class _SuggestionList extends StatelessWidget {
               // 首行固定「搜索 <关键词>」，点击等价于点搜索。
               if (index == 0) {
                 return ListTile(
-                  mouseCursor:
-                      isDesktopFormFactor ? SystemMouseCursors.click : null,
+                  mouseCursor: isDesktopFormFactor
+                      ? SystemMouseCursors.click
+                      : null,
                   dense: true,
                   leading: Container(
                     width: 32,
                     height: 32,
                     decoration: CqSquircleDecoration(
-                      color: colorScheme.primary.withValues(alpha: isDark ? .18 : .10),
+                      color: colorScheme.primary.withValues(
+                        alpha: isDark ? .18 : .10,
+                      ),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: CqIcon(CqIconKind.search, icon: Icons.search_rounded, size: 16, color: colorScheme.primary),
+                    child: CqIcon(
+                      CqIconKind.search,
+                      icon: Icons.search_rounded,
+                      size: 16,
+                      color: colorScheme.primary,
+                    ),
                   ),
                   title: Text.rich(
                     TextSpan(
@@ -2005,24 +2082,35 @@ class _SuggestionList extends StatelessWidget {
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600, fontSize: 14),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                    ),
                   ),
                   onTap: query.isEmpty ? null : () => onTap(query),
                 );
               }
               final suggestion = items[index - 1];
               return ListTile(
-                mouseCursor:
-                    isDesktopFormFactor ? SystemMouseCursors.click : null,
+                mouseCursor: isDesktopFormFactor
+                    ? SystemMouseCursors.click
+                    : null,
                 dense: true,
                 leading: Container(
                   width: 32,
                   height: 32,
                   decoration: CqSquircleDecoration(
-                    color: colorScheme.primary.withValues(alpha: isDark ? .18 : .10),
+                    color: colorScheme.primary.withValues(
+                      alpha: isDark ? .18 : .10,
+                    ),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: CqIcon(CqIconKind.search, icon: Icons.search_rounded, size: 16, color: colorScheme.primary),
+                  child: CqIcon(
+                    CqIconKind.search,
+                    icon: Icons.search_rounded,
+                    size: 16,
+                    color: colorScheme.primary,
+                  ),
                 ),
                 title: _highlighted(context, suggestion, query),
                 onTap: () => onTap(suggestion),
@@ -2037,10 +2125,9 @@ class _SuggestionList extends StatelessWidget {
   /// 把联想词里命中输入的部分染成主题色加粗。
   Widget _highlighted(BuildContext context, String text, String query) {
     final colorScheme = Theme.of(context).colorScheme;
-    final style = Theme.of(context).textTheme.bodyMedium?.copyWith(
-      fontWeight: FontWeight.w600,
-      fontSize: 14,
-    );
+    final style = Theme.of(
+      context,
+    ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600, fontSize: 14);
     if (query.isEmpty) {
       return Text(
         text,
@@ -2198,7 +2285,9 @@ class _HistoryChip extends StatelessWidget {
         color: isDark ? Colors.white.withValues(alpha: .08) : Colors.white,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: isDark ? Colors.white.withValues(alpha: .10) : colorScheme.outlineVariant.withValues(alpha: .45),
+          color: isDark
+              ? Colors.white.withValues(alpha: .10)
+              : colorScheme.outlineVariant.withValues(alpha: .45),
           width: 1,
         ),
         boxShadow: [
@@ -2216,13 +2305,21 @@ class _HistoryChip extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.only(left: 12, top: 6, bottom: 6, right: 4),
+            padding: const EdgeInsets.only(
+              left: 12,
+              top: 6,
+              bottom: 6,
+              right: 4,
+            ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   keyword,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600, fontSize: 13),
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13,
+                  ),
                 ),
                 const SizedBox(width: 6),
                 MouseRegion(
@@ -2234,10 +2331,18 @@ class _HistoryChip extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.all(3),
                       decoration: CqSquircleDecoration(
-                        color: isDark ? Colors.white.withValues(alpha: .10) : colorScheme.surfaceContainerHighest.withValues(alpha: .9),
+                        color: isDark
+                            ? Colors.white.withValues(alpha: .10)
+                            : colorScheme.surfaceContainerHighest.withValues(
+                                alpha: .9,
+                              ),
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(Icons.close_rounded, size: 12, color: colorScheme.onSurfaceVariant),
+                      child: Icon(
+                        Icons.close_rounded,
+                        size: 12,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 ),
@@ -2441,65 +2546,65 @@ class _ArtistResults extends StatelessWidget {
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () {
-            Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => ArtistDetailPage(
-                  api: api,
-                  auth: auth,
-                  artist: ArtistRef(id: artist.id, name: artist.name),
-                  player: player,
-                ),
-              ),
-            );
-          },
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Row(
-              children: [
-                Artwork(
-                  url: artist.avatarUrl,
-                  size: 52,
-                  borderRadius: 26,
-                  icon: Icons.person_rounded,
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        artist.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: colorScheme.onSurface,
-                        ),
-                      ),
-                      if (artist.songCount > 0) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          '${artist.songCount} 首歌曲',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ],
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => ArtistDetailPage(
+                    api: api,
+                    auth: auth,
+                    artist: ArtistRef(id: artist.id, name: artist.name),
+                    player: player,
                   ),
                 ),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  color: colorScheme.onSurfaceVariant.withValues(alpha: .5),
-                ),
-              ],
+              );
+            },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(
+                children: [
+                  Artwork(
+                    url: artist.avatarUrl,
+                    size: 52,
+                    borderRadius: 26,
+                    icon: Icons.person_rounded,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          artist.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: colorScheme.onSurface,
+                          ),
+                        ),
+                        if (artist.songCount > 0) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            '${artist.songCount} 首歌曲',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    color: colorScheme.onSurfaceVariant.withValues(alpha: .5),
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-      );
-    },
+        );
+      },
     );
   }
 }
@@ -2536,69 +2641,69 @@ class _AlbumResults extends StatelessWidget {
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () {
-            final playlist = PlaylistSummary(
-              id: album.albumId,
-              title: album.albumName,
-              subtitle: album.artistName,
-              coverUrl: album.coverUrl,
-              // 标记专辑侧 ID，使 isCollectedAlbum/albumId 走专辑分支（/album/songs）。
-              sourceListId: album.albumId,
-            );
-            Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => PlaylistDetailPage(
-                  api: api,
-                  auth: auth,
-                  player: player,
-                  playlist: playlist,
-                ),
-              ),
-            );
-          },
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Row(
-              children: [
-                Artwork(url: album.coverUrl, size: 52, borderRadius: 8),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        album.albumName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: colorScheme.onSurface,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        [
-                          if (album.artistName.isNotEmpty) album.artistName,
-                          if (album.songCount > 0) '${album.songCount} 首',
-                        ].join('  '),
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
+              final playlist = PlaylistSummary(
+                id: album.albumId,
+                title: album.albumName,
+                subtitle: album.artistName,
+                coverUrl: album.coverUrl,
+                // 标记专辑侧 ID，使 isCollectedAlbum/albumId 走专辑分支（/album/songs）。
+                sourceListId: album.albumId,
+              );
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => PlaylistDetailPage(
+                    api: api,
+                    auth: auth,
+                    player: player,
+                    playlist: playlist,
                   ),
                 ),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  color: colorScheme.onSurfaceVariant.withValues(alpha: .5),
-                ),
-              ],
+              );
+            },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(
+                children: [
+                  Artwork(url: album.coverUrl, size: 52, borderRadius: 8),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          album.albumName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: colorScheme.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          [
+                            if (album.artistName.isNotEmpty) album.artistName,
+                            if (album.songCount > 0) '${album.songCount} 首',
+                          ].join('  '),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    color: colorScheme.onSurfaceVariant.withValues(alpha: .5),
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-      );
-    },
+        );
+      },
     );
   }
 }
@@ -2804,11 +2909,7 @@ class _BiliFilterBar extends StatelessWidget {
         child: Row(
           children: [
             Expanded(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
             ),
             const Icon(Icons.expand_more, size: 20),
           ],

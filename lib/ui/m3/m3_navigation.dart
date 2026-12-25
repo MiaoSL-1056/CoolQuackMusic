@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import '../../core/utils/app_haptics.dart';
 
 import '../../config/app_config.dart';
 
@@ -81,7 +80,6 @@ class M3NavigationScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     void selectDestination(int index) {
-      AppHaptics.lightImpact(HapticCategory.navigation);
       onDestinationSelected(index);
     }
 
@@ -408,7 +406,6 @@ class _RailMiniPlayer extends StatelessWidget {
                       IconButton(
                         tooltip: '上一首',
                         onPressed: () {
-                          AppHaptics.lightImpact(HapticCategory.transport);
                           player.previous();
                         },
                         icon: const Icon(Icons.skip_previous),
@@ -416,7 +413,6 @@ class _RailMiniPlayer extends StatelessWidget {
                       IconButton.filled(
                         tooltip: player.isPlaying ? '暂停' : '播放',
                         onPressed: () {
-                          AppHaptics.lightImpact(HapticCategory.transport);
                           player.togglePlay();
                         },
                         icon: Icon(
@@ -426,7 +422,6 @@ class _RailMiniPlayer extends StatelessWidget {
                       IconButton(
                         tooltip: '下一首',
                         onPressed: () {
-                          AppHaptics.lightImpact(HapticCategory.transport);
                           player.next();
                         },
                         icon: const Icon(Icons.skip_next),

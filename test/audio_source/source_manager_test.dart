@@ -73,10 +73,21 @@ void main() {
     test('用户明确关闭后保持关闭', () async {
       SharedPreferences.setMockInitialValues({
         'other_sources_enabled': false,
+        'other_sources_default_on_v1': true,
       });
       SourceManager.instance.resetForTest();
       await SourceManager.instance.loadOtherSourcesEnabled();
       expect(SourceManager.instance.otherSourcesEnabled, isFalse);
+    });
+
+    test('旧版本保存的 false 在首次启动时迁移为开启', () async {
+      SharedPreferences.setMockInitialValues({'other_sources_enabled': false});
+      SourceManager.instance.resetForTest();
+      await SourceManager.instance.loadOtherSourcesEnabled();
+      expect(SourceManager.instance.otherSourcesEnabled, isTrue);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool('other_sources_enabled'), isTrue);
+      expect(prefs.getBool('other_sources_default_on_v1'), isTrue);
     });
   });
 
@@ -103,10 +114,10 @@ void main() {
 
   group('SourceManager.aggregateSearch', () {
     setUp(() {
-    SourceManager.instance.resetForTest();
-    // 聚合与回退测试需要「其他音乐源」开启。
-    SourceManager.instance.setOtherSourcesEnabled(true);
-  });
+      SourceManager.instance.resetForTest();
+      // 聚合与回退测试需要「其他音乐源」开启。
+      SourceManager.instance.setOtherSourcesEnabled(true);
+    });
 
     test('跨源去重：同歌保留主源', () async {
       final primary = _FakeSource(
@@ -123,10 +134,12 @@ void main() {
         ..register(primary)
         ..register(bili);
       final groups = await SourceManager.instance.aggregateSearch('晴天');
-      final primaryGroup =
-          groups.firstWhere((g) => g.sourceId == SourceId.primary);
-      final biliGroup =
-          groups.firstWhere((g) => g.sourceId == SourceId.bilibili);
+      final primaryGroup = groups.firstWhere(
+        (g) => g.sourceId == SourceId.primary,
+      );
+      final biliGroup = groups.firstWhere(
+        (g) => g.sourceId == SourceId.bilibili,
+      );
       expect(primaryGroup.items.length, 1);
       // B 站同名结果被去重掉。
       expect(biliGroup.items, isEmpty);
@@ -147,14 +160,8 @@ void main() {
         ..register(broken)
         ..register(ok);
       final groups = await SourceManager.instance.aggregateSearch('歌');
-      expect(
-        groups.firstWhere((g) => g.sourceId == 'broken').failed,
-        isTrue,
-      );
-      expect(
-        groups.firstWhere((g) => g.sourceId == 'ok').items.length,
-        1,
-      );
+      expect(groups.firstWhere((g) => g.sourceId == 'broken').failed, isTrue);
+      expect(groups.firstWhere((g) => g.sourceId == 'ok').items.length, 1);
     });
 
     test('禁用的源不参与聚合', () async {
@@ -171,10 +178,10 @@ void main() {
 
   group('SourceManager.resolvePlayback', () {
     setUp(() {
-    SourceManager.instance.resetForTest();
-    // 聚合与回退测试需要「其他音乐源」开启。
-    SourceManager.instance.setOtherSourcesEnabled(true);
-  });
+      SourceManager.instance.resetForTest();
+      // 聚合与回退测试需要「其他音乐源」开启。
+      SourceManager.instance.setOtherSourcesEnabled(true);
+    });
 
     test('原源可用时不走回退', () async {
       final src = _FakeSource(

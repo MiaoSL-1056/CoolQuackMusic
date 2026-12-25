@@ -3,11 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/app_config.dart';
-import '../../core/utils/app_haptics.dart';
 import '../../services/music_api.dart';
 import '../widgets/toast.dart';
 import '../adaptive_layout.dart';
 import '../../controllers/theme_controller.dart';
+import '../cool/cool_widgets.dart';
 import '../theme/squircle.dart';
 
 /// 许可页只覆盖本地化标题/数量文案，页面结构与 Flutter 官方 LicensePage
@@ -19,9 +19,8 @@ class _LicenseMaterialLocalizations extends DefaultMaterialLocalizations {
   String get licensesPageTitle => '开放源代码许可';
 
   @override
-  String licensesPackageDetailText(int licenseCount) => licenseCount == 1
-      ? '1 项许可'
-      : '$licenseCount 项许可';
+  String licensesPackageDetailText(int licenseCount) =>
+      licenseCount == 1 ? '1 项许可' : '$licenseCount 项许可';
 }
 
 class _LicenseMaterialLocalizationsDelegate
@@ -52,16 +51,12 @@ class AboutPage extends StatefulWidget {
 
 class _AboutPageState extends State<AboutPage> {
   void _openChangelog(BuildContext context) {
-    AppHaptics.click(HapticCategory.navigation);
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => const _AboutChangelogPage(),
-      ),
+      MaterialPageRoute<void>(builder: (_) => const _AboutChangelogPage()),
     );
   }
 
   void _openLicenses(BuildContext context) {
-    AppHaptics.click(HapticCategory.navigation);
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (pageContext) {
@@ -87,9 +82,7 @@ class _AboutPageState extends State<AboutPage> {
                   scrolledUnderElevation: 0,
                 ),
               ),
-              child: const LicensePage(
-                applicationName: '作者MiaoSL',
-              ),
+              child: const LicensePage(applicationName: '作者MiaoSL'),
             ),
           );
         },
@@ -104,93 +97,98 @@ class _AboutPageState extends State<AboutPage> {
     return Scaffold(
       body: AdaptiveContentPadding(
         child: CustomScrollView(
-        slivers: [
-          SliverAppBar(
-            pinned: true,
-            title: const Text('关于'),
-            surfaceTintColor: Colors.transparent,
-            backgroundColor: colorScheme.surface,
-          ),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 20, 24, 10),
-              child: Column(
-                children: [
-                  const _AppLogo(),
-                  const SizedBox(height: 14),
-                  Text(
-                    AppConfig.appName,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 27,
-                      letterSpacing: -.4,
+          slivers: [
+            SliverAppBar(
+              pinned: true,
+              title: const Text('关于'),
+              surfaceTintColor: Colors.transparent,
+              backgroundColor: colorScheme.surface,
+            ),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 20, 24, 10),
+                child: Column(
+                  children: [
+                    const _AppLogo(),
+                    const SizedBox(height: 14),
+                    Text(
+                      AppConfig.appName,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 27,
+                            letterSpacing: -.4,
+                          ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '作者MiaoSL  v${AppConfig.appVersion}版本',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
+                    const SizedBox(height: 4),
+                    Text(
+                      '作者MiaoSL  v${AppConfig.appVersion}版本',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  const _AboutRepoLink(),
-                ],
+                    const SizedBox(height: 2),
+                    const _AboutRepoLink(),
+                  ],
+                ),
               ),
             ),
-          ),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-              child: _AboutMenuCard(
-                children: [
-                  _AboutMenuRow(
-                    label: '更新日志',
-                    trailing: Icon(
-                      Icons.chevron_right_rounded,
-                      size: 20,
-                      color: colorScheme.onSurfaceVariant.withValues(alpha: .65),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                child: _AboutMenuCard(
+                  children: [
+                    _AboutMenuRow(
+                      label: '更新日志',
+                      trailing: Icon(
+                        Icons.chevron_right_rounded,
+                        size: 20,
+                        color: colorScheme.onSurfaceVariant.withValues(
+                          alpha: .65,
+                        ),
+                      ),
+                      onTap: () => _openChangelog(context),
                     ),
-                    onTap: () => _openChangelog(context),
-                  ),
-                  Divider(
-                    height: 1,
-                    indent: 18,
-                    endIndent: 18,
-                    color: colorScheme.outlineVariant.withValues(alpha: .28),
-                  ),
-                  _AboutMenuRow(
-                    label: '开放源代码许可',
-                    trailing: Icon(
-                      Icons.open_in_new_rounded,
-                      size: 17,
-                      color: colorScheme.onSurfaceVariant.withValues(alpha: .75),
+                    Divider(
+                      height: 1,
+                      indent: 18,
+                      endIndent: 18,
+                      color: colorScheme.outlineVariant.withValues(alpha: .28),
                     ),
-                    onTap: () => _openLicenses(context),
-                  ),
-                ],
+                    _AboutMenuRow(
+                      label: '开放源代码许可',
+                      trailing: Icon(
+                        Icons.open_in_new_rounded,
+                        size: 17,
+                        color: colorScheme.onSurfaceVariant.withValues(
+                          alpha: .75,
+                        ),
+                      ),
+                      onTap: () => _openLicenses(context),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-          const SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(16, 22, 16, 0),
-              child: _AboutFooter(),
+            const SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(16, 22, 16, 0),
+                child: _AboutFooter(),
+              ),
             ),
-          ),
-          SliverToBoxAdapter(
-            child: SizedBox(
-              height: ThemeController.instance.isCoolQuack ? 140 : 24,
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: ThemeController.instance.isCoolQuack ? 140 : 24,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
-  );
+    );
   }
 }
 
@@ -279,7 +277,6 @@ class _AboutRepoLink extends StatelessWidget {
 
 /// 打开外部链接：统一走已有 url_launcher 逻辑，失败时给出友好提示。
 Future<void> _openAboutLink(BuildContext context, String url) async {
-  AppHaptics.click(HapticCategory.navigation);
   final uri = Uri.tryParse(url);
   if (uri == null) {
     Toast.error('链接无效，无法打开');
@@ -316,7 +313,7 @@ class ChangelogVersion {
   ///
   /// update.md 仍是全量发布历史（发版照常追加），这里只决定关于页铺到哪
   /// 一代——版本信息越滚越长会让这一页变成流水账。要放开更早历史改这里。
-  static const String oldestShownVersion = 'v2.4.0';
+  static const String oldestShownVersion = 'v1.31';
 
   /// 解析 markdown 更新日志，按 `## vX.X.X` 分块。
   static List<ChangelogVersion> parse(String content) {
@@ -329,20 +326,24 @@ class ChangelogVersion {
       final line = rawLine.trim();
       if (line.startsWith('## ') && line.contains(RegExp(r'v\d+\.\d+'))) {
         if (currentVersion.isNotEmpty) {
-          versions.add(ChangelogVersion(
-            version: currentVersion['version'] as String,
-            date: currentVersion['date'] as String?,
-            lines: List<String>.from(currentLines),
-          ));
+          versions.add(
+            ChangelogVersion(
+              version: currentVersion['version'] as String,
+              date: currentVersion['date'] as String?,
+              lines: List<String>.from(currentLines),
+            ),
+          );
         }
         final header = line.substring(3).trim();
-        final match = RegExp(r'(v\d+\.\d+(?:\.\d+)?)(.*)').firstMatch(header);
+        final match = RegExp(
+          r'(v\d+\.\d+(?:\.\d+)?(?:\(\d+\))?)(.*)',
+        ).firstMatch(header);
         currentVersion = {
           'version': match?.group(1) ?? header,
           'date': (match?.group(2) ?? '').trim().replaceAll(
-                RegExp(r'^[\s\-—:：]+'),
-                '',
-              ),
+            RegExp(r'^[\s\-—:：]+'),
+            '',
+          ),
         };
         currentLines = [];
         continue;
@@ -360,11 +361,13 @@ class ChangelogVersion {
     }
 
     if (currentVersion.isNotEmpty) {
-      versions.add(ChangelogVersion(
-        version: currentVersion['version'] as String,
-        date: currentVersion['date'] as String?,
-        lines: List<String>.from(currentLines),
-      ));
+      versions.add(
+        ChangelogVersion(
+          version: currentVersion['version'] as String,
+          date: currentVersion['date'] as String?,
+          lines: List<String>.from(currentLines),
+        ),
+      );
     }
 
     return versions;
@@ -380,14 +383,24 @@ class ChangelogVersion {
     ];
   }
 
-  /// 版本号比较（`v1.2.3` 形态，段数不足按 0 补）：a > b 返回正数、相等 0、
-  /// a < b 返回负数。非数字段（如 `v2.4.0-beta`）按前缀数字解析。
+  /// 版本号比较（`v1.2.3` / `v1.1.4(33)` 形态，段数不足按 0 补）：
+  /// a > b 返回正数、相等 0、a < b 返回负数。
+  ///
+  /// 带括号的重置代版本固定高于非重置代；括号与后续非数字后缀不参与段比较。
   static int _compareVersions(String a, String b) {
-    List<int> segments(String version) => [
-      for (final segment
-          in version.replaceFirst(RegExp(r'^[vV]'), '').split('.'))
-        int.tryParse(RegExp(r'^\d+').stringMatch(segment) ?? '') ?? 0,
-    ];
+    bool isReset(String version) =>
+        RegExp(r'\(\d+\)\s*$').hasMatch(version.trim());
+    if (isReset(a) != isReset(b)) return isReset(a) ? 1 : -1;
+    List<int> segments(String version) {
+      final core = version
+          .replaceFirst(RegExp(r'^[vV]'), '')
+          .replaceFirst(RegExp(r'\(\d+\)'), '');
+      return [
+        for (final segment in core.split('.'))
+          int.tryParse(RegExp(r'^\d+').stringMatch(segment) ?? '') ?? 0,
+      ];
+    }
+
     final left = segments(a);
     final right = segments(b);
     for (var i = 0; i < 3; i++) {
@@ -404,28 +417,21 @@ class ChangelogVersion {
 /// 与根目录 [update.md] 同步维护：发版时两处都要加上本版条目。
 const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
-    tag: 'v1.33',
+    tag: 'v1.1.4(33)',
     expanded: true,
-    body: '修复全局触摸失焦把刚聚焦的输入框清掉：登录框、搜索框一次点击即可聚焦；'
-        '修复手机号绑定多账号时 34176 被当成“没有注册账号”：Dart 与 Rust 同时识别 34175/34176 多账号信封并进入候选账号选择，候选列表缺失时给出清晰错误；'
-        'CQ 登录页简化并液态玻璃化：干净的浅/深渐变底，玻璃输入胶囊、主按钮、跳过、关闭和扫码二维码卡片；'
-        'CQ 侧栏“下载”入口改为“本地音乐”，本地音乐页支持嵌入壳层，免登录默认显示本地音乐，游客首页仍可从侧栏进入；'
-        '其他音乐源开关默认开启；移除 CoolQuack 背景默认的白色装饰色团和免登录页底部注释。',
-  ),
-  _ChangelogVersion(
-    tag: 'v1.32',
-    expanded: false,
-    body: 'CQ 登录页新增“但我并不需要”醒目免登录按钮，免登录后只显示游客首页、下载、设置、关于，不显示推荐/收藏/我的页面并锁定主题切换；'
-        '登录页适配明暗模式，移除帮助与根返回按钮，手机号/验证码整胶囊可点聚焦；'
-        'CQ 推荐页右滑内容优先，横向内容到左边缘后再打开侧栏；'
-        '底部弹层最高高度抬高到约 88%，按钮外边距增加虚化；'
-        '底部播放框显示/收起增加淡入上滑，播放页打开/收起重置为标准上滑/下滑；'
-        '关于页作者/版本行与许可页作者信息调整。',
+    warning: '登录/音源反复返工，拖慢验收并浪费你时间',
+    body:
+        '本版合并此前返工中的积极更新：登录页只保留 CoolQuack 平面简洁设计并实时反馈登录状态，关闭手机号/验证码自动填充（20028 改为明确安全验证提示）；'
+        '免登录默认网易云、登录后默认酷狗主源，其他音乐源默认开启；'
+        '侧栏改为“本地”并采用玻璃大圆角与彩色图标，本地列表与推荐页样式一致；'
+        '自定义背景固定单层，重写底栏与播放页展开收起、页面退场；震动仅保留长按；'
+        '顶栏菜单加大并跟随明暗；更新日志玻璃化，下载源移除失效镜像并经 jsDelivr 回退。',
   ),
   _ChangelogVersion(
     tag: 'v1.31',
     expanded: false,
-    body: '重做全局背景：修复白天模式黑色压图，补齐 M3 壳层、首页、我的、推荐歌单、新歌、搜索、歌曲详情、关于/更新日志页面透明，自定义背景图真正全局持续显示；'
+    body:
+        '重做全局背景：修复白天模式黑色压图，补齐 M3 壳层、首页、我的、推荐歌单、新歌、搜索、歌曲详情、关于/更新日志页面透明，自定义背景图真正全局持续显示；'
         'CQ 根页签右滑改用原始指针监听，横向歌单与缓存内容下也能可靠打开侧栏；'
         'CQ 登录页补状态栏图标与根路由返回行为；许可页中文化与更新日志紧凑列表；'
         '侧栏震动去重，并补充右滑/背景/登录状态栏回归测试。',
@@ -433,7 +439,8 @@ const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
     tag: 'v1.30',
     expanded: false,
-    body: 'CQ 主内容区右滑恢复打开侧栏；退出页面改为短暂停顿；滚动内容中的玻璃账号卡与歌单横幅改为实时磨砂，修复白天模式发黑；'
+    body:
+        'CQ 主内容区右滑恢复打开侧栏；退出页面改为短暂停顿；滚动内容中的玻璃账号卡与歌单横幅改为实时磨砂，修复白天模式发黑；'
         '降低玻璃折射强度，减轻边缘文字扭曲；自定义背景图升级为全局背景，背景光斑恢复白色；'
         'CQ 登录页按深色参考图重做；关于页简介改为仓库链接，开源许可改用不透明可读页面，更新日志改为版本卡片列表；'
         'CoolQuack 与 MD3 分别记忆启动页，MD3 切到 CQ 默认收藏；歌词视口上下边缘渐隐，字号弹层去掉双层框和百分比气泡；'
@@ -442,7 +449,8 @@ const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
     tag: 'v1.29',
     expanded: false,
-    body: '修复账号恢复/切号缓存竞态、CQ 收藏列表红心同步、各类旧请求覆盖；'
+    body:
+        '修复账号恢复/切号缓存竞态、CQ 收藏列表红心同步、各类旧请求覆盖；'
         'Android 音频采集安全释放与权限 Future 收尾；播放页/首页动画尊重减少动画；'
         'M3 宽屏播放入口、CQ 抽屉边缘手势、分页重试、历史/统计重试、窄屏 M3 布局；'
         '补齐 macOS network entitlement、Windows Rust 配置、iOS Intel 模拟器与发布门禁。',
@@ -450,7 +458,8 @@ const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
     tag: 'v1.28',
     expanded: false,
-    body: 'CQ 大面积玻璃恢复真实折射并降低磨砂云团，消除被折射文字的灰边；'
+    body:
+        'CQ 大面积玻璃恢复真实折射并降低磨砂云团，消除被折射文字的灰边；'
         '液态玻璃开关关闭后改为磨砂玻璃（仅关闭折射）；'
         '设置页等页面转场用不透明背景+水平滑入，不再透明重合；'
         '主题切换新增“深色界面”开关并强制壳层刷新；修正根层包装导致 CQ 全局底色此前不生效的问题；全应用圆角升级为苹果式大圆角。',
@@ -458,21 +467,24 @@ const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
     tag: 'v1.27',
     expanded: false,
-    body: 'CQ 切页去灰闪，玻璃改为实时模糊并去除白色高光/灰边与锯齿，新增液态玻璃开关；'
+    body:
+        'CQ 切页去灰闪，玻璃改为实时模糊并去除白色高光/灰边与锯齿，新增液态玻璃开关；'
         '侧栏和底部长播放框在页面间常驻，移除右下角圆唱片；设置分类容器化、去多余副标题，关于页与登录页重构；'
         '启动页「下载」修复；MD3 字体还原并调整我的页标题；音质选择按钮文字居中。',
   ),
   _ChangelogVersion(
     tag: 'v1.26',
     expanded: false,
-    body: '液态玻璃去掉白色边缘高光与灰色暗边，改为高饱和折射颜色并加入少量磨砂；详情弹层更不透明、顶部留白加大；'
+    body:
+        '液态玻璃去掉白色边缘高光与灰色暗边，改为高饱和折射颜色并加入少量磨砂；详情弹层更不透明、顶部留白加大；'
         'CQ 侧栏取消独立底色和边框；修复 CQ 深浅色切换、定位滚动抽搐、登录页重复叉号；'
         '底栏迷你播放器整框上下拖动，整页从胶囊展开成播放页并收回。',
   ),
   _ChangelogVersion(
     tag: 'v1.25',
     expanded: false,
-    body: 'CoolQuack 侧边栏缩窄、展开收起加速、选中项玻璃胶囊；新增明暗切换；推荐页改为整页纵向（推荐→新歌速递→排行榜→电台）；'
+    body:
+        'CoolQuack 侧边栏缩窄、展开收起加速、选中项玻璃胶囊；新增明暗切换；推荐页改为整页纵向（推荐→新歌速递→排行榜→电台）；'
         '底部胶囊支持放大进入播放页与收起动画，右上加玻璃定位；设置与弹层玻璃化；'
         '我的页显示用户信息/未登录状态；登录页简洁化；歌曲列表长按操作面板；搜索加载更多移至列表底部；'
         '当前播放高亮贴边并保留封面边距；MD3 字体与 CQ 一致。',
@@ -480,13 +492,15 @@ const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
     tag: 'v1.24',
     expanded: false,
-    body: 'CoolQuack 主页去掉标题栏下方的收藏/下载按钮；主页右划拉出侧边栏、左划收回（不变暗）；'
+    body:
+        'CoolQuack 主页去掉标题栏下方的收藏/下载按钮；主页右划拉出侧边栏、左划收回（不变暗）；'
         '推荐页改用 MD3 首页结构并保留 squircle 圆角；标题栏及搜索栏的搜索按钮简化为放大镜图标。',
   ),
   _ChangelogVersion(
     tag: 'v1.23',
     expanded: false,
-    body: '默认主题改为 CoolQuack，原默认改名 MD3主题；两套主题的普通圆角全部改为连续曲率 squircle（同心圆角）；'
+    body:
+        '默认主题改为 CoolQuack，原默认改名 MD3主题；两套主题的普通圆角全部改为连续曲率 squircle（同心圆角）；'
         'CoolQuack 新增简洁推荐页、重做侧边栏（主页/我的/推荐 + 设置/关于，贴边推出不变暗）与顶部/底部玻璃虚化；'
         '唱片圆形、队列选中项贴边；播放器恢复 Material 实心图标；进度条去半透明圆点、音质框统一半透明灰；'
         'B站清晰度显示实际画质并移除不可达档位；启动页选项随主题变化、CQ 隐藏主题色切换、设置彩色图标、字体同步 MD3；'
@@ -495,13 +509,15 @@ const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
     tag: 'v1.22',
     expanded: false,
-    body: '浅色模式次要文字对比度提到 4.66:1、强调蓝提到 5.11:1（标准文本 ≥4.5:1）；'
+    body:
+        '浅色模式次要文字对比度提到 4.66:1、强调蓝提到 5.11:1（标准文本 ≥4.5:1）；'
         'CoolPress 按压与侧边栏 peek/展开的弹簧动画尊重系统「减弱动效」，降级为直接落位。',
   ),
   _ChangelogVersion(
     tag: 'v1.21',
     expanded: false,
-    body: '默认开屏改为极简「收藏」页（单列收藏歌曲）；侧边栏精简为「首页 / 我的 / 设置」，'
+    body:
+        '默认开屏改为极简「收藏」页（单列收藏歌曲）；侧边栏精简为「首页 / 我的 / 设置」，'
         '左边缘拖拽轻量露出（peek）后继续拖或点击展开、松手弹簧回弹，主内容轻微位移变暗；'
         '中性极简配色（#F5F5F7 / #1C1C1E / #007AFF）；底层保留 squircle 连续曲率；'
         '菜单/搜索圆钮、侧边栏、迷你播放器胶囊使用液态玻璃；弹簧按压与流体动效。',
@@ -509,7 +525,8 @@ const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
     tag: 'v1.20',
     expanded: false,
-    body: 'CoolQuack 主题整体重写（第一批）：弃用旧皮肤，新建独立设计系统（暖纸底/墨色/琥珀）；'
+    body:
+        'CoolQuack 主题整体重写（第一批）：弃用旧皮肤，新建独立设计系统（暖纸底/墨色/琥珀）；'
         '新壳层（大标题 + 玻璃图标按钮 + 玻璃 dock + 唱片）、新首页（每日推荐大图/歌单横排/热门排行/推荐卡片 + 推荐/排行榜/电台分区）、'
         '新我的页（头像卡 / 鸭子图标入口 / 云盘 / 歌单分组）；组件换 squircle + liquid_glass_widgets 玻璃 + Lucide 图标 + 弹簧按压。'
         '搜索/播放/设置/关于/歌单详情下一批重写。',
@@ -517,35 +534,40 @@ const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
     tag: 'v1.19',
     expanded: false,
-    body: '字体改为思源黑体（Source Han Sans SC / Noto Sans SC）并恢复原字重；圆角全面替换为 Apple 连续曲率 squircle（RoundedSuperellipseBorder），'
+    body:
+        '字体改为思源黑体（Source Han Sans SC / Noto Sans SC）并恢复原字重；圆角全面替换为 Apple 连续曲率 squircle（RoundedSuperellipseBorder），'
         '导航内层保持同心圆角；CoolQuack 导航层使用 liquid_glass_widgets 真实液态玻璃（底栏/搜索栏/设置按钮/导入弹窗）；'
         '底部切页改 GlassSpring 弹簧物理，设置按钮按压缩放，减弱动效时降级。',
   ),
   _ChangelogVersion(
     tag: 'v1.18',
     expanded: false,
-    body: '回退自制液态玻璃参数，直接移植 SaltUI 令牌（Salt 配色、8/16/24 圆角、16/12/24 字号、玻璃 tint 与 16 模糊）；'
+    body:
+        '回退自制液态玻璃参数，直接移植 SaltUI 令牌（Salt 配色、8/16/24 圆角、16/12/24 字号、玻璃 tint 与 16 模糊）；'
         '移除自制渐变与卡片模糊，设置/关于/主题卡片改 Salt RoundedColumn 结构；'
         '字体移除 MiSans Semibold/Bold，仅保留 Regular/Medium，正文行高 1.5，标题/按钮/标签字重降为 500/600，修复文字过粗成团。',
   ),
   _ChangelogVersion(
     tag: 'v1.17',
     expanded: false,
-    body: '字体全部改为 MiSans；修复网易云封面（网络图片统一浏览器 UA）；修复 CoolQuack 搜索页与主页重合，'
+    body:
+        '字体全部改为 MiSans；修复网易云封面（网络图片统一浏览器 UA）；修复 CoolQuack 搜索页与主页重合，'
         '搜索跳转统一淡入/上浮/缩放动画；搜索页“音乐源”文字调细；CoolQuack 继续 Salt Player 液态玻璃化：'
         'Lucide 图标、玻璃底栏、半透明色板、模糊封面背景、玻璃图标按钮、全局淡入缩放转场。',
   ),
   _ChangelogVersion(
     tag: 'v1.16',
     expanded: false,
-    body: 'CoolQuack 主题升级为液态玻璃风格（半透明/模糊/大圆角/无硬描边），与 Google M3 区分并保留鸭子图标；'
+    body:
+        'CoolQuack 主题升级为液态玻璃风格（半透明/模糊/大圆角/无硬描边），与 Google M3 区分并保留鸭子图标；'
         '搜索按钮独立并与左侧识曲按钮对称，主题色圆边框；默认字体改为 Inter + 霞鹜975黑体，设置加“使用系统字体”开关；'
         '小按钮去描边改色块；我的页分组展开动画；网易云封面逐首兜底；洛雪脚本导入兼容 /*! 头注释并增加镜像下载兜底。',
   ),
   _ChangelogVersion(
     tag: 'v1.15',
     expanded: false,
-    body: '定位按钮缩小；B站控制栏回退居中并移除循环模式按钮（默认播完暂停）；搜索按钮放大为圆形并与搜索框圆角齐平；'
+    body:
+        '定位按钮缩小；B站控制栏回退居中并移除循环模式按钮（默认播完暂停）；搜索按钮放大为圆形并与搜索框圆角齐平；'
         '关于页放大 Logo/名称并在更新日志下方加回参考项目框；界面中的分隔点替换为空格；云盘图标改浅主题色底+空心线云；'
         '快捷卡片描边恢复；唱片恢复灰色未播放底轨；B站视频退后台/退出界面不暂停不切音乐，离开页面后继续、重进复用；'
         '全屏弹幕开关与播放页双向同步；唱片通过 Hero 跨页面持续显示并带移动动画。',
@@ -553,7 +575,8 @@ const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
     tag: 'v1.14',
     expanded: false,
-    body: 'CoolQuack 主题无黑框卡通化，谷歌风格配色默认关闭；首页/我的唱片固定、设置按钮固定、标题左右淡入滑入。'
+    body:
+        'CoolQuack 主题无黑框卡通化，谷歌风格配色默认关闭；首页/我的唱片固定、设置按钮固定、标题左右淡入滑入。'
         '搜索按钮改图五原图大圆角并贴合搜索框；音乐源直接显示 bilibili/网易云，源切换改灰色短线 Tab；移除来源标识框。'
         '唱片去高光/射线与两圈灰线；我的页图标大小回退、去灰色描边、云盘白底主题色大云；关于页紧凑化。'
         'B站强制专属播放器，上一曲/暂停/下一曲左移并新增列表/单曲/停止切换；弹幕不常亮；全屏按比例横屏；'
@@ -562,7 +585,8 @@ const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
     tag: 'v1.13',
     expanded: false,
-    body: '应用名改为 CoolQuack，包名改为 coolquack.miaosl.cxy（仓库仍为 CoolQuackMusic）。'
+    body:
+        '应用名改为 CoolQuack，包名改为 coolquack.miaosl.cxy（仓库仍为 CoolQuackMusic）。'
         'CoolQuack 主题改为无黑框卡通风格，并固定启用谷歌风格配色；进度条回退到 v1.8 样式；'
         '搜索按钮改用图五鸭子（听歌识曲恢复原样）；唱片去掉高光/折射线只留毛玻璃，封面正确 1:1 裁剪；'
         '增大我的页四个图标；首页回退音乐推荐与滚动显隐，保留间距缩减；'
@@ -572,7 +596,8 @@ const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
     tag: 'v1.12',
     expanded: false,
-    body: '应用与 GitHub 仓库更名为 CoolQuackMusic。重置 CoolQuack 主题：固定默认主题色与日间模式，'
+    body:
+        '应用与 GitHub 仓库更名为 CoolQuackMusic。重置 CoolQuack 主题：固定默认主题色与日间模式，'
         '收藏/历史/本地/已下载改用图一–图四原图（无阴影），首页搜索按钮图五抠图并冒出，'
         '按钮改为卡通风格，切回默认全部复原。唱片玻璃外径至进度环外沿、其他页面右下对齐、'
         '定位按钮同尺寸置顶、封面 1:1 裁切；圆头与轨道同宽。首页“新歌速递”改为“音乐推荐”'
@@ -582,7 +607,8 @@ const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
     tag: 'v1.11',
     expanded: false,
-    body: '移除 CoolQuack 界面主题，恢复默认 Material 图标；保留新图标与图二默认封面。'
+    body:
+        '移除 CoolQuack 界面主题，恢复默认 Material 图标；保留新图标与图二默认封面。'
         '长按播放页封面可下载封面图；进度条改为自绘小圆头（点击播放淡入、随进度伸长），'
         '修复 Impeller 半透明圆头；B站选集按所选 cid 解析，修复切集仍播第一集；'
         '其他页面唱片放大并移到右下角（液态玻璃盘面），底栏胶囊实时跟手与图标过渡；'
@@ -591,7 +617,8 @@ const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
     tag: 'v1.10',
     expanded: false,
-    body: '新增「界面主题」：默认 / CoolQuack，CoolQuack 使用鸭子图标、按钮与封面素材，'
+    body:
+        '新增「界面主题」：默认 / CoolQuack，CoolQuack 使用鸭子图标、按钮与封面素材，'
         '固定默认主题色 #6399FC，切回默认界面全部恢复；应用图标/关于页/GitHub Logo 换成新头像，'
         '默认唱片封面换成图二；B站播放页评论回到左滑第二页，第一页按音乐模式重排——进度条放到'
         '播放/暂停上方、全屏移入下方控制行、播放区不再有按钮，「看视频/听音乐」按钮更显眼；'
@@ -600,7 +627,8 @@ const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
     tag: 'v1.9',
     expanded: false,
-    body: '应用更名为 CoolQuack（现 CoolQuackMusic，包名 kggm.miaosl.cxy 保持不变）；'
+    body:
+        '应用更名为 CoolQuack（现 CoolQuackMusic，包名 kggm.miaosl.cxy 保持不变）；'
         '默认主题色改为 #6399FC，旧默认配色自动跟随；'
         '关于页重排为「参考项目 → 免责声明 → 更新日志」，版本说明下方新增'
         'GitHub 仓库入口，历史版本收起时标题栏更紧凑；'
@@ -613,14 +641,16 @@ const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
     tag: 'v1.8',
     expanded: false,
-    body: 'bilibili源新增「视频样式 / 传统音乐样式」开关（设置 → 音乐源）；'
+    body:
+        'bilibili源新增「视频样式 / 传统音乐样式」开关（设置 → 音乐源）；'
         '传统音乐样式下封面按 1:1 裁切（不拉伸）；'
         '新增外部音源歌词源：网易云直取，bilibili 通过网易云检索匹配。',
   ),
   _ChangelogVersion(
     tag: 'v1.7',
     expanded: false,
-    body: 'B站源播放页改为专用布局：标题在封面上方、封面/视频原比例贴边；'
+    body:
+        'B站源播放页改为专用布局：标题在封面上方、封面/视频原比例贴边；'
         '去掉歌词块/收藏/四个功能键，进度条与上下曲上移，'
         '下方为清晰度、弹幕、选集、视频/音乐下载；右滑显示评论；'
         '播放视频按钮带灰色圆角遮罩；视频页简约化并可全屏；'
@@ -631,7 +661,8 @@ const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
     tag: 'v1.6',
     expanded: false,
-    body: '仅保留确定可用的音源，按 〇一、〇二 编号；'
+    body:
+        '仅保留确定可用的音源，按 〇一、〇二 编号；'
         'B站视频播放、画质与音频下载移入原播放页（点击封面角标切换）；'
         '搜索栏下方音源行改为「图标 + 使用 + 选择框 + 音乐源 + 开关」；'
         '搜索框描边改为底栏胶囊同款灰色粗描边；'
@@ -640,13 +671,15 @@ const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
     tag: 'v1.5',
     expanded: false,
-    body: '新增 O7–O10 音源（网易云官方 Web API，已实测搜索/播放/歌词可用）；'
+    body:
+        '新增 O7–O10 音源（网易云官方 Web API，已实测搜索/播放/歌词可用）；'
         'B站视频页新增「下载音频」并可选音质。',
   ),
   _ChangelogVersion(
     tag: 'v1.4',
     expanded: false,
-    body: '搜索结果支持「加载更多」（不再只有一页）；'
+    body:
+        '搜索结果支持「加载更多」（不再只有一页）；'
         '下载可选同时保存封面；B站源支持视频播放与画质选择，'
         '搜索页为 B站增加排序/时长筛选（其他源保持原样）；'
         '新增 O1–O6 系列音源（公开 Meting 实例）。',
@@ -654,7 +687,8 @@ const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
     tag: 'v1.3',
     expanded: false,
-    body: '新增内置「花濑音乐」音源（music.api.hoilai.cn）：'
+    body:
+        '新增内置「花濑音乐」音源（music.api.hoilai.cn）：'
         '搜索 + 播放地址，复用酷狗登录凭证，无需重复登录；'
         '音源管理页可单独扫码登录。'
         'B站封面统一裁成 1:1 显示。',
@@ -662,7 +696,8 @@ const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
     tag: 'v1.2',
     expanded: false,
-    body: 'B站源改用官方 stream 接口并按码率选轨，代理带上 '
+    body:
+        'B站源改用官方 stream 接口并按码率选轨，代理带上 '
         'type 与访问密钥（与参考站点一致），修复无法播放与下载；'
         '外部音源歌曲支持下载。'
         '音源开关关闭时搜索页不再显示该行；B站封面按原比例显示；'
@@ -671,14 +706,16 @@ const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
     tag: 'v1.1.2',
     expanded: false,
-    body: '修复脚本源桥接调用方式：JS 侧改用 sendMessage 通道，'
+    body:
+        '修复脚本源桥接调用方式：JS 侧改用 sendMessage 通道，'
         '此前直接调用宿主函数导致脚本一执行就报错、初始化失败；'
         '音源管理页显示初始化失败的具体原因。',
   ),
   _ChangelogVersion(
     tag: 'v1.1.1',
     expanded: false,
-    body: '修复音源初始化顺序错误（宿主 API 注入早于脚本执行）；'
+    body:
+        '修复音源初始化顺序错误（宿主 API 注入早于脚本执行）；'
         '播放器代理转发外部音源的请求头，解决 B站音频加载失败；'
         '移除独立的多源搜索与视频页，统一使用原搜索与原播放界面；'
         '搜索页音源选择改为「开关 + 下拉框」；搜索结果封面右移。',
@@ -686,7 +723,8 @@ const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
     tag: 'v1.1',
     expanded: false,
-    body: '新增自定义音源系统：支持洛雪（LX Music）与 MusicFree '
+    body:
+        '新增自定义音源系统：支持洛雪（LX Music）与 MusicFree '
         '脚本，内置 B站源（搜索 / 音频 / 视频），多源聚合搜索与'
         '播放回退链；音源管理页可导入、启停、查看能力；'
         '设置新增「其他音乐源」总开关（默认关闭）。'
@@ -695,7 +733,8 @@ const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
     tag: 'v1.0',
     expanded: false,
-    body: '正式版 1.0：独立包名与全新图标，版本号归位 1.0；'
+    body:
+        '正式版 1.0：独立包名与全新图标，版本号归位 1.0；'
         '自定义背景改为全局生效并修复切换闪屏；'
         '排行榜与电台在切页时释放图片缓存、封面未就绪先用音符占位，'
         '解决累积卡顿；分享文案去掉品牌行；'
@@ -704,7 +743,8 @@ const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
     tag: 'v0.9',
     expanded: false,
-    body: '完成 Material 3 重构：统一间距与圆角分级；搜索框统一为胶囊'
+    body:
+        '完成 Material 3 重构：统一间距与圆角分级；搜索框统一为胶囊'
         '组件并加上移过渡；悬浮底栏支持跟手拖动与弹性落位；页面切换'
         '改为整页平移；新增动态取色与纯色主题开关；播放页重排按钮并'
         '改用亮暗双段进度条。',
@@ -717,10 +757,14 @@ class _ChangelogVersion {
     required this.tag,
     required this.body,
     required this.expanded,
+    this.warning,
   });
 
   final String tag;
   final String body;
+
+  /// 重置版本附带的简短复盘提示（不混进正文）。
+  final String? warning;
 
   /// 首项默认展开，历史版本默认折叠。
   final bool expanded;
@@ -752,17 +796,20 @@ class _ChangelogVersionCardState extends State<_ChangelogVersionCard> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final cool = ThemeController.instance.isCoolQuack;
     final featured = widget.featured;
     final headerColor = featured
-        ? Color.alphaBlend(
-            scheme.primary.withValues(alpha: .10),
-            scheme.surface,
-          )
+        ? cool
+              ? scheme.primary.withValues(alpha: .12)
+              : Color.alphaBlend(
+                  scheme.primary.withValues(alpha: .10),
+                  scheme.surface,
+                )
         : Colors.transparent;
-    return Material(
-      color: scheme.surface,
+    final card = Material(
+      color: cool ? Colors.transparent : scheme.surface,
       shape: RoundedSuperellipseBorder(
-        borderRadius: BorderRadius.circular(featured ? 24 : 20),
+        borderRadius: BorderRadius.circular(featured ? 30 : 26),
         side: BorderSide(
           color: featured
               ? scheme.primary.withValues(alpha: .38)
@@ -778,7 +825,6 @@ class _ChangelogVersionCardState extends State<_ChangelogVersionCard> {
             color: headerColor,
             child: InkWell(
               onTap: () {
-                AppHaptics.click(HapticCategory.control);
                 setState(() => _expanded = !_expanded);
               },
               child: Padding(
@@ -812,17 +858,22 @@ class _ChangelogVersionCardState extends State<_ChangelogVersionCard> {
                         children: [
                           Row(
                             children: [
-                              Text(
-                                widget.entry.tag,
-                                style: (featured
-                                        ? textTheme.titleLarge
-                                        : textTheme.titleSmall)
-                                    ?.copyWith(
-                                      fontWeight: FontWeight.w700,
-                                      color: featured
-                                          ? scheme.primary
-                                          : scheme.onSurface,
-                                    ),
+                              Flexible(
+                                child: Text(
+                                  widget.entry.tag,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style:
+                                      (featured
+                                              ? textTheme.titleLarge
+                                              : textTheme.titleSmall)
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                            color: featured
+                                                ? scheme.primary
+                                                : scheme.onSurface,
+                                          ),
+                                ),
                               ),
                               if (featured) ...[
                                 const SizedBox(width: 8),
@@ -832,7 +883,9 @@ class _ChangelogVersionCardState extends State<_ChangelogVersionCard> {
                                     vertical: 2,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: scheme.primary.withValues(alpha: .14),
+                                    color: scheme.primary.withValues(
+                                      alpha: .14,
+                                    ),
                                     borderRadius: BorderRadius.circular(20),
                                   ),
                                   child: Text(
@@ -852,8 +905,8 @@ class _ChangelogVersionCardState extends State<_ChangelogVersionCard> {
                             featured
                                 ? '当前版本更新内容'
                                 : _expanded
-                                    ? '收起本版本更新内容'
-                                    : '查看本版本更新内容',
+                                ? '收起本版本更新内容'
+                                : '查看本版本更新内容',
                             style: textTheme.labelSmall?.copyWith(
                               color: scheme.onSurfaceVariant,
                               fontSize: 11.5,
@@ -893,15 +946,40 @@ class _ChangelogVersionCardState extends State<_ChangelogVersionCard> {
                           color: scheme.outlineVariant.withValues(alpha: .8),
                         ),
                         const SizedBox(height: 12),
+                        if (widget.entry.warning != null) ...[
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: scheme.errorContainer.withValues(
+                                alpha: .55,
+                              ),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              widget.entry.warning!,
+                              style: textTheme.labelMedium?.copyWith(
+                                color: scheme.onErrorContainer,
+                                fontWeight: FontWeight.w700,
+                                height: 1.35,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                        ],
                         Text(
                           widget.entry.body,
-                          style: (featured
-                                  ? textTheme.bodyMedium
-                                  : textTheme.bodySmall)
-                              ?.copyWith(
-                                color: scheme.onSurfaceVariant,
-                                height: 1.6,
-                              ),
+                          style:
+                              (featured
+                                      ? textTheme.bodyMedium
+                                      : textTheme.bodySmall)
+                                  ?.copyWith(
+                                    color: scheme.onSurfaceVariant,
+                                    height: 1.6,
+                                  ),
                         ),
                       ],
                     ),
@@ -911,6 +989,13 @@ class _ChangelogVersionCardState extends State<_ChangelogVersionCard> {
         ],
       ),
     );
+    return cool
+        ? CoolGlassPanel(
+            radius: featured ? 30 : 26,
+            scrollSafe: true,
+            child: card,
+          )
+        : card;
   }
 }
 
@@ -929,9 +1014,7 @@ class _AboutMenuCard extends StatelessWidget {
         color: scheme.surface,
         shape: squircle(
           28,
-          side: BorderSide(
-            color: scheme.outlineVariant.withValues(alpha: .16),
-          ),
+          side: BorderSide(color: scheme.outlineVariant.withValues(alpha: .16)),
         ),
         shadows: [
           BoxShadow(
@@ -1074,10 +1157,11 @@ class _ChangelogHistoryList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Material(
-      color: scheme.surface,
+    final cool = ThemeController.instance.isCoolQuack;
+    final content = Material(
+      color: cool ? Colors.transparent : scheme.surface,
       shape: RoundedSuperellipseBorder(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(28),
         side: BorderSide(color: scheme.outlineVariant.withValues(alpha: .8)),
       ),
       clipBehavior: Clip.antiAlias,
@@ -1096,6 +1180,9 @@ class _ChangelogHistoryList extends StatelessWidget {
         ],
       ),
     );
+    return cool
+        ? CoolGlassPanel(radius: 28, scrollSafe: true, child: content)
+        : content;
   }
 }
 
@@ -1120,7 +1207,6 @@ class _ChangelogHistoryRowState extends State<_ChangelogHistoryRow> {
       children: [
         InkWell(
           onTap: () {
-            AppHaptics.click(HapticCategory.control);
             setState(() => _expanded = !_expanded);
           },
           child: Padding(
@@ -1165,12 +1251,27 @@ class _ChangelogHistoryRowState extends State<_ChangelogHistoryRow> {
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 15),
                   child: Align(
                     alignment: Alignment.centerLeft,
-                    child: Text(
-                      widget.entry.body,
-                      style: textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                        height: 1.6,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (widget.entry.warning != null) ...[
+                          Text(
+                            widget.entry.warning!,
+                            style: textTheme.labelSmall?.copyWith(
+                              color: scheme.error,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                        ],
+                        Text(
+                          widget.entry.body,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                            height: 1.6,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 )
@@ -1189,6 +1290,7 @@ class _AboutChangelogPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final cool = ThemeController.instance.isCoolQuack;
     final latest = _aboutChangelog.isEmpty ? null : _aboutChangelog.first;
     final history = _aboutChangelog.length > 1
         ? _aboutChangelog.sublist(1)
@@ -1200,13 +1302,20 @@ class _AboutChangelogPage extends StatelessWidget {
     return Scaffold(
       // CQ 或启用自定义背景时透出全局背景；卡片自身仍有不透明表面保证
       // 更新日志文字清晰。
-      backgroundColor:
-          ThemeController.instance.isCoolQuack || hasGlobalBackground
+      backgroundColor: cool || hasGlobalBackground
           ? Colors.transparent
           : scheme.surface,
       appBar: AppBar(
-        title: const Text('更新日志'),
-        backgroundColor: scheme.surface,
+        title: cool
+            ? CoolGlassPanel(
+                height: 44,
+                radius: 22,
+                scrollSafe: true,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: const Text('更新日志'),
+              )
+            : const Text('更新日志'),
+        backgroundColor: cool ? Colors.transparent : scheme.surface,
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
       ),
@@ -1215,9 +1324,7 @@ class _AboutChangelogPage extends StatelessWidget {
           16,
           16,
           16,
-          bottomInset +
-              28 +
-              (ThemeController.instance.isCoolQuack ? 96 : 0),
+          bottomInset + 28 + (cool ? 96 : 0),
         ),
         children: [
           if (latest == null)

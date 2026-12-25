@@ -553,7 +553,7 @@ class LyricPreferences extends ChangeNotifier {
   ///
   /// true = 历史行为：强调字凸起时放大（最高 1.12×）并左右外扩。
   /// false = 只停掉放大与水平外扩，仍保留上浮、正弦浮层与辉光呼吸——
-  /// 让不喜欢"字被顶大"的用户能保留发光但不要弹跳。
+  /// 用于关闭字符放大与弹跳，同时保留发光效果。
   static const bool defaultGlowCharScale = true;
 
   // ============== 字体柔边抗锯齿开关 ==============

@@ -74,7 +74,7 @@ android {
         minSdk = 26
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
-        versionName = flutter.versionName
+        versionName = "${flutter.versionName}(33)"
         // Flutter 3.35+ Gradle 插件会在 build.gradle 处理前自动把
         // abiFilters 设为 armeabi-v7a,arm64-v8a,x86_64(防止 x86 误判),
         // 导致原来的 `+= listOf("arm64-v8a")` 失效、APK 塞进 3 套架构。

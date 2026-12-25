@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../core/utils/app_haptics.dart';
 
 import '../../controllers/auth_controller.dart';
 import '../../controllers/player_controller.dart';
@@ -360,7 +359,6 @@ class Controls extends StatelessWidget {
             iconSize: skipIconSize,
             padding: EdgeInsets.zero,
             onPressed: () {
-              AppHaptics.lightImpact(HapticCategory.transport);
               player.previous();
             },
             icon: CqIcon(
@@ -380,7 +378,6 @@ class Controls extends StatelessWidget {
             onPressed: player.isPreparing
                 ? null
                 : () {
-                    AppHaptics.lightImpact(HapticCategory.transport);
                     player.togglePlay();
                   },
             iconSize: playIconSize,
@@ -410,7 +407,6 @@ class Controls extends StatelessWidget {
             iconSize: skipIconSize,
             padding: EdgeInsets.zero,
             onPressed: () {
-              AppHaptics.lightImpact(HapticCategory.transport);
               player.next();
             },
             icon: CqIcon(

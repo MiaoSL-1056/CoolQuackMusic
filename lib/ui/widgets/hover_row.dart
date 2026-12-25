@@ -5,7 +5,7 @@ import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// PC hover 反馈容器：鼠标悬停时显示底色 + 手型光标。
 ///
-/// 包在歌曲行等可点击行外面，悬停即给用户“可点”反馈；
+/// 包在歌曲行等可点击行外面，悬停时给出可点击反馈；
 /// 非桌面形态（触屏永不触发）直接返回 child，省一层 MouseRegion
 /// 与 Stateful 开销。
 class HoverRow extends StatefulWidget {

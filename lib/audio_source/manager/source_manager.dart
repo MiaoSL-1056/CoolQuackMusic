@@ -123,12 +123,19 @@ class SourceManager extends ChangeNotifier {
   }
 
   static const _otherEnabledKey = 'other_sources_enabled';
+  static const _otherEnabledMigrationKey = 'other_sources_default_on_v1';
 
   Future<void> loadOtherSourcesEnabled() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      _otherSourcesEnabled =
-          prefs.getBool(_otherEnabledKey) ?? true;
+      final migrated = prefs.getBool(_otherEnabledMigrationKey) ?? false;
+      if (!migrated) {
+        _otherSourcesEnabled = true;
+        await prefs.setBool(_otherEnabledKey, true);
+        await prefs.setBool(_otherEnabledMigrationKey, true);
+      } else {
+        _otherSourcesEnabled = prefs.getBool(_otherEnabledKey) ?? true;
+      }
     } catch (_) {}
     notifyListeners();
   }
@@ -164,6 +171,7 @@ class SourceManager extends ChangeNotifier {
       bitrate: 128000,
     );
     _adapters.add(netease);
+    _enabled.add(netease.sourceId);
     await netease.initialize();
     // 〇二：B站（自建解析服务）
     final bili = BilibiliSource();
