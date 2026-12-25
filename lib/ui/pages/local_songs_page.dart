@@ -187,7 +187,7 @@ class _LocalSongsPageState extends State<LocalSongsPage> {
             return SafeArea(
               child: ConstrainedBox(
                 constraints: BoxConstraints(
-                  maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.72,
+                  maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.86,
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,

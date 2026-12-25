@@ -87,10 +87,8 @@ class _AboutPageState extends State<AboutPage> {
                   scrolledUnderElevation: 0,
                 ),
               ),
-              child: LicensePage(
-                applicationName: AppConfig.appName,
-                applicationVersion: 'v${AppConfig.appVersion}',
-                applicationLegalese: '作者 MiaoSL · 第三方音乐客户端',
+              child: const LicensePage(
+                applicationName: '作者MiaoSL',
               ),
             ),
           );
@@ -129,7 +127,17 @@ class _AboutPageState extends State<AboutPage> {
                       letterSpacing: -.4,
                     ),
                   ),
-                  const SizedBox(height: 5),
+                  const SizedBox(height: 4),
+                  Text(
+                    '作者MiaoSL  v${AppConfig.appVersion}版本',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
                   const _AboutRepoLink(),
                 ],
               ),
@@ -396,8 +404,18 @@ class ChangelogVersion {
 /// 与根目录 [update.md] 同步维护：发版时两处都要加上本版条目。
 const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
-    tag: 'v1.31',
+    tag: 'v1.32',
     expanded: true,
+    body: 'CQ 登录页新增“但我并不需要”醒目免登录按钮，免登录后只显示游客首页、下载、设置、关于，不显示推荐/收藏/我的页面并锁定主题切换；'
+        '登录页适配明暗模式，移除帮助与根返回按钮，手机号/验证码整胶囊可点聚焦；'
+        'CQ 推荐页右滑内容优先，横向内容到左边缘后再打开侧栏；'
+        '底部弹层最高高度抬高到约 88%，按钮外边距增加虚化；'
+        '底部播放框显示/收起增加淡入上滑，播放页打开/收起重置为标准上滑/下滑；'
+        '关于页作者/版本行与许可页作者信息调整。',
+  ),
+  _ChangelogVersion(
+    tag: 'v1.31',
+    expanded: false,
     body: '重做全局背景：修复白天模式黑色压图，补齐 M3 壳层、首页、我的、推荐歌单、新歌、搜索、歌曲详情、关于/更新日志页面透明，自定义背景图真正全局持续显示；'
         'CQ 根页签右滑改用原始指针监听，横向歌单与缓存内容下也能可靠打开侧栏；'
         'CQ 登录页补状态栏图标与根路由返回行为；许可页中文化与更新日志紧凑列表；'
@@ -1032,15 +1050,6 @@ class _AboutFooter extends StatelessWidget {
               ),
             ),
           ),
-        const SizedBox(height: 18),
-        Text(
-          '${AppConfig.appName} v${AppConfig.appVersion} · 作者 MiaoSL',
-          style: textTheme.labelSmall?.copyWith(
-            color: scheme.onSurfaceVariant,
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
       ],
     );
   }

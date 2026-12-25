@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
@@ -313,18 +315,55 @@ class CoolGlassSheet extends StatelessWidget {
       child: child,
     );
     final glass = CqGlassScope.glassEnabledOf(context);
+    final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-      child: GlassContainer(
-        useOwnLayer: true,
-        quality: glass ? coolGlassQuality : GlassQuality.minimal,
-        glowIntensity: 0,
-        settings: glass
-            ? coolGlassSheetSettings(context)
-            : coolFrostedSettings(context, sheet: true),
-        shape: const LiquidRoundedSuperellipse(borderRadius: 28),
-        clipBehavior: Clip.antiAlias,
-        child: content,
+      padding: const EdgeInsets.fromLTRB(10, 0, 10, 0),
+      child: Stack(
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 18),
+            child: GlassContainer(
+              useOwnLayer: true,
+              quality: glass ? coolGlassQuality : GlassQuality.minimal,
+              glowIntensity: 0,
+              settings: glass
+                  ? coolGlassSheetSettings(context)
+                  : coolFrostedSettings(context, sheet: true),
+              shape: const LiquidRoundedSuperellipse(borderRadius: 28),
+              clipBehavior: Clip.antiAlias,
+              child: content,
+            ),
+          ),
+          // 底部按钮区下方的边距做一层虚化过渡，避免玻璃片底边生硬切断。
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 18,
+            child: IgnorePointer(
+              child: ClipRRect(
+                borderRadius: const BorderRadius.vertical(
+                  bottom: Radius.circular(28),
+                ),
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          scheme.surface.withValues(alpha: 0),
+                          scheme.surface.withValues(alpha: .18),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -275,6 +275,8 @@ void main() {
   Future<void> pumpCoolShell(
     WidgetTester tester, {
     Size size = const Size(400, 800),
+    bool guestMode = false,
+    VoidCallback? onRequestLogin,
   }) async {
     SharedPreferences.setMockInitialValues({});
     debugDesktopFormFactorOverride = false;
@@ -294,6 +296,8 @@ void main() {
           downloads: _FakeDownloadController(),
           theme: ThemeController(),
           localMusic: _FakeLocalMusicController(),
+          guestMode: guestMode,
+          onRequestLogin: onRequestLogin,
         ),
       ),
     );
@@ -835,5 +839,37 @@ void main() {
     await tester.dragFrom(const Offset(300, 420), const Offset(-150, 0));
     await tester.pumpAndSettle();
     expect(find.text('设置'), findsNothing);
+  });
+
+  testWidgets('CQ 免登录模式隐藏推荐/收藏/我的并显示游客首页', (tester) async {
+    var loginRequested = 0;
+    await pumpCoolShell(
+      tester,
+      guestMode: true,
+      onRequestLogin: () => loginRequested++,
+    );
+    expect(find.text('免登录模式'), findsOneWidget);
+    expect(find.text('搜索歌曲'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('菜单'));
+    await tester.pumpAndSettle();
+    expect(find.text('首页'), findsWidgets);
+    expect(find.text('下载'), findsOneWidget);
+    expect(find.text('设置'), findsOneWidget);
+    expect(find.text('关于'), findsOneWidget);
+    expect(find.text('收藏'), findsNothing);
+    expect(find.text('我的'), findsNothing);
+    expect(find.text('推荐'), findsNothing);
+
+    await tester.tap(find.text('关于'));
+    await tester.pumpAndSettle();
+    expect(find.text('开放源代码许可'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // 游客页上的登录入口交回 main 退出免登录态。
+    await tester.tap(find.text('登录'));
+    await tester.pump();
+    expect(loginRequested, 1);
   });
 }

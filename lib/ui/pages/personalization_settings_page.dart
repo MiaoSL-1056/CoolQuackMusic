@@ -25,6 +25,7 @@ class PersonalizationSettingsPage extends StatefulWidget {
     super.key,
     required this.themeController,
     this.player,
+    this.lockUiStyle = false,
   });
 
   final ThemeController themeController;
@@ -32,6 +33,9 @@ class PersonalizationSettingsPage extends StatefulWidget {
   /// 播放控制器：车机显示分节里的「播放页版式」需要它（issue #42）。
   /// 允许缺省，老调用点与测试不必补一套 fake。
   final PlayerController? player;
+
+  /// 免登录模式锁定 CQ 壳层，不允许切到 MD3。
+  final bool lockUiStyle;
 
   @override
   State<PersonalizationSettingsPage> createState() =>
@@ -229,45 +233,47 @@ class _PersonalizationSettingsPageState
                 ],
               ),
               const SizedBox(height: 24),
-              // ===== 界面主题 =====
-              SectionHeader(title: '界面主题'),
-              const SizedBox(height: 8),
-              SettingsCard(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: _UiStyleChoice(
-                            label: 'MD3主题',
-                            selected: tc.uiStyle == UiStyle.material,
-                            onTap: () => _applyUiStyle(UiStyle.material),
+              if (!widget.lockUiStyle) ...[
+                // ===== 界面主题 =====
+                SectionHeader(title: '界面主题'),
+                const SizedBox(height: 8),
+                SettingsCard(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: _UiStyleChoice(
+                              label: 'MD3主题',
+                              selected: tc.uiStyle == UiStyle.material,
+                              onTap: () => _applyUiStyle(UiStyle.material),
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: _UiStyleChoice(
-                            label: 'CoolQuack',
-                            image: 'lib/assets/coolquack/favorite.png',
-                            selected: tc.uiStyle == UiStyle.coolQuack,
-                            onTap: () => _applyUiStyle(UiStyle.coolQuack),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _UiStyleChoice(
+                              label: 'CoolQuack',
+                              image: 'lib/assets/coolquack/favorite.png',
+                              selected: tc.uiStyle == UiStyle.coolQuack,
+                              onTap: () => _applyUiStyle(UiStyle.coolQuack),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  const SettingsDivider(),
-                  // 启动页面：紧跟在两个主题按钮下方；选项随主题变化。
-                  SettingsTile(
-                    icon: Icons.rocket_launch_rounded,
-                    title: '启动页面',
-                    subtitle: tc.startupPage.label,
-                    onTap: () => _selectStartupPage(context),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
+                    const SettingsDivider(),
+                    // 启动页面：紧跟在两个主题按钮下方；选项随主题变化。
+                    SettingsTile(
+                      icon: Icons.rocket_launch_rounded,
+                      title: '启动页面',
+                      subtitle: tc.startupPage.label,
+                      onTap: () => _selectStartupPage(context),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+              ],
               // ===== 字体与布局 =====
               SectionHeader(title: '字体与布局'),
               const SizedBox(height: 8),

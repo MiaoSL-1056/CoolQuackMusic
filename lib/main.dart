@@ -352,6 +352,9 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
   late final ThemeController _theme;
   late final LocalMusicController _localMusic;
 
+  /// 用户从 CQ 登录页选择「但我并不需要」后的免登录态（仅本次进程）。
+  bool _guestMode = false;
+
   /// Monet/莫奈取色控制器：种子色 → 亮/暗两套 M3 色板（带缓存）。
   final MonetSchemeController _monet = MonetSchemeController.instance;
 
@@ -452,6 +455,10 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
   /// build），否则首页「猜你喜欢」的预览重取会先读到 `isPersonalFmActive=true`
   /// 而直接放弃，卡片停在旧账号那首歌上。
   void _handleAuthIdentityChanged() {
+    if (_guestMode && _auth.isLoggedIn) {
+      _guestMode = false;
+      if (mounted) setState(() {});
+    }
     final uid = _auth.currentUserId;
     if (uid == _lastAccountUid) return;
     _lastAccountUid = uid;
@@ -980,7 +987,7 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
                       // 必须使用包装后的 child（输入方式 + CoolQuack 背景 +
                       // 玻璃开关 scope）；此前误传 routeChild 导致这些包装
                       // 全部失效，背景回退成系统窗口的纯黑色。
-                      child: child!,
+                      child: child,
                     ),
                   ),
                 ),
@@ -1010,7 +1017,29 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
             animation: Listenable.merge([_auth, _theme]),
             builder: (context, _) {
               if (!_auth.isRestoring && !_auth.isLoggedIn) {
-                return LoginPage(auth: _auth, api: _api);
+                if (_guestMode && _theme.isCoolQuack) {
+                  return AppShell(
+                    api: _api,
+                    auth: _auth,
+                    player: _player,
+                    cache: _cacheService,
+                    downloads: _downloads,
+                    theme: _theme,
+                    localMusic: _localMusic,
+                    startupPage: _theme.startupPage,
+                    guestMode: true,
+                    onRequestLogin: () {
+                      if (mounted) setState(() => _guestMode = false);
+                    },
+                  );
+                }
+                return LoginPage(
+                  auth: _auth,
+                  api: _api,
+                  onSkipLogin: () {
+                    if (mounted) setState(() => _guestMode = true);
+                  },
+                );
               }
 
               return AppShell(

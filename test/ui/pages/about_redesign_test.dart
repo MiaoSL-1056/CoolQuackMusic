@@ -35,9 +35,10 @@ void main() {
     expect(find.text('一个第三方音乐客户端 v${AppConfig.appVersion}'), findsNothing);
     expect(find.text(_repoUrl), findsOneWidget);
     expect(find.text('CoolQuackMusic 仓库'), findsNothing);
+    expect(find.text('作者MiaoSL  v${AppConfig.appVersion}版本'), findsOneWidget);
     expect(
       find.textContaining('CoolQuack v${AppConfig.appVersion}'),
-      findsOneWidget,
+      findsNothing,
     );
     expect(find.text('历史日志'), findsNothing);
 
@@ -48,8 +49,8 @@ void main() {
     expect(find.byType(ExpansionTile), findsNothing);
     expect(find.text('历史日志'), findsOneWidget);
     expect(find.text('最新版本'), findsOneWidget);
-    expect(find.text('v1.31'), findsOneWidget);
-    expect(find.textContaining('重做全局背景'), findsOneWidget);
+    expect(find.text('v1.32'), findsOneWidget);
+    expect(find.textContaining('但我并不需要'), findsOneWidget);
     expect(find.text('v1.28'), findsOneWidget);
     expect(find.textContaining('CQ 大面积玻璃恢复真实折射'), findsNothing);
     expect(find.text('v0.9'), findsOneWidget);
@@ -77,9 +78,10 @@ void main() {
       localTheme.appBarTheme.backgroundColor,
       localTheme.colorScheme.surface,
     );
-    expect(find.text(AppConfig.appName), findsWidgets);
-    expect(find.text('v${AppConfig.appVersion}'), findsOneWidget);
-    expect(find.textContaining('作者 MiaoSL'), findsOneWidget);
+    expect(find.text('作者MiaoSL'), findsOneWidget);
+    expect(find.text(AppConfig.appName), findsNothing);
+    expect(find.text('v${AppConfig.appVersion}'), findsNothing);
+    expect(find.textContaining('第三方音乐客户端'), findsNothing);
 
     await tester.pageBack();
     await tester.pumpAndSettle();

@@ -170,7 +170,9 @@ Future<T?> _showPickerList<T>(
     builder: (sheetContext) {
       return SafeArea(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxHeight: 460),
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.8,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,

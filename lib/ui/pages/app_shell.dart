@@ -43,6 +43,8 @@ class AppShell extends StatefulWidget {
     required this.theme,
     required this.localMusic,
     this.startupPage = StartupPage.recommended,
+    this.guestMode = false,
+    this.onRequestLogin,
   });
 
   final MusicApi api;
@@ -56,6 +58,10 @@ class AppShell extends StatefulWidget {
   /// 冷启动首个分区（设置 → 外观与个性化 → 启动页面，issue #45）。
   /// 默认推荐，与历史行为一致。
   final StartupPage startupPage;
+
+  /// 免登录模式：CQ 壳层隐藏推荐/收藏/我的，显示游客首页。
+  final bool guestMode;
+  final VoidCallback? onRequestLogin;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -393,6 +399,8 @@ class _AppShellState extends State<AppShell>
         theme: widget.theme,
         localMusic: widget.localMusic,
         startupPage: widget.startupPage,
+        guestMode: widget.guestMode,
+        onRequestLogin: widget.onRequestLogin,
       );
     }
 

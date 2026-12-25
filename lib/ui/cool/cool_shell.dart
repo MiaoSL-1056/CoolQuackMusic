@@ -1,4 +1,3 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../../controllers/auth_controller.dart';
@@ -20,6 +19,7 @@ import '../widgets/artwork.dart';
 import '../widgets/queue_sheet.dart';
 import 'cool_collection_page.dart';
 import 'cool_downloads_page.dart';
+import 'cool_guest_page.dart';
 import 'cool_library_page.dart';
 import 'cool_widgets.dart';
 
@@ -42,6 +42,8 @@ class CoolShell extends StatefulWidget {
     required this.theme,
     required this.localMusic,
     this.startupPage = StartupPage.favorite,
+    this.guestMode = false,
+    this.onRequestLogin,
   });
 
   final MusicApi api;
@@ -53,6 +55,12 @@ class CoolShell extends StatefulWidget {
   final LocalMusicController localMusic;
   final StartupPage startupPage;
 
+  /// 免登录进入：根内容换成游客页，收藏/我的/推荐/下载页面与入口都不构建。
+  final bool guestMode;
+
+  /// 游客页点「登录」时由 main 退出免登录态、显示登录页。
+  final VoidCallback? onRequestLogin;
+
   @override
   State<CoolShell> createState() => _CoolShellState();
 }
@@ -62,6 +70,7 @@ class _CoolShellState extends State<CoolShell>
   /// 0 = 主页（收藏），1 = 我的，2 = 推荐。
   late int _tab = widget.startupPage.coolTab;
   late bool _homeDownloads = widget.startupPage.coolDownload;
+  bool _guestShowDownloads = false;
   final GlobalKey<CoolCollectionPageState> _collectionKey =
       GlobalKey<CoolCollectionPageState>();
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
@@ -69,7 +78,6 @@ class _CoolShellState extends State<CoolShell>
       _CoolNavigatorObserver(_onNestedRouteDepthChanged);
   int _nestedRouteDepth = 1;
   final ValueNotifier<int> _rootRevision = ValueNotifier(0);
-  final GlobalKey _miniOriginKey = GlobalKey();
   final ValueNotifier<double> _miniLift = ValueNotifier(0.0);
   bool _miniDragging = false;
 
@@ -84,44 +92,35 @@ class _CoolShellState extends State<CoolShell>
   double _dragStartValue = 0;
   double _dragAccum = 0;
 
-  /// 根页签的原始指针右滑跟踪（不参与 gesture arena）。
-  int? _rootSwipePointer;
-  double _rootSwipeDx = 0;
-  double _rootSwipeDy = 0;
-  bool _rootSwipeClaimed = false;
+  /// 一次横向列表到达左边缘后的右滑是否已触发打开；每次 pointer down
+  /// 复位，避免连续 overscroll 重复调用。
+  bool _overscrollOpenGuard = false;
 
-  void _onRootPointerDown(PointerDownEvent event) {
-    if (_side.value > .01 || _nestedRouteDepth > 1) return;
-    _rootSwipePointer = event.pointer;
-    _rootSwipeDx = 0;
-    _rootSwipeDy = 0;
-    _rootSwipeClaimed = false;
+  /// 横向内容优先滚动；滚动到最左边缘后继续右滑（Clamping 的
+  /// OverscrollNotification，或 Bouncing 的 ScrollUpdate 负偏移）才打开
+  /// 侧栏。竖向页面没有横向手势竞争，仍由外层 GestureDetector 打开。
+  bool _onEdgeScroll(ScrollNotification notification) {
+    final metrics = notification.metrics;
+    if (metrics.axis != Axis.horizontal) return false;
+    double beyondStart;
+    if (notification is OverscrollNotification) {
+      if (metrics.pixels > metrics.minScrollExtent + 0.5) return false;
+      beyondStart = -notification.overscroll;
+    } else if (notification is ScrollUpdateNotification) {
+      beyondStart = metrics.minScrollExtent - metrics.pixels;
+    } else {
+      return false;
+    }
+    if (beyondStart <= 24) return false;
+    if (_overscrollOpenGuard || _side.value > .01) return false;
+    _overscrollOpenGuard = true;
+    AppHaptics.lightImpact(HapticCategory.navigation);
+    _animateSide(1, bouncy: true);
+    return false;
   }
 
-  void _onRootPointerMove(PointerMoveEvent event) {
-    if (_rootSwipeClaimed || event.pointer != _rootSwipePointer) return;
-    _rootSwipeDx += event.delta.dx;
-    _rootSwipeDy += event.delta.dy;
-    if (_rootSwipeDx > 12 &&
-        _rootSwipeDx > _rootSwipeDy.abs() * 1.2) {
-      _rootSwipeClaimed = true;
-      // 取消歌单/PageView 已经开始的横拖，避免侧栏和内容同时移动。
-      GestureBinding.instance.cancelPointer(event.pointer);
-      AppHaptics.lightImpact(HapticCategory.navigation);
-      _animateSide(1, bouncy: true);
-    }
-  }
-
-  void _onRootPointerUp(PointerUpEvent event) {
-    if (event.pointer == _rootSwipePointer) {
-      _rootSwipePointer = null;
-    }
-  }
-
-  void _onRootPointerCancel(PointerCancelEvent event) {
-    if (event.pointer == _rootSwipePointer) {
-      _rootSwipePointer = null;
-    }
+  void _onContentPointerDown(PointerDownEvent event) {
+    _overscrollOpenGuard = false;
   }
 
   void _animateSide(double target, {bool bouncy = false}) {
@@ -228,6 +227,7 @@ class _CoolShellState extends State<CoolShell>
           downloads: widget.downloads,
           cache: widget.cache,
           localMusic: widget.localMusic,
+          lockUiStyle: widget.guestMode,
         ),
       ),
     );
@@ -252,19 +252,11 @@ class _CoolShellState extends State<CoolShell>
     super.dispose();
   }
 
-  /// 底部胶囊在屏幕上的静止矩形，用于播放页整框展开/收回动画的起点。
-  Rect? _miniOrigin() {
-    final box = _miniOriginKey.currentContext?.findRenderObject();
-    if (box is! RenderBox || !box.hasSize) return null;
-    return box.localToGlobal(Offset.zero) & box.size;
-  }
-
   void _openPlayerFromMini() {
     PlayerPageRoute.open(
       context,
       player: widget.player,
       auth: widget.auth,
-      origin: _miniOrigin(),
     );
   }
 
@@ -313,35 +305,30 @@ class _CoolShellState extends State<CoolShell>
   }
 
   String get _title {
+    if (widget.guestMode) return _guestShowDownloads ? '下载' : '首页';
     if (_tab == 1) return '我的';
     if (_tab == 2) return '推荐';
     return _homeDownloads ? '下载' : '收藏';
   }
 
-  /// 根页签里的横向歌单/推荐卡会先抢走普通父级横拖；根页签改用“右滑
-  /// 优先”的识别器（左滑仍交给页面滚动）。设置等二级页面保留普通识别器，
-  /// 避免把滑杆的右拖误判成打开侧栏。
+  /// 内容优先：横向歌单/PageView 会先拿到普通横拖；到达左边缘后继续右滑
+  /// 产生的 Overscroll 才打开侧栏。竖向页面/无横向内容由外层 GestureDetector
+  /// 正常打开。Listener 只用于每次 pointer down 复位 overscroll 防重标志，
+  /// 不抢任何手势。
   Widget _wrapContentSwipe(Widget child) {
-    if (_nestedRouteDepth <= 1) {
-      // 用原始 Listener 而不是 gesture arena：根页签的横向歌单会先赢下
-      // 普通横拖，导致菜单滑不出来。Listener 始终能看到事件；确认是右向
-      // 横拖后取消子节点手势（防止歌单同时滚动），再打开侧栏。
-      return Listener(
-        key: const ValueKey('cq-root-swipe-priority'),
-        behavior: HitTestBehavior.translucent,
-        onPointerDown: _onRootPointerDown,
-        onPointerMove: _onRootPointerMove,
-        onPointerUp: _onRootPointerUp,
-        onPointerCancel: _onRootPointerCancel,
-        child: child,
-      );
-    }
-    return GestureDetector(
+    return Listener(
       behavior: HitTestBehavior.translucent,
-      onHorizontalDragStart: _onEdgeStart,
-      onHorizontalDragUpdate: _onEdgeUpdate,
-      onHorizontalDragEnd: _onEdgeEnd,
-      child: child,
+      onPointerDown: _onContentPointerDown,
+      child: NotificationListener<ScrollNotification>(
+        onNotification: _onEdgeScroll,
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onHorizontalDragStart: _onEdgeStart,
+          onHorizontalDragUpdate: _onEdgeUpdate,
+          onHorizontalDragEnd: _onEdgeEnd,
+          child: child,
+        ),
+      ),
     );
   }
 
@@ -387,7 +374,7 @@ class _CoolShellState extends State<CoolShell>
           child: _miniPlayer(context),
         ),
         // 根主页的定位按钮：与长播放框右缘对齐。
-        if (_nestedRouteDepth <= 1)
+        if (!widget.guestMode && _nestedRouteDepth <= 1)
           AnimatedBuilder(
             key: const ValueKey('cq-locate'),
             animation: widget.player,
@@ -429,6 +416,23 @@ class _CoolShellState extends State<CoolShell>
       valueListenable: _rootRevision,
       builder: (context, _, __) {
         final pagePad = MediaQuery.paddingOf(context).top + 76;
+        if (widget.guestMode) {
+          if (_guestShowDownloads) {
+            return CoolDownloadsPage(
+              auth: widget.auth,
+              player: widget.player,
+              downloads: widget.downloads,
+              topPadding: pagePad.toDouble(),
+            );
+          }
+          return CoolGuestPage(
+            api: widget.api,
+            auth: widget.auth,
+            player: widget.player,
+            topPadding: pagePad.toDouble(),
+            onRequestLogin: widget.onRequestLogin,
+          );
+        }
         return IndexedStack(
           index: _tab,
           children: [
@@ -523,14 +527,36 @@ class _CoolShellState extends State<CoolShell>
   Widget _miniPlayer(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return SizedBox(
-      key: _miniOriginKey,
       child: AnimatedBuilder(
         animation: widget.player,
         builder: (context, _) {
           final song = widget.player.currentSong;
-          if (song == null) return const SizedBox.shrink();
-          return ValueListenableBuilder<double>(
-            valueListenable: _miniLift,
+          final reduceMotion =
+              MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+          return AnimatedSwitcher(
+            duration: reduceMotion
+                ? Duration.zero
+                : const Duration(milliseconds: 220),
+            reverseDuration: reduceMotion
+                ? Duration.zero
+                : const Duration(milliseconds: 180),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: SlideTransition(
+                position: Tween<Offset>(
+                  begin: const Offset(0, .08),
+                  end: Offset.zero,
+                ).animate(animation),
+                child: child,
+              ),
+            ),
+            child: song == null
+                ? const SizedBox.shrink(key: ValueKey('cq-mini-empty'))
+                : ValueListenableBuilder<double>(
+                    key: const ValueKey('cq-mini-present'),
+                    valueListenable: _miniLift,
             builder: (context, lift, _) {
               return AnimatedContainer(
                 duration: _miniDragging
@@ -619,7 +645,8 @@ class _CoolShellState extends State<CoolShell>
             ),
           );
         },
-      );
+      ),
+          );
     },
     ),
   );
@@ -688,42 +715,70 @@ class _CoolShellState extends State<CoolShell>
                         ],
                       ),
                     ),
-                    _sideItem(
-                      icon: Icons.music_note_rounded,
-                      label: '收藏',
-                      selected: _tab == 0 && !_homeDownloads,
-                      onTap: () => _goTab(0),
-                    ),
-                    const SizedBox(height: 7),
-                    _sideItem(
-                      icon: Icons.download_rounded,
-                      label: '下载',
-                      selected: _tab == 0 && _homeDownloads,
-                      onTap: () {
-                        _navigatorKey.currentState
-                            ?.popUntil((route) => route.isFirst);
-                        setState(() {
-                          _tab = 0;
-                          _homeDownloads = true;
-                        });
-                        _rootRevision.value++;
-                        _closeSidebar();
-                      },
-                    ),
-                    const SizedBox(height: 7),
-                    _sideItem(
-                      icon: Icons.person_rounded,
-                      label: '我的',
-                      selected: _tab == 1,
-                      onTap: () => _goTab(1),
-                    ),
-                    const SizedBox(height: 7),
-                    _sideItem(
-                      icon: Icons.explore_rounded,
-                      label: '推荐',
-                      selected: _tab == 2,
-                      onTap: () => _goTab(2),
-                    ),
+                    if (widget.guestMode) ...[
+                      _sideItem(
+                        icon: Icons.home_rounded,
+                        label: '首页',
+                        selected: !_guestShowDownloads,
+                        onTap: () {
+                          _navigatorKey.currentState
+                              ?.popUntil((route) => route.isFirst);
+                          setState(() => _guestShowDownloads = false);
+                          _rootRevision.value++;
+                          _closeSidebar();
+                        },
+                      ),
+                      const SizedBox(height: 7),
+                      _sideItem(
+                        icon: Icons.download_rounded,
+                        label: '下载',
+                        selected: _guestShowDownloads,
+                        onTap: () {
+                          _navigatorKey.currentState
+                              ?.popUntil((route) => route.isFirst);
+                          setState(() => _guestShowDownloads = true);
+                          _rootRevision.value++;
+                          _closeSidebar();
+                        },
+                      ),
+                    ] else ...[
+                      _sideItem(
+                        icon: Icons.music_note_rounded,
+                        label: '收藏',
+                        selected: _tab == 0 && !_homeDownloads,
+                        onTap: () => _goTab(0),
+                      ),
+                      const SizedBox(height: 7),
+                      _sideItem(
+                        icon: Icons.download_rounded,
+                        label: '下载',
+                        selected: _tab == 0 && _homeDownloads,
+                        onTap: () {
+                          _navigatorKey.currentState
+                              ?.popUntil((route) => route.isFirst);
+                          setState(() {
+                            _tab = 0;
+                            _homeDownloads = true;
+                          });
+                          _rootRevision.value++;
+                          _closeSidebar();
+                        },
+                      ),
+                      const SizedBox(height: 7),
+                      _sideItem(
+                        icon: Icons.person_rounded,
+                        label: '我的',
+                        selected: _tab == 1,
+                        onTap: () => _goTab(1),
+                      ),
+                      const SizedBox(height: 7),
+                      _sideItem(
+                        icon: Icons.explore_rounded,
+                        label: '推荐',
+                        selected: _tab == 2,
+                        onTap: () => _goTab(2),
+                      ),
+                    ],
                     const Spacer(),
                     _sideItem(
                       icon: Icons.settings_rounded,

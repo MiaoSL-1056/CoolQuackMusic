@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../controllers/theme_controller.dart';
@@ -26,12 +28,19 @@ Future<T?> showCoolBottomSheet<T>({
   RouteSettings? routeSettings,
   AnimationController? transitionAnimationController,
 }) {
+  // 底部弹层统一抬高最大高度：默认 9/16 在内容多/字体大时很憋屈。
+  // 仍保留约 12dp 顶部余量，避免贴到状态栏；调用方显式传 constraints
+  // 时尊重调用方。
+  final screenHeight = MediaQuery.sizeOf(context).height;
+  final effectiveConstraints =
+      constraints ??
+      BoxConstraints(maxHeight: math.max(240.0, screenHeight * .88));
   if (!ThemeController.instance.isCoolQuack) {
     return showModalBottomSheet<T>(
       context: context,
       builder: builder,
       showDragHandle: showDragHandle,
-      isScrollControlled: isScrollControlled,
+      isScrollControlled: true,
       backgroundColor: backgroundColor,
       elevation: elevation,
       shape: shape,
@@ -41,7 +50,7 @@ Future<T?> showCoolBottomSheet<T>({
       useSafeArea: useSafeArea,
       isDismissible: isDismissible,
       enableDrag: enableDrag,
-      constraints: constraints,
+      constraints: effectiveConstraints,
       anchorPoint: anchorPoint,
       useRootNavigator: useRootNavigator,
       routeSettings: routeSettings,
@@ -51,7 +60,7 @@ Future<T?> showCoolBottomSheet<T>({
   return showModalBottomSheet<T>(
     context: context,
     showDragHandle: false,
-    isScrollControlled: isScrollControlled,
+    isScrollControlled: true,
     elevation: 0,
     barrierColor: barrierColor ?? Colors.black.withValues(alpha: .22),
     barrierLabel: barrierLabel,
@@ -60,7 +69,7 @@ Future<T?> showCoolBottomSheet<T>({
     useSafeArea: useSafeArea,
     isDismissible: isDismissible,
     enableDrag: enableDrag,
-    constraints: constraints,
+    constraints: effectiveConstraints,
     anchorPoint: anchorPoint,
     useRootNavigator: useRootNavigator,
     routeSettings: routeSettings,

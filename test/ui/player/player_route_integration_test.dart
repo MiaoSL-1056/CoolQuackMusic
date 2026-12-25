@@ -12,9 +12,10 @@ import 'package:shiyin_music/ui/pages/app_shell.dart';
 import 'package:shiyin_music/ui/pages/m3_player_bar.dart';
 import 'package:shiyin_music/ui/pages/player_page.dart';
 import 'package:shiyin_music/ui/player/player_route.dart';
-import 'package:shiyin_music/ui/player/player_top_bar.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 import 'package:shiyin_music/ui/widgets/car_left_player_panel.dart';
 import 'package:shiyin_music/ui/widgets/mini_player.dart';
+import 'package:shiyin_music/ui/widgets/now_playing_disc.dart';
 
 class _FakeApi implements MusicApi {
   @override
@@ -281,7 +282,7 @@ void main() {
         expect(find.byType(PlayerPage), findsNothing);
 
         // 点击 MiniPlayer
-        await tester.tap(find.byType(MiniPlayer));
+        await tester.tap(find.byType(NowPlayingDisc));
         await tester.pump();
 
         // 验证推进的路由为非不透明的 PlayerPageRoute
@@ -313,7 +314,7 @@ void main() {
         await tester.pump();
 
         // 打开播放页
-        await tester.tap(find.byType(MiniPlayer));
+        await tester.tap(find.byType(NowPlayingDisc));
         await pumpUntilSettled(tester);
 
         expect(find.byType(PlayerPage), findsOneWidget);
@@ -321,7 +322,7 @@ void main() {
 
         // 下拉 100px
         final gesture = await tester.startGesture(
-          tester.getCenter(find.byType(TopBar)),
+          tester.getCenter(find.byType(M3PlayerTopBar)),
         );
         await gesture.moveBy(const Offset(0, 100));
         await tester.pump();
@@ -333,10 +334,10 @@ void main() {
         expect(transform.transform.getTranslation().y, closeTo(100.0, 1.0));
 
         final clipFinder = find.byKey(const Key('player_body_dismiss_clip'));
-        final ClipRRect clip = tester.widget(clipFinder);
+        final CqClipRRect clip = tester.widget(clipFinder);
         final borderRadius = clip.borderRadius as BorderRadius;
-        expect(borderRadius.topLeft, equals(const Radius.circular(12.0)));
-        expect(borderRadius.topRight, equals(const Radius.circular(12.0)));
+        expect(borderRadius.topLeft, equals(const Radius.circular(28.0)));
+        expect(borderRadius.topRight, equals(const Radius.circular(28.0)));
 
         // 底层页面依然可见
         expect(find.text('Underlying HomePage Content'), findsOneWidget);
@@ -378,7 +379,7 @@ void main() {
         );
         await tester.pump();
 
-        await tester.tap(find.byType(MiniPlayer));
+        await tester.tap(find.byType(NowPlayingDisc));
         await tester.pump();
 
         expect(observer.pushedRoutes.last, isA<MaterialPageRoute<void>>());
@@ -513,7 +514,7 @@ void main() {
         );
         await tester.pump();
 
-        await tester.tap(find.byType(MiniPlayer));
+        await tester.tap(find.byType(NowPlayingDisc));
         await pumpUntilSettled(tester);
         expect(find.byType(PlayerPage), findsOneWidget);
 

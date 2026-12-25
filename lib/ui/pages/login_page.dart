@@ -19,17 +19,69 @@ import 'package:shiyin_music/ui/theme/squircle.dart';
 
 import '../cool/cool_sheet.dart';
 
-/// CoolQuack 登录页的固定深色配色：即使应用处于白天模式，登录页也使用
-/// 参考图的纯黑背景与深灰胶囊，不跟随全局主题变浅。
-class _CqColors {
-  const _CqColors._();
+/// CoolQuack 登录页配色：跟随应用当前 brightness，白天用浅色胶囊/深色字，
+/// 夜间保持参考图的纯黑背景/深灰胶囊。
+class _CqPalette {
+  const _CqPalette({
+    required this.background,
+    required this.inputBackground,
+    required this.topBarButton,
+    required this.accent,
+    required this.textPrimary,
+    required this.hint,
+    required this.secondaryText,
+    required this.divider,
+    required this.error,
+    required this.skipBackground,
+    required this.skipForeground,
+    required this.isDark,
+  });
 
-  static const background = Color(0xFF000000);
-  static const inputBackground = Color(0xFF1C1C1E);
-  static const topBarButton = Color(0xFF2C2C2E);
-  static const accent = Color(0xFF2F7DF6);
-  static const hint = Color(0xFF8E8E93);
-  static const secondaryText = Color(0xFFAEAEB2);
+  static const dark = _CqPalette(
+    background: Color(0xFF000000),
+    inputBackground: Color(0xFF1C1C1E),
+    topBarButton: Color(0xFF2C2C2E),
+    accent: Color(0xFF2F7DF6),
+    textPrimary: Color(0xFFFFFFFF),
+    hint: Color(0xFF8E8E93),
+    secondaryText: Color(0xFFAEAEB2),
+    divider: Color(0x29FFFFFF),
+    error: Color(0xFFFF453A),
+    skipBackground: Color(0xFF2C2C2E),
+    skipForeground: Color(0xFFFFFFFF),
+    isDark: true,
+  );
+
+  static const light = _CqPalette(
+    background: Color(0xFFFFFFFF),
+    inputBackground: Color(0xFFF2F2F7),
+    topBarButton: Color(0xFFE5E5EA),
+    accent: Color(0xFF2F7DF6),
+    textPrimary: Color(0xFF1C1C1E),
+    hint: Color(0xFF8E8E93),
+    secondaryText: Color(0xFF6C6C70),
+    divider: Color(0x1F000000),
+    error: Color(0xFFFF3B30),
+    skipBackground: Color(0xFFE9EFFB),
+    skipForeground: Color(0xFF1C1C1E),
+    isDark: false,
+  );
+
+  final Color background;
+  final Color inputBackground;
+  final Color topBarButton;
+  final Color accent;
+  final Color textPrimary;
+  final Color hint;
+  final Color secondaryText;
+  final Color divider;
+  final Color error;
+  final Color skipBackground;
+  final Color skipForeground;
+  final bool isDark;
+
+  static _CqPalette of(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark ? dark : light;
 }
 
 class LoginPage extends StatefulWidget {
@@ -38,14 +90,19 @@ class LoginPage extends StatefulWidget {
     required this.auth,
     required this.api,
     this.isAddAccount = false,
+    this.onSkipLogin,
   });
 
   final AuthController auth;
   final MusicApi api;
 
+  /// 根登录页的 CQ 提供「但我并不需要」跳过登录入口；为 null 时不显示。
+  /// MD3 登录页忽略该回调。
+  final VoidCallback? onSkipLogin;
+
   /// 「添加账号」模式：本页由账号切换面板 push 出来（当前账号仍在线）。
   ///
-  /// 该模式下：右上角给关闭入口；登录成功后（活动 userId 变化）自动 pop 回
+  /// 该模式下：页面提供关闭入口；登录成功后（活动 userId 变化）自动 pop 回
   /// 上一页，由上一页继续后续交互（切换面板已关闭，用户直接看到新账号）。
   final bool isAddAccount;
 
@@ -478,8 +535,8 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    // CQ：深色手机登录页——纯黑背景、左上圆形返回、右上帮助、无 Logo/卡片。
-    // 即使应用处于白天模式，CQ 登录页也固定使用深色参考风格。
+    // CQ：紧凑手机登录页——无 Logo/大卡片，配色跟随应用当前 brightness。
+    // 根页不留 top bar；仅添加账号模式在左上角显示关闭按钮。
     if (ThemeController.instance.isCoolQuack) {
       return _buildCoolQuackPage(context);
     }
@@ -533,33 +590,45 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
     );
   }
 
-  /// CoolQuack 深色登录页：顶部返回/帮助、居中标题、胶囊输入、通栏蓝色按钮。
+  /// CoolQuack 登录页：居中标题、胶囊输入、通栏蓝色按钮。
   ///
-  /// 页面外层套一个局部深色 [Theme]，因此即使全局是白天模式，这里也保持
-  /// 参考图的纯黑背景；不渲染 Logo、大卡片和副标题。
+  /// 配色跟随应用当前 brightness（白天浅色、夜间深色），保持参考图的紧凑
+  /// 布局；不渲染 Logo、大卡片和副标题。
   Widget _buildCoolQuackPage(BuildContext context) {
     return Theme(
       data: _cqTheme(context),
       child: Builder(
         builder: (context) {
+          final palette = _CqPalette.of(context);
           final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
           return AnnotatedRegion<SystemUiOverlayStyle>(
-            value: const SystemUiOverlayStyle(
+            value: SystemUiOverlayStyle(
               statusBarColor: Colors.transparent,
-              statusBarIconBrightness: Brightness.light,
-              statusBarBrightness: Brightness.dark,
-              systemNavigationBarColor: _CqColors.background,
-              systemNavigationBarIconBrightness: Brightness.light,
+              statusBarIconBrightness: palette.isDark
+                  ? Brightness.light
+                  : Brightness.dark,
+              statusBarBrightness: palette.isDark
+                  ? Brightness.dark
+                  : Brightness.light,
+              systemNavigationBarColor: palette.background,
+              systemNavigationBarIconBrightness: palette.isDark
+                  ? Brightness.light
+                  : Brightness.dark,
               systemNavigationBarDividerColor: Colors.transparent,
             ),
             child: Scaffold(
-              backgroundColor: _CqColors.background,
+              backgroundColor: palette.background,
               resizeToAvoidBottomInset: true,
               body: SafeArea(
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     return SingleChildScrollView(
-                      padding: EdgeInsets.fromLTRB(20, 8, 20, 24 + bottomInset),
+                      padding: EdgeInsets.fromLTRB(
+                        20,
+                        widget.isAddAccount ? 8 : 32,
+                        20,
+                        24 + bottomInset,
+                      ),
                       child: ConstrainedBox(
                         constraints: BoxConstraints(
                           minHeight: math.max(0, constraints.maxHeight - 32),
@@ -572,13 +641,15 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                _buildCqTopBar(),
-                                const SizedBox(height: 28),
+                                if (widget.isAddAccount) ...[
+                                  _buildCqCloseButton(),
+                                  const SizedBox(height: 20),
+                                ],
                                 Text(
                                   _tabIndex == 0 ? '验证码登录' : '扫码登录',
                                   textAlign: TextAlign.center,
-                                  style: const TextStyle(
-                                    color: Colors.white,
+                                  style: TextStyle(
+                                    color: palette.textPrimary,
                                     fontSize: 28,
                                     fontWeight: FontWeight.w700,
                                     letterSpacing: .2,
@@ -602,6 +673,11 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
                                         ),
                                 ),
                                 const SizedBox(height: 8),
+                                if (!widget.isAddAccount &&
+                                    widget.onSkipLogin != null) ...[
+                                  _CqSkipButton(onTap: _handleCqSkipLogin),
+                                  const SizedBox(height: 4),
+                                ],
                                 _CqModeSwitchButton(
                                   label: _tabIndex == 0 ? '扫码登录' : '手机号登录',
                                   onTap: _handleCqModeToggle,
@@ -626,43 +702,23 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
     );
   }
 
-  Widget _buildCqTopBar() {
-    final isAddAccount = widget.isAddAccount;
-    return Row(
-      children: [
-        IconButton(
-          tooltip: isAddAccount ? '关闭' : '返回',
-          onPressed: _handleCqBack,
-          style: IconButton.styleFrom(
-            backgroundColor: _CqColors.topBarButton,
-            foregroundColor: Colors.white,
-            fixedSize: const Size(44, 44),
-            minimumSize: const Size(44, 44),
-            padding: EdgeInsets.zero,
-            shape: const CircleBorder(),
-          ),
-          icon: Icon(
-            isAddAccount
-                ? Icons.close_rounded
-                : Icons.arrow_back_ios_new_rounded,
-            size: isAddAccount ? 20 : 18,
-          ),
+  Widget _buildCqCloseButton() {
+    final palette = _CqPalette.of(context);
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: IconButton(
+        tooltip: '关闭',
+        onPressed: _handleCqClose,
+        style: IconButton.styleFrom(
+          backgroundColor: palette.topBarButton,
+          foregroundColor: palette.textPrimary,
+          fixedSize: const Size(44, 44),
+          minimumSize: const Size(44, 44),
+          padding: EdgeInsets.zero,
+          shape: const CircleBorder(),
         ),
-        const Spacer(),
-        TextButton(
-          onPressed: _handleCqHelp,
-          style: TextButton.styleFrom(
-            foregroundColor: Colors.white,
-            minimumSize: const Size(44, 44),
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          child: const Text('帮助'),
-        ),
-      ],
+        icon: const Icon(Icons.close_rounded, size: 20),
+      ),
     );
   }
 
@@ -671,6 +727,7 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
     final isBusy = auth.isLoading;
     final canSendCode = !isBusy && _codeSeconds == 0;
     final errorText = _localError ?? auth.errorMessage;
+    final palette = _CqPalette.of(context);
 
     return Column(
       key: const ValueKey('cq-sms'),
@@ -678,6 +735,7 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
       mainAxisSize: MainAxisSize.min,
       children: [
         _CqInputPill(
+          key: const ValueKey('cq-mobile-pill'),
           controller: _mobileController,
           focusNode: _mobileFocus,
           hintText: '手机号',
@@ -691,6 +749,7 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
         ),
         const SizedBox(height: 14),
         _CqInputPill(
+          key: const ValueKey('cq-code-pill'),
           controller: _codeController,
           focusNode: _codeFocus,
           hintText: '验证码',
@@ -718,8 +777,8 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Color(0xFFFF453A),
+                    style: TextStyle(
+                      color: palette.error,
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                     ),
@@ -732,20 +791,16 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
     );
   }
 
-  void _handleCqBack() {
+  void _handleCqClose() {
     AppHaptics.click(HapticCategory.navigation);
-    final navigator = Navigator.of(context);
-    if (navigator.canPop()) {
-      navigator.pop();
-    } else {
-      // 根登录页没有上一页：返回键与系统返回一致，退出应用。
-      SystemNavigator.pop();
-    }
+    Navigator.of(context).maybePop();
   }
 
-  void _handleCqHelp() {
-    AppHaptics.click(HapticCategory.navigation);
-    _showCqHelp();
+  void _handleCqSkipLogin() {
+    final callback = widget.onSkipLogin;
+    if (callback == null) return;
+    AppHaptics.click(HapticCategory.control);
+    callback();
   }
 
   void _handleCqModeToggle() {
@@ -775,76 +830,6 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
   void _handleCqRefreshQr() {
     AppHaptics.click(HapticCategory.control);
     _loadQrCode();
-  }
-
-  Future<void> _showCqHelp() async {
-    if (!mounted) return;
-    final theme = _cqTheme(context);
-    await showDialog<void>(
-      context: context,
-      barrierColor: Colors.black.withValues(alpha: .65),
-      builder: (dialogContext) {
-        return Theme(
-          data: theme,
-          child: AppDialogShell(
-            maxWidth: 360,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.sizeOf(dialogContext).height * .68,
-              ),
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.help_outline_rounded,
-                      color: _CqColors.accent,
-                      size: 34,
-                    ),
-                    const SizedBox(height: 10),
-                    const AppDialogTitle('登录帮助'),
-                    const SizedBox(height: 16),
-                    const _CqHelpSection(
-                      title: '如何获取验证码',
-                      text:
-                          '输入手机号后点「发送验证码」，酷狗会向该号码发送短信验证码；'
-                          '倒计时结束后可以重新发送。验证码填好后点「登录」。',
-                    ),
-                    const SizedBox(height: 14),
-                    const _CqHelpSection(
-                      title: '扫码登录',
-                      text:
-                          '点登录按钮下方的「扫码登录」，再用酷狗音乐 App 扫描二维码，'
-                          '并在手机上确认即可登录。',
-                    ),
-                    const SizedBox(height: 14),
-                    const _CqHelpSection(
-                      title: '收不到验证码？',
-                      text:
-                          '请检查手机号是否正确、信号是否正常，稍等后重试；'
-                          '也可以改用扫码登录。',
-                    ),
-                    const SizedBox(height: 22),
-                    SizedBox(
-                      width: double.infinity,
-                      child: AppPillButton(
-                        label: '知道了',
-                        foreground: Colors.white,
-                        background: _CqColors.accent,
-                        onTap: () {
-                          AppHaptics.click(HapticCategory.control);
-                          Navigator.of(dialogContext).pop();
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        );
-      },
-    );
   }
 
   /// 表单区：已保存账号 → 登录方式分段选择 → 对应表单。
@@ -938,41 +923,44 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
   }
 }
 
-/// CQ 局部深色主题：只包住登录页自身，不污染 MD3 页面和页面外的主题。
+/// CQ 局部主题：跟随应用当前 brightness，只包住登录页自身，不污染 MD3 页面。
 ThemeData _cqTheme(BuildContext context) {
   final base = Theme.of(context);
+  final palette = _CqPalette.of(context);
   final scheme =
       ColorScheme.fromSeed(
-        seedColor: _CqColors.accent,
-        brightness: Brightness.dark,
+        seedColor: palette.accent,
+        brightness: palette.isDark ? Brightness.dark : Brightness.light,
       ).copyWith(
-        primary: _CqColors.accent,
+        primary: palette.accent,
         onPrimary: Colors.white,
-        surface: _CqColors.background,
-        onSurface: Colors.white,
-        onSurfaceVariant: _CqColors.secondaryText,
-        surfaceContainerLow: _CqColors.inputBackground,
-        surfaceContainer: _CqColors.inputBackground,
-        surfaceContainerHigh: _CqColors.topBarButton,
-        surfaceContainerHighest: _CqColors.topBarButton,
-        outlineVariant: Colors.white.withValues(alpha: .12),
+        surface: palette.background,
+        onSurface: palette.textPrimary,
+        onSurfaceVariant: palette.secondaryText,
+        surfaceContainerLow: palette.inputBackground,
+        surfaceContainer: palette.inputBackground,
+        surfaceContainerHigh: palette.topBarButton,
+        surfaceContainerHighest: palette.topBarButton,
+        outlineVariant: palette.divider,
+        error: palette.error,
       );
   return base.copyWith(
-    brightness: Brightness.dark,
+    brightness: palette.isDark ? Brightness.dark : Brightness.light,
     colorScheme: scheme,
-    scaffoldBackgroundColor: _CqColors.background,
-    canvasColor: _CqColors.background,
+    scaffoldBackgroundColor: palette.background,
+    canvasColor: palette.background,
     textTheme: base.textTheme.apply(
-      bodyColor: Colors.white,
-      displayColor: Colors.white,
+      bodyColor: palette.textPrimary,
+      displayColor: palette.textPrimary,
     ),
   );
 }
 
-/// CQ 大号圆角深灰输入胶囊；[prefixText] 用于左侧「+86」，[trailing] 用于
+/// CQ 大号圆角输入胶囊；[prefixText] 用于左侧「+86」，[trailing] 用于
 /// 验证码输入框内的发送验证码按钮（其前面会加一条竖线分隔）。
 class _CqInputPill extends StatelessWidget {
   const _CqInputPill({
+    super.key,
     required this.controller,
     required this.focusNode,
     required this.hintText,
@@ -1000,90 +988,103 @@ class _CqInputPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = _CqPalette.of(context);
     return AnimatedBuilder(
       animation: focusNode,
       builder: (context, _) {
         final focused = focusNode.hasFocus;
+        final field = Row(
+          children: [
+            if (prefixText != null)
+              Padding(
+                padding: const EdgeInsets.only(left: 20, right: 12),
+                child: Text(
+                  prefixText!,
+                  style: TextStyle(
+                    color: palette.textPrimary,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(
+                  left: prefixText == null ? 20 : 0,
+                  right: trailing == null ? 20 : 4,
+                ),
+                child: TextField(
+                  controller: controller,
+                  focusNode: focusNode,
+                  enabled: enabled,
+                  autofillHints: autofillHints,
+                  keyboardType: keyboardType,
+                  textInputAction: textInputAction,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                    LengthLimitingTextInputFormatter(maxLength),
+                  ],
+                  cursorColor: palette.accent,
+                  style: TextStyle(
+                    color: palette.textPrimary,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  decoration: InputDecoration(
+                    filled: false,
+                    fillColor: Colors.transparent,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    disabledBorder: InputBorder.none,
+                    errorBorder: InputBorder.none,
+                    focusedErrorBorder: InputBorder.none,
+                    isDense: true,
+                    contentPadding: EdgeInsets.zero,
+                    hintText: hintText,
+                    hintStyle: TextStyle(
+                      color: palette.hint,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  onSubmitted: onSubmitted,
+                ),
+              ),
+            ),
+            if (trailing != null)
+              Container(
+                width: 1,
+                height: 22,
+                color: palette.divider,
+              ),
+          ],
+        );
         return AnimatedContainer(
           duration: const Duration(milliseconds: 160),
           height: 60,
           decoration: ShapeDecoration(
-            color: _CqColors.inputBackground,
+            color: palette.inputBackground,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(30),
               side: BorderSide(
-                color: focused ? _CqColors.accent : Colors.transparent,
+                color: focused ? palette.accent : Colors.transparent,
                 width: 1.2,
               ),
             ),
           ),
           child: Row(
             children: [
-              if (prefixText != null)
-                Padding(
-                  padding: const EdgeInsets.only(left: 20, right: 12),
-                  child: Text(
-                    prefixText!,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
+              // 整个左侧（含 +86 前缀与左侧留白）都可点聚焦；发送验证码
+              // 位于 trailing 内、不在这个手势区域，避免点击它时抢焦点。
               Expanded(
-                child: Padding(
-                  padding: EdgeInsets.only(
-                    left: prefixText == null ? 20 : 0,
-                    right: trailing == null ? 20 : 4,
-                  ),
-                  child: TextField(
-                    controller: controller,
-                    focusNode: focusNode,
-                    enabled: enabled,
-                    autofillHints: autofillHints,
-                    keyboardType: keyboardType,
-                    textInputAction: textInputAction,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(maxLength),
-                    ],
-                    cursorColor: _CqColors.accent,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    decoration: InputDecoration(
-                      filled: false,
-                      fillColor: Colors.transparent,
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      disabledBorder: InputBorder.none,
-                      errorBorder: InputBorder.none,
-                      focusedErrorBorder: InputBorder.none,
-                      isDense: true,
-                      contentPadding: EdgeInsets.zero,
-                      hintText: hintText,
-                      hintStyle: const TextStyle(
-                        color: _CqColors.hint,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    onSubmitted: onSubmitted,
-                  ),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: enabled ? focusNode.requestFocus : null,
+                  child: SizedBox(height: 60, child: field),
                 ),
               ),
-              if (trailing != null) ...[
-                Container(
-                  width: 1,
-                  height: 22,
-                  color: Colors.white.withValues(alpha: .16),
-                ),
-                trailing!,
-              ],
+              ?trailing,
             ],
           ),
         );
@@ -1105,6 +1106,7 @@ class _CqSendCodeButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = _CqPalette.of(context);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: enabled ? onTap : null,
@@ -1118,7 +1120,7 @@ class _CqSendCodeButton extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: enabled ? _CqColors.accent : _CqColors.hint,
+                color: enabled ? palette.accent : palette.hint,
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
               ),
@@ -1138,6 +1140,7 @@ class _CqPrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = _CqPalette.of(context);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: isLoading ? null : onTap,
@@ -1147,8 +1150,8 @@ class _CqPrimaryButton extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: isLoading
-              ? _CqColors.accent.withValues(alpha: .6)
-              : _CqColors.accent,
+              ? palette.accent.withValues(alpha: .6)
+              : palette.accent,
           borderRadius: BorderRadius.circular(28),
         ),
         child: isLoading
@@ -1182,11 +1185,12 @@ class _CqModeSwitchButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = _CqPalette.of(context);
     return Center(
       child: TextButton(
         onPressed: onTap,
         style: TextButton.styleFrom(
-          foregroundColor: _CqColors.secondaryText,
+          foregroundColor: palette.secondaryText,
           minimumSize: const Size(44, 44),
           padding: const EdgeInsets.symmetric(horizontal: 16),
           textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
@@ -1200,35 +1204,35 @@ class _CqModeSwitchButton extends StatelessWidget {
   }
 }
 
-class _CqHelpSection extends StatelessWidget {
-  const _CqHelpSection({required this.title, required this.text});
+/// 根登录页的跳过入口：全宽圆角，字号和对比度足够，但不与主登录按钮争抢。
+class _CqSkipButton extends StatelessWidget {
+  const _CqSkipButton({required this.onTap});
 
-  final String title;
-  final String text;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
+    final palette = _CqPalette.of(context);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        height: 52,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: palette.skipBackground,
+          borderRadius: BorderRadius.circular(26),
+        ),
+        child: Text(
+          '但我并不需要',
+          style: TextStyle(
+            color: palette.skipForeground,
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
           ),
         ),
-        const SizedBox(height: 4),
-        Text(
-          text,
-          style: const TextStyle(
-            color: _CqColors.secondaryText,
-            fontSize: 13,
-            height: 1.55,
-          ),
-        ),
-      ],
+      ),
     );
   }
 }

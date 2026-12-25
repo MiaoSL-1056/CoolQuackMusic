@@ -862,7 +862,7 @@ class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody> {
         return SafeArea(
           child: ConstrainedBox(
             constraints: BoxConstraints(
-              maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.62,
+              maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.86,
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,

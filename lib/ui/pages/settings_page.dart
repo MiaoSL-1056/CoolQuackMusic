@@ -38,6 +38,7 @@ class SettingsPage extends StatelessWidget {
     this.localMusic,
     this.cache,
     this.downloads,
+    this.lockUiStyle = false,
   });
 
   final MusicApi api;
@@ -47,6 +48,9 @@ class SettingsPage extends StatelessWidget {
   final LocalMusicController? localMusic;
   final CacheService? cache;
   final DownloadController? downloads;
+
+  /// 免登录模式不能切到 MD3（游客壳层只实现 CQ 形态），隐藏主题切换。
+  final bool lockUiStyle;
 
   void _openPlaybackSettings(BuildContext context) {
     Navigator.of(context).push(
@@ -69,8 +73,11 @@ class SettingsPage extends StatelessWidget {
   void _openPersonalizationSettings(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) =>
-            PersonalizationSettingsPage(themeController: theme, player: player),
+        builder: (_) => PersonalizationSettingsPage(
+          themeController: theme,
+          player: player,
+          lockUiStyle: lockUiStyle,
+        ),
       ),
     );
   }

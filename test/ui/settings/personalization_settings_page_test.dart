@@ -21,14 +21,21 @@ void main() {
     debugDesktopFormFactorOverride = null;
   });
 
-  Future<void> pumpPage(WidgetTester tester, ThemeController theme) async {
+  Future<void> pumpPage(
+    WidgetTester tester,
+    ThemeController theme, {
+    bool lockUiStyle = false,
+  }) async {
     tester.view.physicalSize = const Size(1080, 20000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light(),
-        home: PersonalizationSettingsPage(themeController: theme),
+        home: PersonalizationSettingsPage(
+          themeController: theme,
+          lockUiStyle: lockUiStyle,
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -47,6 +54,15 @@ void main() {
     expect(find.text('跟随系统'), findsOneWidget);
     expect(find.text('浅色模式'), findsOneWidget);
     expect(find.text('深色模式'), findsOneWidget);
+  });
+
+  testWidgets('免登录模式锁定界面主题分节', (tester) async {
+    final theme = ThemeController();
+    await theme.setUiStyle(UiStyle.coolQuack);
+    await pumpPage(tester, theme, lockUiStyle: true);
+
+    expect(find.text('界面主题'), findsNothing);
+    expect(find.text('字体与布局'), findsOneWidget);
   });
 
   testWidgets('CoolQuack 隐藏配色方案且显示三项侧边栏启动页选项', (tester) async {
