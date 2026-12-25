@@ -277,6 +277,7 @@ void main() {
     Size size = const Size(400, 800),
     bool guestMode = false,
     VoidCallback? onRequestLogin,
+    _FakePlayerController? player,
   }) async {
     SharedPreferences.setMockInitialValues({});
     debugDesktopFormFactorOverride = false;
@@ -291,7 +292,7 @@ void main() {
         home: CoolShell(
           api: _FakeMusicApi(),
           auth: _FakeAuthController(),
-          player: _FakePlayerController(),
+          player: player ?? _FakePlayerController(),
           cache: _FakeCache(),
           downloads: _FakeDownloadController(),
           theme: ThemeController(),
@@ -871,5 +872,34 @@ void main() {
     await tester.tap(find.text('登录'));
     await tester.pump();
     expect(loginRequested, 1);
+  });
+
+  testWidgets('CQ 迷你播放器随歌曲出现/清空平滑显示收起', (tester) async {
+    final player = _FakePlayerController()
+      ..currentSong = const Song(
+        id: 'm1',
+        title: '迷你测试歌',
+        artist: '歌手',
+        hash: 'mh1',
+      );
+    await pumpCoolShell(tester, player: player);
+    expect(find.text('迷你测试歌'), findsOneWidget);
+
+    player.currentSong = null;
+    player.notifyListeners();
+    await tester.pump(const Duration(milliseconds: 80));
+    // 动画中不应抛异常；等动画结束再确认已收起。
+    await tester.pumpAndSettle();
+    expect(find.text('迷你测试歌'), findsNothing);
+
+    player.currentSong = const Song(
+      id: 'm1',
+      title: '迷你测试歌',
+      artist: '歌手',
+      hash: 'mh1',
+    );
+    player.notifyListeners();
+    await tester.pumpAndSettle();
+    expect(find.text('迷你测试歌'), findsOneWidget);
   });
 }
