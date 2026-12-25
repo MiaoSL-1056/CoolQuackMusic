@@ -91,7 +91,15 @@ class _InputModeTrackerState extends State<InputModeTracker> {
       // 正在进行的 InkWell 高亮。
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final primary = FocusManager.instance.primaryFocus;
-        primary?.unfocus(disposition: UnfocusDisposition.scope);
+        if (primary == null) return;
+        // 绝不能吞掉输入框的焦点：TextField 的 tap 在 pointer down 之后
+        // 才请求焦点，如果这里无差别 unfocus，第一次点击会被立刻清掉，
+        // 用户必须再点一次（登录框/搜索框的「两下才弹出键盘」根因）。
+        if (primary.context?.findAncestorWidgetOfExactType<EditableText>() !=
+            null) {
+          return;
+        }
+        primary.unfocus(disposition: UnfocusDisposition.scope);
       });
     }
   }

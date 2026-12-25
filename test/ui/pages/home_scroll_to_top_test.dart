@@ -17,6 +17,7 @@ import 'package:shiyin_music/ui/m3/m3_home_scaffold.dart';
 import 'package:shiyin_music/ui/pages/app_shell.dart';
 import 'package:shiyin_music/ui/pages/home_page.dart';
 import 'package:shiyin_music/ui/pages/library_page.dart';
+import 'package:shiyin_music/ui/pages/local_songs_page.dart';
 import 'package:shiyin_music/ui/pages/settings_page.dart';
 import 'package:shiyin_music/ui/widgets/home_collapsible_header.dart';
 
@@ -221,6 +222,15 @@ class _FakeLocalMusicController extends ChangeNotifier
     implements LocalMusicController {
   @override
   List<Song> get songs => const [];
+
+  @override
+  bool get isScanning => false;
+
+  @override
+  bool get hasPermission => false;
+
+  @override
+  List<String> get desktopRoots => const [];
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -842,36 +852,51 @@ void main() {
     expect(find.text('设置'), findsNothing);
   });
 
-  testWidgets('CQ 免登录模式隐藏推荐/收藏/我的并显示游客首页', (tester) async {
+  testWidgets('CQ 免登录默认本地音乐，侧栏可回首页并隐藏个人页面', (tester) async {
     var loginRequested = 0;
     await pumpCoolShell(
       tester,
       guestMode: true,
       onRequestLogin: () => loginRequested++,
     );
-    expect(find.text('免登录模式'), findsOneWidget);
-    expect(find.text('搜索歌曲'), findsOneWidget);
+    // 免登录默认进入本地音乐，而不是游客首页。
+    expect(find.text('本地音乐'), findsOneWidget);
+    expect(find.byType(LocalSongsPage), findsOneWidget);
+    expect(find.text('免登录模式'), findsNothing);
 
     await tester.tap(find.byTooltip('菜单'));
     await tester.pumpAndSettle();
-    expect(find.text('首页'), findsWidgets);
-    expect(find.text('下载'), findsOneWidget);
+    expect(find.text('本地音乐'), findsWidgets);
+    expect(find.text('首页'), findsOneWidget);
+    expect(find.text('下载'), findsNothing);
     expect(find.text('设置'), findsOneWidget);
     expect(find.text('关于'), findsOneWidget);
     expect(find.text('收藏'), findsNothing);
     expect(find.text('我的'), findsNothing);
     expect(find.text('推荐'), findsNothing);
 
-    await tester.tap(find.text('关于'));
+    await tester.tap(find.text('首页'));
     await tester.pumpAndSettle();
-    expect(find.text('开放源代码许可'), findsOneWidget);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
+    expect(find.text('免登录模式'), findsOneWidget);
+    expect(find.text('搜索歌曲'), findsOneWidget);
+    expect(find.text('此模式不显示推荐、收藏和我的页面'), findsNothing);
 
     // 游客页上的登录入口交回 main 退出免登录态。
     await tester.tap(find.text('登录'));
     await tester.pump();
     expect(loginRequested, 1);
+  });
+
+  testWidgets('CQ 侧栏本地音乐使用壳层内嵌本地页', (tester) async {
+    await pumpCoolShell(tester);
+    await tester.tap(find.byTooltip('菜单'));
+    await tester.pumpAndSettle();
+    expect(find.text('下载'), findsNothing);
+
+    await tester.tap(find.text('本地音乐'));
+    await tester.pumpAndSettle();
+    expect(find.text('本地音乐'), findsOneWidget);
+    expect(find.byType(LocalSongsPage), findsOneWidget);
   });
 
   testWidgets('CQ 迷你播放器随歌曲出现/清空平滑显示收起', (tester) async {

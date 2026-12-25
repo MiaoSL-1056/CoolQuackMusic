@@ -3,6 +3,11 @@ part of 'music_api.dart';
 /// 登录提示文案。
 const _registerHint = '若没有账号请先在酷狗音乐概念版App注册';
 
+/// 手机号绑定多个酷狗账号时后端可能返回的两种错误码。34175 是旧
+/// 上游信封，34176 是另一条网关/新接口分支；两者都必须进入账号选择，
+/// 否则会把「选哪个账号」误报成「请先注册」。
+const _multiAccountErrorCodes = <int>{34175, 34176};
+
 /// 登录 / 会话 / 用户资料 / 会员权益。
 mixin _MusicApiAuth on _MusicApiBase {
   void setSession(LoginSession? session) {
@@ -79,9 +84,11 @@ mixin _MusicApiAuth on _MusicApiBase {
       );
     }
     if (!_isSuccess(json)) {
-      // 34175 但没有可用账号：真实原因是账号列表缺失/不可用，
+      // 34175/34176 但没有可用账号：真实原因是账号列表缺失/不可用，
       // 不能再提示「没有账号请先注册」，否则会误导用户去注册。
-      if (asInt(json['errorCode'] ?? json['error_code']) == 34175) {
+      if (_multiAccountErrorCodes.contains(
+        asInt(json['errorCode'] ?? json['error_code']),
+      )) {
         throw ApiException('该手机号绑定了多个账号，但未能获取账号列表，请稍后重试');
       }
       throw ApiException('登录失败，$_registerHint${_failureSuffix(json)}');
@@ -157,12 +164,12 @@ mixin _MusicApiAuth on _MusicApiBase {
 
   bool _requiresUserSelection(Map<String, dynamic> json) {
     final requiresUserSelection = json['requiresUserSelection'];
-    if (requiresUserSelection is bool) {
-      return requiresUserSelection;
-    }
     final errorCode = asInt(json['errorCode'] ?? json['error_code']);
     final accounts = asList(json['accounts']);
-    return errorCode == 34175 && accounts.isNotEmpty;
+    if (requiresUserSelection == true) return true;
+    // 多账号错误码 + 候选账号才是选择信封；不能因为上封信封里带了
+    // requiresUserSelection:false 就忽略已经拿到的账号列表。
+    return _multiAccountErrorCodes.contains(errorCode) && accounts.isNotEmpty;
   }
 
   String _failureSuffix(Map<String, dynamic> json) {

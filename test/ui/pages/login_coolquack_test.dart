@@ -8,6 +8,7 @@ import 'package:shiyin_music/controllers/theme_controller.dart';
 import 'package:shiyin_music/models/music_models.dart';
 import 'package:shiyin_music/services/music_api.dart';
 import 'package:shiyin_music/ui/pages/login_page.dart';
+import 'package:shiyin_music/ui/cool/cool_widgets.dart';
 
 class _FakeAuth extends ChangeNotifier implements AuthController {
   _FakeAuth({this.sendCodeError});
@@ -117,23 +118,27 @@ void main() {
     expect(find.byType(SegmentedButton<int>), findsNothing);
 
     final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
-    expect(scaffold.backgroundColor, const Color(0xFFFFFFFF));
+    expect(scaffold.backgroundColor, Colors.transparent);
+    final backdrop = tester.widget<DecoratedBox>(
+      find.byKey(const ValueKey('cq-login-backdrop')),
+    );
+    final gradient = (backdrop.decoration as BoxDecoration).gradient!
+        as LinearGradient;
+    expect(gradient.colors.first, const Color(0xFFFCFDFF));
     final title = tester.widget<Text>(find.text('验证码登录'));
     expect(title.style?.color, const Color(0xFF1C1C1E));
     final phoneField = tester.widget<TextField>(
       find.widgetWithText(TextField, '手机号'),
     );
     expect(phoneField.style?.color, const Color(0xFF1C1C1E));
-    final pill = tester.widget<AnimatedContainer>(
-      find
-          .descendant(
-            of: find.byKey(const ValueKey('cq-mobile-pill')),
-            matching: find.byType(AnimatedContainer),
-          )
-          .first,
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('cq-mobile-pill')),
+        matching: find.byType(CoolGlassPanel),
+      ),
+      findsOneWidget,
+      reason: '输入胶囊使用液态玻璃底座',
     );
-    final pillDecoration = pill.decoration! as ShapeDecoration;
-    expect(pillDecoration.color, const Color(0xFFF2F2F7));
 
     final overlay = tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(
       find.byType(AnnotatedRegion<SystemUiOverlayStyle>),
@@ -154,23 +159,27 @@ void main() {
     await tester.pumpAndSettle();
 
     final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
-    expect(scaffold.backgroundColor, const Color(0xFF000000));
+    expect(scaffold.backgroundColor, Colors.transparent);
+    final backdrop = tester.widget<DecoratedBox>(
+      find.byKey(const ValueKey('cq-login-backdrop')),
+    );
+    final gradient = (backdrop.decoration as BoxDecoration).gradient!
+        as LinearGradient;
+    expect(gradient.colors.first, const Color(0xFF05070B));
     final title = tester.widget<Text>(find.text('验证码登录'));
     expect(title.style?.color, const Color(0xFFFFFFFF));
     final phoneField = tester.widget<TextField>(
       find.widgetWithText(TextField, '手机号'),
     );
     expect(phoneField.style?.color, const Color(0xFFFFFFFF));
-    final pill = tester.widget<AnimatedContainer>(
-      find
-          .descendant(
-            of: find.byKey(const ValueKey('cq-mobile-pill')),
-            matching: find.byType(AnimatedContainer),
-          )
-          .first,
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('cq-mobile-pill')),
+        matching: find.byType(CoolGlassPanel),
+      ),
+      findsOneWidget,
+      reason: '输入胶囊使用液态玻璃底座',
     );
-    final pillDecoration = pill.decoration! as ShapeDecoration;
-    expect(pillDecoration.color, const Color(0xFF1C1C1E));
 
     final overlay = tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(
       find.byType(AnnotatedRegion<SystemUiOverlayStyle>),
@@ -251,6 +260,21 @@ void main() {
     expect(
       tester.widget<TextField>(codeFieldFinder).controller!.text,
       '123456',
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('点输入框本体一次即可聚焦', (tester) async {
+    await tester.pumpWidget(_page());
+    await tester.pumpAndSettle();
+
+    final phoneFieldFinder = find.widgetWithText(TextField, '手机号');
+    await tester.tap(phoneFieldFinder);
+    await tester.pump();
+
+    expect(
+      tester.widget<TextField>(phoneFieldFinder).focusNode!.hasFocus,
+      isTrue,
     );
     expect(tester.takeException(), isNull);
   });

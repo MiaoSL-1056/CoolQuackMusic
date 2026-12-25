@@ -235,4 +235,51 @@ void main() {
     expect(unwrapped.containsKey('error_code'), isFalse);
     expect(unwrapped.containsKey('info_list'), isTrue);
   });
+
+  test('34176 多账号响应同样进入账号选择', () async {
+    final client = _FakeLoginClient([
+      {
+        'status': 0,
+        'error_code': 34176,
+        'errorCode': 34176,
+        'message': '该手机号绑定了多个账号，请选择要登录的账号',
+        'accounts': [
+          {'userId': 1001, 'nickname': '甲'},
+          {'userId': 1002, 'nickname': '乙'},
+        ],
+      },
+    ]);
+
+    final result = await MusicApi(client).loginWithPhone(
+      mobile: '13800138000',
+      code: '123456',
+    );
+
+    expect(result.requiresUserSelection, isTrue);
+    expect(result.errorCode, 34176);
+    expect(result.accounts, hasLength(2));
+  });
+
+  test('34176 但候选账号为空时同样提示多账号列表缺失', () async {
+    final client = _FakeLoginClient([
+      {
+        'status': 0,
+        'error_code': 34176,
+        'accounts': <Map<String, dynamic>>[],
+      },
+    ]);
+
+    await expectLater(
+      MusicApi(
+        client,
+      ).loginWithPhone(mobile: '13800138000', code: '123456'),
+      throwsA(
+        isA<ApiException>().having(
+          (error) => error.message,
+          'message',
+          contains('未能获取账号列表'),
+        ),
+      ),
+    );
+  });
 }

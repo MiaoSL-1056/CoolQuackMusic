@@ -23,8 +23,12 @@ const WEB_HOST: &str = "https://login-user.kugou.com";
 
 /// 手机号绑定多个酷狗账号时，`/v7/login_by_verifycode`（带 `support_multi=1`）
 /// 返回的错误码。此时响应里带 `data.info_list` 候选账号列表，需要用户选定
-/// 一个 `userid` 后重新登录。
-const MULTI_ACCOUNT_ERROR_CODE: i64 = 34175;
+/// 一个 `userid` 后重新登录。线上出现过 34175 与 34176 两种信封，都要识别。
+const MULTI_ACCOUNT_ERROR_CODES: [i64; 2] = [34175, 34176];
+
+fn is_multi_account_error_code(code: i64) -> bool {
+    MULTI_ACCOUNT_ERROR_CODES.contains(&code)
+}
 
 /// 把数字或数字字符串解析为 i64（上游同一字段两种类型都出现过）。
 fn value_as_i64(value: &Value) -> Option<i64> {
@@ -33,12 +37,12 @@ fn value_as_i64(value: &Value) -> Option<i64> {
         .or_else(|| value.as_str().and_then(|s| s.trim().parse::<i64>().ok()))
 }
 
-/// 是否是多账号（34175）响应。
+/// 是否是多账号（34175 / 34176）响应。
 ///
 /// 错误码可能在根上，也可能被代理放进 `data.error_code`。判定对齐
 /// `root_error_code || data.error_code` 语义：根上的非零错误码优先，
 /// 根为 0/缺失时才看 `data`，避免根上的其他错误被误判成多账号。
-fn is_multi_account_response(response: &Value) -> bool {
+fn multi_account_error_code(response: &Value) -> Option<i64> {
     let root = response
         .get("error_code")
         .and_then(value_as_i64)
@@ -48,9 +52,9 @@ fn is_multi_account_response(response: &Value) -> bool {
         .and_then(|data| data.get("error_code").or_else(|| data.get("errcode")))
         .and_then(value_as_i64);
     match root {
-        Some(MULTI_ACCOUNT_ERROR_CODE) => true,
-        Some(0) | None => nested == Some(MULTI_ACCOUNT_ERROR_CODE),
-        Some(_) => false,
+        Some(code) if is_multi_account_error_code(code) => Some(code),
+        Some(0) | None => nested.filter(|code| is_multi_account_error_code(*code)),
+        Some(_) => None,
     }
 }
 
@@ -137,9 +141,9 @@ fn multi_account_message(response: &Value) -> String {
 /// `data` 展开成根节点，导致上面的状态字段丢失；即使拿不到候选账号，也要
 /// 返回不带 `data` 的失败信封，让前端能按 34175 给出准确文案。
 fn normalize_multi_account_response(response: Value) -> Value {
-    if !is_multi_account_response(&response) {
+    let Some(error_code) = multi_account_error_code(&response) else {
         return response;
-    }
+    };
     let status = response.get("status").cloned().unwrap_or_else(|| json!(0));
     let message = multi_account_message(&response);
     let accounts = multi_account_list(&response);
@@ -148,8 +152,8 @@ fn normalize_multi_account_response(response: Value) -> Value {
         // status=1，会被当成登录成功并拿到空 session。
         return json!({
             "status": 0,
-            "error_code": MULTI_ACCOUNT_ERROR_CODE,
-            "errorCode": MULTI_ACCOUNT_ERROR_CODE,
+            "error_code": error_code,
+            "errorCode": error_code,
             "requiresUserSelection": false,
             "message": message,
         });
@@ -160,8 +164,8 @@ fn normalize_multi_account_response(response: Value) -> Value {
     );
     json!({
         "status": status,
-        "error_code": MULTI_ACCOUNT_ERROR_CODE,
-        "errorCode": MULTI_ACCOUNT_ERROR_CODE,
+        "error_code": error_code,
+        "errorCode": error_code,
         "requiresUserSelection": true,
         "message": message,
         "accounts": accounts,
@@ -525,6 +529,41 @@ mod tests {
         // 字符串形态的 userid/appid 也要能归一成数字。
         assert_eq!(accounts[1]["userId"], json!(1002));
         assert_eq!(accounts[1]["appId"], json!(1001));
+    }
+
+    #[test]
+    fn error_code_34176_enters_account_selection_too() {
+        // 线上真实出现过的 34176 信封：同样需要进入选账号，不能落到
+        // 「若没有账号请先注册」的普通失败分支。
+        let raw = json!({
+            "status": 0,
+            "error_code": 34176,
+            "message": "该手机号绑定了多个账号，请选择要登录的账号",
+            "data": {
+                "info_list": [
+                    { "userid": 1001, "nickname": "甲" },
+                    { "userid": 1002, "nickname": "乙" }
+                ]
+            }
+        });
+
+        let normalized = normalize_multi_account_response(raw);
+        assert_eq!(normalized["requiresUserSelection"], json!(true));
+        assert_eq!(normalized["errorCode"], json!(34176));
+        assert_eq!(normalized["accounts"].as_array().unwrap().len(), 2);
+        assert!(normalized.get("data").is_none());
+    }
+
+    #[test]
+    fn error_code_34176_without_accounts_becomes_clear_failure() {
+        let normalized = normalize_multi_account_response(json!({
+            "status": 0,
+            "error_code": 34176,
+            "data": { "info_list": [] }
+        }));
+        assert_eq!(normalized["errorCode"], json!(34176));
+        assert_eq!(normalized["requiresUserSelection"], json!(false));
+        assert!(normalized.get("data").is_none());
     }
 
     #[test]

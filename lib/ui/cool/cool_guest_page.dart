@@ -90,17 +90,7 @@ class CoolGuestPage extends StatelessWidget {
             label: '登录',
             onTap: onRequestLogin!,
           ),
-        ],
-        const SizedBox(height: 18),
-        Text(
-          '此模式不显示推荐、收藏和我的页面',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 12,
-            color: scheme.onSurfaceVariant.withValues(alpha: .72),
-          ),
-        ),
-      ],
+        ],      ],
     );
   }
 }

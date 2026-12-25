@@ -160,9 +160,14 @@ class _SearchPageState extends State<SearchPage> {
       _controller.text = initial;
       _lastTextWasEmpty = false;
     }
-    // 嵌入模式由顶栏负责聚焦与浮层；独立页仍自动聚焦。
+    // 嵌入模式由顶栏负责聚焦与浮层；独立页仍自动聚焦。路由转场期间
+    // initState 里节点可能还没挂到输入框，补一帧 requestFocus 避免用户
+    // 打开搜索页后还要再点一次输入框才弹出键盘。
     if (!widget.embedded) {
       _focusNode.requestFocus();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !widget.embedded) _focusNode.requestFocus();
+      });
     }
     _loadHotKeywords();
     _loadSearchHistory();

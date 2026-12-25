@@ -11,6 +11,7 @@ import '../../services/cache_service.dart';
 import '../../services/music_api.dart';
 import '../pages/about_page.dart';
 import '../pages/home_page.dart';
+import '../pages/local_songs_page.dart';
 import '../pages/search_page.dart';
 import '../pages/settings_page.dart';
 import '../player/player_route.dart';
@@ -55,7 +56,7 @@ class CoolShell extends StatefulWidget {
   final LocalMusicController localMusic;
   final StartupPage startupPage;
 
-  /// 免登录进入：根内容换成游客页，收藏/我的/推荐/下载页面与入口都不构建。
+  /// 免登录进入：根内容换成游客本地页/游客首页，收藏/我的/推荐页面与入口都不构建。
   final bool guestMode;
 
   /// 游客页点「登录」时由 main 退出免登录态、显示登录页。
@@ -70,7 +71,9 @@ class _CoolShellState extends State<CoolShell>
   /// 0 = 主页（收藏），1 = 我的，2 = 推荐。
   late int _tab = widget.startupPage.coolTab;
   late bool _homeDownloads = widget.startupPage.coolDownload;
-  bool _guestShowDownloads = false;
+  bool _homeLocal = false;
+  // 免登录默认进入本地音乐，而不是游客首页。
+  bool _guestShowLocal = true;
   final GlobalKey<CoolCollectionPageState> _collectionKey =
       GlobalKey<CoolCollectionPageState>();
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
@@ -198,7 +201,10 @@ class _CoolShellState extends State<CoolShell>
     setState(() {
       _tab = t;
       // 点侧栏「收藏」回到收藏列表；启动页为「下载」时也能切回来。
-      if (t == 0) _homeDownloads = false;
+      if (t == 0) {
+        _homeDownloads = false;
+        _homeLocal = false;
+      }
     });
     _rootRevision.value++;
     _closeSidebar();
@@ -305,9 +311,10 @@ class _CoolShellState extends State<CoolShell>
   }
 
   String get _title {
-    if (widget.guestMode) return _guestShowDownloads ? '下载' : '首页';
+    if (widget.guestMode) return _guestShowLocal ? '本地音乐' : '首页';
     if (_tab == 1) return '我的';
     if (_tab == 2) return '推荐';
+    if (_homeLocal) return '本地音乐';
     return _homeDownloads ? '下载' : '收藏';
   }
 
@@ -388,12 +395,13 @@ class _CoolShellState extends State<CoolShell>
                 child: LocateCurrentSongButton(
                   size: 40,
                   onPressed: () {
-                    if (_tab != 0 || _homeDownloads) {
+                    if (_tab != 0 || _homeDownloads || _homeLocal) {
                       _navigatorKey.currentState
                           ?.popUntil((route) => route.isFirst);
                       setState(() {
                         _tab = 0;
                         _homeDownloads = false;
+                        _homeLocal = false;
                       });
                       _rootRevision.value++;
                       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -417,11 +425,12 @@ class _CoolShellState extends State<CoolShell>
       builder: (context, _, __) {
         final pagePad = MediaQuery.paddingOf(context).top + 76;
         if (widget.guestMode) {
-          if (_guestShowDownloads) {
-            return CoolDownloadsPage(
-              auth: widget.auth,
+          if (_guestShowLocal) {
+            return LocalSongsPage(
               player: widget.player,
-              downloads: widget.downloads,
+              auth: widget.auth,
+              localMusic: widget.localMusic,
+              embedded: true,
               topPadding: pagePad.toDouble(),
             );
           }
@@ -436,7 +445,15 @@ class _CoolShellState extends State<CoolShell>
         return IndexedStack(
           index: _tab,
           children: [
-            _homeDownloads
+            _homeLocal
+                ? LocalSongsPage(
+                    player: widget.player,
+                    auth: widget.auth,
+                    localMusic: widget.localMusic,
+                    embedded: true,
+                    topPadding: pagePad.toDouble(),
+                  )
+                : _homeDownloads
                 ? CoolDownloadsPage(
                     auth: widget.auth,
                     player: widget.player,
@@ -717,26 +734,26 @@ class _CoolShellState extends State<CoolShell>
                     ),
                     if (widget.guestMode) ...[
                       _sideItem(
-                        icon: Icons.home_rounded,
-                        label: '首页',
-                        selected: !_guestShowDownloads,
+                        icon: Icons.library_music_rounded,
+                        label: '本地音乐',
+                        selected: _guestShowLocal,
                         onTap: () {
                           _navigatorKey.currentState
                               ?.popUntil((route) => route.isFirst);
-                          setState(() => _guestShowDownloads = false);
+                          setState(() => _guestShowLocal = true);
                           _rootRevision.value++;
                           _closeSidebar();
                         },
                       ),
                       const SizedBox(height: 7),
                       _sideItem(
-                        icon: Icons.download_rounded,
-                        label: '下载',
-                        selected: _guestShowDownloads,
+                        icon: Icons.home_rounded,
+                        label: '首页',
+                        selected: !_guestShowLocal,
                         onTap: () {
                           _navigatorKey.currentState
                               ?.popUntil((route) => route.isFirst);
-                          setState(() => _guestShowDownloads = true);
+                          setState(() => _guestShowLocal = false);
                           _rootRevision.value++;
                           _closeSidebar();
                         },
@@ -745,20 +762,22 @@ class _CoolShellState extends State<CoolShell>
                       _sideItem(
                         icon: Icons.music_note_rounded,
                         label: '收藏',
-                        selected: _tab == 0 && !_homeDownloads,
+                        selected:
+                            _tab == 0 && !_homeDownloads && !_homeLocal,
                         onTap: () => _goTab(0),
                       ),
                       const SizedBox(height: 7),
                       _sideItem(
-                        icon: Icons.download_rounded,
-                        label: '下载',
-                        selected: _tab == 0 && _homeDownloads,
+                        icon: Icons.library_music_rounded,
+                        label: '本地音乐',
+                        selected: _tab == 0 && _homeLocal,
                         onTap: () {
                           _navigatorKey.currentState
                               ?.popUntil((route) => route.isFirst);
                           setState(() {
                             _tab = 0;
-                            _homeDownloads = true;
+                            _homeDownloads = false;
+                            _homeLocal = true;
                           });
                           _rootRevision.value++;
                           _closeSidebar();

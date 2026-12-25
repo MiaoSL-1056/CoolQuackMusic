@@ -25,11 +25,20 @@ class LocalSongsPage extends StatefulWidget {
     required this.player,
     required this.auth,
     required this.localMusic,
+    this.embedded = false,
+    this.topPadding = 0,
   });
 
   final PlayerController player;
   final AuthController auth;
   final LocalMusicController localMusic;
+
+  /// 嵌进 CoolQuack 壳层（侧栏「本地音乐」/免登录默认页）时隐藏自己的
+  /// AppBar，由壳层顶栏承担标题与菜单；扫描操作保留在内容顶部右侧。
+  final bool embedded;
+
+  /// 嵌入时给壳层浮动顶栏让出的顶部高度。
+  final double topPadding;
 
   @override
   State<LocalSongsPage> createState() => _LocalSongsPageState();
@@ -321,10 +330,7 @@ class _LocalSongsPageState extends State<LocalSongsPage> {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('本地音乐'),
-        actions: [
+    final headerActions =
           AnimatedBuilder(
             animation: widget.localMusic,
             builder: (context, _) {
@@ -396,14 +402,32 @@ class _LocalSongsPageState extends State<LocalSongsPage> {
                 ],
               );
             },
-          ),
-        ],
-      ),
+          );
+
+    return Scaffold(
+      appBar: widget.embedded
+          ? null
+          : AppBar(
+              title: const Text('本地音乐'),
+              actions: [headerActions],
+            ),
+      backgroundColor: widget.embedded ? Colors.transparent : null,
       body: AdaptiveContentPadding(
         // 悬浮迷你播放条：桌面形态由 MiniPlayerSlot 内部收敛为 shrink，
         // 移动端有播放时浮在列表底部（歌单/历史页同款挂法）。
-        child: Stack(
+        child: Column(
           children: [
+            if (widget.embedded)
+              Padding(
+                padding: EdgeInsets.only(top: widget.topPadding),
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: headerActions,
+                ),
+              ),
+            Expanded(
+              child: Stack(
+                children: [
             AnimatedBuilder(
               animation: Listenable.merge([widget.localMusic, widget.player]),
               builder: (context, _) {
@@ -565,6 +589,9 @@ class _LocalSongsPageState extends State<LocalSongsPage> {
               child: MiniPlayerSlot(
                 player: widget.player,
                 auth: widget.auth,
+              ),
+            ),
+                ],
               ),
             ),
           ],

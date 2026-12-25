@@ -49,8 +49,8 @@ void main() {
     expect(find.byType(ExpansionTile), findsNothing);
     expect(find.text('历史日志'), findsOneWidget);
     expect(find.text('最新版本'), findsOneWidget);
-    expect(find.text('v1.32'), findsOneWidget);
-    expect(find.textContaining('但我并不需要'), findsOneWidget);
+    expect(find.text('v1.33'), findsOneWidget);
+    expect(find.textContaining('34176'), findsOneWidget);
     expect(find.text('v1.28'), findsOneWidget);
     expect(find.textContaining('CQ 大面积玻璃恢复真实折射'), findsNothing);
     expect(find.text('v0.9'), findsOneWidget);

@@ -59,7 +59,7 @@ class SourceManager extends ChangeNotifier {
 
   /// 「其他音乐源」总开关：关闭时只保留主源（酷狗），
   /// 搜索页不显示源选择，B站/脚本源也不参与聚合。
-  bool _otherSourcesEnabled = false;
+  bool _otherSourcesEnabled = true;
   bool get otherSourcesEnabled => _otherSourcesEnabled;
 
   /// bilibili源是否使用视频播放样式（true）还是传统音乐播放界面（false）。
@@ -128,7 +128,7 @@ class SourceManager extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       _otherSourcesEnabled =
-          prefs.getBool(_otherEnabledKey) ?? false;
+          prefs.getBool(_otherEnabledKey) ?? true;
     } catch (_) {}
     notifyListeners();
   }

@@ -18,6 +18,7 @@ import '../widgets/toast.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
 import '../cool/cool_sheet.dart';
+import '../cool/cool_widgets.dart';
 
 /// CoolQuack 登录页配色：跟随应用当前 brightness，白天用浅色胶囊/深色字，
 /// 夜间保持参考图的纯黑背景/深灰胶囊。
@@ -617,10 +618,11 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
               systemNavigationBarDividerColor: Colors.transparent,
             ),
             child: Scaffold(
-              backgroundColor: palette.background,
+              backgroundColor: Colors.transparent,
               resizeToAvoidBottomInset: true,
-              body: SafeArea(
-                child: LayoutBuilder(
+              body: _CqLoginBackdrop(
+                child: SafeArea(
+                  child: LayoutBuilder(
                   builder: (context, constraints) {
                     return SingleChildScrollView(
                       padding: EdgeInsets.fromLTRB(
@@ -692,7 +694,8 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
                         ),
                       ),
                     );
-                  },
+                    },
+                  ),
                 ),
               ),
             ),
@@ -706,18 +709,24 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
     final palette = _CqPalette.of(context);
     return Align(
       alignment: Alignment.centerLeft,
-      child: IconButton(
-        tooltip: '关闭',
-        onPressed: _handleCqClose,
-        style: IconButton.styleFrom(
-          backgroundColor: palette.topBarButton,
-          foregroundColor: palette.textPrimary,
-          fixedSize: const Size(44, 44),
-          minimumSize: const Size(44, 44),
-          padding: EdgeInsets.zero,
-          shape: const CircleBorder(),
+      child: Tooltip(
+        message: '关闭',
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: _handleCqClose,
+          child: _CqGlassCapsule(
+            height: 44,
+            radius: 22,
+            tint: palette.topBarButton.withValues(alpha: .55),
+            child: Center(
+              child: Icon(
+                Icons.close_rounded,
+                size: 20,
+                color: palette.textPrimary,
+              ),
+            ),
+          ),
         ),
-        icon: const Icon(Icons.close_rounded, size: 20),
       ),
     );
   }
@@ -958,6 +967,110 @@ ThemeData _cqTheme(BuildContext context) {
 
 /// CQ 大号圆角输入胶囊；[prefixText] 用于左侧「+86」，[trailing] 用于
 /// 验证码输入框内的发送验证码按钮（其前面会加一条竖线分隔）。
+/// 登录页自己的干净渐变底；用户配置了全局背景图时让 CoolBackdrop 继续
+/// 透出图片，不再叠加这层渐变。
+class _CqLoginBackdrop extends StatelessWidget {
+  const _CqLoginBackdrop({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final tc = ThemeController.instance;
+    final hasImage =
+        tc.backgroundEnabled &&
+        (tc.backgroundImagePath?.isNotEmpty ?? false);
+    if (hasImage) return child;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return DecoratedBox(
+      key: const ValueKey('cq-login-backdrop'),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: dark
+              ? const [Color(0xFF05070B), Color(0xFF101722)]
+              : const [Color(0xFFFCFDFF), Color(0xFFE8EEF7)],
+        ),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// CQ 登录页的液态玻璃胶囊：真实玻璃层 + 可调染色 + 可选焦点描边。
+class _CqGlassCapsule extends StatelessWidget {
+  const _CqGlassCapsule({
+    required this.height,
+    required this.radius,
+    required this.child,
+    this.tint,
+    this.borderColor = Colors.transparent,
+  });
+
+  final double height;
+  final double radius;
+  final Widget child;
+  final Color? tint;
+  final Color borderColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = tint;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 160),
+      height: height,
+      decoration: ShapeDecoration(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radius),
+          side: BorderSide(color: borderColor, width: 1.2),
+        ),
+      ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          CoolGlassPanel(
+            height: height,
+            radius: radius,
+            scrollSafe: true,
+            child: const SizedBox.expand(),
+          ),
+          if (color != null)
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(radius),
+              ),
+            ),
+          // 玻璃高光：上缘偏亮、下缘压暗，让胶囊在纯色/渐变背景上也能读出
+          // 液态玻璃的厚度；文字仍在最上层。
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(radius),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    stops: const [0, .42, .58, 1],
+                    colors: [
+                      Colors.white.withValues(alpha: .28),
+                      Colors.white.withValues(alpha: .04),
+                      Colors.black.withValues(alpha: .02),
+                      Colors.black.withValues(alpha: .10),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
 class _CqInputPill extends StatelessWidget {
   const _CqInputPill({
     super.key,
@@ -1060,27 +1173,22 @@ class _CqInputPill extends StatelessWidget {
               ),
           ],
         );
-        return AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
+        return _CqGlassCapsule(
           height: 60,
-          decoration: ShapeDecoration(
-            color: palette.inputBackground,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(30),
-              side: BorderSide(
-                color: focused ? palette.accent : Colors.transparent,
-                width: 1.2,
-              ),
-            ),
-          ),
+          radius: 30,
+          borderColor: focused ? palette.accent : Colors.transparent,
+          tint: palette.inputBackground.withValues(alpha: .22),
           child: Row(
             children: [
-              // 整个左侧（含 +86 前缀与左侧留白）都可点聚焦；发送验证码
-              // 位于 trailing 内、不在这个手势区域，避免点击它时抢焦点。
+              // 整个左侧（含 +86 前缀与左侧留白）都可点聚焦；用原始
+              // Listener 而不是 GestureDetector，避免和 TextField 的 tap
+              // 竞争手势；发送验证码在 trailing 内，不会触发这里。
               Expanded(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: enabled ? focusNode.requestFocus : null,
+                child: Listener(
+                  behavior: HitTestBehavior.translucent,
+                  onPointerDown: enabled
+                      ? (_) => focusNode.requestFocus()
+                      : null,
                   child: SizedBox(height: 60, child: field),
                 ),
               ),
@@ -1144,33 +1252,29 @@ class _CqPrimaryButton extends StatelessWidget {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: isLoading ? null : onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
+      child: _CqGlassCapsule(
         height: 56,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: isLoading
-              ? palette.accent.withValues(alpha: .6)
-              : palette.accent,
-          borderRadius: BorderRadius.circular(28),
+        radius: 28,
+        tint: palette.accent.withValues(alpha: isLoading ? .42 : .72),
+        child: Center(
+          child: isLoading
+              ? const SizedBox.square(
+                  dimension: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.2,
+                    color: Colors.white,
+                  ),
+                )
+              : const Text(
+                  '登录',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1,
+                  ),
+                ),
         ),
-        child: isLoading
-            ? const SizedBox.square(
-                dimension: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.2,
-                  color: Colors.white,
-                ),
-              )
-            : const Text(
-                '登录',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1,
-                ),
-              ),
       ),
     );
   }
@@ -1216,20 +1320,20 @@ class _CqSkipButton extends StatelessWidget {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
+      child: _CqGlassCapsule(
         height: 52,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: palette.skipBackground,
-          borderRadius: BorderRadius.circular(26),
+        radius: 26,
+        tint: palette.skipBackground.withValues(
+          alpha: palette.isDark ? .62 : .72,
         ),
-        child: Text(
-          '但我并不需要',
-          style: TextStyle(
-            color: palette.skipForeground,
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
+        child: Center(
+          child: Text(
+            '但我并不需要',
+            style: TextStyle(
+              color: palette.skipForeground,
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ),
@@ -1764,10 +1868,31 @@ class _QrLoginForm extends StatelessWidget {
   final bool isExpired;
   final VoidCallback onRefresh;
 
+  Widget _buildQrCard(ColorScheme colorScheme) {
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        shape: BoxShape.rectangle,
+        border: Border.all(
+          color: colorScheme.outlineVariant.withValues(alpha: .45),
+        ),
+      ),
+      child: _QrImage(
+        imageUrl: qrCode!.imageUrl,
+        size: 200,
+        fallbackColor: colorScheme.surfaceContainerHighest,
+        iconColor: colorScheme.onSurfaceVariant,
+        borderRadius: 0,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final palette = _CqPalette.of(context);
     final cool = ThemeController.instance.isCoolQuack;
 
     // 不套框：与手机号登录一致的「左上角标题 + 内容」结构。
@@ -1801,25 +1926,14 @@ class _QrLoginForm extends StatelessWidget {
                     ),
                   )
                 else if (qrCode != null && qrCode!.imageUrl.isNotEmpty)
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.rectangle,
-                      border: Border.all(
-                        color: colorScheme.outlineVariant.withValues(
-                          alpha: .45,
-                        ),
-                      ),
-                    ),
-                    child: _QrImage(
-                      imageUrl: qrCode!.imageUrl,
-                      size: 200,
-                      fallbackColor: colorScheme.surfaceContainerHighest,
-                      iconColor: colorScheme.onSurfaceVariant,
-                      borderRadius: 0,
-                    ),
-                  )
+                  cool
+                      ? _CqGlassCapsule(
+                          height: 244,
+                          radius: 34,
+                          tint: palette.inputBackground.withValues(alpha: .22),
+                          child: Center(child: _buildQrCard(colorScheme)),
+                        )
+                      : _buildQrCard(colorScheme)
                 else
                   Container(
                     width: 200,
@@ -1850,24 +1964,40 @@ class _QrLoginForm extends StatelessWidget {
                   const SizedBox(height: 20),
                   GestureDetector(
                     onTap: onRefresh,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 24,
-                        vertical: 12,
-                      ),
-                      decoration: CqSquircleDecoration(
-                        color: colorScheme.primary,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Text(
-                        '刷新二维码',
-                        style: TextStyle(
-                          color: colorScheme.onPrimary,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 14,
-                        ),
-                      ),
-                    ),
+                    child: cool
+                        ? _CqGlassCapsule(
+                            height: 44,
+                            radius: 22,
+                            tint: colorScheme.primary.withValues(alpha: .72),
+                            child: Center(
+                              child: Text(
+                                '刷新二维码',
+                                style: TextStyle(
+                                  color: colorScheme.onPrimary,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ),
+                          )
+                        : Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 24,
+                              vertical: 12,
+                            ),
+                            decoration: CqSquircleDecoration(
+                              color: colorScheme.primary,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Text(
+                              '刷新二维码',
+                              style: TextStyle(
+                                color: colorScheme.onPrimary,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 14,
+                              ),
+                            ),
+                          ),
                   ),
                 ],
               ],

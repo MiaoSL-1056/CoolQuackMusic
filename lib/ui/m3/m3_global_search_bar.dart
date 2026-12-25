@@ -215,10 +215,12 @@ class _M3GlobalSearchBarState extends State<M3GlobalSearchBar>
                                     fontSize: 20,
                                     color: scheme.primary,
                                   ),
-                                  suffixIcon: _hasText
-                                      ? SizedBox.square(
-                                          dimension: 36,
-                                          child: IconButton(
+                                  // 空态也保留后缀槽位：空/输入态装饰器等高，
+                                  // 文字才会稳定垂直居中，不会输入后整条变高。
+                                  suffixIcon: SizedBox.square(
+                                    dimension: 36,
+                                    child: _hasText
+                                        ? IconButton(
                                             tooltip: '清除',
                                             padding: EdgeInsets.zero,
                                             onPressed: () =>
@@ -228,9 +230,9 @@ class _M3GlobalSearchBarState extends State<M3GlobalSearchBar>
                                               size: 18,
                                               color: scheme.onSurfaceVariant,
                                             ),
-                                          ),
-                                        )
-                                      : null,
+                                          )
+                                        : null,
+                                  ),
                                 ),
                               )
                             : Align(
