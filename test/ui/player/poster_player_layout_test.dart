@@ -10,7 +10,9 @@ import 'package:shiyin_music/models/music_models.dart';
 import 'package:shiyin_music/ui/form_factor.dart';
 import 'package:shiyin_music/ui/player/player_comment_button.dart';
 import 'package:shiyin_music/ui/player/player_controls.dart';
+import 'package:shiyin_music/ui/player/player_morph_geometry.dart';
 import 'package:shiyin_music/ui/player/poster_player.dart';
+import 'package:shiyin_music/ui/widgets/artwork.dart';
 
 class _FakeApi implements MusicApi {
   @override
@@ -517,6 +519,39 @@ void main() {
       expect(find.byType(PosterLyricPreview), findsOneWidget);
       expect(find.byIcon(Icons.playlist_add_rounded), findsOneWidget);
       expect(find.byIcon(Icons.skip_next_rounded), findsOneWidget);
+    });
+
+    testWidgets('morph 目标几何与海报页封面位置一致', (tester) async {
+      tester.view.physicalSize = const Size(390, 681);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      const padding = EdgeInsets.only(top: 47, bottom: 34);
+      const screen = Size(390, 844);
+      final target = PlayerMorphGeometry.resolve(
+        screenSize: screen,
+        padding: padding,
+      );
+      final posterHeight = screen.height - padding.vertical - 64 - 18;
+
+      final player = _FakePlayerController();
+      final auth = _FakeAuthController();
+      await tester.pumpWidget(
+        buildTestWidget(
+          player: player,
+          auth: auth,
+          song: testSong,
+          size: Size(screen.width, posterHeight),
+        ),
+      );
+      await tester.pump();
+
+      final coverRect = tester.getRect(find.byType(Artwork));
+      final expectedTop =
+          target.coverRect.top - padding.top - PlayerMorphGeometry.topBarHeight;
+      expect(coverRect.left, closeTo(target.coverRect.left, 0.1));
+      expect(coverRect.top, closeTo(expectedTop, 0.1));
+      expect(coverRect.width, closeTo(target.coverRect.width, 0.1));
+      expect(coverRect.height, closeTo(target.coverRect.height, 0.1));
     });
   });
 }

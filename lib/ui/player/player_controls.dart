@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-
 import '../../controllers/auth_controller.dart';
 import '../../controllers/player_controller.dart';
 import '../../controllers/theme_controller.dart';
@@ -79,9 +78,7 @@ class PlayerAudioQualityPill extends StatelessWidget {
                     minHeight: compact ? 28 : 32,
                     minWidth: compact ? 46 : 56,
                   ),
-                  padding: EdgeInsets.symmetric(
-                    horizontal: compact ? 12 : 15,
-                  ),
+                  padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 15),
                   alignment: Alignment.center,
                   child: Text(
                     label,
@@ -193,9 +190,7 @@ class _ProgressState extends State<Progress> {
                 onChanged: (value) => setState(() => _dragValue = value),
                 onChangeEnd: (value) async {
                   try {
-                    await player.seek(
-                      Duration(milliseconds: value.round()),
-                    );
+                    await player.seek(Duration(milliseconds: value.round()));
                   } catch (_) {
                     Toast.error('定位失败，请重试');
                   }
@@ -302,30 +297,53 @@ class Controls extends StatelessWidget {
                   72.0 +
                   56.0 +
                   24.0 * (showLike ? 5 : 4);
-        final carFit = !isCar ||
+        final carFit =
+            !isCar ||
                 !constraints.maxWidth.isFinite ||
                 constraints.maxWidth >= carNeededWidth
             ? 1.0
             : (constraints.maxWidth / carNeededWidth).clamp(0.0, 1.0);
+        final baseEdgeButton =
+            (dense ? 34.0 : (isCar ? 64.0 : 48.0)) * carFit * sideScale;
+        final baseSkipButton = (dense ? 42.0 : (isCar ? 80.0 : 64.0)) * carFit;
+        final basePlayButton = (dense ? 58.0 : (isCar ? 104.0 : 80.0)) * carFit;
+        final baseGap =
+            (dense ? 3.0 : (isCar ? 24.0 : (compact ? 5.0 : 9.0))) * carFit;
+        final baseRowWidth =
+            (showLike ? baseEdgeButton + baseGap : 0.0) +
+            baseEdgeButton +
+            baseGap +
+            baseSkipButton +
+            baseGap +
+            basePlayButton +
+            baseGap +
+            baseSkipButton +
+            baseGap +
+            baseEdgeButton;
+        final rowFit =
+            centeredTransport ||
+                !constraints.maxWidth.isFinite ||
+                constraints.maxWidth >= baseRowWidth
+            ? 1.0
+            : (constraints.maxWidth / baseRowWidth).clamp(0.0, 1.0);
         // 全局统一：边缘键 = 48、切歌键 = 64、播放主键 = 80（车机放大 1.5x）。
-        final edgeButtonSize =
-            (dense ? 34.0 : (isCar ? 64.0 : 48.0)) *
-            carFit *
-            sideScale;
+        final edgeButtonSize = baseEdgeButton * rowFit;
         final edgeIconSize =
             (dense ? 21.0 : (isCar ? 34.0 : (compact ? 24.0 : 27.0))) *
             carFit *
-            sideScale;
-        final skipButtonSize =
-            (dense ? 42.0 : (isCar ? 80.0 : 64.0)) * carFit;
+            sideScale *
+            rowFit;
+        final skipButtonSize = baseSkipButton * rowFit;
         final skipIconSize =
-            (dense ? 33.0 : (isCar ? 54.0 : (compact ? 40.0 : 46.0))) * carFit;
-        final playButtonSize =
-            (dense ? 58.0 : (isCar ? 104.0 : 80.0)) * carFit;
+            (dense ? 33.0 : (isCar ? 54.0 : (compact ? 40.0 : 46.0))) *
+            carFit *
+            rowFit;
+        final playButtonSize = basePlayButton * rowFit;
         final playIconSize =
-            (dense ? 46.0 : (isCar ? 72.0 : (compact ? 56.0 : 64.0))) * carFit;
-        final gap =
-            (dense ? 3.0 : (isCar ? 24.0 : (compact ? 5.0 : 9.0))) * carFit;
+            (dense ? 46.0 : (isCar ? 72.0 : (compact ? 56.0 : 64.0))) *
+            carFit *
+            rowFit;
+        final gap = baseGap * rowFit;
 
         // ---- 各按钮 ----
         final modeButton = SizedBox.square(
@@ -509,10 +527,7 @@ class Controls extends StatelessWidget {
         return Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            if (likeButton != null) ...[
-              likeButton,
-              SizedBox(width: gap),
-            ],
+            if (likeButton != null) ...[likeButton, SizedBox(width: gap)],
             modeButton,
             SizedBox(width: gap),
             previousButton,
@@ -566,4 +581,3 @@ class GlassIconButton extends StatelessWidget {
     );
   }
 }
-

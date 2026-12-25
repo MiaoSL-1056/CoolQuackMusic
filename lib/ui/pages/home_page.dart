@@ -144,8 +144,9 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
   // 切换重构父链时，靠 GlobalKey 原样搬运整个滚动子树，避免
   // PageController/_tabControllers 在同一帧内附着新旧两套滚动视图
   // （'ScrollController attached to multiple scroll views'）。
-  final GlobalKey<State<StatefulWidget>> _homeTabsPageViewHostKey =
-      GlobalKey(debugLabel: 'home_tabs_page_view_host');
+  final GlobalKey<State<StatefulWidget>> _homeTabsPageViewHostKey = GlobalKey(
+    debugLabel: 'home_tabs_page_view_host',
+  );
   // 顶栏收折进度（0 = 完全展开，_headerCollapseRange = 完全收折）：
   // 只驱动顶栏自身的重绘，切页/滚动都不触发整页 setState。
   final ValueNotifier<double> _headerShrink = ValueNotifier<double>(0.0);
@@ -366,8 +367,7 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
       return;
     }
     var page = _sectionIndex.toDouble();
-    if (_pageController.hasClients &&
-        _pageController.position.haveDimensions) {
+    if (_pageController.hasClients && _pageController.position.haveDimensions) {
       page = (_pageController.page ?? page).clamp(0.0, 2.0);
     }
     final i = page.floor().clamp(0, 2);
@@ -731,6 +731,7 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     }
     return true;
   }
+
   /// 把目标 tab 的头部进度至少推高到 [shrink]（深滚不动）。
   ///
   /// 用于切页前/切页后对齐：目标还在头部区间顶部（如 offset 0）而顶栏
@@ -785,8 +786,7 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     // 排行榜 / 电台两个页面的封面图量大：切换离开时释放已解码位图，
     // 避免来回切页把图片缓存堆满导致掉帧。
     final heavyPages = {1, 2};
-    if (heavyPages.contains(_sectionIndex) ||
-        heavyPages.contains(value)) {
+    if (heavyPages.contains(_sectionIndex) || heavyPages.contains(value)) {
       PaintingBinding.instance.imageCache.clear();
     }
     // 切页前先把目标页头部对齐到当前顶栏收折态（仅移动端）：顶栏是三 tab 共用的
@@ -1304,25 +1304,25 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
           .map(Song.fromCache)
           .where((song) => song.hash.isNotEmpty)
           .toList(),
-      recommendedSongCards:
-          (json['recommendedSongCards'] as List? ?? const [])
-              .whereType<Map<String, dynamic>>()
-              .map(RecommendedSongCard.fromCache)
-              .where((card) => card.cardId > 0 && card.songs.isNotEmpty)
-              .toList(),
+      recommendedSongCards: (json['recommendedSongCards'] as List? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(RecommendedSongCard.fromCache)
+          .where((card) => card.cardId > 0 && card.songs.isNotEmpty)
+          .toList(),
     );
   }
 
   @override
   Map<String, dynamic> encodeCache(HomeData data) => {
-        // 写入时的账号身份（见 decodeCache 的归属校验）。
-        'ownerUid': widget.auth.currentUserId ?? '',
-        'daily': data.daily.toCache(),
-        'playlists': data.playlists.map((p) => p.toCache()).toList(),
-        'topSongs': data.topSongs.map((song) => song.toCache()).toList(),
-        'recommendedSongCards':
-            data.recommendedSongCards.map((card) => card.toCache()).toList(),
-      };
+    // 写入时的账号身份（见 decodeCache 的归属校验）。
+    'ownerUid': widget.auth.currentUserId ?? '',
+    'daily': data.daily.toCache(),
+    'playlists': data.playlists.map((p) => p.toCache()).toList(),
+    'topSongs': data.topSongs.map((song) => song.toCache()).toList(),
+    'recommendedSongCards': data.recommendedSongCards
+        .map((card) => card.toCache())
+        .toList(),
+  };
 
   /// 四个板块是否至少有一个非空：全空说明多半是接口异常的静默空数据，
   /// 不应写入/覆盖内存与磁盘缓存。
@@ -1601,8 +1601,6 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     widget.player.playSong(song, queue: List<Song>.of(queue));
   }
 
-
-
   void _openSettings() {
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -1638,11 +1636,13 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
         final size = MediaQuery.sizeOf(context);
         final topPadding = MediaQuery.paddingOf(context).top;
         final isLandscape = size.width > size.height;
-        final isCarMode = isLandscape && ThemeController.instance.carModeEnabled;
+        final isCarMode =
+            isLandscape && ThemeController.instance.carModeEnabled;
         // 平板形态：移动形态宽屏（触屏侧栏）下内容区走桌面式布局
         // （分区标题 + 无吸顶头——导航与搜索都提升到了左侧触屏侧栏）。
         // 与 AppShell 的侧栏阈值保持同源。
-        final tabletShell = !isCarMode &&
+        final tabletShell =
+            !isCarMode &&
             !isDesktop &&
             AdaptiveLayout.isTouchSidebarWidth(size.width);
         final wideShell = isDesktop || tabletShell;
@@ -1660,7 +1660,9 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
                     parent: ClampingScrollPhysics(),
                   ),
                   slivers: [
-                    const SliverToBoxAdapter(child: SizedBox(height: 80)),
+                    SliverToBoxAdapter(
+                      child: SizedBox(height: topPadding + 80),
+                    ),
                     if (snapshot.hasError)
                       SliverFillRemaining(
                         hasScrollBody: false,
@@ -1681,7 +1683,9 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
                       parent: ClampingScrollPhysics(),
                     ),
                     slivers: [
-                      const SliverToBoxAdapter(child: SizedBox(height: 80)),
+                      SliverToBoxAdapter(
+                        child: SizedBox(height: topPadding + 80),
+                      ),
                       ..._recommendSlivers(
                         data,
                         isDesktop: isDesktop,
@@ -1814,10 +1818,7 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
                       height: height,
                       child: Center(
                         child: showBars
-                            ? const RefreshEqualizer(
-                                visible: true,
-                                height: 20,
-                              )
+                            ? const RefreshEqualizer(visible: true, height: 20)
                             : const SizedBox.shrink(),
                       ),
                     );
@@ -1827,10 +1828,7 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
                     height: pull,
                     child: Center(
                       child: pull > 12.0
-                          ? const RefreshEqualizer(
-                              visible: true,
-                              height: 20,
-                            )
+                          ? const RefreshEqualizer(visible: true, height: 20)
                           : const SizedBox.shrink(),
                     ),
                   );
@@ -1855,8 +1853,11 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
                     if (notification.metrics.extentBefore <= 0.5 &&
                         notification.overscroll < 0) {
                       _cancelPullAnim();
-                      final next = (pullNotifier.value - notification.overscroll)
-                          .clamp(0.0, _pullMaxDistance);
+                      final next =
+                          (pullNotifier.value - notification.overscroll).clamp(
+                            0.0,
+                            _pullMaxDistance,
+                          );
                       pullNotifier.value = next;
                     }
                   } else if (notification is ScrollUpdateNotification) {
@@ -1930,150 +1931,148 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
               // 分区之间只能点页签切换：禁用横向手势，
               // 把左右滑留给「首页 ↔ 我的」整页切换。
               physics: const NeverScrollableScrollPhysics(),
-                onPageChanged: (index) {
-                  setState(() {
-                    _sectionIndex = index;
-                  });
-                  widget.onTabSwitch?.call(index + 1);
-                  // 飞行结束：等目标页懒加载挂载后对齐（带重试），成功后
-                  // 才清点按标记回到静止镜像逻辑，见 _alignTargetPostFrame。
-                  // 桌面端无吸顶头，对齐目标恒为 0，直接清标记即可。
-                  if (isDesktopFormFactor) {
-                    _switchTarget = null;
-                  } else {
-                    _alignTargetPostFrame(index, 60);
-                  }
-                },
-                children: [
-              // Tab 0: 推荐
-              _HomeTabKeepAlive(
-                child: tabScrollView(
-                  controller: _tabControllers[0],
-                  bodyKey:
-                      const PageStorageKey<String>('home_tab_recommend'),
-                  onRefresh: refresh,
-                  tabIndex: 0,
-                  // 下拉与刷新共用顶部的自制指示器（替代旧的独立均衡器 sliver，
-                  // 下拉跟手顶出空白、松手吸附到 26 再刷新，无小圆圈）。
-                  combinedRefreshIndicator: true,
-                  slivers: [
-                    // 桌面端推荐 pane 的均衡器：刷新在途时出现在内容最顶部，
-                    // 与排行/电台 pane 内部自带的均衡器对齐（侧栏双击当前
-                    // 分区刷新时可见）。移动端不挂——下拉指示器与刷新均衡器
-                    // 共用 pullSpacer，再挂一份会出现双均衡器。
-                    ..._recommendSlivers(
-                      data,
-                      isDesktop: isDesktop,
-                      tabletShell: tabletShell,
-                      wideShell: wideShell,
-                    ),
-                    SliverToBoxAdapter(
-                      child: SizedBox(
-                        height: wideShell
-                            ? 24
-                            : 96 + MediaQuery.paddingOf(context).bottom,
+              onPageChanged: (index) {
+                setState(() {
+                  _sectionIndex = index;
+                });
+                widget.onTabSwitch?.call(index + 1);
+                // 飞行结束：等目标页懒加载挂载后对齐（带重试），成功后
+                // 才清点按标记回到静止镜像逻辑，见 _alignTargetPostFrame。
+                // 桌面端无吸顶头，对齐目标恒为 0，直接清标记即可。
+                if (isDesktopFormFactor) {
+                  _switchTarget = null;
+                } else {
+                  _alignTargetPostFrame(index, 60);
+                }
+              },
+              children: [
+                // Tab 0: 推荐
+                _HomeTabKeepAlive(
+                  child: tabScrollView(
+                    controller: _tabControllers[0],
+                    bodyKey: const PageStorageKey<String>('home_tab_recommend'),
+                    onRefresh: refresh,
+                    tabIndex: 0,
+                    // 下拉与刷新共用顶部的自制指示器（替代旧的独立均衡器 sliver，
+                    // 下拉跟手顶出空白、松手吸附到 26 再刷新，无小圆圈）。
+                    combinedRefreshIndicator: true,
+                    slivers: [
+                      // 桌面端推荐 pane 的均衡器：刷新在途时出现在内容最顶部，
+                      // 与排行/电台 pane 内部自带的均衡器对齐（侧栏双击当前
+                      // 分区刷新时可见）。移动端不挂——下拉指示器与刷新均衡器
+                      // 共用 pullSpacer，再挂一份会出现双均衡器。
+                      ..._recommendSlivers(
+                        data,
+                        isDesktop: isDesktop,
+                        tabletShell: tabletShell,
+                        wideShell: wideShell,
                       ),
-                    ),
-                  ],
+                      SliverToBoxAdapter(
+                        child: SizedBox(
+                          height: wideShell
+                              ? 24
+                              : 96 + MediaQuery.paddingOf(context).bottom,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              // Tab 1: 排行榜
-              _HomeTabKeepAlive(
-                child: tabScrollView(
-                  controller: _tabControllers[1],
-                  bodyKey: const PageStorageKey<String>('home_tab_rank'),
-                  onRefresh: () =>
-                      _rankKey.currentState?.refresh() ??
-                      Future<void>.value(),
-                  tabIndex: 1,
-                  slivers: [
-                    SliverToBoxAdapter(
-                      child: RankPage(
-                        key: _rankKey,
-                        api: widget.api,
-                        auth: widget.auth,
-                        player: widget.player,
-                        cache: widget.cache,
+                // Tab 1: 排行榜
+                _HomeTabKeepAlive(
+                  child: tabScrollView(
+                    controller: _tabControllers[1],
+                    bodyKey: const PageStorageKey<String>('home_tab_rank'),
+                    onRefresh: () =>
+                        _rankKey.currentState?.refresh() ??
+                        Future<void>.value(),
+                    tabIndex: 1,
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: RankPage(
+                          key: _rankKey,
+                          api: widget.api,
+                          auth: widget.auth,
+                          player: widget.player,
+                          cache: widget.cache,
+                        ),
                       ),
-                    ),
-                    SliverToBoxAdapter(
-                      child: SizedBox(
-                        height: wideShell
-                            ? 24
-                            : 96 + MediaQuery.paddingOf(context).bottom,
+                      SliverToBoxAdapter(
+                        child: SizedBox(
+                          height: wideShell
+                              ? 24
+                              : 96 + MediaQuery.paddingOf(context).bottom,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              // Tab 2: 电台
-              _HomeTabKeepAlive(
-                child: tabScrollView(
-                  controller: _tabControllers[2],
-                  bodyKey: const PageStorageKey<String>('home_tab_radio'),
-                  onRefresh: () =>
-                      _radioKey.currentState?.refresh() ??
-                      Future<void>.value(),
-                  tabIndex: 2,
-                  slivers: [
-                    SliverToBoxAdapter(
-                      child: _RadioSection(
-                        key: _radioKey,
-                        api: widget.api,
-                        player: widget.player,
-                        cache: widget.cache,
+                // Tab 2: 电台
+                _HomeTabKeepAlive(
+                  child: tabScrollView(
+                    controller: _tabControllers[2],
+                    bodyKey: const PageStorageKey<String>('home_tab_radio'),
+                    onRefresh: () =>
+                        _radioKey.currentState?.refresh() ??
+                        Future<void>.value(),
+                    tabIndex: 2,
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: _RadioSection(
+                          key: _radioKey,
+                          api: widget.api,
+                          player: widget.player,
+                          cache: widget.cache,
+                        ),
                       ),
-                    ),
-                    SliverToBoxAdapter(
-                      child: SizedBox(
-                        height: wideShell
-                            ? 24
-                            : 96 + MediaQuery.paddingOf(context).bottom,
+                      SliverToBoxAdapter(
+                        child: SizedBox(
+                          height: wideShell
+                              ? 24
+                              : 96 + MediaQuery.paddingOf(context).bottom,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-                ],
+              ],
+            ),
+          );
+          if (wideShell) {
+            // 宽壳形态（桌面 / 平板侧栏，QQ 音乐 PC 式）：无移动端吸顶
+            // 搜索+胶囊 tab（平板时导航与搜索都在左侧触屏侧栏），切换
+            // 只走侧栏；内容区顶部只保留分区标题（刷新走双击推荐项/
+            // 下拉，不再放刷新按钮）。平板无窗口标题栏，标题行上方补
+            // 状态栏高度。
+            const sectionTitles = ['推荐', '排行榜', '电台'];
+            content = Column(
+              children: [
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    18,
+                    (isDesktop ? 12 : 12 + topPadding),
+                    12,
+                    4,
+                  ),
+                  child: Row(
+                    children: [
+                      Text(
+                        sectionTitles[_sectionIndex.clamp(0, 2).toInt()],
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              );
-              if (wideShell) {
-                // 宽壳形态（桌面 / 平板侧栏，QQ 音乐 PC 式）：无移动端吸顶
-                // 搜索+胶囊 tab（平板时导航与搜索都在左侧触屏侧栏），切换
-                // 只走侧栏；内容区顶部只保留分区标题（刷新走双击推荐项/
-                // 下拉，不再放刷新按钮）。平板无窗口标题栏，标题行上方补
-                // 状态栏高度。
-                const sectionTitles = ['推荐', '排行榜', '电台'];
-                content = Column(
-                  children: [
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        18,
-                        (isDesktop ? 12 : 12 + topPadding),
-                        12,
-                        4,
-                      ),
-                      child: Row(
-                        children: [
-                          Text(
-                            sectionTitles[_sectionIndex.clamp(0, 2).toInt()],
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleLarge
-                                ?.copyWith(fontWeight: FontWeight.w800),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Expanded(child: pageView),
-                  ],
-                );
-              } else {
-                // 旧的覆盖式可收折头（含重复的 推荐/排行榜/电台 胶囊栏与
-                // 搜索框）已移除：分区切换统一由 M3HomeScaffold 的页签承担，
-                // 搜索框统一由底部 M3SearchCapsule 承担。
-                content = pageView;
-              }
+                Expanded(child: pageView),
+              ],
+            );
+          } else {
+            // 旧的覆盖式可收折头（含重复的 推荐/排行榜/电台 胶囊栏与
+            // 搜索框）已移除：分区切换统一由 M3HomeScaffold 的页签承担，
+            // 搜索框统一由底部 M3SearchCapsule 承担。
+            content = pageView;
+          }
         } else {
           // 车机模式：保留原有车机定制滚动与卡片布局
           content = CustomScrollView(
@@ -2141,10 +2140,8 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
                             _TopSongRail(
                               key: ValueKey('car_topsong_rail_$railResetEpoch'),
                               songs: data.topSongs,
-                              onPlay: (song) =>
-                                  _playSong(song, data.topSongs),
-                              onTapTitle: () =>
-                                  _openTopSongs(data.topSongs),
+                              onPlay: (song) => _playSong(song, data.topSongs),
+                              onTapTitle: () => _openTopSongs(data.topSongs),
                             ),
                         ],
                       ),
@@ -2218,67 +2215,61 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     required bool wideShell,
   }) {
     return [
-                    if (isDesktop)
-                      SliverToBoxAdapter(
-                        child: RefreshEqualizer(
-                          visible: showRefreshEqualizer,
-                        ),
-                      ),
-                    // 猜你喜欢：推荐页首屏第一块内容（随内容滚动）。
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        // 与分类栏拉开一点距离（原来贴太近）。
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxWidth:
-                                isDesktop || tabletShell ? 620 : double.infinity,
-                          ),
-                          child: _FeatureShelf(
-                            player: widget.player,
-                            onPersonalFmPlay: _startPersonalFm,
-                            onOpenPersonalFmList: _openPersonalFmList,
-                            onPlayAndOpenPlayer: _playPersonalFm,
-                            isPersonalFmLoading: _isStartingPersonalFm,
-                            personalFmPreviewSong: _personalFmPreviewSongs.isEmpty
-                                ? null
-                                : _personalFmPreviewSongs.first,
-                            onDailyRecommendTap: data.daily.songs.isEmpty
-                                ? null
-                                : () => _openDailyRecommend(data.daily),
-                          ),
-                        ),
-                      ),
-                    ),
-                    // 首页「推荐歌曲」6 组：紧邻「大家都在听」下方（上游
-                    // f230444 同位置）。空数据不挂，避免空 sliver 混入。
-                    if (data.recommendedSongCards.isNotEmpty)
-                      _RecommendedSongCardRail(
-                        key: ValueKey(
-                          'recommend_card_rail_$railResetEpoch',
-                        ),
-                        asSlivers: true,
-                        cards: data.recommendedSongCards,
-                        onTap: _openRecommendedSongCard,
-                      ),
-                    // 同上：推荐歌单网格桌面端转懒构建 SliverGrid。
-                    _PlaylistRail(
-                      key: ValueKey('playlist_rail_$railResetEpoch'),
-                      asSlivers: true,
-                      playlists: data.playlists,
-                      onTap: _openPlaylist,
-                      onPlay: _playPlaylist,
-                      onTapTitle: () =>
-                          _openRecommendedPlaylists(data.playlists),
-                    ),
-                    if (data.topSongs.isNotEmpty)
-                      _TopSongRail(
-                        key: ValueKey('topsong_rail_$railResetEpoch'),
-                        asSlivers: true,
-                        songs: data.topSongs,
-                        onPlay: (song) => _playSong(song, data.topSongs),
-                        onTapTitle: () => _openTopSongs(data.topSongs),
-                      ),
+      if (isDesktop)
+        SliverToBoxAdapter(
+          child: RefreshEqualizer(visible: showRefreshEqualizer),
+        ),
+      // 猜你喜欢：推荐页首屏第一块内容（随内容滚动）。
+      SliverToBoxAdapter(
+        child: Padding(
+          // 与分类栏拉开一点距离（原来贴太近）。
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: isDesktop || tabletShell ? 620 : double.infinity,
+            ),
+            child: _FeatureShelf(
+              player: widget.player,
+              onPersonalFmPlay: _startPersonalFm,
+              onOpenPersonalFmList: _openPersonalFmList,
+              onPlayAndOpenPlayer: _playPersonalFm,
+              isPersonalFmLoading: _isStartingPersonalFm,
+              personalFmPreviewSong: _personalFmPreviewSongs.isEmpty
+                  ? null
+                  : _personalFmPreviewSongs.first,
+              onDailyRecommendTap: data.daily.songs.isEmpty
+                  ? null
+                  : () => _openDailyRecommend(data.daily),
+            ),
+          ),
+        ),
+      ),
+      // 首页「推荐歌曲」6 组：紧邻「大家都在听」下方（上游
+      // f230444 同位置）。空数据不挂，避免空 sliver 混入。
+      if (data.recommendedSongCards.isNotEmpty)
+        _RecommendedSongCardRail(
+          key: ValueKey('recommend_card_rail_$railResetEpoch'),
+          asSlivers: true,
+          cards: data.recommendedSongCards,
+          onTap: _openRecommendedSongCard,
+        ),
+      // 同上：推荐歌单网格桌面端转懒构建 SliverGrid。
+      _PlaylistRail(
+        key: ValueKey('playlist_rail_$railResetEpoch'),
+        asSlivers: true,
+        playlists: data.playlists,
+        onTap: _openPlaylist,
+        onPlay: _playPlaylist,
+        onTapTitle: () => _openRecommendedPlaylists(data.playlists),
+      ),
+      if (data.topSongs.isNotEmpty)
+        _TopSongRail(
+          key: ValueKey('topsong_rail_$railResetEpoch'),
+          asSlivers: true,
+          songs: data.topSongs,
+          onPlay: (song) => _playSong(song, data.topSongs),
+          onTapTitle: () => _openTopSongs(data.topSongs),
+        ),
     ];
   }
 
@@ -2480,7 +2471,6 @@ class _PersistentTabPane extends StatelessWidget {
   }
 }
 
-
 /// 推荐区特性卡：新碟上架下线后只剩「猜你喜欢」一张，全宽独占一行。
 /// 手机/车机/宽窄屏统一为单卡，不再需要双卡并排与窄屏竖排逻辑。
 ///
@@ -2678,7 +2668,9 @@ class _FeatureCard extends StatelessWidget {
                           color: colorScheme.primary.withValues(
                             alpha: isDark ? .18 : .10,
                           ),
-                          borderRadius: BorderRadius.circular(isCarMode ? 8 : 7),
+                          borderRadius: BorderRadius.circular(
+                            isCarMode ? 8 : 7,
+                          ),
                         ),
                         child: Text(
                           title,
@@ -2701,10 +2693,10 @@ class _FeatureCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         softWrap: false,
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              fontSize: titleFontSize,
-                              height: 1.2,
-                            ),
+                          fontWeight: FontWeight.w800,
+                          fontSize: titleFontSize,
+                          height: 1.2,
+                        ),
                       ),
                       SizedBox(height: titleGap),
                       // 第三行：音乐作者（原「今日推荐」位置）。
@@ -2830,8 +2822,7 @@ class _SongSectionState extends State<_SongSection> {
                   tooltip: '播放',
                   size: 38,
                   iconSize: 22,
-                  onTap: () =>
-                      widget.onPlay(widget.songs.first, widget.songs),
+                  onTap: () => widget.onPlay(widget.songs.first, widget.songs),
                 ),
               ),
               const SizedBox(height: 8),
@@ -2896,7 +2887,10 @@ class _SongSectionState extends State<_SongSection> {
                                 0,
                                 widget.songs.length,
                               );
-                              final pageSongs = widget.songs.sublist(start, end);
+                              final pageSongs = widget.songs.sublist(
+                                start,
+                                end,
+                              );
 
                               return Padding(
                                 padding: const EdgeInsets.only(right: 12),
@@ -2924,8 +2918,8 @@ class _SongSectionState extends State<_SongSection> {
                                                 isLiked: widget.isLiked(
                                                   pageSongs[i],
                                                 ),
-                                                onLikeTap: () =>
-                                                    widget.onLikeTap(pageSongs[i]),
+                                                onLikeTap: () => widget
+                                                    .onLikeTap(pageSongs[i]),
                                                 auth: widget.auth,
                                                 player: widget.player,
                                                 onViewArtist: () => widget
@@ -3034,22 +3028,19 @@ class _SongSectionState extends State<_SongSection> {
                   // 分页分支口径，勿混淆。
                   mainAxisExtent: 54,
                 ),
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) {
-                    final song = widget.songs[index];
-                    return HomeSongRow(
-                      song: song,
-                      queue: widget.songs,
-                      onPlay: widget.onPlay,
-                      isLiked: widget.isLiked(song),
-                      onLikeTap: () => widget.onLikeTap(song),
-                      auth: widget.auth,
-                      player: widget.player,
-                      onViewArtist: () => widget.onViewArtist(song),
-                    );
-                  },
-                  childCount: widget.songs.length,
-                ),
+                delegate: SliverChildBuilderDelegate((context, index) {
+                  final song = widget.songs[index];
+                  return HomeSongRow(
+                    song: song,
+                    queue: widget.songs,
+                    onPlay: widget.onPlay,
+                    isLiked: widget.isLiked(song),
+                    onLikeTap: () => widget.onLikeTap(song),
+                    auth: widget.auth,
+                    player: widget.player,
+                    onViewArtist: () => widget.onViewArtist(song),
+                  );
+                }, childCount: widget.songs.length),
               );
             },
           ),
@@ -3107,8 +3098,7 @@ class _TopSongRail extends StatelessWidget {
               physics: const NeverScrollableScrollPhysics(),
               padding: const EdgeInsets.symmetric(horizontal: 18),
               itemCount: preview.length,
-              gridDelegate:
-                  const SliverGridDelegateWithMaxCrossAxisExtent(
+              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                 maxCrossAxisExtent: 180,
                 mainAxisSpacing: 16,
                 crossAxisSpacing: 14,
@@ -3152,12 +3142,12 @@ class _TopSongRail extends StatelessWidget {
                   sliver: SliverGrid(
                     gridDelegate:
                         const SliverGridDelegateWithMaxCrossAxisExtent(
-                      maxCrossAxisExtent: 160,
-                      mainAxisSpacing: 16,
-                      crossAxisSpacing: 14,
-                      // 正方形封面 + 两行文字 ≈ 宽:高 = 0.72。
-                      childAspectRatio: 0.72,
-                    ),
+                          maxCrossAxisExtent: 160,
+                          mainAxisSpacing: 16,
+                          crossAxisSpacing: 14,
+                          // 正方形封面 + 两行文字 ≈ 宽:高 = 0.72。
+                          childAspectRatio: 0.72,
+                        ),
                     delegate: SliverChildBuilderDelegate(
                       (context, index) => MouseRegion(
                         cursor: SystemMouseCursors.click,
@@ -3213,8 +3203,7 @@ class _TopSongRail extends StatelessWidget {
                   physics: const NeverScrollableScrollPhysics(),
                   padding: const EdgeInsets.symmetric(horizontal: 18),
                   itemCount: songs.length,
-                  gridDelegate:
-                      const SliverGridDelegateWithMaxCrossAxisExtent(
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                     maxCrossAxisExtent: 160,
                     mainAxisSpacing: 16,
                     crossAxisSpacing: 14,
@@ -3290,7 +3279,9 @@ class _TopSongCard extends StatelessWidget {
                     border: Border.all(
                       color: isDark
                           ? Colors.white.withValues(alpha: .08)
-                          : Colors.black.withValues(alpha: isDesktop ? .06 : .08),
+                          : Colors.black.withValues(
+                              alpha: isDesktop ? .06 : .08,
+                            ),
                       width: 1,
                     ),
                     boxShadow: isDesktop
@@ -3316,7 +3307,10 @@ class _TopSongCard extends StatelessWidget {
                 song.title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                ),
               ),
               Text(
                 song.artist,
@@ -3361,13 +3355,12 @@ class _RecommendedSongCardRail extends StatelessWidget {
 
   /// 桌面宽窗网格：列宽 160、列距 14、方形封面 + 两行文字按 0.72 宽高比
   /// 留位，与「新歌速递」桌面网格逐字一致。
-  static const _desktopGridDelegate =
-      SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 160,
-        mainAxisSpacing: 16,
-        crossAxisSpacing: 14,
-        childAspectRatio: 0.72,
-      );
+  static const _desktopGridDelegate = SliverGridDelegateWithMaxCrossAxisExtent(
+    maxCrossAxisExtent: 160,
+    mainAxisSpacing: 16,
+    crossAxisSpacing: 14,
+    childAspectRatio: 0.72,
+  );
 
   Widget _sectionHeader() {
     return const Padding(
@@ -3413,10 +3406,8 @@ class _RecommendedSongCardRail extends StatelessWidget {
       height: 172,
       itemWidth: 120,
       topPadding: 6,
-      itemBuilder: (context, card) => _RecommendedSongCardTile(
-        card: card,
-        onTap: () => onTap(card),
-      ),
+      itemBuilder: (context, card) =>
+          _RecommendedSongCardTile(card: card, onTap: () => onTap(card)),
     );
   }
 
@@ -3490,8 +3481,9 @@ class _RecommendedSongCardTile extends StatelessWidget {
         builder: (context, constraints) {
           // 横轨下外层定宽 120；桌面/车机网格下封面撑满格宽（此前固定 120，
           // 格子比图宽一圈，桌面「推荐歌曲」网格出现大片留白）。
-          final coverWidth =
-              constraints.maxWidth.isFinite ? constraints.maxWidth : 120.0;
+          final coverWidth = constraints.maxWidth.isFinite
+              ? constraints.maxWidth
+              : 120.0;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -3558,7 +3550,9 @@ class _PlaylistRail extends StatelessWidget {
 
     if (isCarMode) {
       // 车机首页只是二级页面的入口，只预览一行（6 张），避免一次铺满全量。
-      final preview = playlists.length > 6 ? playlists.sublist(0, 6) : playlists;
+      final preview = playlists.length > 6
+          ? playlists.sublist(0, 6)
+          : playlists;
       return Padding(
         padding: const EdgeInsets.only(top: 12),
         child: Column(
@@ -3623,23 +3617,19 @@ class _PlaylistRail extends StatelessWidget {
                   sliver: SliverGrid(
                     gridDelegate:
                         const SliverGridDelegateWithMaxCrossAxisExtent(
-                      maxCrossAxisExtent: 160,
-                      mainAxisSpacing: 16,
-                      crossAxisSpacing: 14,
-                      childAspectRatio: 0.60,
-                    ),
-                    delegate: SliverChildBuilderDelegate(
-                      (context, index) {
-                        final playlist = playlists[index];
-                        return _PlaylistCard(
-                          playlist: playlist,
-                          onTap: () => onTap(playlist),
-                          onPlay:
-                              onPlay == null ? null : () => onPlay!(playlist),
-                        );
-                      },
-                      childCount: playlists.length,
-                    ),
+                          maxCrossAxisExtent: 160,
+                          mainAxisSpacing: 16,
+                          crossAxisSpacing: 14,
+                          childAspectRatio: 0.60,
+                        ),
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      final playlist = playlists[index];
+                      return _PlaylistCard(
+                        playlist: playlist,
+                        onTap: () => onTap(playlist),
+                        onPlay: onPlay == null ? null : () => onPlay!(playlist),
+                      );
+                    }, childCount: playlists.length),
                   ),
                 );
               }
@@ -3658,8 +3648,9 @@ class _PlaylistRail extends StatelessWidget {
                         return _PlaylistCard(
                           playlist: playlist,
                           onTap: () => onTap(playlist),
-                          onPlay:
-                              onPlay == null ? null : () => onPlay!(playlist),
+                          onPlay: onPlay == null
+                              ? null
+                              : () => onPlay!(playlist),
                           width: 128,
                         );
                       },
@@ -3821,21 +3812,14 @@ class _CirclePlayButton extends StatelessWidget {
         color: colorScheme.primary.withValues(alpha: isDark ? .18 : .12),
         shape: BoxShape.circle,
       ),
-      child: (icon == Icons.play_arrow_rounded ||
-              icon == Icons.pause_rounded)
+      child: (icon == Icons.play_arrow_rounded || icon == Icons.pause_rounded)
           ? CqIcon(
-              icon == Icons.pause_rounded
-                  ? CqIconKind.pause
-                  : CqIconKind.play,
+              icon == Icons.pause_rounded ? CqIconKind.pause : CqIconKind.play,
               icon: icon,
               color: colorScheme.primary,
               size: iconSize,
             )
-          : Icon(
-              icon,
-              color: colorScheme.primary,
-              size: iconSize,
-            ),
+          : Icon(icon, color: colorScheme.primary, size: iconSize),
     );
     final ink = Material(
       color: Colors.transparent,
@@ -3989,16 +3973,10 @@ class _PlaylistCardState extends State<_PlaylistCard> {
     );
 
     if (widget.width != null) {
-      return SizedBox(
-        width: widget.width,
-        child: mouseCard,
-      );
+      return SizedBox(width: widget.width, child: mouseCard);
     }
 
-    return Align(
-      alignment: Alignment.topCenter,
-      child: mouseCard,
-    );
+    return Align(alignment: Alignment.topCenter, child: mouseCard);
   }
 }
 
@@ -4039,7 +4017,8 @@ class _RadioSectionState extends SwrSectionState<_RadioSection, _RadioData> {
   Duration get cacheTtl => AppConfig.radioCacheTtl;
 
   @override
-  _RadioData decodeCache(Map<String, dynamic> json) => _RadioData.fromCache(json);
+  _RadioData decodeCache(Map<String, dynamic> json) =>
+      _RadioData.fromCache(json);
 
   @override
   Map<String, dynamic> encodeCache(_RadioData data) => data.toCache();
@@ -4060,9 +4039,9 @@ class _RadioSectionState extends SwrSectionState<_RadioSection, _RadioData> {
     // 之前把全部电台 id 一次性塞进请求，首帧会明显卡顿。
     final imageIds =
         [
-          ...recommended.take(8),
-          ...groups.expand((group) => group.stations.take(2)),
-        ]
+              ...recommended.take(8),
+              ...groups.expand((group) => group.stations.take(2)),
+            ]
             .where((station) => station.artworkUrl == null)
             .map((station) => station.id)
             .toList();
@@ -4196,10 +4175,8 @@ class _RadioSectionState extends SwrSectionState<_RadioSection, _RadioData> {
                         : _RadioHeroCard(
                             station: radio.recommended.first,
                             loading:
-                                _loadingStationId ==
-                                radio.recommended.first.id,
-                            onTap: () =>
-                                _playStation(radio.recommended.first),
+                                _loadingStationId == radio.recommended.first.id,
+                            onTap: () => _playStation(radio.recommended.first),
                           ),
                   ),
                 if (radio.recommended.length > 2) ...[
@@ -4241,10 +4218,7 @@ class _RadioSectionState extends SwrSectionState<_RadioSection, _RadioData> {
             children: [
               // 顶部均衡器刷新动画：刷新在途时出现，平时收起不占位。
               RefreshEqualizer(visible: showRefreshEqualizer),
-              _RadioSectionTitle(
-                title: '推荐电台',
-                icon: Icons.radio_rounded,
-              ),
+              _RadioSectionTitle(title: '推荐电台', icon: Icons.radio_rounded),
               const SizedBox(height: 12),
               if (radio.recommended.isNotEmpty)
                 _RadioHeroCard(
@@ -4308,6 +4282,7 @@ class _RadioSectionTitle extends StatelessWidget {
     );
   }
 }
+
 class _RadioHeroCard extends StatelessWidget {
   const _RadioHeroCard({
     required this.station,
@@ -4328,7 +4303,9 @@ class _RadioHeroCard extends StatelessWidget {
     final isCarMode = isLandscape && ThemeController.instance.carModeEnabled;
 
     final artworkSize = isCarMode ? 84.0 : 72.0;
-    final cardPadding = isCarMode ? const EdgeInsets.all(14) : const EdgeInsets.all(12);
+    final cardPadding = isCarMode
+        ? const EdgeInsets.all(14)
+        : const EdgeInsets.all(12);
     final gap = isCarMode ? 14.0 : 12.0;
     final titleGap = isCarMode ? 7.0 : 6.0;
     final subtitleGap = isCarMode ? 4.0 : 3.0;
@@ -4344,7 +4321,9 @@ class _RadioHeroCard extends StatelessWidget {
         color: isDark ? Colors.white.withValues(alpha: .06) : Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isDark ? Colors.white.withValues(alpha: .10) : Colors.white.withValues(alpha: .92),
+          color: isDark
+              ? Colors.white.withValues(alpha: .10)
+              : Colors.white.withValues(alpha: .92),
           width: 1.1,
         ),
         boxShadow: [
@@ -4395,8 +4374,12 @@ class _RadioHeroCard extends StatelessWidget {
                           vertical: tagVPadding,
                         ),
                         decoration: CqSquircleDecoration(
-                          color: colorScheme.primary.withValues(alpha: isDark ? .18 : .10),
-                          borderRadius: BorderRadius.circular(isCarMode ? 8 : 7),
+                          color: colorScheme.primary.withValues(
+                            alpha: isDark ? .18 : .10,
+                          ),
+                          borderRadius: BorderRadius.circular(
+                            isCarMode ? 8 : 7,
+                          ),
                         ),
                         child: Text(
                           '推荐电台',
@@ -4416,10 +4399,10 @@ class _RadioHeroCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              fontSize: titleFontSize,
-                              height: 1.2,
-                            ),
+                          fontWeight: FontWeight.w800,
+                          fontSize: titleFontSize,
+                          height: 1.2,
+                        ),
                       ),
                       SizedBox(height: subtitleGap),
                       Text(
@@ -4427,10 +4410,10 @@ class _RadioHeroCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
-                              fontWeight: FontWeight.w500,
-                              fontSize: subtitleFontSize,
-                            ),
+                          color: colorScheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w500,
+                          fontSize: subtitleFontSize,
+                        ),
                       ),
                     ],
                   ),
@@ -4443,7 +4426,7 @@ class _RadioHeroCard extends StatelessWidget {
         ),
       ),
     );
-}
+  }
 }
 
 class _RadioStationRail extends StatelessWidget {
@@ -4559,6 +4542,7 @@ class _RadioStationCard extends StatelessWidget {
   final FmStation station;
   final bool loading;
   final VoidCallback onTap;
+
   /// 横滑轨道传固定宽；网格传 null 让卡片撑满格子，封面随格宽自适应。
   final double? width;
 
@@ -4568,110 +4552,115 @@ class _RadioStationCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     // 与排行榜新歌卡统一的白卡：圆角 16 + 描边 + 轻阴影，封面圆角 + 右下淡蓝播钮。
     final card = Container(
-        decoration: CqSquircleDecoration(
-          color: isDark ? Colors.white.withValues(alpha: .06) : Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isDark ? Colors.white.withValues(alpha: .10) : Colors.white.withValues(alpha: .92),
-            width: 1.1,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? .18 : .06),
-              blurRadius: 10,
-              offset: const Offset(0, 3),
-            ),
-          ],
+      decoration: CqSquircleDecoration(
+        color: isDark ? Colors.white.withValues(alpha: .06) : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDark
+              ? Colors.white.withValues(alpha: .10)
+              : Colors.white.withValues(alpha: .92),
+          width: 1.1,
         ),
-        child: Material(
-          color: Colors.transparent,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? .18 : .06),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
           borderRadius: BorderRadius.circular(16),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: loading ? null : onTap,
-            mouseCursor: loading
-                ? SystemMouseCursors.basic
-                : SystemMouseCursors.click,
-            child: Padding(
-              padding: const EdgeInsets.all(8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      final side = constraints.maxWidth.isFinite
-                          ? constraints.maxWidth
-                          : 116.0;
-                      return Stack(
-                        children: [
-                          Container(
-                            decoration: CqSquircleDecoration(
-                              borderRadius: BorderRadius.circular(12),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: .08),
-                                  blurRadius: 6,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
-                            ),
-                            child: CqClipRRect(
-                              borderRadius: BorderRadius.circular(12),
-                              child: SizedBox.square(
-                                dimension: side,
-                                child: Artwork(
-                                  url: station.artworkUrl,
-                                  size: side,
-                                  borderRadius: 12,
-                                  icon: Icons.radio_rounded,
-                                ),
+          onTap: loading ? null : onTap,
+          mouseCursor: loading
+              ? SystemMouseCursors.basic
+              : SystemMouseCursors.click,
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final side = constraints.maxWidth.isFinite
+                        ? constraints.maxWidth
+                        : 116.0;
+                    return Stack(
+                      children: [
+                        Container(
+                          decoration: CqSquircleDecoration(
+                            borderRadius: BorderRadius.circular(12),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: .08),
+                                blurRadius: 6,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: CqClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: SizedBox.square(
+                              dimension: side,
+                              child: Artwork(
+                                url: station.artworkUrl,
+                                size: side,
+                                borderRadius: 12,
+                                icon: Icons.radio_rounded,
                               ),
                             ),
                           ),
-                          Positioned(
-                            right: 6,
-                            bottom: 6,
-                            child: _RadioPlayBadge(loading: loading, compact: true),
+                        ),
+                        Positioned(
+                          right: 6,
+                          bottom: 6,
+                          child: _RadioPlayBadge(
+                            loading: loading,
+                            compact: true,
                           ),
-                        ],
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 8),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 2),
-                    child: Text(
-                      station.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 13,
-                            height: 1.2,
-                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+                const SizedBox(height: 8),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: Text(
+                    station.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
+                      height: 1.2,
                     ),
                   ),
-                  const SizedBox(height: 3),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 2),
-                    child: Text(
-                      station.subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                            fontSize: 11.5,
-                            height: 1.2,
-                          ),
+                ),
+                const SizedBox(height: 3),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: Text(
+                    station.subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                      fontSize: 11.5,
+                      height: 1.2,
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
-      );
+      ),
+    );
     final width = this.width;
     if (width == null) return card;
     return SizedBox(width: width, child: card);
@@ -4753,11 +4742,7 @@ class _RadioSkeleton extends StatelessWidget {
               itemCount: 3,
               separatorBuilder: (_, _) => const SizedBox(width: 12),
               itemBuilder: (context, index) {
-                return _SkeletonBox(
-                  width: 132,
-                  height: 190,
-                  radius: 16,
-                );
+                return _SkeletonBox(width: 132, height: 190, radius: 16);
               },
             ),
           ),
@@ -4863,7 +4848,10 @@ class _HomeSkeleton extends StatelessWidget {
             const SizedBox(height: 14),
             LayoutBuilder(
               builder: (context, constraints) {
-                final cardSize = ((constraints.maxWidth - 10) / 2).clamp(0.0, double.infinity);
+                final cardSize = ((constraints.maxWidth - 10) / 2).clamp(
+                  0.0,
+                  double.infinity,
+                );
                 return Row(
                   children: [
                     _SkeletonBox(width: cardSize, height: cardSize, radius: 12),
@@ -5157,7 +5145,9 @@ class _PillCard extends StatelessWidget {
         color: isDark ? Colors.white.withValues(alpha: .06) : Colors.white,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: isDark ? Colors.white.withValues(alpha: .10) : Colors.white.withValues(alpha: .92),
+          color: isDark
+              ? Colors.white.withValues(alpha: .10)
+              : Colors.white.withValues(alpha: .92),
           width: 1.1,
         ),
         boxShadow: [
@@ -5181,35 +5171,35 @@ class _PillCard extends StatelessWidget {
             child: Row(
               children: [
                 _CirclePlayButton(size: 36, iconSize: 20, onTap: onTap),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: colorScheme.onSurfaceVariant,
-                        fontSize: 15,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: colorScheme.onSurfaceVariant,
+                          fontSize: 15,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      value,
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.w900,
-                        color: colorScheme.onSurface,
-                        fontSize: 18,
+                      const SizedBox(height: 2),
+                      Text(
+                        value,
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          fontWeight: FontWeight.w900,
+                          color: colorScheme.onSurface,
+                          fontSize: 18,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
             ),
           ),
         ),

@@ -36,16 +36,19 @@ import 'package:shiyin_music/ui/theme/squircle.dart';
 
 import '../widgets/app_background_image.dart';
 import '../cool/cool_sheet.dart';
+import '../cool/cool_backdrop.dart';
 
 /// 搜索页统一过渡：CQ 使用共享轴切换，根层背景保持固定；MD3 使用轻量滑入。
 Route<void> searchPageRoute({required WidgetBuilder builder}) {
   return PageRouteBuilder<void>(
-    transitionDuration: const Duration(milliseconds: 240),
-    reverseTransitionDuration: const Duration(milliseconds: 220),
+    transitionDuration: const Duration(milliseconds: 300),
+    reverseTransitionDuration: const Duration(milliseconds: 260),
     pageBuilder: (context, animation, secondaryAnimation) {
       final page = builder(context);
       if (ThemeController.instance.isCoolQuack) {
-        return page;
+        // 搜索页自身 Scaffold 是透明的；转场期间必须带一层与根视口一致的
+        // 不透明背景，否则旧页面会从透明区域透出来形成重影。
+        return CoolBackdrop(child: page);
       }
       if (ThemeController.instance.backgroundEnabled &&
           ThemeController.instance.backgroundImagePath != null) {
@@ -63,12 +66,12 @@ Route<void> searchPageRoute({required WidgetBuilder builder}) {
             final enter = Curves.easeOutCubic.transform(
               animation.value.clamp(0.0, 1.0),
             );
-            final covered = Curves.easeInOutCubic.transform(
+            final covered = Curves.easeOutCubic.transform(
               secondaryAnimation.value.clamp(0.0, 1.0),
             );
             return FractionalTranslation(
               translation: Offset((1 - enter) - covered, 0),
-              child: child,
+              child: ClipRect(child: child),
             );
           },
         );

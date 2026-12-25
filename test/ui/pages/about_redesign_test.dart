@@ -15,6 +15,7 @@ class _NoopClient implements ApiClientInterface {
 }
 
 const _repoUrl = 'https://github.com/MiaoSL-1056/CoolQuackMusic';
+const _repoDisplay = 'MiaoSL-1056/CoolQuackMusic';
 
 Future<void> _pumpAbout(WidgetTester tester, {ThemeData? theme}) async {
   tester.view.physicalSize = const Size(1080, 14000);
@@ -36,9 +37,11 @@ void main() {
     await _pumpAbout(tester);
 
     expect(find.text('一个第三方音乐客户端 v${AppConfig.appVersion}'), findsNothing);
-    expect(find.text(_repoUrl), findsOneWidget);
+    expect(find.text(_repoDisplay), findsOneWidget);
+    expect(find.text(_repoUrl), findsNothing);
     expect(find.text('CoolQuackMusic 仓库'), findsNothing);
-    expect(find.text('作者MiaoSL  v${AppConfig.appVersion}版本'), findsOneWidget);
+    expect(find.text('作者MiaoSL'), findsNothing);
+    expect(find.text('v${AppConfig.appVersion}'), findsOneWidget);
     expect(
       find.textContaining('CoolQuack v${AppConfig.appVersion}'),
       findsNothing,
@@ -52,21 +55,22 @@ void main() {
     expect(find.byType(ExpansionTile), findsNothing);
     expect(find.text('历史日志'), findsOneWidget);
     expect(find.text('最新版本'), findsOneWidget);
-    expect(find.text('v1.1.4(33)'), findsOneWidget);
-    expect(find.text('登录/音源反复返工，拖慢验收并浪费你时间'), findsOneWidget);
-    expect(find.textContaining('本版合并此前返工中的积极更新'), findsOneWidget);
+    expect(find.text('v1.1.5(33)'), findsOneWidget);
+    expect(find.textContaining('添加侧栏无框极简样式'), findsOneWidget);
+    expect(find.textContaining('登录/音源反复返工'), findsNothing);
     expect(find.text('v1.33'), findsNothing);
     expect(find.text('v1.32'), findsNothing);
     expect(find.text('v1.31'), findsOneWidget);
+    expect(find.text('v1.29'), findsOneWidget);
     expect(find.text('v1.28'), findsOneWidget);
-    expect(find.textContaining('CQ 大面积玻璃恢复真实折射'), findsNothing);
-    expect(find.text('v0.9'), findsOneWidget);
+    expect(find.textContaining('添加真实折射玻璃'), findsNothing);
+    expect(find.text('v0.9'), findsNothing);
 
     await tester.tap(find.text('v1.28'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('CQ 大面积玻璃恢复真实折射'), findsOneWidget);
-    expect(find.textContaining('CQ 切页去灰闪'), findsNothing);
+    expect(find.textContaining('添加真实折射玻璃'), findsOneWidget);
+    expect(find.textContaining('添加常驻侧栏与播放框'), findsNothing);
   });
 
   testWidgets('CQ 更新日志二级页使用透明顶栏与玻璃卡片', (tester) async {
@@ -81,7 +85,7 @@ void main() {
     final appBar = tester.widget<AppBar>(find.byType(AppBar));
     expect(appBar.backgroundColor, Colors.transparent);
     expect(find.byType(CoolGlassPanel), findsAtLeastNWidgets(3));
-    expect(find.text('v1.1.4(33)'), findsOneWidget);
+    expect(find.text('v1.1.5(33)'), findsOneWidget);
   });
 
   testWidgets('许可页面在 CQ 主题下使用不透明表面，保留应用信息与返回键', (tester) async {
@@ -100,7 +104,8 @@ void main() {
       localTheme.appBarTheme.backgroundColor,
       localTheme.colorScheme.surface,
     );
-    expect(find.text('作者MiaoSL'), findsOneWidget);
+    expect(find.text('CoolquackMusic'), findsOneWidget);
+    expect(find.text('作者MiaoSL'), findsNothing);
     expect(find.text(AppConfig.appName), findsNothing);
     expect(find.text('v${AppConfig.appVersion}'), findsNothing);
     expect(find.textContaining('第三方音乐客户端'), findsNothing);

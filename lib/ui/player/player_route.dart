@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show ValueNotifier;
 
 import '../../controllers/auth_controller.dart';
 import '../../controllers/player_controller.dart';
@@ -7,16 +8,30 @@ import '../form_factor.dart';
 import '../pages/player_page.dart';
 
 class PlayerPageRoute<T> extends PageRouteBuilder<T> {
-  PlayerPageRoute({required WidgetBuilder builder, super.settings})
-    : super(
-        opaque: false, // 关键：使底层页面保持渲染可见
-        barrierColor: Colors.black45, // 类似 QQ 音乐轻微压暗
-        barrierDismissible: false,
-        pageBuilder: (context, animation, secondaryAnimation) =>
-            builder(context),
-        transitionDuration: const Duration(milliseconds: 440),
-        reverseTransitionDuration: const Duration(milliseconds: 340),
-      );
+  PlayerPageRoute({
+    required WidgetBuilder builder,
+    super.settings,
+    this.morph,
+    this.coolMorph = false,
+  }) : super(
+         opaque: false, // 关键：使底层页面保持渲染可见
+         barrierColor: coolMorph ? Colors.transparent : Colors.black45,
+         barrierDismissible: false,
+         pageBuilder: (context, animation, secondaryAnimation) =>
+             builder(context),
+         transitionDuration: coolMorph
+             ? const Duration(milliseconds: 220)
+             : const Duration(milliseconds: 440),
+         reverseTransitionDuration: coolMorph
+             ? const Duration(milliseconds: 220)
+             : const Duration(milliseconds: 340),
+       );
+
+  /// CQ 迷你播放器展开进度：0 = 胶囊，1 = 全屏播放页。
+  final ValueNotifier<double>? morph;
+
+  /// 由壳层胶囊亲手驱动展开时，路由只做轻量淡入，避免叠加第二种位移。
+  final bool coolMorph;
 
   @override
   Widget buildTransitions(
@@ -27,6 +42,17 @@ class PlayerPageRoute<T> extends PageRouteBuilder<T> {
   ) {
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
       return child;
+    }
+    if (coolMorph) {
+      return FadeTransition(
+        key: const ValueKey('player-route-morph-fade'),
+        opacity: CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutCubic,
+          reverseCurve: Curves.easeInCubic,
+        ),
+        child: child,
+      );
     }
     final curved = CurvedAnimation(
       parent: animation,
@@ -54,6 +80,8 @@ class PlayerPageRoute<T> extends PageRouteBuilder<T> {
     BuildContext context, {
     required PlayerController player,
     required AuthController auth,
+    ValueNotifier<double>? morph,
+    bool coolMorph = false,
   }) {
     final size = MediaQuery.sizeOf(context);
     final landscape = size.width > size.height;
@@ -73,7 +101,9 @@ class PlayerPageRoute<T> extends PageRouteBuilder<T> {
     }
     return navigator.push<T>(
       PlayerPageRoute(
-        builder: (_) => PlayerPage(player: player, auth: auth),
+        morph: morph,
+        coolMorph: coolMorph,
+        builder: (_) => PlayerPage(player: player, auth: auth, morph: morph),
       ),
     );
   }

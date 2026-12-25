@@ -32,8 +32,10 @@ class CoolPress extends StatefulWidget {
 
 class _CoolPressState extends State<CoolPress>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _c =
-      AnimationController.unbounded(vsync: this, value: 1);
+  late final AnimationController _c = AnimationController.unbounded(
+    vsync: this,
+    value: 1,
+  );
 
   void _to(double v) {
     // 系统「减弱动效」：不做弹簧，直接落位。
@@ -103,9 +105,13 @@ class CoolCard extends StatelessWidget {
     final dark = scheme.brightness == Brightness.dark;
     final card = Container(
       decoration: ShapeDecoration(
-        color: color ??
+        color:
+            color ??
             (dark ? CoolPalette.darkSurface : CoolPalette.lightSurface),
-        shape: squircle(radius, side: BorderSide(color: scheme.onSurface.withValues(alpha: .05))),
+        shape: squircle(
+          radius,
+          side: BorderSide(color: scheme.onSurface.withValues(alpha: .05)),
+        ),
         shadows: [
           BoxShadow(
             color: Colors.black.withValues(alpha: dark ? .34 : .06),
@@ -118,7 +124,12 @@ class CoolCard extends StatelessWidget {
       child: child,
     );
     if (onTap == null && onLongPress == null) return card;
-    return CoolPress(onTap: onTap, onLongPress: onLongPress, scale: .97, child: card);
+    return CoolPress(
+      onTap: onTap,
+      onLongPress: onLongPress,
+      scale: .97,
+      child: card,
+    );
   }
 }
 
@@ -204,7 +215,10 @@ LiquidGlassSettings coolGlassSheetSettings(BuildContext context) {
 ///
 /// minimal 路径只做 BackdropFilter + 饱和度 + surface 染色，不做折射，
 /// 但仍是磨砂玻璃；开关关闭不等于变成实色块。
-LiquidGlassSettings coolFrostedSettings(BuildContext context, {bool sheet = false}) {
+LiquidGlassSettings coolFrostedSettings(
+  BuildContext context, {
+  bool sheet = false,
+}) {
   final scheme = Theme.of(context).colorScheme;
   final dark = scheme.brightness == Brightness.dark;
   return LiquidGlassSettings(
@@ -297,6 +311,62 @@ class CoolGlassPanel extends StatelessWidget {
       shape: LiquidRoundedSuperellipse(borderRadius: radius),
       clipBehavior: Clip.antiAlias,
       child: Padding(padding: padding, child: child),
+    );
+  }
+}
+
+/// CQ 二级页悬浮顶栏：与壳层收藏页顶栏同尺寸、同玻璃语言。
+class CoolFloatingTopBar extends StatelessWidget {
+  const CoolFloatingTopBar({
+    super.key,
+    required this.title,
+    required this.onBack,
+    this.trailing,
+  });
+
+  final String title;
+  final VoidCallback onBack;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final topInset = MediaQuery.paddingOf(context).top;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(12, topInset + 12, 12, 0),
+      child: CoolGlassPanel(
+        height: 54,
+        radius: 27,
+        padding: const EdgeInsets.symmetric(horizontal: 2),
+        child: Row(
+          children: [
+            IconButton(
+              tooltip: '返回',
+              onPressed: onBack,
+              icon: Icon(
+                Icons.arrow_back_rounded,
+                size: 24,
+                color: scheme.onSurface,
+              ),
+            ),
+            const SizedBox(width: 2),
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -.2,
+                  color: scheme.onSurface,
+                ),
+              ),
+            ),
+            ?trailing,
+          ],
+        ),
+      ),
     );
   }
 }

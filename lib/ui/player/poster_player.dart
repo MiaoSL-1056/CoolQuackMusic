@@ -30,6 +30,7 @@ class PosterPlayerPage extends StatefulWidget {
     required this.onQueue,
     required this.auth,
     required this.onArtistTap,
+    this.useHero = true,
     this.isPageVisible = true,
     this.onLyricTap,
     this.onCoverTap,
@@ -45,6 +46,9 @@ class PosterPlayerPage extends StatefulWidget {
   final VoidCallback onQueue;
   final AuthController auth;
   final ValueChanged<Song> onArtistTap;
+
+  /// CQ 迷你胶囊已经自行驱动封面 morph 时关闭 Hero，避免二次飞行动画。
+  final bool useHero;
 
   /// 本页是否可见（播放页 PageView 的当前页）。划到歌词页后本页被
   /// `AutomaticKeepAliveClientMixin` 留在树上，不门控的话海报歌词预览
@@ -132,12 +136,13 @@ class _PosterPlayerPageState extends State<PosterPlayerPage>
             ),
             child: showVideo
                 ? BilibiliVideoBox(song: biliSong!)
-                : Hero(
+                : _MaybeHero(
+                    enabled: widget.useHero,
                     tag: 'player_cover',
                     child: Artwork(
                       url: widget.song.coverUrl,
                       size: double.infinity,
-                      borderRadius: 8,
+                      borderRadius: 36,
                       // 播放页海报大图：任何形态都保持 2x/600 解码档。
                       highRes: true,
                     ),
@@ -169,8 +174,7 @@ class _PosterPlayerPageState extends State<PosterPlayerPage>
                             : Icons.play_circle_fill_rounded,
                         color: Colors.white,
                       ),
-                      onPressed: () =>
-                          setState(() => _showVideo = !_showVideo),
+                      onPressed: () => setState(() => _showVideo = !_showVideo),
                     ),
                   ),
                 ),
@@ -186,7 +190,8 @@ class _PosterPlayerPageState extends State<PosterPlayerPage>
             ),
             child: Column(
               children: [
-                if (!short) const Spacer(),
+                if (!short)
+                  SizedBox(height: constraints.maxHeight >= 600 ? 8.0 : 0.0),
                 if (short)
                   Expanded(
                     child: Center(
@@ -244,6 +249,23 @@ class _PosterPlayerPageState extends State<PosterPlayerPage>
   }
 }
 
+class _MaybeHero extends StatelessWidget {
+  const _MaybeHero({
+    required this.enabled,
+    required this.tag,
+    required this.child,
+  });
+
+  final bool enabled;
+  final Object tag;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return enabled ? Hero(tag: tag, child: child) : child;
+  }
+}
+
 class PosterSongInfoRow extends StatelessWidget {
   const PosterSongInfoRow({
     super.key,
@@ -281,9 +303,7 @@ class PosterSongInfoRow extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
                   child: Text(
-                    song.source == SongSource.local
-                        ? '本地音频'
-                        : '外部音源  视频音频',
+                    song.source == SongSource.local ? '本地音频' : '外部音源  视频音频',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
@@ -731,7 +751,10 @@ class _MarqueeSingleLineState extends State<MarqueeSingleLine>
       // 一轮 = 一份文本 + 间隔：播完一遍后空出一段再重复。
       _controller
         ..duration = Duration(
-          milliseconds: ((content + _marqueeGap) * 42).round().clamp(2000, 20000),
+          milliseconds: ((content + _marqueeGap) * 42).round().clamp(
+            2000,
+            20000,
+          ),
         )
         ..repeat();
     } else {

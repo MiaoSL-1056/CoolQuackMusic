@@ -82,7 +82,7 @@ class _AboutPageState extends State<AboutPage> {
                   scrolledUnderElevation: 0,
                 ),
               ),
-              child: const LicensePage(applicationName: '作者MiaoSL'),
+              child: const LicensePage(applicationName: 'CoolquackMusic'),
             ),
           );
         },
@@ -93,100 +93,130 @@ class _AboutPageState extends State<AboutPage> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final cool = ThemeController.instance.isCoolQuack;
 
     return Scaffold(
-      body: AdaptiveContentPadding(
-        child: CustomScrollView(
-          slivers: [
-            SliverAppBar(
-              pinned: true,
-              title: const Text('关于'),
-              surfaceTintColor: Colors.transparent,
-              backgroundColor: colorScheme.surface,
-            ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 20, 24, 10),
-                child: Column(
-                  children: [
-                    const _AppLogo(),
-                    const SizedBox(height: 14),
-                    Text(
-                      AppConfig.appName,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 27,
-                            letterSpacing: -.4,
+      backgroundColor: cool ? Colors.transparent : null,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: AdaptiveContentPadding(
+              child: CustomScrollView(
+                slivers: [
+                  if (cool)
+                    SliverToBoxAdapter(
+                      child: SizedBox(
+                        height: MediaQuery.paddingOf(context).top + 76,
+                      ),
+                    )
+                  else
+                    SliverAppBar(
+                      pinned: true,
+                      title: const Text('关于'),
+                      surfaceTintColor: Colors.transparent,
+                      backgroundColor: colorScheme.surface,
+                    ),
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 20, 24, 10),
+                      child: Column(
+                        children: [
+                          const _AppLogo(),
+                          const SizedBox(height: 14),
+                          Text(
+                            AppConfig.appName,
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.headlineSmall
+                                ?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 27,
+                                  letterSpacing: -.4,
+                                ),
                           ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '作者MiaoSL  v${AppConfig.appVersion}版本',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
+                          const SizedBox(height: 4),
+                          Text(
+                            'v${AppConfig.appVersion}',
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                  fontSize: 32,
+                                  fontWeight: FontWeight.w200,
+                                  letterSpacing: -.4,
+                                  height: 1.1,
+                                ),
+                          ),
+                          const SizedBox(height: 2),
+                          const _AboutRepoLink(),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    const _AboutRepoLink(),
-                  ],
-                ),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                child: _AboutMenuCard(
-                  children: [
-                    _AboutMenuRow(
-                      label: '更新日志',
-                      trailing: Icon(
-                        Icons.chevron_right_rounded,
-                        size: 20,
-                        color: colorScheme.onSurfaceVariant.withValues(
-                          alpha: .65,
-                        ),
+                  ),
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                      child: _AboutMenuCard(
+                        children: [
+                          _AboutMenuRow(
+                            label: '更新日志',
+                            trailing: Icon(
+                              Icons.chevron_right_rounded,
+                              size: 20,
+                              color: colorScheme.onSurfaceVariant.withValues(
+                                alpha: .65,
+                              ),
+                            ),
+                            onTap: () => _openChangelog(context),
+                          ),
+                          Divider(
+                            height: 1,
+                            indent: 18,
+                            endIndent: 18,
+                            color: colorScheme.outlineVariant.withValues(
+                              alpha: .28,
+                            ),
+                          ),
+                          _AboutMenuRow(
+                            label: '开放源代码许可',
+                            trailing: Icon(
+                              Icons.open_in_new_rounded,
+                              size: 17,
+                              color: colorScheme.onSurfaceVariant.withValues(
+                                alpha: .75,
+                              ),
+                            ),
+                            onTap: () => _openLicenses(context),
+                          ),
+                        ],
                       ),
-                      onTap: () => _openChangelog(context),
                     ),
-                    Divider(
-                      height: 1,
-                      indent: 18,
-                      endIndent: 18,
-                      color: colorScheme.outlineVariant.withValues(alpha: .28),
+                  ),
+                  const SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(16, 22, 16, 0),
+                      child: _AboutFooter(),
                     ),
-                    _AboutMenuRow(
-                      label: '开放源代码许可',
-                      trailing: Icon(
-                        Icons.open_in_new_rounded,
-                        size: 17,
-                        color: colorScheme.onSurfaceVariant.withValues(
-                          alpha: .75,
-                        ),
-                      ),
-                      onTap: () => _openLicenses(context),
+                  ),
+                  SliverToBoxAdapter(
+                    child: SizedBox(
+                      height: ThemeController.instance.isCoolQuack ? 140 : 24,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-            const SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(16, 22, 16, 0),
-                child: _AboutFooter(),
+          ),
+          if (cool)
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: CoolFloatingTopBar(
+                title: '关于',
+                onBack: () => Navigator.of(context).maybePop(),
               ),
             ),
-            SliverToBoxAdapter(
-              child: SizedBox(
-                height: ThemeController.instance.isCoolQuack ? 140 : 24,
-              ),
-            ),
-          ],
-        ),
+        ],
       ),
     );
   }
@@ -237,11 +267,12 @@ class _AppLogo extends StatelessWidget {
   }
 }
 
-/// 应用名下方的仓库链接：只展示 URL 本身，不加「仓库 / GitHub」标签。
+/// 应用名下方的仓库链接：展示短地址，右侧紧邻外链跳转按钮。
 class _AboutRepoLink extends StatelessWidget {
   const _AboutRepoLink();
 
   static const String url = 'https://github.com/MiaoSL-1056/CoolQuackMusic';
+  static const String display = 'MiaoSL-1056/CoolQuackMusic';
 
   @override
   Widget build(BuildContext context) {
@@ -254,20 +285,31 @@ class _AboutRepoLink extends StatelessWidget {
         onTap: () => _openAboutLink(context, url),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          child: Text(
-            url,
-            textAlign: TextAlign.center,
-            softWrap: true,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: scheme.primary,
-              fontSize: 12.5,
-              height: 1.35,
-              fontWeight: FontWeight.w500,
-              decoration: TextDecoration.underline,
-              decorationColor: scheme.primary.withValues(alpha: .35),
-            ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  display,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: scheme.primary,
+                    fontSize: 12.5,
+                    height: 1.35,
+                    fontWeight: FontWeight.w500,
+                    decoration: TextDecoration.underline,
+                    decorationColor: scheme.primary.withValues(alpha: .35),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 4),
+              Icon(
+                Icons.open_in_new_rounded,
+                size: 15,
+                color: scheme.primary.withValues(alpha: .85),
+              ),
+            ],
           ),
         ),
       ),
@@ -383,6 +425,10 @@ class ChangelogVersion {
     ];
   }
 
+  /// 关于页是否展示该版本：只保留 [oldestShownVersion] 及更新。
+  static bool isShownInAbout(String version) =>
+      _compareVersions(version, oldestShownVersion) >= 0;
+
   /// 版本号比较（`v1.2.3` / `v1.1.4(33)` 形态，段数不足按 0 补）：
   /// a > b 返回正数、相等 0、a < b 返回负数。
   ///
@@ -417,52 +463,47 @@ class ChangelogVersion {
 /// 与根目录 [update.md] 同步维护：发版时两处都要加上本版条目。
 const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
-    tag: 'v1.1.4(33)',
+    tag: 'v1.1.5(33)',
     expanded: true,
-    warning: '登录/音源反复返工，拖慢验收并浪费你时间',
     body:
-        '本版合并此前返工中的积极更新：登录页只保留 CoolQuack 平面简洁设计并实时反馈登录状态，关闭手机号/验证码自动填充（20028 改为明确安全验证提示）；'
-        '免登录默认网易云、登录后默认酷狗主源，其他音乐源默认开启；'
-        '侧栏改为“本地”并采用玻璃大圆角与彩色图标，本地列表与推荐页样式一致；'
-        '自定义背景固定单层，重写底栏与播放页展开收起、页面退场；震动仅保留长按；'
-        '顶栏菜单加大并跟随明暗；更新日志玻璃化，下载源移除失效镜像并经 jsDelivr 回退。',
+        '添加侧栏无框极简样式、普通放大镜搜索按钮与本地极简列表功能\n'
+        '添加悬浮液态顶栏、播放胶囊跟手展开与可打断收起动画功能\n'
+        '移除搜索转场重影、推荐页状态栏遮挡与本地统计提示框的问题',
+  ),
+  _ChangelogVersion(
+    tag: 'v1.1.4(33)',
+    expanded: false,
+    body:
+        '添加登录状态实时反馈、多音源默认开启与自定义背景稳定显示功能\n'
+        '移除下载失效镜像、手机号自动填充与侧栏选中重框的问题',
   ),
   _ChangelogVersion(
     tag: 'v1.31',
     expanded: false,
     body:
-        '重做全局背景：修复白天模式黑色压图，补齐 M3 壳层、首页、我的、推荐歌单、新歌、搜索、歌曲详情、关于/更新日志页面透明，自定义背景图真正全局持续显示；'
-        'CQ 根页签右滑改用原始指针监听，横向歌单与缓存内容下也能可靠打开侧栏；'
-        'CQ 登录页补状态栏图标与根路由返回行为；许可页中文化与更新日志紧凑列表；'
-        '侧栏震动去重，并补充右滑/背景/登录状态栏回归测试。',
+        '添加全局背景持续显示、横向内容右滑侧栏与登录状态栏适配功能\n'
+        '移除许可页英文文案、更新日志空档与侧栏震动重复的问题',
   ),
   _ChangelogVersion(
     tag: 'v1.30',
     expanded: false,
     body:
-        'CQ 主内容区右滑恢复打开侧栏；退出页面改为短暂停顿；滚动内容中的玻璃账号卡与歌单横幅改为实时磨砂，修复白天模式发黑；'
-        '降低玻璃折射强度，减轻边缘文字扭曲；自定义背景图升级为全局背景，背景光斑恢复白色；'
-        'CQ 登录页按深色参考图重做；关于页简介改为仓库链接，开源许可改用不透明可读页面，更新日志改为版本卡片列表；'
-        'CoolQuack 与 MD3 分别记忆启动页，MD3 切到 CQ 默认收藏；歌词视口上下边缘渐隐，字号弹层去掉双层框和百分比气泡；'
-        '各操作补充可配置震动反馈。',
+        '添加全局背景图、实时磨砂玻璃与可配置震动反馈功能\n'
+        '移除白天背景发黑、玻璃边缘扭曲与更新日志旧布局的问题',
   ),
   _ChangelogVersion(
     tag: 'v1.29',
     expanded: false,
     body:
-        '修复账号恢复/切号缓存竞态、CQ 收藏列表红心同步、各类旧请求覆盖；'
-        'Android 音频采集安全释放与权限 Future 收尾；播放页/首页动画尊重减少动画；'
-        'M3 宽屏播放入口、CQ 抽屉边缘手势、分页重试、历史/统计重试、窄屏 M3 布局；'
-        '补齐 macOS network entitlement、Windows Rust 配置、iOS Intel 模拟器与发布门禁。',
+        '添加宽屏播放入口、分页重试与减少动画适配功能\n'
+        '移除账号切换缓存竞态、旧请求覆盖与音频资源未收尾的问题',
   ),
   _ChangelogVersion(
     tag: 'v1.28',
     expanded: false,
     body:
-        'CQ 大面积玻璃恢复真实折射并降低磨砂云团，消除被折射文字的灰边；'
-        '液态玻璃开关关闭后改为磨砂玻璃（仅关闭折射）；'
-        '设置页等页面转场用不透明背景+水平滑入，不再透明重合；'
-        '主题切换新增“深色界面”开关并强制壳层刷新；修正根层包装导致 CQ 全局底色此前不生效的问题；全应用圆角升级为苹果式大圆角。',
+        '添加真实折射玻璃、深色界面开关与横向滑入转场功能\n'
+        '移除玻璃灰边、页面透明重合与全局底色不生效的问题',
   ),
   _ChangelogVersion(
     tag: 'v1.27',
@@ -757,14 +798,10 @@ class _ChangelogVersion {
     required this.tag,
     required this.body,
     required this.expanded,
-    this.warning,
   });
 
   final String tag;
   final String body;
-
-  /// 重置版本附带的简短复盘提示（不混进正文）。
-  final String? warning;
 
   /// 首项默认展开，历史版本默认折叠。
   final bool expanded;
@@ -946,30 +983,6 @@ class _ChangelogVersionCardState extends State<_ChangelogVersionCard> {
                           color: scheme.outlineVariant.withValues(alpha: .8),
                         ),
                         const SizedBox(height: 12),
-                        if (widget.entry.warning != null) ...[
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 8,
-                            ),
-                            decoration: BoxDecoration(
-                              color: scheme.errorContainer.withValues(
-                                alpha: .55,
-                              ),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              widget.entry.warning!,
-                              style: textTheme.labelMedium?.copyWith(
-                                color: scheme.onErrorContainer,
-                                fontWeight: FontWeight.w700,
-                                height: 1.35,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                        ],
                         Text(
                           widget.entry.body,
                           style:
@@ -1106,7 +1119,7 @@ class _AboutFooter extends StatelessWidget {
         ),
         const SizedBox(height: 18),
         Text(
-          '相关项目',
+          '感谢以下项目的作者与贡献者',
           style: textTheme.labelMedium?.copyWith(
             color: scheme.onSurfaceVariant,
             fontSize: 12,
@@ -1254,16 +1267,6 @@ class _ChangelogHistoryRowState extends State<_ChangelogHistoryRow> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (widget.entry.warning != null) ...[
-                          Text(
-                            widget.entry.warning!,
-                            style: textTheme.labelSmall?.copyWith(
-                              color: scheme.error,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                        ],
                         Text(
                           widget.entry.body,
                           style: textTheme.bodySmall?.copyWith(
@@ -1291,9 +1294,11 @@ class _AboutChangelogPage extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final cool = ThemeController.instance.isCoolQuack;
-    final latest = _aboutChangelog.isEmpty ? null : _aboutChangelog.first;
-    final history = _aboutChangelog.length > 1
-        ? _aboutChangelog.sublist(1)
+    // 关于页只铺最近六个整理过的版本，避免把旧版流水账全部堆在页面上。
+    final shown = _aboutChangelog.take(6).toList();
+    final latest = shown.isEmpty ? null : shown.first;
+    final history = shown.length > 1
+        ? shown.sublist(1)
         : const <_ChangelogVersion>[];
     final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
     final hasGlobalBackground =

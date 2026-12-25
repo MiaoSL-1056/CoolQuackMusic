@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
@@ -32,10 +33,16 @@ import 'package:shiyin_music/ui/theme/squircle.dart';
 import '../cool/cool_sheet.dart';
 
 class PlayerPage extends StatefulWidget {
-  const PlayerPage({super.key, required this.player, required this.auth});
+  const PlayerPage({
+    super.key,
+    required this.player,
+    required this.auth,
+    this.morph,
+  });
 
   final PlayerController player;
   final AuthController auth;
+  final ValueNotifier<double>? morph;
 
   @override
   State<PlayerPage> createState() => _PlayerPageState();
@@ -169,14 +176,25 @@ class _PlayerPageState extends State<PlayerPage> {
           );
         }
 
-        return _PlayerBody(
+        Widget body = _PlayerBody(
           player: widget.player,
           auth: widget.auth,
           song: song,
           onClose: () => Navigator.of(context).pop(),
+          morph: widget.morph,
           // 与底栏共用同一队列面板：点当前行只关面板不重播、删歌不重载
           onQueue: () => showQueueSheet(context, widget.player),
         );
+        final morph = widget.morph;
+        if (morph != null) {
+          body = ValueListenableBuilder<double>(
+            valueListenable: morph,
+            child: body,
+            builder: (context, value, child) =>
+                Opacity(opacity: value.clamp(0.0, 1.0), child: child),
+          );
+        }
+        return body;
       },
     );
     // 桌面端播放页是整屏路由，盖住了 DesktopShell 的标题栏：叠加窗口
@@ -201,6 +219,7 @@ class _PlayerBody extends StatefulWidget {
     required this.song,
     required this.onClose,
     required this.onQueue,
+    this.morph,
   });
 
   final PlayerController player;
@@ -208,6 +227,7 @@ class _PlayerBody extends StatefulWidget {
   final Song song;
   final VoidCallback onClose;
   final VoidCallback onQueue;
+  final ValueNotifier<double>? morph;
 
   @override
   State<_PlayerBody> createState() => _PlayerBodyState();
@@ -222,6 +242,8 @@ class _PlayerBodyState extends State<_PlayerBody>
 
   double _dragDownY = 0.0;
   double _dragDistance = 0.0;
+  double _morphDragStart = 1.0;
+  double _morphDragOffset = 0.0;
   bool _isDismissing = false;
   late final AnimationController _dismissController;
   late Animation<double> _dismissAnimation;
@@ -244,9 +266,12 @@ class _PlayerBodyState extends State<_PlayerBody>
           vsync: this,
           duration: const Duration(milliseconds: 300),
         )..addListener(() {
-          setState(() {
-            _dragDistance = _dismissAnimation.value;
-          });
+          final morph = widget.morph;
+          if (morph != null) {
+            morph.value = _dismissAnimation.value.clamp(0.0, 1.0);
+            return;
+          }
+          setState(() => _dragDistance = _dismissAnimation.value);
         });
   }
 
@@ -273,6 +298,13 @@ class _PlayerBodyState extends State<_PlayerBody>
   }
 
   void _onVerticalDragStart(DragStartDetails details) {
+    if (widget.morph != null) {
+      _isDismissing = false;
+      if (_dismissController.isAnimating) _dismissController.stop();
+      _morphDragStart = widget.morph!.value.clamp(0.0, 1.0);
+      _morphDragOffset = 0;
+      return;
+    }
     if (_isDismissing) return;
     if (_dismissController.isAnimating) {
       _dismissController.stop();
@@ -286,6 +318,17 @@ class _PlayerBodyState extends State<_PlayerBody>
   }
 
   void _onVerticalDragUpdate(DragUpdateDetails details) {
+    if (widget.morph != null) {
+      final delta = details.primaryDelta ?? 0.0;
+      if (delta == 0) return;
+      _morphDragOffset += delta;
+      final range = math.max(220.0, MediaQuery.sizeOf(context).height * .34);
+      widget.morph!.value = (_morphDragStart - _morphDragOffset / range).clamp(
+        0.0,
+        1.0,
+      );
+      return;
+    }
     if (_isDismissing) return;
     final delta = details.primaryDelta ?? 0.0;
     // 阻尼处理：超过 80 之后位移系数降低
@@ -299,6 +342,15 @@ class _PlayerBodyState extends State<_PlayerBody>
   }
 
   void _onVerticalDragEnd(DragEndDetails details) {
+    if (widget.morph != null) {
+      final velocity = details.primaryVelocity ?? 0.0;
+      if (widget.morph!.value < .72 || velocity > 800.0) {
+        _collapseMorphAndPop();
+      } else {
+        _animateMorphTo(1, curve: Curves.easeOutBack);
+      }
+      return;
+    }
     if (_isDismissing) return;
     final velocity = details.primaryVelocity ?? 0.0;
     if (_dragDistance > 80.0 || velocity > 800.0) {
@@ -310,6 +362,12 @@ class _PlayerBodyState extends State<_PlayerBody>
   }
 
   void _onVerticalDragCancel() {
+    if (widget.morph != null) {
+      if (widget.morph!.value < 1) {
+        _animateMorphTo(1, curve: Curves.easeOutCubic);
+      }
+      return;
+    }
     if (_isDismissing) return;
     if (_dragDistance > 0) {
       _animateReset();
@@ -327,6 +385,50 @@ class _PlayerBodyState extends State<_PlayerBody>
     );
     _dismissController.duration = const Duration(milliseconds: 300);
     _dismissController.forward(from: 0.0);
+  }
+
+  Future<void> _animateMorphTo(
+    double target, {
+    Curve curve = Curves.easeOutCubic,
+    Duration duration = const Duration(milliseconds: 240),
+  }) async {
+    final morph = widget.morph;
+    if (morph == null) return;
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      morph.value = target;
+      return;
+    }
+    _dismissAnimation = Tween<double>(
+      begin: morph.value,
+      end: target,
+    ).animate(CurvedAnimation(parent: _dismissController, curve: curve));
+    _dismissController.duration = duration;
+    try {
+      await _dismissController.forward(from: 0.0).orCancel;
+    } on TickerCanceled {
+      // 用户重新按住时由新手势接管。
+    }
+  }
+
+  Future<void> _collapseMorphAndPop() async {
+    final morph = widget.morph;
+    if (morph == null) {
+      widget.onClose();
+      return;
+    }
+    if (_isDismissing) return;
+    _isDismissing = true;
+    await _animateMorphTo(0, duration: const Duration(milliseconds: 220));
+    if (!mounted || !_isDismissing) return;
+    widget.onClose();
+  }
+
+  void _requestClose() {
+    if (widget.morph == null) {
+      widget.onClose();
+    } else {
+      _collapseMorphAndPop();
+    }
   }
 
   @override
@@ -356,9 +458,9 @@ class _PlayerBodyState extends State<_PlayerBody>
       layout: widget.player.carPlayerLayout,
     );
 
-    return CallbackShortcuts(
+    final body = CallbackShortcuts(
       bindings: <ShortcutActivator, VoidCallback>{
-        const SingleActivator(LogicalKeyboardKey.escape): widget.onClose,
+        const SingleActivator(LogicalKeyboardKey.escape): _requestClose,
       },
       child: Focus(
         autofocus: true,
@@ -430,7 +532,7 @@ class _PlayerBodyState extends State<_PlayerBody>
                             if (!useSplitLayout)
                               M3PlayerTopBar(
                                 song: widget.song,
-                                onClose: widget.onClose,
+                                onClose: _requestClose,
                                 onMore: () => _showMoreSheet(context),
                                 onVerticalDragDown: _onVerticalDragDown,
                                 onVerticalDragStart: _onVerticalDragStart,
@@ -454,14 +556,14 @@ class _PlayerBodyState extends State<_PlayerBody>
                                               player: widget.player,
                                               auth: widget.auth,
                                               song: widget.song,
-                                              onClose: widget.onClose,
+                                              onClose: _requestClose,
                                               onQueue: widget.onQueue,
                                             )
                                           : LandscapePlayerContent(
                                               player: widget.player,
                                               auth: widget.auth,
                                               song: widget.song,
-                                              onClose: widget.onClose,
+                                              onClose: _requestClose,
                                               onQueue: widget.onQueue,
                                             ),
                                     )
@@ -487,6 +589,7 @@ class _PlayerBodyState extends State<_PlayerBody>
                                                   song: widget.song,
                                                   onQueue: widget.onQueue,
                                                   auth: widget.auth,
+                                                  useHero: widget.morph == null,
                                                   onArtistTap: _openArtist,
                                                   isPageVisible:
                                                       _page == 0 ||
@@ -586,6 +689,14 @@ class _PlayerBodyState extends State<_PlayerBody>
           ),
         ),
       ),
+    );
+    if (widget.morph == null) return body;
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) _collapseMorphAndPop();
+      },
+      child: body,
     );
   }
 

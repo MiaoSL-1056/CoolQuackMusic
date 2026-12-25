@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 
 import '../../controllers/auth_controller.dart';
@@ -5,15 +8,17 @@ import '../../controllers/download_controller.dart';
 import '../../controllers/local_music_controller.dart';
 import '../../controllers/player_controller.dart';
 import '../../controllers/theme_controller.dart';
+import '../../models/music_models.dart';
 import '../../models/startup_page.dart';
 import '../../services/cache_service.dart';
 import '../../services/music_api.dart';
+import '../form_factor.dart';
 import '../pages/about_page.dart';
 import '../pages/home_page.dart';
-import '../pages/local_songs_page.dart';
 import '../pages/search_page.dart';
 import '../pages/settings_page.dart';
 import '../player/player_route.dart';
+import '../player/player_morph_geometry.dart';
 import '../widgets/locate_current_song_button.dart';
 import '../widgets/artwork.dart';
 import '../widgets/queue_sheet.dart';
@@ -21,6 +26,7 @@ import 'cool_collection_page.dart';
 import 'cool_downloads_page.dart';
 import 'cool_guest_page.dart';
 import 'cool_library_page.dart';
+import 'cool_local_page.dart';
 import 'cool_widgets.dart';
 
 /// CoolQuack 壳层。
@@ -65,8 +71,7 @@ class CoolShell extends StatefulWidget {
   State<CoolShell> createState() => _CoolShellState();
 }
 
-class _CoolShellState extends State<CoolShell>
-    with SingleTickerProviderStateMixin {
+class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
   /// 0 = 主页（收藏），1 = 我的，2 = 推荐。
   late int _tab = widget.startupPage.coolTab;
   late bool _homeDownloads = widget.startupPage.coolDownload;
@@ -83,6 +88,14 @@ class _CoolShellState extends State<CoolShell>
   final ValueNotifier<int> _rootRevision = ValueNotifier(0);
   final ValueNotifier<double> _miniLift = ValueNotifier(0.0);
   bool _miniDragging = false;
+  bool _openingPlayer = false;
+  bool _playerOpen = false;
+  bool _hideMiniBehindPlayer = false;
+  int _tabMotionRevision = 0;
+  late final AnimationController _morph = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 260),
+  )..addListener(() => _miniLift.value = _morph.value);
 
   static const double _sideW = 220;
   static const double _peek = .085;
@@ -132,7 +145,7 @@ class _CoolShellState extends State<CoolShell>
     }
     _side.animateTo(
       target,
-      duration: Duration(milliseconds: target > _side.value ? 220 : 170),
+      duration: Duration(milliseconds: target > _side.value ? 280 : 240),
       curve: Curves.easeOutCubic,
     );
   }
@@ -197,6 +210,7 @@ class _CoolShellState extends State<CoolShell>
     _navigatorKey.currentState?.popUntil((route) => route.isFirst);
     setState(() {
       _tab = t;
+      _tabMotionRevision++;
       // 点侧栏「收藏」回到收藏列表；启动页为「下载」时也能切回来。
       if (t == 0) {
         _homeDownloads = false;
@@ -251,32 +265,96 @@ class _CoolShellState extends State<CoolShell>
   @override
   void dispose() {
     _side.dispose();
+    _morph.dispose();
     _miniLift.dispose();
     _rootRevision.dispose();
     super.dispose();
   }
 
-  Future<void> _openPlayerFromMini() async {
-    _miniDragging = false;
-    _miniLift.value = 1;
+  Future<void> _animateMorphTo(
+    double target, {
+    Duration duration = const Duration(milliseconds: 260),
+    Curve curve = Curves.easeOutCubic,
+  }) async {
+    _morph.stop();
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      _morph.value = target;
+      _miniLift.value = target;
+      return;
+    }
+    _morph.value = _miniLift.value;
+    _morph.duration = duration;
     try {
-      await PlayerPageRoute.open(
-        context,
-        player: widget.player,
-        auth: widget.auth,
-      );
-    } finally {
-      if (mounted) _miniLift.value = 0;
+      await _morph.animateTo(target, duration: duration, curve: curve).orCancel;
+    } on TickerCanceled {
+      // 手势中途接管时由新的动画继续。
     }
   }
 
+  Future<void> _pushPlayer() async {
+    if (_openingPlayer || !mounted) return;
+    if (widget.player.currentSong == null) {
+      _miniLift.value = 0;
+      return;
+    }
+    _openingPlayer = true;
+    _playerOpen = true;
+    final useMorph = _canMorphMini;
+    try {
+      final route = PlayerPageRoute.open(
+        context,
+        player: widget.player,
+        auth: widget.auth,
+        morph: useMorph ? _miniLift : null,
+        coolMorph: useMorph,
+      );
+      Future<void>.delayed(const Duration(milliseconds: 300), () {
+        if (!mounted || !_playerOpen) return;
+        setState(() => _hideMiniBehindPlayer = true);
+      });
+      await route;
+    } finally {
+      _openingPlayer = false;
+      _playerOpen = false;
+      _hideMiniBehindPlayer = false;
+      if (mounted) {
+        _morph.stop();
+        _morph.value = 0;
+        _miniLift.value = 0;
+      }
+    }
+  }
+
+  Future<void> _openPlayerFromMini() async {
+    if (widget.player.currentSong == null) return;
+    _miniDragging = false;
+    if (!_canMorphMini) {
+      await _pushPlayer();
+      return;
+    }
+    await _animateMorphTo(1, duration: const Duration(milliseconds: 260));
+    if (mounted && !_miniDragging) await _pushPlayer();
+  }
+
+  bool get _canMorphMini {
+    if (isDesktopFormFactor) return false;
+    final size = MediaQuery.sizeOf(context);
+    final landscape = size.width > size.height;
+    return !(landscape && ThemeController.instance.carModeEnabled);
+  }
+
   void _onMiniDragStart(DragStartDetails details) {
+    if (!_canMorphMini) return;
     _miniDragging = true;
-    _miniLift.value = 0;
+    _morph.stop();
   }
 
   void _onMiniDragUpdate(DragUpdateDetails details) {
-    final next = (_miniLift.value - (details.primaryDelta ?? 0)).clamp(
+    if (!_miniDragging || widget.player.currentSong == null) return;
+    final size = MediaQuery.sizeOf(context);
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    final travel = math.max(160.0, size.height - bottom - 76);
+    final next = (_miniLift.value - (details.primaryDelta ?? 0) / travel).clamp(
       0.0,
       1.0,
     );
@@ -284,13 +362,16 @@ class _CoolShellState extends State<CoolShell>
   }
 
   void _onMiniDragEnd(DragEndDetails details) {
+    if (!_miniDragging) return;
     final velocity = details.primaryVelocity ?? 0;
     final shouldOpen = _miniLift.value > .22 || velocity < -320;
     _miniDragging = false;
     if (shouldOpen) {
-      _openPlayerFromMini();
+      _animateMorphTo(1, duration: const Duration(milliseconds: 220)).then((_) {
+        if (mounted && !_miniDragging) _pushPlayer();
+      });
     } else {
-      _miniLift.value = 0;
+      _animateMorphTo(0, duration: const Duration(milliseconds: 200));
     }
   }
 
@@ -380,20 +461,17 @@ class _CoolShellState extends State<CoolShell>
             child: _topBar(context),
           ),
         // 全局播放控制框由壳层常驻，不跟着二级页面重建/消失。
-        Positioned(
+        Positioned.fill(
           key: const ValueKey('cq-mini-player'),
-          left: 12,
-          right: 12,
-          bottom: 12 + bottomInset,
           child: _miniPlayer(context),
         ),
         // 根主页的定位按钮：与长播放框右缘对齐。
         if (!widget.guestMode && _nestedRouteDepth <= 1)
           AnimatedBuilder(
             key: const ValueKey('cq-locate'),
-            animation: widget.player,
+            animation: Listenable.merge([widget.player, _miniLift]),
             builder: (context, _) {
-              if (widget.player.currentSong == null) {
+              if (widget.player.currentSong == null || _miniLift.value > .01) {
                 return const SizedBox.shrink();
               }
               return Positioned(
@@ -434,11 +512,10 @@ class _CoolShellState extends State<CoolShell>
         final pagePad = MediaQuery.paddingOf(context).top + 76;
         if (widget.guestMode) {
           if (_guestShowLocal) {
-            return LocalSongsPage(
+            return CoolLocalSongsPage(
               player: widget.player,
               auth: widget.auth,
               localMusic: widget.localMusic,
-              embedded: true,
               topPadding: pagePad.toDouble(),
             );
           }
@@ -450,15 +527,15 @@ class _CoolShellState extends State<CoolShell>
             onRequestLogin: widget.onRequestLogin,
           );
         }
-        return IndexedStack(
+        return _CoolTabStack(
           index: _tab,
+          revision: _tabMotionRevision,
           children: [
             _homeLocal
-                ? LocalSongsPage(
+                ? CoolLocalSongsPage(
                     player: widget.player,
                     auth: widget.auth,
                     localMusic: widget.localMusic,
-                    embedded: true,
                     topPadding: pagePad.toDouble(),
                   )
                 : _homeDownloads
@@ -504,7 +581,6 @@ class _CoolShellState extends State<CoolShell>
 
   Widget _topBar(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
     return CoolGlassPanel(
       height: 54,
       radius: 27,
@@ -516,11 +592,10 @@ class _CoolShellState extends State<CoolShell>
             onPressed: _openSidebar,
             icon: Icon(
               Icons.menu_rounded,
-              size: 28,
-              color: dark ? Colors.white : Colors.black,
+              size: 24,
+              color: scheme.onSurfaceVariant,
             ),
           ),
-          const SizedBox(width: 2),
           Expanded(
             child: Text(
               _title,
@@ -551,126 +626,178 @@ class _CoolShellState extends State<CoolShell>
   }
 
   Widget _miniPlayer(BuildContext context) {
+    return AnimatedBuilder(
+      animation: Listenable.merge([widget.player, _miniLift]),
+      builder: (context, _) {
+        final song = widget.player.currentSong;
+        if (song == null) {
+          return const SizedBox.shrink(key: ValueKey('cq-mini-empty'));
+        }
+        final p = _miniLift.value.clamp(0.0, 1.0);
+        if (_hideMiniBehindPlayer && p >= .999) {
+          return const SizedBox.shrink(key: ValueKey('cq-mini-empty'));
+        }
+        final size = MediaQuery.sizeOf(context);
+        final bottomInset = MediaQuery.paddingOf(context).bottom;
+        final startTop = size.height - bottomInset - 12 - 64;
+        final top = startTop * (1 - p);
+        final inset = 12 * (1 - p);
+        final bottom = (12 + bottomInset) * (1 - p);
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              left: inset,
+              right: inset,
+              top: top,
+              bottom: bottom,
+              child: _miniMorphPanel(context, song, p, top, inset),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _miniMorphPanel(
+    BuildContext context,
+    Song song,
+    double p,
+    double panelTop,
+    double panelLeft,
+  ) {
     final scheme = Theme.of(context).colorScheme;
-    return SizedBox(
-      child: AnimatedBuilder(
-        animation: widget.player,
-        builder: (context, _) {
-          final song = widget.player.currentSong;
-          final reduceMotion =
-              MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-          return _MiniPlayerReveal(
-            reduceMotion: reduceMotion,
-            child: song == null
-                ? null
-                : ValueListenableBuilder<double>(
-                    key: const ValueKey('cq-mini-present'),
-                    valueListenable: _miniLift,
-                    builder: (context, lift, _) {
-                      return AnimatedContainer(
-                        duration: _miniDragging
-                            ? Duration.zero
-                            : const Duration(milliseconds: 240),
-                        curve: lift == 0
-                            ? Curves.easeOutBack
-                            : Curves.easeOutCubic,
-                        transformAlignment: Alignment.bottomCenter,
-                        transform:
-                            Matrix4.translationValues(0, -lift * 22, 0) *
-                            Matrix4.diagonal3Values(
-                              1 + lift * .03,
-                              1 + lift * .03,
-                              1,
-                            ),
-                        child: CoolGlassPanel(
-                          height: 64,
-                          radius: 32,
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: () {
-                              _openPlayerFromMini();
-                            },
-                            onVerticalDragStart: _onMiniDragStart,
-                            onVerticalDragUpdate: _onMiniDragUpdate,
-                            onVerticalDragEnd: _onMiniDragEnd,
-                            child: Row(
-                              children: [
-                                Hero(
-                                  tag: 'player_cover',
-                                  child: ClipPath(
-                                    clipper: ShapeBorderClipper(
-                                      shape: const CircleBorder(),
-                                    ),
-                                    child: Artwork(
-                                      url: song.coverUrl,
-                                      size: 46,
-                                      borderRadius: 23,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        song.title,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w600,
-                                          color: scheme.onSurface,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 1),
-                                      Text(
-                                        song.artist,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 11.5,
-                                          color: scheme.onSurfaceVariant,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                IconButton(
-                                  tooltip: widget.player.isPlaying
-                                      ? '暂停'
-                                      : '播放',
-                                  iconSize: 22,
-                                  color: scheme.onSurface,
-                                  onPressed: widget.player.isPreparing
-                                      ? null
-                                      : widget.player.togglePlay,
-                                  icon: Icon(
-                                    widget.player.isPlaying
-                                        ? Icons.pause_rounded
-                                        : Icons.play_arrow_rounded,
-                                  ),
-                                ),
-                                IconButton(
-                                  tooltip: '播放列表',
-                                  iconSize: 20,
-                                  color: scheme.onSurfaceVariant,
-                                  onPressed: () =>
-                                      showQueueSheet(context, widget.player),
-                                  icon: const Icon(Icons.queue_music_rounded),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      );
-                    },
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final size = MediaQuery.sizeOf(context);
+    final padding = MediaQuery.paddingOf(context);
+    final target = PlayerMorphGeometry.resolve(
+      screenSize: size,
+      padding: padding,
+    );
+    final miniTop = size.height - padding.bottom - 12 - 64 + 9;
+    final startCover = Rect.fromLTWH(20, miniTop, 46, 46);
+    final globalCover = Rect.lerp(startCover, target.coverRect, p)!;
+    final coverRect = globalCover.shift(Offset(-panelLeft, -panelTop));
+    final coverRadius = 23 + (target.coverRadius - 23) * p;
+    final radius = 32 * (1 - p);
+    final rowOpacity = (1 - p * 2.1).clamp(0.0, 1.0);
+    final glassColor = dark ? const Color(0x9915171B) : const Color(0x99F5F7FA);
+    final surfaceColor = Color.lerp(
+      glassColor,
+      Colors.black,
+      Curves.easeIn.transform(p),
+    )!;
+
+    final content = Stack(
+      fit: StackFit.expand,
+      children: [
+        Positioned.fill(child: ColoredBox(color: surfaceColor)),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 64,
+          child: IgnorePointer(
+            ignoring: p > .44,
+            child: Opacity(
+              opacity: rowOpacity,
+              child: _miniRow(context, song, scheme),
+            ),
+          ),
+        ),
+        Positioned.fromRect(
+          rect: coverRect,
+          child: Hero(
+            tag: 'player_cover',
+            child: Artwork(
+              url: song.coverUrl,
+              size: 320,
+              borderRadius: coverRadius,
+            ),
+          ),
+        ),
+      ],
+    );
+
+    final Widget panel = ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: p >= .995
+          ? content
+          : BackdropFilter(
+              filter: ImageFilter.blur(
+                sigmaX: 20 * (1 - p),
+                sigmaY: 20 * (1 - p),
+              ),
+              child: content,
+            ),
+    );
+
+    return GestureDetector(
+      key: const ValueKey('cq-mini-present'),
+      behavior: HitTestBehavior.opaque,
+      onTap: _openingPlayer ? null : _openPlayerFromMini,
+      onVerticalDragStart: _openingPlayer ? null : _onMiniDragStart,
+      onVerticalDragUpdate: _openingPlayer ? null : _onMiniDragUpdate,
+      onVerticalDragEnd: _openingPlayer ? null : _onMiniDragEnd,
+      child: panel,
+    );
+  }
+
+  Widget _miniRow(BuildContext context, Song song, ColorScheme scheme) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Row(
+        children: [
+          const SizedBox(width: 46 + 12),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  song.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: scheme.onSurface,
                   ),
-          );
-        },
+                ),
+                const SizedBox(height: 1),
+                Text(
+                  song.artist,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: widget.player.isPlaying ? '暂停' : '播放',
+            iconSize: 22,
+            color: scheme.onSurface,
+            onPressed: widget.player.isPreparing
+                ? null
+                : widget.player.togglePlay,
+            icon: Icon(
+              widget.player.isPlaying
+                  ? Icons.pause_rounded
+                  : Icons.play_arrow_rounded,
+            ),
+          ),
+          IconButton(
+            tooltip: '播放列表',
+            iconSize: 20,
+            color: scheme.onSurfaceVariant,
+            onPressed: () => showQueueSheet(context, widget.player),
+            icon: const Icon(Icons.queue_music_rounded),
+          ),
+        ],
       ),
     );
   }
@@ -695,13 +822,12 @@ class _CoolShellState extends State<CoolShell>
         child: SizedBox(
           width: _sideW,
           height: double.infinity,
-          child: CoolGlassPanel(
-            height: double.infinity,
-            radius: 30,
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
             child: ColoredBox(
               color: Theme.of(context).brightness == Brightness.dark
-                  ? const Color(0x9915171B)
-                  : const Color(0x99F5F7FA),
+                  ? const Color(0xE615171B)
+                  : const Color(0xE6F5F7FA),
               child: SafeArea(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(12, 28, 12, 16),
@@ -723,13 +849,8 @@ class _CoolShellState extends State<CoolShell>
                                 ),
                               ),
                             ),
-                            CoolGlassIconButton(
-                              semanticLabel: '切换深浅色',
-                              icon:
-                                  Theme.of(context).brightness ==
-                                      Brightness.dark
-                                  ? Icons.light_mode_rounded
-                                  : Icons.dark_mode_rounded,
+                            IconButton(
+                              tooltip: '切换深浅色',
                               onPressed: () {
                                 final dark =
                                     Theme.of(context).brightness ==
@@ -739,7 +860,13 @@ class _CoolShellState extends State<CoolShell>
                                 );
                                 if (mounted) setState(() {});
                               },
-                              size: 38,
+                              icon: Icon(
+                                Theme.of(context).brightness == Brightness.dark
+                                    ? Icons.light_mode_rounded
+                                    : Icons.dark_mode_rounded,
+                                color: scheme.onSurfaceVariant,
+                                size: 22,
+                              ),
                             ),
                           ],
                         ),
@@ -748,7 +875,6 @@ class _CoolShellState extends State<CoolShell>
                         _sideItem(
                           icon: Icons.library_music_rounded,
                           label: '本地',
-                          accent: const Color(0xFF34C759),
                           selected: _guestShowLocal,
                           onTap: () {
                             _navigatorKey.currentState?.popUntil(
@@ -763,7 +889,6 @@ class _CoolShellState extends State<CoolShell>
                         _sideItem(
                           icon: Icons.home_rounded,
                           label: '首页',
-                          accent: const Color(0xFF5856D6),
                           selected: !_guestShowLocal,
                           onTap: () {
                             _navigatorKey.currentState?.popUntil(
@@ -778,7 +903,6 @@ class _CoolShellState extends State<CoolShell>
                         _sideItem(
                           icon: Icons.music_note_rounded,
                           label: '收藏',
-                          accent: const Color(0xFFFF3B30),
                           selected: _tab == 0 && !_homeDownloads && !_homeLocal,
                           onTap: () => _goTab(0),
                         ),
@@ -786,7 +910,6 @@ class _CoolShellState extends State<CoolShell>
                         _sideItem(
                           icon: Icons.library_music_rounded,
                           label: '本地',
-                          accent: const Color(0xFF34C759),
                           selected: _tab == 0 && _homeLocal,
                           onTap: () {
                             _navigatorKey.currentState?.popUntil(
@@ -796,6 +919,7 @@ class _CoolShellState extends State<CoolShell>
                               _tab = 0;
                               _homeDownloads = false;
                               _homeLocal = true;
+                              _tabMotionRevision++;
                             });
                             _rootRevision.value++;
                             _closeSidebar();
@@ -805,7 +929,6 @@ class _CoolShellState extends State<CoolShell>
                         _sideItem(
                           icon: Icons.person_rounded,
                           label: '我的',
-                          accent: const Color(0xFF007AFF),
                           selected: _tab == 1,
                           onTap: () => _goTab(1),
                         ),
@@ -813,7 +936,6 @@ class _CoolShellState extends State<CoolShell>
                         _sideItem(
                           icon: Icons.explore_rounded,
                           label: '推荐',
-                          accent: const Color(0xFFFF9500),
                           selected: _tab == 2,
                           onTap: () => _goTab(2),
                         ),
@@ -822,7 +944,6 @@ class _CoolShellState extends State<CoolShell>
                       _sideItem(
                         icon: Icons.settings_rounded,
                         label: '设置',
-                        accent: const Color(0xFF8E8E93),
                         selected: false,
                         onTap: () {
                           _closeSidebar();
@@ -833,7 +954,6 @@ class _CoolShellState extends State<CoolShell>
                       _sideItem(
                         icon: Icons.info_outline_rounded,
                         label: '关于',
-                        accent: const Color(0xFF32ADE6),
                         selected: false,
                         onTap: () {
                           _closeSidebar();
@@ -854,54 +974,37 @@ class _CoolShellState extends State<CoolShell>
   Widget _sideItem({
     required IconData icon,
     required String label,
-    required Color accent,
     required bool selected,
     required VoidCallback onTap,
   }) {
     final scheme = Theme.of(context).colorScheme;
-    final content = Row(
-      children: [
-        Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            color: accent.withValues(alpha: selected ? .24 : .16),
-            borderRadius: BorderRadius.circular(13),
-          ),
-          child: Icon(icon, size: 21, color: accent),
-        ),
-        const SizedBox(width: 10),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 16,
-            height: 1.2,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? scheme.primary : scheme.onSurface,
-          ),
-        ),
-      ],
-    );
     return CoolPress(
       scale: .97,
       onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        height: 54,
+      child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 10),
-        alignment: Alignment.centerLeft,
-        decoration: BoxDecoration(
-          color: selected
-              ? scheme.primary.withValues(alpha: .13)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: selected
-                ? scheme.primary.withValues(alpha: .18)
-                : Colors.transparent,
+        child: SizedBox(
+          height: 50,
+          child: Row(
+            children: [
+              Icon(
+                icon,
+                size: 22,
+                color: selected ? scheme.primary : scheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: 12),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 16,
+                  height: 1.2,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: selected ? scheme.primary : scheme.onSurface,
+                ),
+              ),
+            ],
           ),
         ),
-        child: content,
       ),
     );
   }
@@ -933,96 +1036,85 @@ class _CoolShellState extends State<CoolShell>
   }
 }
 
-class _MiniPlayerReveal extends StatefulWidget {
-  const _MiniPlayerReveal({required this.child, required this.reduceMotion});
+/// 根页签容器：所有页面保持挂载以保留滚动/请求状态，仅当前页上屏。
+/// 从侧栏切换时用 440ms 的轻微右滑接替，避免硬切；只做位移不做整屏透明层，
+/// 减少大页面在转场时的合成开销。
+class _CoolTabStack extends StatefulWidget {
+  const _CoolTabStack({
+    required this.index,
+    required this.revision,
+    required this.children,
+  });
 
-  final Widget? child;
-  final bool reduceMotion;
+  final int index;
+  final int revision;
+  final List<Widget> children;
 
   @override
-  State<_MiniPlayerReveal> createState() => _MiniPlayerRevealState();
+  State<_CoolTabStack> createState() => _CoolTabStackState();
 }
 
-class _MiniPlayerRevealState extends State<_MiniPlayerReveal>
+class _CoolTabStackState extends State<_CoolTabStack>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 280),
-    reverseDuration: const Duration(milliseconds: 200),
-    value: widget.child == null ? 0 : 1,
-  )..addStatusListener(_onStatus);
-  late final CurvedAnimation _opacity = CurvedAnimation(
-    parent: _controller,
-    curve: Curves.easeOut,
-    reverseCurve: Curves.easeIn,
+    duration: const Duration(milliseconds: 440),
+    value: 1,
   );
-  late final CurvedAnimation _motion = CurvedAnimation(
+  late final CurvedAnimation _curve = CurvedAnimation(
     parent: _controller,
-    curve: Curves.easeOutBack,
-    reverseCurve: Curves.easeInCubic,
+    curve: Curves.easeOutCubic,
   );
-  Widget? _visibleChild;
-
-  void _onStatus(AnimationStatus status) {
-    if (status == AnimationStatus.dismissed &&
-        widget.child == null &&
-        _visibleChild != null &&
-        mounted) {
-      setState(() => _visibleChild = null);
-    }
-  }
 
   @override
-  void initState() {
-    super.initState();
-    _visibleChild = widget.child;
-  }
-
-  @override
-  void didUpdateWidget(covariant _MiniPlayerReveal oldWidget) {
+  void didUpdateWidget(covariant _CoolTabStack oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.reduceMotion) {
-      _controller.stop();
-      _controller.value = widget.child == null ? 0 : 1;
-      _visibleChild = widget.child;
+    if (oldWidget.revision == widget.revision &&
+        oldWidget.index == widget.index) {
       return;
     }
-    if (widget.child != null) {
-      _visibleChild = widget.child;
-      _controller.forward();
-    } else if (_visibleChild != null) {
-      _controller.reverse();
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      _controller.value = 1;
+    } else {
+      _controller.forward(from: 0);
     }
   }
 
   @override
   void dispose() {
+    _curve.dispose();
     _controller.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (widget.reduceMotion) {
-      return widget.child ??
-          const SizedBox.shrink(key: ValueKey('cq-mini-empty'));
-    }
-    final visibleChild = _visibleChild;
-    if (visibleChild == null) {
-      return const SizedBox.shrink(key: ValueKey('cq-mini-empty'));
-    }
-    return FadeTransition(
-      opacity: _opacity,
-      child: SlideTransition(
-        position: Tween<Offset>(
-          begin: const Offset(0, .42),
-          end: Offset.zero,
-        ).animate(_motion),
-        child: ScaleTransition(
-          scale: Tween<double>(begin: .9, end: 1).animate(_motion),
-          child: visibleChild,
-        ),
-      ),
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        for (var i = 0; i < widget.children.length; i++)
+          Offstage(
+            offstage: i != widget.index,
+            child: TickerMode(
+              enabled: i == widget.index,
+              child: RepaintBoundary(
+                child: i == widget.index
+                    ? AnimatedBuilder(
+                        animation: _curve,
+                        child: widget.children[i],
+                        builder: (context, child) {
+                          final t = _curve.value;
+                          return Transform.translate(
+                            offset: Offset((1 - t) * 44, 0),
+                            child: child,
+                          );
+                        },
+                      )
+                    : widget.children[i],
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

@@ -23,6 +23,8 @@ import 'personalization_settings_page.dart';
 import 'playback_settings_page.dart';
 
 import '../cool/cool_sheet.dart';
+import '../cool/cool_widgets.dart';
+
 /// 设置主页面：只做「目录」。
 ///
 /// 每个分节长度控制在 1–4 项，最长的「播放」与「外观与个性化」下沉到二级页，
@@ -85,6 +87,7 @@ class SettingsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final cool = ThemeController.instance.isCoolQuack;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
@@ -106,117 +109,148 @@ class SettingsPage extends StatelessWidget {
       //  分区标题由 M3 `labelLarge` + secondary 色承担，不再用主色加粗
       //   制造「主色滥用」。
       child: Scaffold(
-        appBar: AppBar(title: const Text('设置')),
-        body: AnimatedBuilder(
-          animation: Listenable.merge([
-            auth,
-            player,
-            ?localMusic,
-            theme,
-            auth.vipClaim,
-          ]),
-          builder: (context, _) {
-            return Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 800),
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
-                  children: [
-                // 账号
-                AccountSettingsSection(
-                  api: api,
-                  auth: auth,
-                  onClaimVip: () => _claimVipNow(context),
-                  onLogout: () => _confirmLogout(context),
-                ),
-                // 播放（二级页）
-                const SectionHeader(title: '播放'),
-                const SizedBox(height: 8),
-                SettingsCard(
-                  children: [
-                    SettingsTile(
-                      icon: Icons.play_circle_outline_rounded,
-                      title: '播放设置',
-                      subtitle:
-                          '${player.audioQuality.label}  '
-                          '智能音质${player.smartQualityEnabled ? '开' : '关'}',
-                      onTap: () => _openPlaybackSettings(context),
-                    ),
-                    const SettingsDivider(),
-                    // 音乐源：放在播放设置下方（一级入口）。
-                    AnimatedBuilder(
-                      animation: SourceManager.instance,
-                      builder: (context, _) {
-                        final active = SourceManager.instance.activeSources;
-                        final label = active.isEmpty
-                            ? '未启用任何音源'
-                            : active.map((a) => a.displayName).join('  ');
-                        return Column(
-                          children: [
-                            SettingsSwitchTile(
-                              icon: Icons.hub_rounded,
-                              title: '其他音乐源',
-                              subtitle: SourceManager.instance
-                                      .otherSourcesEnabled
-                                  ? '已开启：搜索可用 bilibili源与自定义源'
-                                  : '关闭时只使用默认音源',
-                              value: SourceManager.instance
-                                  .otherSourcesEnabled,
-                              onChanged: (v) => SourceManager.instance
-                                  .setOtherSourcesEnabled(v),
-                            ),
-                            if (SourceManager.instance.otherSourcesEnabled) ...[
-                              const SettingsDivider(),
+        backgroundColor: cool ? Colors.transparent : null,
+        appBar: cool ? null : AppBar(title: const Text('设置')),
+        body: Stack(
+          children: [
+            Positioned.fill(
+              child: AnimatedBuilder(
+                animation: Listenable.merge([
+                  auth,
+                  player,
+                  ?localMusic,
+                  theme,
+                  auth.vipClaim,
+                ]),
+                builder: (context, _) {
+                  final top = cool
+                      ? MediaQuery.paddingOf(context).top + 76
+                      : 8.0;
+                  return Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 800),
+                      child: ListView(
+                        padding: EdgeInsets.fromLTRB(16, top, 16, 120),
+                        children: [
+                          // 账号
+                          AccountSettingsSection(
+                            api: api,
+                            auth: auth,
+                            onClaimVip: () => _claimVipNow(context),
+                            onLogout: () => _confirmLogout(context),
+                          ),
+                          // 播放（二级页）
+                          const SectionHeader(title: '播放'),
+                          const SizedBox(height: 8),
+                          SettingsCard(
+                            children: [
                               SettingsTile(
-                                icon: Icons.tune_rounded,
-                                title: '音乐源管理',
-                                subtitle: label,
-                                onTap: () => Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) =>
-                                        const SourceManagerPage(),
-                                  ),
-                                ),
+                                icon: Icons.play_circle_outline_rounded,
+                                title: '播放设置',
+                                subtitle:
+                                    '${player.audioQuality.label}  '
+                                    '智能音质${player.smartQualityEnabled ? '开' : '关'}',
+                                onTap: () => _openPlaybackSettings(context),
+                              ),
+                              const SettingsDivider(),
+                              // 音乐源：放在播放设置下方（一级入口）。
+                              AnimatedBuilder(
+                                animation: SourceManager.instance,
+                                builder: (context, _) {
+                                  final active =
+                                      SourceManager.instance.activeSources;
+                                  final label = active.isEmpty
+                                      ? '未启用任何音源'
+                                      : active
+                                            .map((a) => a.displayName)
+                                            .join('  ');
+                                  return Column(
+                                    children: [
+                                      SettingsSwitchTile(
+                                        icon: Icons.hub_rounded,
+                                        title: '其他音乐源',
+                                        subtitle:
+                                            SourceManager
+                                                .instance
+                                                .otherSourcesEnabled
+                                            ? '已开启：搜索可用 bilibili源与自定义源'
+                                            : '关闭时只使用默认音源',
+                                        value: SourceManager
+                                            .instance
+                                            .otherSourcesEnabled,
+                                        onChanged: (v) => SourceManager.instance
+                                            .setOtherSourcesEnabled(v),
+                                      ),
+                                      if (SourceManager
+                                          .instance
+                                          .otherSourcesEnabled) ...[
+                                        const SettingsDivider(),
+                                        SettingsTile(
+                                          icon: Icons.tune_rounded,
+                                          title: '音乐源管理',
+                                          subtitle: label,
+                                          onTap: () =>
+                                              Navigator.of(context).push(
+                                                MaterialPageRoute(
+                                                  builder: (_) =>
+                                                      const SourceManagerPage(),
+                                                ),
+                                              ),
+                                        ),
+                                      ],
+                                    ],
+                                  );
+                                },
                               ),
                             ],
-                          ],
-                        );
-                      },
+                          ),
+                          const SizedBox(height: 20),
+                          // 存储与下载（下载位置 + 下载音质 + 缓存管理）
+                          StorageSettingsSection(
+                            downloads: downloads,
+                            player: player,
+                            onOpenManager: () => _showCacheManagement(context),
+                          ),
+                          // 外观与个性化（二级页）
+                          const SectionHeader(title: '外观与个性化'),
+                          const SizedBox(height: 8),
+                          SettingsCard(
+                            children: [
+                              SettingsTile(
+                                icon: Icons.palette_rounded,
+                                title: '主题与显示',
+                                subtitle:
+                                    '${theme.themeModeLabel}  '
+                                    '${fontScaleLabel(theme.fontScale)}字号',
+                                onTap: () =>
+                                    _openPersonalizationSettings(context),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 20),
+                          // 桌面（仅桌面形态：托盘 + 登录自启 + 窗口重置）
+                          if (isDesktopFormFactor)
+                            const DesktopSettingsSection(),
+                          // 关于与诊断
+                          AboutSettingsSection(api: api),
+                        ],
+                      ),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                // 存储与下载（下载位置 + 下载音质 + 缓存管理）
-                StorageSettingsSection(
-                  downloads: downloads,
-                  player: player,
-                  onOpenManager: () => _showCacheManagement(context),
-                ),
-                // 外观与个性化（二级页）
-                const SectionHeader(title: '外观与个性化'),
-                const SizedBox(height: 8),
-                SettingsCard(
-                  children: [
-                    SettingsTile(
-                      icon: Icons.palette_rounded,
-                      title: '主题与显示',
-                      subtitle:
-                          '${theme.themeModeLabel}  '
-                          '${fontScaleLabel(theme.fontScale)}字号',
-                      onTap: () => _openPersonalizationSettings(context),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                // 桌面（仅桌面形态：托盘 + 登录自启 + 窗口重置）
-                if (isDesktopFormFactor) const DesktopSettingsSection(),
-                // 关于与诊断
-                AboutSettingsSection(api: api),
-              ],
+                  );
+                },
+              ),
+            ),
+            if (cool)
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: CoolFloatingTopBar(
+                  title: '设置',
+                  onBack: () => Navigator.of(context).maybePop(),
                 ),
               ),
-            );
-          },
+          ],
         ),
       ),
     );
@@ -319,4 +353,3 @@ class SettingsPage extends StatelessWidget {
     }
   }
 }
-

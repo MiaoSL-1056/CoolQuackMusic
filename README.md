@@ -24,13 +24,12 @@
 
 ## 更新日志
 
-当前版本：**v1.1.4(33)**
+当前版本：**v1.1.5(33)**
 
-- 登录页只保留 CQ 平面简洁设计，实时反馈登录状态；关闭手机号/验证码自动填充
-- 免登录默认网易云、登录后默认酷狗主源；其他音乐源开关默认开启
-- CQ 侧栏改为“本地”并采用玻璃大圆角与彩色图标；本地列表与推荐页一致
-- 固定背景单层；重写播放底栏、播放页与页面转场；震动仅长按触发
-- CQ 更新日志玻璃化；下载源移除失效镜像并经 jsDelivr 回退
+- 侧栏改为无框极简样式，搜索按钮统一为普通放大镜，本地入口改为极简歌曲列表
+- 设置页与关于页改用悬浮液态顶栏，关于页重组版本号、仓库入口与更新日志
+- 播放胶囊支持跟手展开与可打断收起，封面、圆角、上边框与背景同步过渡
+- 推荐页避开系统状态栏，搜索转场加入独立背景，侧栏切页改为轻盈右滑
 
 更早版本的完整更新内容见 [update.md](update.md)。
 
@@ -70,13 +69,13 @@
 
 ## 下载
 
-最新版本：**v1.1.4(33)**
+最新版本：**v1.1.5(33)**
 
 | 架构 | 文件 | 说明 |
 |---|---|---|
-| arm64 | [CoolQuackMusic-v1.1.4.33.-skia-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v1.1.4%2833%29/CoolQuackMusic-v1.1.4.33.-skia-arm64.apk) | 推荐，Skia 渲染，兼容性优先 |
-| arm64 | [CoolQuackMusic-v1.1.4.33.-impeller-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v1.1.4%2833%29/CoolQuackMusic-v1.1.4.33.-impeller-arm64.apk) | Impeller 渲染，新设备可选 |
-| arm32 | [CoolQuackMusic-v1.1.4.33.-skia-arm32.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v1.1.4%2833%29/CoolQuackMusic-v1.1.4.33.-skia-arm32.apk) | 32 位老设备/车机可选 |
+| arm64 | [CoolQuackMusic-v1.1.5.33.-skia-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v1.1.5%2833%29/CoolQuackMusic-v1.1.5.33.-skia-arm64.apk) | 推荐，Skia 渲染，兼容性优先 |
+| arm64 | [CoolQuackMusic-v1.1.5.33.-impeller-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v1.1.5%2833%29/CoolQuackMusic-v1.1.5.33.-impeller-arm64.apk) | Impeller 渲染，新设备可选 |
+| arm32 | [CoolQuackMusic-v1.1.5.33.-skia-arm32.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v1.1.5%2833%29/CoolQuackMusic-v1.1.5.33.-skia-arm32.apk) | 32 位老设备/车机可选 |
 
 历史版本与 Windows / Linux / iOS 产物见 [Releases](https://github.com/MiaoSL-1056/CoolQuackMusic/releases)。
 
