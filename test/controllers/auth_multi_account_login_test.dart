@@ -10,6 +10,9 @@ import 'package:shiyin_music/services/music_api.dart';
 /// 假客户端：/login/cellphone 第一次返回多账号信封，第二次返回成功会话；
 /// 其余 GET 返回 refreshProfile / VIP 任务所需的最小可用响应。
 class _FakeMultiAccountClient implements ApiClientInterface {
+  _FakeMultiAccountClient({this.errorCode = 34175});
+
+  final int errorCode;
   int loginCalls = 0;
   Map<String, Object?>? lastLoginBody;
 
@@ -53,8 +56,8 @@ class _FakeMultiAccountClient implements ApiClientInterface {
     if (loginCalls == 1) {
       return <String, dynamic>{
         'status': 0,
-        'error_code': 34175,
-        'errorCode': 34175,
+        'error_code': errorCode,
+        'errorCode': errorCode,
         'requiresUserSelection': true,
         'message': '该手机号绑定了多个账号，请选择要登录的账号',
         'accounts': [
@@ -104,5 +107,22 @@ void main() {
     expect(auth.session?.token, 'token-1002');
     expect(client.lastLoginBody?['userId'], '1002', reason: '二次登录必须带回选中的 userId');
     expect(client.loginCalls, 2);
+  });
+
+  test('34176 多账号登录同样只返回候选账号，不建立登录态', () async {
+    SharedPreferences.setMockInitialValues({});
+    final client = _FakeMultiAccountClient(errorCode: 34176);
+    final api = MusicApi(client);
+    final auth = AuthController(api, CacheService());
+    addTearDown(auth.dispose);
+
+    final selection = await auth.login('13800138000', '123456');
+
+    expect(selection, isNotNull);
+    expect(selection!.requiresUserSelection, isTrue);
+    expect(selection.errorCode, 34176);
+    expect(selection.accounts, hasLength(2));
+    expect(auth.isLoggedIn, isFalse);
+    expect(auth.errorMessage, isNull);
   });
 }
