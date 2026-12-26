@@ -261,7 +261,7 @@ class _PlayerBodyState extends State<_PlayerBody>
         ..addListener(() {
           final morph = widget.morph;
           if (morph != null) {
-            morph.value = _dismissAnimation.value.clamp(0.0, 1.0);
+            morph.value = _dismissController.value.clamp(0.0, 1.0);
             return;
           }
           setState(() => _dragDistance = _dismissAnimation.value);
@@ -474,7 +474,8 @@ class _PlayerBodyState extends State<_PlayerBody>
               borderRadius: BorderRadius.vertical(
                 top: Radius.circular(_dragDistance > 0 ? 28.0 : 0.0),
               ),
-              child: Scaffold(
+              child: _morphFadeLayer(
+                child: Scaffold(
                 backgroundColor: widget.morph == null
                     ? scheme.surface
                     : Colors.transparent,
@@ -684,6 +685,7 @@ class _PlayerBodyState extends State<_PlayerBody>
                     ),
                   ],
                 ),
+              ),
               ),
             ),
           ),
