@@ -162,33 +162,6 @@ LiquidGlassSettings coolGlassSettings(BuildContext context) {
   );
 }
 
-/// 悬浮顶栏专用玻璃：不铺白色填充（glassColor 透明、frost 关闭），只保留
-/// 折射与轻微饱和。设置/关于等页面的顶栏下方是浅色背景时，白色填充会
-/// 像一块白板挡在玻璃下；顶栏应该只透出下方内容。
-LiquidGlassSettings coolGlassTopBarSettings(BuildContext context) {
-  return LiquidGlassSettings(
-    thickness: 14,
-    // 顶栏文字区需要足够模糊才能读清，但不要白色/深色染色，
-    // 否则会重新变成一块白板/黑板。
-    blur: 12,
-    frost: 0,
-    frostOpacity: 0,
-    frostClamp: 0,
-    glassColor: Colors.transparent,
-    refractiveIndex: 1.17,
-    saturation: 1.3,
-    chromaticAberration: 0,
-    fresnelStrength: 0,
-    lightIntensity: 0,
-    rimLight: 0,
-    rimShade: 0,
-    edgeAbsorption: 0,
-    glowIntensity: 0,
-    shadowElevation: 0,
-    shadow: const [],
-  );
-}
-
 /// 小型玻璃按钮参数：折射更克制、frost 更薄，避免小按钮下方文字出现
 /// 灰色光晕（定位按钮和图标按钮共用）。
 LiquidGlassSettings coolGlassSmallSettings(BuildContext context) {
@@ -311,7 +284,6 @@ class CoolGlassPanel extends StatelessWidget {
     this.radius = 28,
     this.padding = EdgeInsets.zero,
     this.scrollSafe = false,
-    this.topBar = false,
   });
 
   final Widget child;
@@ -322,9 +294,6 @@ class CoolGlassPanel extends StatelessWidget {
   /// 放在可滚动内容里时传 true：避开 premium 折射在滚动时的黑块。
   final bool scrollSafe;
 
-  /// 悬浮顶栏：不铺白色填充，避免设置顶栏下出现白色底。
-  final bool topBar;
-
   @override
   Widget build(BuildContext context) {
     final glass = CqGlassScope.glassEnabledOf(context);
@@ -334,9 +303,7 @@ class CoolGlassPanel extends StatelessWidget {
       allowElevation: false,
       glowIntensity: 0,
       quality: premium ? coolGlassQuality : GlassQuality.minimal,
-      settings: topBar
-          ? coolGlassTopBarSettings(context)
-          : premium
+      settings: premium
           ? coolGlassSettings(context)
           : glass
           ? coolGlassScrollSettings(context)
@@ -372,7 +339,6 @@ class CoolFloatingTopBar extends StatelessWidget {
       child: CoolGlassPanel(
         height: 54,
         radius: 27,
-        topBar: true,
         padding: const EdgeInsets.symmetric(horizontal: 2),
         child: Row(
           children: [
@@ -810,6 +776,7 @@ class CoolSettingsScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cool = ThemeController.instance.isCoolQuack;
+    final topInset = MediaQuery.paddingOf(context).top;
     return Scaffold(
       backgroundColor: cool ? (backgroundColor ?? Colors.transparent) : backgroundColor,
       appBar: cool
@@ -818,13 +785,10 @@ class CoolSettingsScaffold extends StatelessWidget {
       body: Stack(
         children: [
           Positioned.fill(
-            // CQ 顶栏是悬浮玻璃：内容一直滚到顶栏下方，透过玻璃显示。
-            child: cool
-                ? body
-                : Padding(
-                    padding: const EdgeInsets.only(top: 0),
-                    child: body,
-                  ),
+            child: Padding(
+              padding: EdgeInsets.only(top: cool ? topInset + 66 : 0),
+              child: body,
+            ),
           ),
           if (cool)
             Positioned(

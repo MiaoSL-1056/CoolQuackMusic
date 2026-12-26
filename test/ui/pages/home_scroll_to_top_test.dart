@@ -888,7 +888,7 @@ void main() {
     expect(find.byType(CoolLocalSongsPage), findsOneWidget);
   });
 
-  testWidgets('CQ 侧栏采用 147 宽无圆角面板与无框入口', (tester) async {
+  testWidgets('CQ 侧栏采用 220 宽无圆角面板与无框入口', (tester) async {
     await pumpCoolShell(tester);
     await tester.tap(find.byTooltip('菜单'));
     await tester.pumpAndSettle();
@@ -898,7 +898,7 @@ void main() {
       matching: find.byType(BackdropFilter),
     );
     expect(panel, findsOneWidget);
-    expect(tester.getSize(panel).width, 147);
+    expect(tester.getSize(panel).width, 220);
     expect(
       find.ancestor(
         of: find.text('CoolQuack'),

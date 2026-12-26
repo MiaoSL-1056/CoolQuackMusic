@@ -39,16 +39,11 @@ class PlayerPage extends StatefulWidget {
     required this.player,
     required this.auth,
     this.morph,
-    this.onMorphInterrupt,
   });
 
   final PlayerController player;
   final AuthController auth;
   final ValueNotifier<double>? morph;
-
-  /// CQ 胶囊展开时由壳层持有的弹簧可能还在跑；播放页手势接管 morph
-  /// 前先通知壳层停掉它，避免两个驱动源同时写进度。
-  final VoidCallback? onMorphInterrupt;
 
   @override
   State<PlayerPage> createState() => _PlayerPageState();
@@ -188,7 +183,6 @@ class _PlayerPageState extends State<PlayerPage> {
           song: song,
           onClose: () => Navigator.of(context).pop(),
           morph: widget.morph,
-          onMorphInterrupt: widget.onMorphInterrupt,
           // 与底栏共用同一队列面板：点当前行只关面板不重播、删歌不重载
           onQueue: () => showQueueSheet(context, widget.player),
         );
@@ -218,7 +212,6 @@ class _PlayerBody extends StatefulWidget {
     required this.onClose,
     required this.onQueue,
     this.morph,
-    this.onMorphInterrupt,
   });
 
   final PlayerController player;
@@ -227,7 +220,6 @@ class _PlayerBody extends StatefulWidget {
   final VoidCallback onClose;
   final VoidCallback onQueue;
   final ValueNotifier<double>? morph;
-  final VoidCallback? onMorphInterrupt;
 
   @override
   State<_PlayerBody> createState() => _PlayerBodyState();
@@ -269,7 +261,7 @@ class _PlayerBodyState extends State<_PlayerBody>
         ..addListener(() {
           final morph = widget.morph;
           if (morph != null) {
-            morph.value = _dismissController.value.clamp(0.0, 1.0);
+            morph.value = _dismissAnimation.value.clamp(0.0, 1.0);
             return;
           }
           setState(() => _dragDistance = _dismissAnimation.value);
@@ -301,7 +293,6 @@ class _PlayerBodyState extends State<_PlayerBody>
   void _onVerticalDragStart(DragStartDetails details) {
     if (widget.morph != null) {
       _isDismissing = false;
-      widget.onMorphInterrupt?.call();
       if (_dismissController.isAnimating) _dismissController.stop();
       _morphDragStart = widget.morph!.value.clamp(0.0, 1.0);
       _morphDragOffset = 0;
@@ -400,7 +391,7 @@ class _PlayerBodyState extends State<_PlayerBody>
       return;
     }
     final simulation = SpringSimulation(
-      SpringDescription(mass: 1, stiffness: 170, damping: 24),
+      SpringDescription(mass: 1, stiffness: 280, damping: 27),
       morph.value,
       target,
       velocity,
@@ -429,7 +420,6 @@ class _PlayerBodyState extends State<_PlayerBody>
     if (widget.morph == null) {
       widget.onClose();
     } else {
-      widget.onMorphInterrupt?.call();
       _collapseMorphAndPop();
     }
   }
@@ -552,13 +542,11 @@ class _PlayerBodyState extends State<_PlayerBody>
                               ),
                             Expanded(
                               child: isBili
-                                  ? _morphFadeLayer(
-                                      child: BilibiliPlayerBody(
-                                        player: widget.player,
-                                        song: widget.song,
-                                        bili: biliSong,
-                                        auth: widget.auth,
-                                      ),
+                                  ? BilibiliPlayerBody(
+                                      player: widget.player,
+                                      song: widget.song,
+                                      bili: biliSong,
+                                      auth: widget.auth,
                                     )
                                   : useSplitLayout
                                   ? ExcludeSemantics(
@@ -632,18 +620,16 @@ class _PlayerBodyState extends State<_PlayerBody>
                                                     }
                                                   },
                                                 ),
-                                                _morphFadeLayer(
-                                                  child: LyricPlayerPage(
-                                                    key: const PageStorageKey(
-                                                      'lyric-player-page',
-                                                    ),
-                                                    player: widget.player,
-                                                    song: widget.song,
-                                                    isPageVisible:
-                                                        _lyricPageVisible,
-                                                    auth: widget.auth,
-                                                    onArtistTap: _openArtist,
+                                                LyricPlayerPage(
+                                                  key: const PageStorageKey(
+                                                    'lyric-player-page',
                                                   ),
+                                                  player: widget.player,
+                                                  song: widget.song,
+                                                  isPageVisible:
+                                                      _lyricPageVisible,
+                                                  auth: widget.auth,
+                                                  onArtistTap: _openArtist,
                                                 ),
                                               ],
                                             ),
@@ -652,15 +638,14 @@ class _PlayerBodyState extends State<_PlayerBody>
                             ),
                             // 底部页签：一长一短两个点（当前页为长条）。
                             if (!useSplitLayout && !isBili)
-                              _morphFadeLayer(
-                                child: Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    24,
-                                    4,
-                                    24,
-                                    8,
-                                  ),
-                                  child: Row(
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  24,
+                                  4,
+                                  24,
+                                  8,
+                                ),
+                                child: Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
                                     for (var i = 0; i < 2; i++)
@@ -691,7 +676,6 @@ class _PlayerBodyState extends State<_PlayerBody>
                                         ),
                                       ),
                                   ],
-                                  ),
                                 ),
                               ),
                           ],

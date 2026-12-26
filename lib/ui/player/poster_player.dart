@@ -85,7 +85,7 @@ class _PosterPlayerPageState extends State<PosterPlayerPage>
       _entrance = AnimationController.unbounded(vsync: this, value: 0);
       _entrance!.animateWith(
         SpringSimulation(
-          const SpringDescription(mass: 1, stiffness: 170, damping: 24),
+          const SpringDescription(mass: 1, stiffness: 280, damping: 26),
           0,
           1,
           0,
@@ -920,15 +920,12 @@ class _PosterBottomSlides extends StatelessWidget {
         final travel = compact ? 72.0 : 104.0;
         return IgnorePointer(
           ignoring: progress < .82,
-          child: Opacity(
-            opacity: Curves.easeOutCubic.transform(progress),
-            child: Transform.translate(
-              offset: Offset(
-                0,
-                (1 - Curves.easeOutCubic.transform(progress)) * travel,
-              ),
-              child: child,
+          child: Transform.translate(
+            offset: Offset(
+              0,
+              (1 - Curves.easeOutCubic.transform(progress)) * travel,
             ),
+            child: child,
           ),
         );
       },

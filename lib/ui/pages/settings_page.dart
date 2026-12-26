@@ -228,21 +228,6 @@ class SettingsPage extends StatelessWidget {
                             ],
                           ),
                           const SizedBox(height: 20),
-                          // 搜索
-                          const SectionHeader(title: '搜索'),
-                          const SizedBox(height: 8),
-                          SettingsCard(
-                            children: [
-                              SettingsSwitchTile(
-                                icon: Icons.local_fire_department_rounded,
-                                title: '显示热搜',
-                                subtitle: '在搜索页展示热搜榜单（默认关闭）',
-                                value: theme.showHotSearch,
-                                onChanged: theme.setShowHotSearch,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 20),
                           // 桌面（仅桌面形态：托盘 + 登录自启 + 窗口重置）
                           if (isDesktopFormFactor)
                             const DesktopSettingsSection(),

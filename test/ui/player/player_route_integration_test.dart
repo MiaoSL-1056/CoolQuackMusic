@@ -320,44 +320,44 @@ void main() {
         expect(find.byType(PlayerPage), findsOneWidget);
         expect(find.text('Underlying HomePage Content'), findsOneWidget);
 
-        // 下拉 100px：MD3 现已与 CQ 共用 morph 淡出，不再整页平移。
+        // 下拉 100px
         final gesture = await tester.startGesture(
           tester.getCenter(find.byType(M3PlayerTopBar)),
         );
         await gesture.moveBy(const Offset(0, 100));
         await tester.pump();
 
-        // 拖动时整页变淡，不再使用 SlideTransition。
-        final opacity = tester
-            .widgetList<Opacity>(
-              find.descendant(
-                of: find.byType(PlayerPage),
-                matching: find.byType(Opacity),
-              ),
-            )
-            .map((w) => w.opacity)
-            .reduce((a, b) => a < b ? a : b);
-        expect(opacity, lessThan(1.0));
-        expect(
-          find.ancestor(
-            of: find.byType(PlayerPage),
-            matching: find.byType(SlideTransition),
-          ),
-          findsNothing,
-        );
+        // 验证整页平移且带出圆角
+        final transformFinder =
+            find.byKey(const Key('player_body_dismiss_transform'));
+        final Transform transform = tester.widget(transformFinder);
+        expect(transform.transform.getTranslation().y, closeTo(100.0, 1.0));
+
+        final clipFinder = find.byKey(const Key('player_body_dismiss_clip'));
+        final CqClipRRect clip = tester.widget(clipFinder);
+        final borderRadius = clip.borderRadius as BorderRadius;
+        expect(borderRadius.topLeft, equals(const Radius.circular(28.0)));
+        expect(borderRadius.topRight, equals(const Radius.circular(28.0)));
 
         // 底层页面依然可见
         expect(find.text('Underlying HomePage Content'), findsOneWidget);
 
-        // 释放手势触发 morph 弹簧收起并退出。
+        // 释放手势触发 dismiss 退出（无 200ms 本地延时，立即触发 Navigator pop 并协同原生 SlideTransition 退场）
         await gesture.up();
         await tester.pump();
 
+        // 验证 PlayerPageRoute 的 SlideTransition 原生退场已立即执行
+        await tester.pump(const Duration(milliseconds: 100));
+        final slideFinder = find.ancestor(
+          of: find.byType(PlayerPage),
+          matching: find.byType(SlideTransition),
+        );
+        expect(slideFinder, findsOneWidget);
+        final slide = tester.widget<SlideTransition>(slideFinder);
+        expect(slide.position.value.dy, greaterThan(0.0));
+
         // 等待退场完全结束
         await pumpUntilSettled(tester);
-        // morph 弹簧先收至 0，再由路由退场；补齐弹簧+退场时间。
-        await tester.pump(const Duration(milliseconds: 600));
-        await tester.pumpAndSettle();
 
         // 播放页已完全 pop
         expect(find.byType(PlayerPage), findsNothing);
