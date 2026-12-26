@@ -95,13 +95,20 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
   bool _openingPlayer = false;
   bool _playerOpen = false;
   bool _hideMiniBehindPlayer = false;
+
+  /// 点击/拖动展开时，morph 一越过 [_routeOpenAt]（接近视觉全屏）就先挂上
+  /// 播放页路由，不再等弹簧完全收敛：播放页提前挂载，控件与背景随即可见，
+  /// 避免胶囊停在黑底上干等。阈值贴近 1 以免全屏页面在胶囊只展开一部分时
+  /// 就盖住它；路由屏障接管触摸后，下拉由播放页手势继续驱动同一份 morph。
+  bool _pendingOpen = false;
+  static const double _routeOpenAt = .98;
   int _tabMotionRevision = 0;
   late final AnimationController _morph = AnimationController.unbounded(
     vsync: this,
     value: 0,
   )..addListener(() => _miniLift.value = _morph.value);
 
-  static const double _sideW = 220;
+  static const double _sideW = 147;
   static const double _peek = .085;
 
   /// 侧边栏进度：0 关闭，~0.085 轻量露出（peek），1 展开。
@@ -267,7 +274,23 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
   }
 
   @override
+  void initState() {
+    super.initState();
+    _miniLift.addListener(_maybePushPlayerAtThreshold);
+  }
+
+  /// 展开进度越过阈值时提前推入播放页路由（只用一次，拖拽接管会取消）。
+  void _maybePushPlayerAtThreshold() {
+    if (!_pendingOpen || _miniDragging || _openingPlayer || !mounted) return;
+    if (_miniLift.value < _routeOpenAt) return;
+    if (widget.player.currentSong == null) return;
+    _pendingOpen = false;
+    _pushPlayer();
+  }
+
+  @override
   void dispose() {
+    _miniLift.removeListener(_maybePushPlayerAtThreshold);
     _side.dispose();
     _morph.dispose();
     _miniLift.dispose();
@@ -288,7 +311,9 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
     _morph.value = _miniLift.value;
     // 带速度的欠阻尼弹簧：松手后自然延续手指速度，中途可被新拖拽打断。
     final simulation = SpringSimulation(
-      SpringDescription(mass: 1, stiffness: 260, damping: 26),
+      // 比旧参数更慢、更接近 iOS 的阻尼弹簧（约 0.5s 到位，轻微回弹），
+      // 既不发飘也不急促，且任意时刻都能被新手势停掉接管。
+      SpringDescription(mass: 1, stiffness: 170, damping: 24),
       _miniLift.value,
       target,
       velocity,
@@ -307,6 +332,7 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
       return;
     }
     _openingPlayer = true;
+    _pendingOpen = false;
     _playerOpen = true;
     final useMorph = _canMorphMini;
     try {
@@ -316,6 +342,11 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
         auth: widget.auth,
         morph: useMorph ? _miniLift : null,
         coolMorph: useMorph,
+        // 播放页下拉接管 morph 时，停掉壳层仍在跑的展开弹簧，避免两处
+        // 同时写进度打架。
+        onMorphInterrupt: () {
+          if (_morph.isAnimating) _morph.stop();
+        },
       );
       Future<void>.delayed(const Duration(milliseconds: 300), () {
         if (!mounted || !_playerOpen) return;
@@ -341,6 +372,8 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
       await _pushPlayer();
       return;
     }
+    _pendingOpen = true;
+    _maybePushPlayerAtThreshold();
     await _animateMorphTo(1);
     if (mounted && !_miniDragging) await _pushPlayer();
   }
@@ -355,6 +388,8 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
   void _onMiniDragStart(DragStartDetails details) {
     if (!_canMorphMini) return;
     _miniDragging = true;
+    // 用户开始拖拽：取消尚未发生的路由推送，由手势重新决定开合。
+    _pendingOpen = false;
     _morph.stop();
   }
 
@@ -377,6 +412,8 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
         _miniLift.value > .30 || normalizedVelocity > 1.25;
     _miniDragging = false;
     if (shouldOpen) {
+      _pendingOpen = true;
+      _maybePushPlayerAtThreshold();
       _animateMorphTo(1, velocity: normalizedVelocity).then((_) {
         if (mounted && !_miniDragging) _pushPlayer();
       });
@@ -694,7 +731,11 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
     final coverRadius = 23 + (target.coverRadius - 23) * p;
     final radius = 32 * (1 - p);
     final rowOpacity = (1 - p * 2.1).clamp(0.0, 1.0);
-    final surfaceOpacity = Curves.easeIn.transform(p.clamp(0.0, 1.0));
+    // 先让胶囊移动一小段距离，再快速把深色底板/毛玻璃抬起来：开头
+    // 保持轻透，后半程背景才逐渐不透明，层叠感更顺，不会一上来就糊死。
+    final surfaceOpacity = Curves.easeOutCubic.transform(
+      ((p - .18) / .67).clamp(0.0, 1.0),
+    );
 
     final cover = Positioned.fromRect(
       rect: coverRect,

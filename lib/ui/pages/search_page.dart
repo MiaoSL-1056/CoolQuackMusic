@@ -134,7 +134,7 @@ class _SearchPageState extends State<SearchPage> {
   StreamSubscription<void>? _hotReloadSub;
 
   List<SearchHotCategory> _hotCategories = const [];
-  var _hotLoading = true;
+  var _hotLoading = false;
   var _hotFailed = false;
   List<String> _suggestions = const [];
   List<Song> _results = const [];
@@ -197,13 +197,18 @@ class _SearchPageState extends State<SearchPage> {
         if (mounted && !widget.embedded) _focusNode.requestFocus();
       });
     }
-    _loadHotKeywords();
+    if (ThemeController.instance.showHotSearch) {
+      _loadHotKeywords();
+    }
+    ThemeController.instance.addListener(_handleThemeSettingsChanged);
     _loadSearchHistory();
     _controller.addListener(_onTextChanged);
     _controller.addListener(_trackComposing);
     // 热搜加载失败停留空白时，网络恢复后自动重载。
     _hotReloadSub = NetworkMonitor.instance.onConnectivityRestored.listen((_) {
-      if (mounted && _hotFailed) _loadHotKeywords();
+      if (mounted && _hotFailed && ThemeController.instance.showHotSearch) {
+        _loadHotKeywords();
+      }
     });
     if (initial.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -220,10 +225,21 @@ class _SearchPageState extends State<SearchPage> {
     }
   }
 
+  /// 设置页切换「显示热搜」后立即生效。
+  void _handleThemeSettingsChanged() {
+    if (!mounted) return;
+    final show = ThemeController.instance.showHotSearch;
+    if (show && _hotCategories.isEmpty && !_hotLoading) {
+      _loadHotKeywords();
+    }
+    setState(() {});
+  }
+
   @override
   void dispose() {
     _debounce?.cancel();
     _hotReloadSub?.cancel();
+    ThemeController.instance.removeListener(_handleThemeSettingsChanged);
     _focusNode.removeListener(_handleFocusChanged);
     _controller.removeListener(_trackComposing);
     _controller.dispose();
@@ -239,6 +255,7 @@ class _SearchPageState extends State<SearchPage> {
   }
 
   Future<void> _loadHotKeywords() async {
+    if (!ThemeController.instance.showHotSearch) return;
     setState(() {
       _hotLoading = true;
       _hotFailed = false;
@@ -1158,12 +1175,13 @@ class _SearchPageState extends State<SearchPage> {
     }
 
     if (text.isEmpty) {
-      if (_hotLoading) {
+      final showHotSearch = ThemeController.instance.showHotSearch;
+      if (showHotSearch && _hotLoading) {
         return const _HotSearchSkeleton();
       }
 
       // 热搜加载失败：给出重试入口，避免面板永久空白。
-      if (_hotFailed && _hotCategories.isEmpty) {
+      if (showHotSearch && _hotFailed && _hotCategories.isEmpty) {
         return Center(
           child: TextButton.icon(
             onPressed: _loadHotKeywords,
@@ -1255,7 +1273,7 @@ class _SearchPageState extends State<SearchPage> {
               ),
               const SizedBox(height: 24),
             ],
-            if (_hotCategories.isNotEmpty) ...[
+            if (showHotSearch && _hotCategories.isNotEmpty) ...[
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -1426,7 +1444,7 @@ class _SearchPageState extends State<SearchPage> {
             ),
             const SizedBox(height: 14),
           ],
-          if (_hotCategories.isEmpty)
+          if (!showHotSearch || _hotCategories.isEmpty)
             const SizedBox.shrink()
           else
             Container(

@@ -168,13 +168,15 @@ LiquidGlassSettings coolGlassSettings(BuildContext context) {
 LiquidGlassSettings coolGlassTopBarSettings(BuildContext context) {
   return LiquidGlassSettings(
     thickness: 14,
-    blur: .45,
+    // 顶栏文字区需要足够模糊才能读清，但不要白色/深色染色，
+    // 否则会重新变成一块白板/黑板。
+    blur: 12,
     frost: 0,
     frostOpacity: 0,
     frostClamp: 0,
     glassColor: Colors.transparent,
     refractiveIndex: 1.17,
-    saturation: 2.1,
+    saturation: 1.3,
     chromaticAberration: 0,
     fresnelStrength: 0,
     lightIntensity: 0,
@@ -808,7 +810,6 @@ class CoolSettingsScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cool = ThemeController.instance.isCoolQuack;
-    final topInset = MediaQuery.paddingOf(context).top;
     return Scaffold(
       backgroundColor: cool ? (backgroundColor ?? Colors.transparent) : backgroundColor,
       appBar: cool
@@ -817,10 +818,13 @@ class CoolSettingsScaffold extends StatelessWidget {
       body: Stack(
         children: [
           Positioned.fill(
-            child: Padding(
-              padding: EdgeInsets.only(top: cool ? topInset + 66 : 0),
-              child: body,
-            ),
+            // CQ 顶栏是悬浮玻璃：内容一直滚到顶栏下方，透过玻璃显示。
+            child: cool
+                ? body
+                : Padding(
+                    padding: const EdgeInsets.only(top: 0),
+                    child: body,
+                  ),
           ),
           if (cool)
             Positioned(

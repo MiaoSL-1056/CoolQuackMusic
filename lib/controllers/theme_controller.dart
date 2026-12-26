@@ -143,6 +143,8 @@ class ThemeController extends ChangeNotifier {
 
   /// 液态玻璃开关（CoolQuack）：默认开启，关闭后所有玻璃组件回退为实色。
   static const _glassEnabledKey = 'theme.liquid_glass_enabled';
+  /// 搜索页热搜面板开关：默认关闭，避免搜索页一打开就请求热搜。
+  static const _showHotSearchKey = 'theme.show_hot_search';
   static const _carDisplayScaleKey = 'theme.car_display_scale';
   static const _carMarginTopKey = 'theme.car_margin_top';
   static const _carMarginBottomKey = 'theme.car_margin_bottom';
@@ -196,6 +198,7 @@ class ThemeController extends ChangeNotifier {
   Color _seedColor = defaultSeedColor;
   ThemeMode _themeMode = ThemeMode.system;
   bool _glassEnabled = true;
+  bool _showHotSearch = false;
   // 未 load 时按 MD3 处理；load() 会从存储决定（缺省为 CoolQuack）。
   UiStyle _uiStyle = UiStyle.material;
   bool _useSystemFont = false;
@@ -276,6 +279,9 @@ class ThemeController extends ChangeNotifier {
 
   /// 液态玻璃效果开关。关闭后 CQ 的玻璃面板/弹层/按钮回退成实色表面。
   bool get glassEnabled => _glassEnabled;
+
+  /// 是否在搜索页显示热搜面板（默认关闭）。
+  bool get showHotSearch => _showHotSearch;
 
   /// 外观模式的中文标签（设置页选项文案）。
   String get themeModeLabel => switch (_themeMode) {
@@ -600,6 +606,11 @@ class ThemeController extends ChangeNotifier {
     } catch (_) {
       _glassEnabled = true;
     }
+    try {
+      _showHotSearch = prefs.getBool(_showHotSearchKey) ?? false;
+    } catch (_) {
+      _showHotSearch = false;
+    }
     _uiStyle = loadedUiStyle;
     _useSystemFont = prefs.getBool(_useSystemFontKey) ?? false;
     if (_uiStyle == UiStyle.coolQuack) {
@@ -715,6 +726,17 @@ class ThemeController extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_glassEnabledKey, enabled);
+    } catch (_) {}
+  }
+
+  /// 开关搜索页热搜面板（默认关闭）。
+  Future<void> setShowHotSearch(bool show) async {
+    if (_showHotSearch == show) return;
+    _showHotSearch = show;
+    notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_showHotSearchKey, show);
     } catch (_) {}
   }
 

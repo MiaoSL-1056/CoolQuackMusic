@@ -98,10 +98,8 @@ class _DownloadPathInputDialogState extends State<DownloadPathInputDialog> {
             if (_error != null) setState(() => _error = null);
           },
           decoration: InputDecoration(
-            labelText: '文件夹路径',
             hintText: '例如 $hint',
             errorText: _error,
-            border: const OutlineInputBorder(),
             prefixIcon: const Icon(Icons.folder_outlined),
           ),
         ),
