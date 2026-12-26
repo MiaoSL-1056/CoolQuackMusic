@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../cool/cool_widgets.dart';
 
 import 'package:flutter/material.dart';
 
@@ -63,8 +64,8 @@ class _StatusBarLyricsSettingsPageState
     final colorScheme = Theme.of(context).colorScheme;
     final enabled = _settings.enabled;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('状态栏歌词')),
+    return CoolSettingsScaffold(
+      title: '状态栏歌词',
       body: ListView(
         padding: EdgeInsets.fromLTRB(16, 8, 16, ThemeController.instance.isCoolQuack ? 140 : 40),
         children: [

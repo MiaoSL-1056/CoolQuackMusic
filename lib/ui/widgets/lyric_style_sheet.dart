@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../controllers/theme_controller.dart';
 import '../../models/music_models.dart';
 import '../form_factor.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
 import '../cool/cool_sheet.dart';
+import '../cool/cool_widgets.dart';
 /// 「歌词样式」弹层：字重 / 对齐 / 行距（issue #42）。
 ///
 /// 字重、对齐、行距三项做成互斥预设：点选只改本地值，点「完成」才把整份
@@ -41,6 +43,23 @@ Future<LyricAppearance?> showLyricStyleSheet({
     );
   }
 
+  if (ThemeController.instance.isCoolQuack) {
+    return Navigator.of(context).push<LyricAppearance>(
+      MaterialPageRoute<LyricAppearance>(
+        builder: (pageContext) => CoolSettingsScaffold(
+          title: '歌词样式',
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(18, 8, 18, 120),
+            child: _LyricStyleForm(
+              selected: selected,
+              onDone: (value) => Navigator.of(pageContext).pop(value),
+              onClose: () => Navigator.of(pageContext).pop(),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
   return showCoolBottomSheet<LyricAppearance>(
     context: context,
     showDragHandle: true,

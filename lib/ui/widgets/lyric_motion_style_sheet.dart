@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../controllers/theme_controller.dart';
 import '../../models/lyric_motion_style.dart';
 import '../form_factor.dart';
 
 import '../cool/cool_sheet.dart';
+import '../cool/cool_widgets.dart';
 /// 选择播放页歌词动效样式（issue #26）。
 ///
 /// 移动端底部弹层、PC 居中对话框；返回 null 表示用户取消。
@@ -65,10 +67,25 @@ Future<LyricMotionStyle?> showLyricMotionStyleSheet({
     );
   }
 
+  if (ThemeController.instance.isCoolQuack) {
+    return Navigator.of(context).push<LyricMotionStyle>(
+      MaterialPageRoute<LyricMotionStyle>(
+        builder: (pageContext) => CoolSettingsScaffold(
+          title: '歌词动效',
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+            child: _LyricMotionStyleOptions(
+              selected: selected,
+              onSelect: (style) => Navigator.of(pageContext).pop(style),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
   return showCoolBottomSheet<LyricMotionStyle>(
     context: context,
     showDragHandle: true,
-    // 三个选项在矮屏/横屏下会超过默认半屏高度，允许更高并整体可滚动。
     isScrollControlled: true,
     backgroundColor: Theme.of(context).colorScheme.surface,
     builder: (sheetContext) {

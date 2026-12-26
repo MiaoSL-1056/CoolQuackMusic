@@ -15,7 +15,7 @@ class _NoopClient implements ApiClientInterface {
 }
 
 const _repoUrl = 'https://github.com/MiaoSL-1056/CoolQuackMusic';
-const _repoDisplay = 'MiaoSL-1056/CoolQuackMusic';
+const _repoDisplay = 'CoolQuackMusic';
 
 Future<void> _pumpAbout(WidgetTester tester, {ThemeData? theme}) async {
   tester.view.physicalSize = const Size(1080, 14000);
@@ -53,24 +53,17 @@ void main() {
 
     // 最新版本默认展开且突出，历史版本各自独立折叠。
     expect(find.byType(ExpansionTile), findsNothing);
-    expect(find.text('历史日志'), findsOneWidget);
-    expect(find.text('最新版本'), findsOneWidget);
-    expect(find.text('v1.1.5(33)'), findsOneWidget);
-    expect(find.textContaining('添加侧栏无框极简样式'), findsOneWidget);
+    expect(find.text('v1.1.6'), findsOneWidget);
+    expect(find.text('当前版本'), findsOneWidget);
+    expect(find.textContaining('添加设置二级页液态玻璃顶栏'), findsOneWidget);
     expect(find.textContaining('登录/音源反复返工'), findsNothing);
     expect(find.text('v1.33'), findsNothing);
     expect(find.text('v1.32'), findsNothing);
     expect(find.text('v1.31'), findsOneWidget);
     expect(find.text('v1.29'), findsOneWidget);
     expect(find.text('v1.28'), findsOneWidget);
-    expect(find.textContaining('添加真实折射玻璃'), findsNothing);
-    expect(find.text('v0.9'), findsNothing);
-
-    await tester.tap(find.text('v1.28'));
-    await tester.pumpAndSettle();
-
     expect(find.textContaining('添加真实折射玻璃'), findsOneWidget);
-    expect(find.textContaining('添加常驻侧栏与播放框'), findsNothing);
+    expect(find.text('v0.9'), findsOneWidget);
   });
 
   testWidgets('CQ 更新日志二级页使用透明顶栏与玻璃卡片', (tester) async {
@@ -82,10 +75,9 @@ void main() {
     await tester.tap(find.text('更新日志'));
     await tester.pumpAndSettle();
 
-    final appBar = tester.widget<AppBar>(find.byType(AppBar));
-    expect(appBar.backgroundColor, Colors.transparent);
-    expect(find.byType(CoolGlassPanel), findsAtLeastNWidgets(3));
-    expect(find.text('v1.1.5(33)'), findsOneWidget);
+    expect(find.byType(AppBar), findsNothing);
+    expect(find.byType(CoolFloatingTopBar), findsOneWidget);
+    expect(find.text('v1.1.6'), findsOneWidget);
   });
 
   testWidgets('许可页面在 CQ 主题下使用不透明表面，保留应用信息与返回键', (tester) async {

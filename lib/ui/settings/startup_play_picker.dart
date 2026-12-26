@@ -5,6 +5,7 @@ import '../../controllers/player_controller.dart';
 import '../../controllers/theme_controller.dart';
 import '../../models/music_models.dart';
 import '../../services/music_api.dart';
+import '../cool/cool_widgets.dart';
 import '../widgets/toast.dart';
 
 import '../cool/cool_sheet.dart';
@@ -19,53 +20,29 @@ Future<void> showStartupPlayPicker(
   required MusicApi api,
 }) async {
   final current = player.startupPlaySelection;
-  final source = await showDialog<StartupPlaySource>(
+  final source = await showCoolDialog<StartupPlaySource>(
     context: context,
-    builder: (dialogContext) {
-      final colorScheme = Theme.of(dialogContext).colorScheme;
-      return SimpleDialog(
-        title: const Text('启动播放内容'),
-        children: [
-          for (final option in StartupPlaySource.values)
-            SimpleDialogOption(
-              onPressed: () {
-                if (option.needsLogin && !auth.isLoggedIn) {
-                  Toast.info('登录后才能选择该来源');
-                  return;
-                }
-                Navigator.of(dialogContext).pop(option);
-              },
-              child: Row(
-                children: [
-                  Icon(
-                    option == current.source
-                        ? Icons.radio_button_checked
-                        : Icons.radio_button_off,
-                    size: 20,
-                    color: option == current.source
-                        ? colorScheme.primary
-                        : colorScheme.outline,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(option.label),
-                        Text(
-                          option.description,
-                          style: Theme.of(dialogContext).textTheme.bodySmall
-                              ?.copyWith(color: colorScheme.onSurfaceVariant),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
+    builder: (dialogContext) => CoolDialogPanel(
+      title: '启动播放内容',
+      children: [
+        for (final option in StartupPlaySource.values) ...[
+          CoolDialogButton(
+            label: option.label,
+            icon: option == current.source
+                ? Icons.radio_button_checked_rounded
+                : Icons.radio_button_off_rounded,
+            onPressed: () {
+              if (option.needsLogin && !auth.isLoggedIn) {
+                Toast.info('登录后才能选择该来源');
+                return;
+              }
+              Navigator.of(dialogContext).pop(option);
+            },
+          ),
+          const SizedBox(height: 10),
         ],
-      );
-    },
+      ],
+    ),
   );
   if (source == null || !context.mounted) return;
 

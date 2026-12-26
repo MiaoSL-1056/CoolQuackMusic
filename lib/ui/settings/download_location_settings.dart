@@ -10,6 +10,7 @@ import '../../config/app_config.dart';
 import '../../services/android_storage_access.dart';
 import '../../services/download_service.dart';
 import '../form_factor.dart';
+import '../cool/cool_sheet.dart';
 import '../widgets/toast.dart';
 import 'download_path_input_dialog.dart';
 import 'settings_widgets.dart';
@@ -144,7 +145,7 @@ class _DownloadLocationSettingsState extends State<DownloadLocationSettings> {
     if (_picking) return;
     // 一个弹窗同时提供「输入路径」与「浏览选择」：不想逐级点选的用户
     // 直接粘贴，习惯目录树的用户点「浏览...」走系统选择器。
-    final directory = await showDialog<String>(
+    final directory = await showCoolDialog<String>(
       context: context,
       builder: (_) => DownloadPathInputDialog(
         // 已配置但不可用时优先预填那个路径：用户多半是想修一个拼错/失效
@@ -282,27 +283,38 @@ class _DownloadLocationSettingsState extends State<DownloadLocationSettings> {
   }
 
   Future<bool> _confirmPermissionDialog(bool needsAllFiles) async {
-    final result = await showDialog<bool>(
+    final result = await showCoolDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(needsAllFiles ? '需要「所有文件访问」权限' : '需要存储权限'),
-        content: Text(
-          needsAllFiles
-              ? '把歌曲保存到系统文件夹（如「音乐」「下载」）需要授予CoolQuack'
-                  '「所有文件访问」权限。\n\n'
-                  '授权后只会把下载的歌曲写入你选择的文件夹，不会读取其他文件；'
-                  '也可以随时在系统设置里关闭。'
-              : '把歌曲保存到系统文件夹需要授予CoolQuack存储权限。\n\n'
-                  '授权后只会把下载的歌曲写入你选择的文件夹。',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('取消'),
+      builder: (dialogContext) => CoolDialogPanel(
+        title: needsAllFiles ? '需要「所有文件访问」权限' : '需要存储权限',
+        children: [
+          Text(
+            needsAllFiles
+                ? '把歌曲保存到系统文件夹（如「音乐」「下载」）需要授予CoolQuack'
+                    '「所有文件访问」权限。\n\n'
+                    '授权后只会把下载的歌曲写入你选择的文件夹，不会读取其他文件；'
+                    '也可以随时在系统设置里关闭。'
+                : '把歌曲保存到系统文件夹需要授予CoolQuack存储权限。\n\n'
+                    '授权后只会把下载的歌曲写入你选择的文件夹。',
           ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('去授权'),
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              Expanded(
+                child: CoolDialogButton(
+                  label: '取消',
+                  onPressed: () => Navigator.of(dialogContext).pop(false),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: CoolDialogButton(
+                  label: '去授权',
+                  primary: true,
+                  onPressed: () => Navigator.of(dialogContext).pop(true),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -314,15 +326,17 @@ class _DownloadLocationSettingsState extends State<DownloadLocationSettings> {
     required String title,
     required String message,
   }) async {
-    await showDialog<void>(
+    await showCoolDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(title),
-        content: Text(message),
-        actions: [
-          TextButton(
+      builder: (dialogContext) => CoolDialogPanel(
+        title: title,
+        children: [
+          Text(message),
+          const SizedBox(height: 18),
+          CoolDialogButton(
+            label: '知道了',
+            primary: true,
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('知道了'),
           ),
         ],
       ),

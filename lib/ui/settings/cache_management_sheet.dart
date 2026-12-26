@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import 'package:flutter/services.dart';
 
 import '../../controllers/download_controller.dart';
@@ -6,6 +7,7 @@ import '../../controllers/player_controller.dart';
 import '../../services/cache_service.dart';
 import '../../services/image_disk_cache.dart';
 import '../../services/lyric_cache_service.dart';
+import '../cool/cool_sheet.dart';
 import '../widgets/toast.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
@@ -137,33 +139,22 @@ class _CacheManagementSheetState extends State<CacheManagementSheet> {
       (label: '无限制', value: -1),
     ];
 
-    final selected = await showDialog<int>(
+    final selected = await showCoolDialog<int>(
       context: context,
       builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text('设置播放缓存上限'),
-          content: SingleChildScrollView(
-            child: RadioGroup<int>(
-              groupValue: currentLimit,
-              onChanged: (val) {
-                Navigator.of(dialogContext).pop(val);
-              },
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: options.map((opt) {
-                  return RadioListTile<int>(
-                    title: Text(opt.label),
-                    value: opt.value,
-                  );
-                }).toList(),
+        return CoolDialogPanel(
+          title: '设置播放缓存上限',
+          children: [
+            for (final opt in options) ...[
+              CoolDialogButton(
+                label: opt.label,
+                icon: opt.value == currentLimit
+                    ? Icons.radio_button_checked_rounded
+                    : Icons.radio_button_off_rounded,
+                onPressed: () => Navigator.of(dialogContext).pop(opt.value),
               ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('取消'),
-            ),
+              const SizedBox(height: 10),
+            ],
           ],
         );
       },
@@ -887,6 +878,24 @@ class CacheItem extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// CQ 缓存管理二级页主体：复用同一套清理逻辑，不再以底部弹窗呈现。
+class CacheManagementPageBody extends StatelessWidget {
+  const CacheManagementPageBody({super.key, this.cache, this.downloads, this.player});
+
+  final CacheService? cache;
+  final DownloadController? downloads;
+  final PlayerController? player;
+
+  @override
+  Widget build(BuildContext context) {
+    return CacheManagementSheet(
+      cache: cache,
+      downloads: downloads,
+      player: player,
     );
   }
 }

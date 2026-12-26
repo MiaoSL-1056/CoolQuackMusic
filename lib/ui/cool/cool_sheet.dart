@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../controllers/theme_controller.dart';
+import '../theme/squircle.dart';
+import 'cool_theme.dart';
 import 'cool_widgets.dart';
 
 /// CQ 统一的底部弹层入口：MD3 原样调用 `showModalBottomSheet`，CQ 则换成
@@ -77,4 +79,180 @@ Future<T?> showCoolBottomSheet<T>({
     builder: (sheetContext) =>
         CoolGlassSheet(child: Builder(builder: builder)),
   );
+}
+
+/// CQ 统一弹窗：圆角与底部玻璃弹层一致（28），内部选项统一为大按钮。
+Future<T?> showCoolDialog<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  bool barrierDismissible = true,
+  bool useRootNavigator = true,
+  RouteSettings? routeSettings,
+}) {
+  if (!ThemeController.instance.isCoolQuack) {
+    return showDialog<T>(
+      context: context,
+      barrierDismissible: barrierDismissible,
+      useRootNavigator: useRootNavigator,
+      routeSettings: routeSettings,
+      builder: (dialogContext) =>
+          Dialog(child: Builder(builder: (ctx) => builder(ctx))),
+    );
+  }
+  return showGeneralDialog<T>(
+    context: context,
+    barrierDismissible: barrierDismissible,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    barrierColor: Colors.black.withValues(alpha: .26),
+    transitionDuration: const Duration(milliseconds: 220),
+    useRootNavigator: useRootNavigator,
+    routeSettings: routeSettings,
+    pageBuilder: (dialogContext, animation, secondaryAnimation) {
+      return SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: builder(dialogContext),
+          ),
+        ),
+      );
+    },
+    transitionBuilder: (context, animation, secondaryAnimation, child) {
+      if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+        return child;
+      }
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      );
+      return FadeTransition(
+        opacity: curved,
+        child: ScaleTransition(
+          scale: Tween<double>(begin: .94, end: 1).animate(curved),
+          child: child,
+        ),
+      );
+    },
+  );
+}
+
+/// CQ 弹窗内容底板：与玻璃弹层同圆角、统一大按钮。
+class CoolDialogPanel extends StatelessWidget {
+  const CoolDialogPanel({
+    super.key,
+    required this.title,
+    required this.children,
+    this.maxWidth = 420,
+  });
+
+  final String title;
+  final List<Widget> children;
+  final double maxWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: maxWidth),
+      child: DecoratedBox(
+        decoration: ShapeDecoration(
+          color: dark ? CoolPalette.darkSurface : CoolPalette.lightSurface,
+          shape: squircle(28),
+          shadows: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: .26),
+              blurRadius: 30,
+              offset: const Offset(0, 12),
+            ),
+          ],
+        ),
+        child: ClipPath(
+          clipper: ShapeBorderClipper(shape: squircle(28)),
+          child: Material(
+            color: Colors.transparent,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    title,
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 20,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  ...children,
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 弹窗/设置大按钮：统一 20 圆角。
+class CoolDialogButton extends StatelessWidget {
+  const CoolDialogButton({
+    super.key,
+    required this.label,
+    this.onPressed,
+    this.primary = false,
+    this.destructive = false,
+    this.icon,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final bool primary;
+  final bool destructive;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
+    final background = primary
+        ? scheme.primary
+        : (dark ? Colors.white.withValues(alpha: .08) : scheme.surface);
+    final foreground = primary
+        ? scheme.onPrimary
+        : destructive
+        ? scheme.error
+        : scheme.onSurface;
+    return Material(
+      color: background,
+      shape: squircle(20),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onPressed,
+        child: SizedBox(
+          height: 50,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 20, color: foreground),
+                const SizedBox(width: 8),
+              ],
+              Text(
+                label,
+                style: TextStyle(
+                  color: foreground,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

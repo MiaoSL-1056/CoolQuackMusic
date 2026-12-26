@@ -22,7 +22,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('MiaoSL-1056/CoolQuackMusic'), findsOneWidget);
+    expect(find.text('CoolQuackMusic'), findsOneWidget);
     expect(find.text('作者MiaoSL'), findsNothing);
     expect(find.text('v${AppConfig.appVersion}'), findsOneWidget);
     expect(find.text('更新日志'), findsOneWidget);
@@ -44,7 +44,7 @@ void main() {
 
     await tester.tap(find.text('更新日志'));
     await tester.pumpAndSettle();
-    expect(find.text('历史日志'), findsOneWidget);
+    expect(find.text('v1.1.6'), findsOneWidget);
     expect(find.text('参考项目'), findsNothing);
   });
 }

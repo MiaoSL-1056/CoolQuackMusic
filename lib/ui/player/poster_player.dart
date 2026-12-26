@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/physics.dart';
 
 import '../../audio_source/bilibili/bilibili_video_box.dart';
 import '../../audio_source/manager/source_manager.dart';
@@ -32,6 +33,7 @@ class PosterPlayerPage extends StatefulWidget {
     required this.onArtistTap,
     this.useHero = true,
     this.isPageVisible = true,
+    this.morph,
     this.onLyricTap,
     this.onCoverTap,
     this.onVerticalDragDown,
@@ -50,6 +52,9 @@ class PosterPlayerPage extends StatefulWidget {
   /// CQ 迷你胶囊已经自行驱动封面 morph 时关闭 Hero，避免二次飞行动画。
   final bool useHero;
 
+  /// 共享展开进度：0 = 胶囊，1 = 全屏播放页。
+  final ValueNotifier<double>? morph;
+
   /// 本页是否可见（播放页 PageView 的当前页）。划到歌词页后本页被
   /// `AutomaticKeepAliveClientMixin` 留在树上，不门控的话海报歌词预览
   /// 仍会以 ~30Hz setState 空转。
@@ -67,9 +72,33 @@ class PosterPlayerPage extends StatefulWidget {
 }
 
 class _PosterPlayerPageState extends State<PosterPlayerPage>
-    with AutomaticKeepAliveClientMixin {
+    with AutomaticKeepAliveClientMixin, SingleTickerProviderStateMixin {
   @override
   bool get wantKeepAlive => true;
+
+  AnimationController? _entrance;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.morph != null) {
+      _entrance = AnimationController.unbounded(vsync: this, value: 0);
+      _entrance!.animateWith(
+        SpringSimulation(
+          const SpringDescription(mass: 1, stiffness: 280, damping: 26),
+          0,
+          1,
+          0,
+        ),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _entrance?.dispose();
+    super.dispose();
+  }
 
   /// B站歌曲：是否用视频播放框替换封面。
   bool _showVideo = false;
@@ -135,8 +164,9 @@ class _PosterPlayerPageState extends State<PosterPlayerPage>
               title: widget.song.title,
             ),
             child: showVideo
-                ? BilibiliVideoBox(song: biliSong!)
-                : _MaybeHero(
+                ? BilibiliVideoBox(song: biliSong)
+                : widget.morph == null
+                ? _MaybeHero(
                     enabled: widget.useHero,
                     tag: 'player_cover',
                     child: Artwork(
@@ -145,6 +175,18 @@ class _PosterPlayerPageState extends State<PosterPlayerPage>
                       borderRadius: 36,
                       // 播放页海报大图：任何形态都保持 2x/600 解码档。
                       highRes: true,
+                    ),
+                  )
+                : ValueListenableBuilder<double>(
+                    valueListenable: widget.morph!,
+                    builder: (context, value, _) => Opacity(
+                      opacity: value.clamp(0.0, 1.0),
+                      child: Artwork(
+                        url: widget.song.coverUrl,
+                        size: double.infinity,
+                        borderRadius: 36,
+                        highRes: true,
+                      ),
                     ),
                   ),
           );
@@ -210,35 +252,52 @@ class _PosterPlayerPageState extends State<PosterPlayerPage>
                     child: AspectRatio(aspectRatio: 1, child: coverArea),
                   ),
                 SizedBox(height: compact ? 12 : 20),
-                PosterSongInfoRow(
-                  song: widget.song,
-                  player: widget.player,
-                  auth: widget.auth,
-                  onArtistTap: widget.onArtistTap,
+                _PosterFadeGroup(
+                  morph: widget.morph,
+                  child: Column(
+                    children: [
+                      PosterSongInfoRow(
+                        song: widget.song,
+                        player: widget.player,
+                        auth: widget.auth,
+                        onArtistTap: widget.onArtistTap,
+                      ),
+                      if (!tiny) ...[
+                        SizedBox(height: compact ? 8 : 14),
+                        PosterLyricPreview(
+                          player: widget.player,
+                          onLyricTap: widget.onLyricTap,
+                          compact: compact,
+                          isPageVisible: widget.isPageVisible,
+                        ),
+                        SizedBox(height: compact ? 8 : 12),
+                        PosterActionRail(
+                          player: widget.player,
+                          song: widget.song,
+                          auth: widget.auth,
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
-                if (!tiny) ...[
-                  SizedBox(height: compact ? 8 : 14),
-                  PosterLyricPreview(
-                    player: widget.player,
-                    onLyricTap: widget.onLyricTap,
-                    compact: compact,
-                    isPageVisible: widget.isPageVisible,
-                  ),
-                  SizedBox(height: compact ? 8 : 12),
-                  PosterActionRail(
-                    player: widget.player,
-                    song: widget.song,
-                    auth: widget.auth,
-                  ),
-                ],
                 if (!short) const Spacer(),
-                Progress(player: widget.player, bright: true),
-                SizedBox(height: compact ? 6 : 10),
-                Controls(
-                  player: widget.player,
-                  bright: true,
-                  onQueue: widget.onQueue,
-                  compactOverride: short,
+                _PosterBottomSlides(
+                  morph: widget.morph,
+                  entrance: _entrance,
+                  compact: compact,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Progress(player: widget.player, bright: true),
+                      SizedBox(height: compact ? 6 : 10),
+                      Controls(
+                        player: widget.player,
+                        bright: true,
+                        onQueue: widget.onQueue,
+                        compactOverride: short,
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -803,6 +862,70 @@ class _MarqueeSingleLineState extends State<MarqueeSingleLine>
                 ),
               ),
             ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+
+class _PosterFadeGroup extends StatelessWidget {
+  const _PosterFadeGroup({required this.morph, required this.child});
+
+  final ValueNotifier<double>? morph;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final morph = this.morph;
+    if (morph == null) return child;
+    return ValueListenableBuilder<double>(
+      valueListenable: morph,
+      child: child,
+      builder: (context, value, child) => Opacity(
+        opacity: Curves.easeOutCubic.transform(value.clamp(0.0, 1.0)),
+        child: child,
+      ),
+    );
+  }
+}
+
+class _PosterBottomSlides extends StatelessWidget {
+  const _PosterBottomSlides({
+    required this.morph,
+    required this.entrance,
+    required this.compact,
+    required this.child,
+  });
+
+  final ValueNotifier<double>? morph;
+  final Animation<double>? entrance;
+  final bool compact;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final morph = this.morph;
+    if (morph == null) return child;
+    return ValueListenableBuilder<double>(
+      valueListenable: morph,
+      child: child,
+      builder: (context, value, child) {
+        final entranceValue = entrance?.value ?? 1.0;
+        final progress = math.min(
+          value.clamp(0.0, 1.0),
+          entranceValue.clamp(0.0, 1.0),
+        );
+        final travel = compact ? 72.0 : 104.0;
+        return IgnorePointer(
+          ignoring: progress < .82,
+          child: Transform.translate(
+            offset: Offset(
+              0,
+              (1 - Curves.easeOutCubic.transform(progress)) * travel,
+            ),
+            child: child,
           ),
         );
       },

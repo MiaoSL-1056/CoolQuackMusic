@@ -489,7 +489,7 @@ class AppUpdateService {
           ? AppUpdatePlatform.linux.apiValue
           : AppUpdatePlatform.android.apiValue,
       versionName: versionName.isEmpty ? tag : versionName,
-      versionCode: semverToCode(versionName),
+      versionCode: appVersionCodeFor(versionName),
       updateContent: updateContent,
       downloadUrl: picked.isNotEmpty ? picked : releasePage,
       forceUpdate: false,

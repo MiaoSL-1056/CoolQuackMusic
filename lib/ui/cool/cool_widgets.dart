@@ -4,12 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
+import '../../controllers/theme_controller.dart';
 import '../../core/utils/app_haptics.dart';
 import 'cool_glass_scope.dart';
 import '../../models/music_models.dart' show Song;
 import '../theme/squircle.dart';
 import '../widgets/artwork.dart';
 import 'cool_theme.dart';
+import 'cool_glass_scope.dart';
 
 /// 弹簧按压：按下缩小、松手按 snappy 弹簧回弹（与触摸绑定）。
 class CoolPress extends StatefulWidget {
@@ -747,6 +749,59 @@ class CoolEmpty extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+
+/// CQ 设置/二级页统一骨架：液态玻璃悬浮顶栏 + 透明背景 + 内容顶部避让。
+/// MD3 下退化为普通 AppBar，保持原行为。
+class CoolSettingsScaffold extends StatelessWidget {
+  const CoolSettingsScaffold({
+    super.key,
+    required this.title,
+    required this.body,
+    this.onBack,
+    this.trailing,
+    this.backgroundColor,
+  });
+
+  final String title;
+  final Widget body;
+  final VoidCallback? onBack;
+  final Widget? trailing;
+  final Color? backgroundColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final cool = ThemeController.instance.isCoolQuack;
+    final topInset = MediaQuery.paddingOf(context).top;
+    return Scaffold(
+      backgroundColor: cool ? (backgroundColor ?? Colors.transparent) : backgroundColor,
+      appBar: cool
+          ? null
+          : AppBar(title: Text(title), actions: trailing == null ? null : [trailing!]),
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: Padding(
+              padding: EdgeInsets.only(top: cool ? topInset + 66 : 0),
+              child: body,
+            ),
+          ),
+          if (cool)
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: CoolFloatingTopBar(
+                title: title,
+                onBack: onBack ?? () => Navigator.of(context).maybePop(),
+                trailing: trailing,
+              ),
+            ),
+        ],
       ),
     );
   }

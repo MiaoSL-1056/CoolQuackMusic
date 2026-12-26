@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/physics.dart';
 
 import '../../audio_source/manager/source_manager.dart';
 import '../../audio_source/models.dart';
@@ -185,15 +186,6 @@ class _PlayerPageState extends State<PlayerPage> {
           // 与底栏共用同一队列面板：点当前行只关面板不重播、删歌不重载
           onQueue: () => showQueueSheet(context, widget.player),
         );
-        final morph = widget.morph;
-        if (morph != null) {
-          body = ValueListenableBuilder<double>(
-            valueListenable: morph,
-            child: body,
-            builder: (context, value, child) =>
-                Opacity(opacity: value.clamp(0.0, 1.0), child: child),
-          );
-        }
         return body;
       },
     );
@@ -261,11 +253,12 @@ class _PlayerBodyState extends State<_PlayerBody>
     _lastCarModeEnabled = ThemeController.instance.carModeEnabled;
     ThemeController.instance.addListener(_onThemeChanged);
     _dismissAnimation = const AlwaysStoppedAnimation(0.0);
-    _dismissController =
-        AnimationController(
-          vsync: this,
-          duration: const Duration(milliseconds: 300),
-        )..addListener(() {
+    // morph 路径用无界控制器驱动弹簧；普通下拉路径必须是有界控制器，
+    // 否则 CurvedAnimation.easeOutBack 在大于 1 的值上会触发 Infinity 断言。
+    _dismissController = (widget.morph != null
+            ? AnimationController.unbounded(vsync: this, value: 0)
+            : AnimationController(vsync: this, duration: const Duration(milliseconds: 300)))
+        ..addListener(() {
           final morph = widget.morph;
           if (morph != null) {
             morph.value = _dismissAnimation.value.clamp(0.0, 1.0);
@@ -344,10 +337,11 @@ class _PlayerBodyState extends State<_PlayerBody>
   void _onVerticalDragEnd(DragEndDetails details) {
     if (widget.morph != null) {
       final velocity = details.primaryVelocity ?? 0.0;
-      if (widget.morph!.value < .72 || velocity > 800.0) {
-        _collapseMorphAndPop();
+      final normalizedVelocity = velocity / math.max(220.0, MediaQuery.sizeOf(context).height * .34);
+      if (widget.morph!.value < .72 || normalizedVelocity > 1.2) {
+        _collapseMorphAndPop(velocity: -normalizedVelocity);
       } else {
-        _animateMorphTo(1, curve: Curves.easeOutBack);
+        _animateMorphTo(1, velocity: -normalizedVelocity);
       }
       return;
     }
@@ -364,7 +358,7 @@ class _PlayerBodyState extends State<_PlayerBody>
   void _onVerticalDragCancel() {
     if (widget.morph != null) {
       if (widget.morph!.value < 1) {
-        _animateMorphTo(1, curve: Curves.easeOutCubic);
+        _animateMorphTo(1);
       }
       return;
     }
@@ -381,16 +375,14 @@ class _PlayerBodyState extends State<_PlayerBody>
       return;
     }
     _dismissAnimation = Tween<double>(begin: _dragDistance, end: 0.0).animate(
-      CurvedAnimation(parent: _dismissController, curve: Curves.easeOutBack),
+      CurvedAnimation(parent: _dismissController, curve: Curves.easeOutCubic),
     );
-    _dismissController.duration = const Duration(milliseconds: 300);
     _dismissController.forward(from: 0.0);
   }
 
   Future<void> _animateMorphTo(
     double target, {
-    Curve curve = Curves.easeOutCubic,
-    Duration duration = const Duration(milliseconds: 240),
+    double velocity = 0,
   }) async {
     final morph = widget.morph;
     if (morph == null) return;
@@ -398,19 +390,20 @@ class _PlayerBodyState extends State<_PlayerBody>
       morph.value = target;
       return;
     }
-    _dismissAnimation = Tween<double>(
-      begin: morph.value,
-      end: target,
-    ).animate(CurvedAnimation(parent: _dismissController, curve: curve));
-    _dismissController.duration = duration;
+    final simulation = SpringSimulation(
+      SpringDescription(mass: 1, stiffness: 280, damping: 27),
+      morph.value,
+      target,
+      velocity,
+    );
     try {
-      await _dismissController.forward(from: 0.0).orCancel;
+      await _dismissController.animateWith(simulation).orCancel;
     } on TickerCanceled {
       // 用户重新按住时由新手势接管。
     }
   }
 
-  Future<void> _collapseMorphAndPop() async {
+  Future<void> _collapseMorphAndPop({double velocity = 0}) async {
     final morph = widget.morph;
     if (morph == null) {
       widget.onClose();
@@ -418,7 +411,7 @@ class _PlayerBodyState extends State<_PlayerBody>
     }
     if (_isDismissing) return;
     _isDismissing = true;
-    await _animateMorphTo(0, duration: const Duration(milliseconds: 220));
+    await _animateMorphTo(0, velocity: velocity);
     if (!mounted || !_isDismissing) return;
     widget.onClose();
   }
@@ -482,7 +475,9 @@ class _PlayerBodyState extends State<_PlayerBody>
                 top: Radius.circular(_dragDistance > 0 ? 28.0 : 0.0),
               ),
               child: Scaffold(
-                backgroundColor: scheme.surface,
+                backgroundColor: widget.morph == null
+                    ? scheme.surface
+                    : Colors.transparent,
                 // —— M3 播放页骨架 ——
                 // 旧实现：纯黑底 + 自绘 TopBar（下滑手势条 + 封面/歌词页签）
                 // + 手写圆角拖拽。
@@ -493,35 +488,38 @@ class _PlayerBodyState extends State<_PlayerBody>
                 //  底部：M3 播放控制栏（进度条 + 五个动作位）。
                 body: Stack(
                   children: [
-                    // 播放页自己的背景：启用自定义图时铺图 + 压暗，否则用封面模糊。
-                    if (ThemeController.instance.backgroundEnabled &&
-                        ThemeController.instance.backgroundImagePath != null)
-                      Positioned.fill(
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            BackgroundCropView(
-                              image: buildBackgroundImageProvider(
-                                ThemeController.instance.backgroundImagePath!,
-                              ),
-                              crop: ThemeController.instance.backgroundCrop,
+                    _morphFadeLayer(
+                      child: ThemeController.instance.backgroundEnabled &&
+                              ThemeController.instance.backgroundImagePath !=
+                                  null
+                          ? Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                BackgroundCropView(
+                                  image: buildBackgroundImageProvider(
+                                    ThemeController
+                                        .instance
+                                        .backgroundImagePath!,
+                                  ),
+                                  crop: ThemeController.instance.backgroundCrop,
+                                ),
+                                ColoredBox(
+                                  color: Colors.black.withValues(
+                                    alpha:
+                                        1.0 -
+                                        ThemeController
+                                            .instance
+                                            .backgroundOpacity,
+                                  ),
+                                ),
+                              ],
+                            )
+                          : ArtworkBackground(
+                              song: widget.song,
+                              playing: widget.player.isPlaying,
+                              pageVisible: _page == 0 || _pageScrolling,
                             ),
-                            ColoredBox(
-                              color: Colors.black.withValues(
-                                alpha:
-                                    1.0 -
-                                    ThemeController.instance.backgroundOpacity,
-                              ),
-                            ),
-                          ],
-                        ),
-                      )
-                    else
-                      ArtworkBackground(
-                        song: widget.song,
-                        playing: widget.player.isPlaying,
-                        pageVisible: _page == 0 || _pageScrolling,
-                      ),
+                    ),
                     SafeArea(
                       child: Padding(
                         padding: EdgeInsets.only(
@@ -530,15 +528,17 @@ class _PlayerBodyState extends State<_PlayerBody>
                         child: Column(
                           children: [
                             if (!useSplitLayout)
-                              M3PlayerTopBar(
-                                song: widget.song,
-                                onClose: _requestClose,
-                                onMore: () => _showMoreSheet(context),
-                                onVerticalDragDown: _onVerticalDragDown,
-                                onVerticalDragStart: _onVerticalDragStart,
-                                onVerticalDragUpdate: _onVerticalDragUpdate,
-                                onVerticalDragEnd: _onVerticalDragEnd,
-                                onVerticalDragCancel: _onVerticalDragCancel,
+                              _morphFadeLayer(
+                                child: M3PlayerTopBar(
+                                  song: widget.song,
+                                  onClose: _requestClose,
+                                  onMore: () => _showMoreSheet(context),
+                                  onVerticalDragDown: _onVerticalDragDown,
+                                  onVerticalDragStart: _onVerticalDragStart,
+                                  onVerticalDragUpdate: _onVerticalDragUpdate,
+                                  onVerticalDragEnd: _onVerticalDragEnd,
+                                  onVerticalDragCancel: _onVerticalDragCancel,
+                                ),
                               ),
                             Expanded(
                               child: isBili
@@ -697,6 +697,19 @@ class _PlayerBodyState extends State<_PlayerBody>
         if (!didPop) _collapseMorphAndPop();
       },
       child: body,
+    );
+  }
+
+  Widget _morphFadeLayer({required Widget child}) {
+    final morph = widget.morph;
+    if (morph == null) return child;
+    return ValueListenableBuilder<double>(
+      valueListenable: morph,
+      child: child,
+      builder: (context, value, child) => Opacity(
+        opacity: Curves.easeOutCubic.transform(value.clamp(0.0, 1.0)),
+        child: child,
+      ),
     );
   }
 

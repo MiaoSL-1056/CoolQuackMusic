@@ -44,15 +44,8 @@ class PlayerPageRoute<T> extends PageRouteBuilder<T> {
       return child;
     }
     if (coolMorph) {
-      return FadeTransition(
-        key: const ValueKey('player-route-morph-fade'),
-        opacity: CurvedAnimation(
-          parent: animation,
-          curve: Curves.easeOutCubic,
-          reverseCurve: Curves.easeInCubic,
-        ),
-        child: child,
-      );
+      // 胶囊 morph 已驱动封面与控件位移，路由不再叠加淡入，避免虚空淡入。
+      return child;
     }
     final curved = CurvedAnimation(
       parent: animation,

@@ -256,74 +256,103 @@ class SettingsPage extends StatelessWidget {
     );
   }
 
-  /// 打开缓存管理弹窗（桌面端居中 Dialog，移动端 BottomSheet）。
+  /// 打开缓存管理页：CQ 下统一为普通二级页面 + 液态玻璃顶栏。
   Future<void> _showCacheManagement(BuildContext context) async {
     final cache = this.cache;
     final downloads = this.downloads;
-
-    if (isDesktopFormFactor) {
-      await showDialog<void>(
-        context: context,
-        builder: (dialogContext) {
-          return Dialog(
-            backgroundColor: Theme.of(dialogContext).colorScheme.surface,
-            shape: RoundedSuperellipseBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 520),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
-                child: CacheManagementSheet(
+    if (!ThemeController.instance.isCoolQuack) {
+      if (isDesktopFormFactor) {
+        await showDialog<void>(
+          context: context,
+          builder: (dialogContext) {
+            return Dialog(
+              backgroundColor: Theme.of(dialogContext).colorScheme.surface,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+                  child: CacheManagementSheet(
+                    cache: cache,
+                    downloads: downloads,
+                    player: player,
+                    isDialog: true,
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      } else {
+        await showCoolBottomSheet<void>(
+          context: context,
+          showDragHandle: true,
+          isScrollControlled: true,
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          builder: (_) => CacheManagementSheet(
+            cache: cache,
+            downloads: downloads,
+            player: player,
+          ),
+        );
+      }
+      return;
+    }
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CoolSettingsScaffold(
+          title: '缓存管理',
+          body: SafeArea(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+              children: [
+                CacheManagementPageBody(
                   cache: cache,
                   downloads: downloads,
                   player: player,
-                  isDialog: true,
                 ),
-              ),
+              ],
             ),
-          );
-        },
-      );
-      return;
-    }
-
-    await showCoolBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      builder: (sheetContext) {
-        return CacheManagementSheet(
-          cache: cache,
-          downloads: downloads,
-          player: player,
-        );
-      },
+          ),
+        ),
+      ),
     );
   }
 
   Future<void> _confirmLogout(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showCoolDialog<bool>(
       context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text('退出登录'),
-          content: const Text('确定要退出当前账号吗？'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('取消'),
+      builder: (dialogContext) => CoolDialogPanel(
+        title: '退出登录',
+        children: [
+          Text(
+            '确定要退出当前账号吗？',
+            style: Theme.of(dialogContext).textTheme.bodyMedium?.copyWith(
+              color: Theme.of(dialogContext).colorScheme.onSurfaceVariant,
             ),
-            FilledButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('退出登录'),
-            ),
-          ],
-        );
-      },
+          ),
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              Expanded(
+                child: CoolDialogButton(
+                  label: '取消',
+                  onPressed: () => Navigator.of(dialogContext).pop(false),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: CoolDialogButton(
+                  label: '退出登录',
+                  primary: true,
+                  destructive: true,
+                  onPressed: () => Navigator.of(dialogContext).pop(true),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
-
     if (confirmed != true || !context.mounted) return;
     await auth.logout();
     if (!context.mounted) return;

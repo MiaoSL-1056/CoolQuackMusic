@@ -8,6 +8,7 @@ import 'settings_widgets.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
 import '../cool/cool_sheet.dart';
+import '../cool/cool_widgets.dart';
 /// 车机显示缩放档位的中文文案（形如「标准（100%）」）。
 ///
 /// 档位值限定在 [ThemeController.carDisplayScaleOptions] 内，百分数用四舍五入
@@ -114,85 +115,41 @@ class CarDisplaySettingsSection extends StatelessWidget {
 
   /// 选择播放页版式（沉浸 / 分栏）。先 pop 再落盘：版式切换会重建整页，
   /// 让弹层活着时被重排会跳变。
-  Future<void> _selectLayout(BuildContext context) async {
-    final current = player?.carPlayerLayout;
-    if (current == null) return;
-    final selected = await showCoolBottomSheet<CarPlayerLayout>(
-      context: context,
-      showDragHandle: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      builder: (sheetContext) {
-        final colorScheme = Theme.of(sheetContext).colorScheme;
-        return SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(18, 0, 18, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '播放页版式',
-                  style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '车机横屏进入播放页时的排布',
-                  style: Theme.of(sheetContext).textTheme.bodyMedium?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Material(
-                  color: colorScheme.surfaceContainer,
-                  borderRadius: BorderRadius.circular(16),
-                  clipBehavior: Clip.antiAlias,
-                  child: Column(
-                    children: [
-                      for (final layout in CarPlayerLayout.values) ...[
-                        ListTile(
-                          onTap: () =>
-                              Navigator.of(sheetContext).pop(layout),
-                          leading: Icon(switch (layout) {
-                            CarPlayerLayout.immersive =>
-                              Icons.fullscreen_rounded,
-                            CarPlayerLayout.split => Icons.vertical_split_rounded,
-                          }),
-                          title: Text(
-                            layout.label,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          subtitle: Text(layout.description),
-                          trailing: layout == current
-                              ? Icon(
-                                  Icons.check_rounded,
-                                  color: colorScheme.primary,
-                                )
-                              : null,
-                        ),
-                        if (layout != CarPlayerLayout.values.last)
-                          const Divider(height: 1, indent: 58),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-    if (selected == null || selected == current) return;
-    await player?.setCarPlayerLayout(selected);
-  }
-
   /// 留白瓦片副标题：0 时明确「不额外留白」，避免 0 dp 被误解为未生效。
   String _marginSubtitle(double margin, String purpose) {
     if (margin <= 0) return '0 dp  不额外留白';
     return '${margin.round()} dp  $purpose';
+  }
+
+  Future<void> _selectLayout(BuildContext context) async {
+    final current = player?.carPlayerLayout;
+    if (current == null) return;
+    final selected = await Navigator.of(context).push<CarPlayerLayout>(
+      MaterialPageRoute<CarPlayerLayout>(
+        builder: (pageContext) => CoolSettingsScaffold(
+          title: '播放页版式',
+          body: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+            children: [
+              for (final layout in CarPlayerLayout.values) ...[
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: CoolDialogButton(
+                    label: layout.label,
+                    icon: layout == current
+                        ? Icons.radio_button_checked_rounded
+                        : Icons.radio_button_off_rounded,
+                    onPressed: () => Navigator.of(pageContext).pop(layout),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+    if (selected == null) return;
+    await player?.setCarPlayerLayout(selected);
   }
 
   /// 底部弹窗选择界面缩放档位。
@@ -201,118 +158,30 @@ class CarDisplaySettingsSection extends StatelessWidget {
   /// 改变弹窗所在视口，若在弹窗存活期间 notifyListeners，弹窗自身内容
   /// 也会被重排/跳变。
   Future<void> _selectScale(BuildContext context) async {
-    Widget buildOptions(BuildContext ctx) {
-      final colorScheme = Theme.of(ctx).colorScheme;
-      final isDark = Theme.of(ctx).brightness == Brightness.dark;
-      return Container(
-        decoration: CqSquircleDecoration(
-          color: isDark ? Colors.white.withValues(alpha: .06) : Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isDark
-                ? Colors.white.withValues(alpha: .10)
-                : Colors.white.withValues(alpha: .92),
-            width: 1.1,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? .18 : .06),
-              blurRadius: 10,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        child: CqClipRRect(
-          borderRadius: BorderRadius.circular(16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+    final selected = await Navigator.of(context).push<double>(
+      MaterialPageRoute<double>(
+        builder: (pageContext) => CoolSettingsScaffold(
+          title: '界面缩放',
+          body: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
             children: [
               for (final scale in ThemeController.carDisplayScaleOptions) ...[
-                InkWell(
-                  onTap: () => Navigator.of(ctx).pop(scale),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 14,
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          scale == theme.carDisplayScale
-                              ? Icons.radio_button_checked_rounded
-                              : Icons.radio_button_off_rounded,
-                          color: scale == theme.carDisplayScale
-                              ? colorScheme.primary
-                              : colorScheme.onSurfaceVariant.withValues(
-                                  alpha: .6,
-                                ),
-                          size: 22,
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                carDisplayScaleLabel(scale),
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 15,
-                                ),
-                              ),
-                              Text(
-                                _scaleDescription(scale),
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: CoolDialogButton(
+                    label:
+                        '${carDisplayScaleLabel(scale)} · ${_scaleDescription(scale)}',
+                    icon: scale == theme.carDisplayScale
+                        ? Icons.radio_button_checked_rounded
+                        : Icons.radio_button_off_rounded,
+                    onPressed: () => Navigator.of(pageContext).pop(scale),
                   ),
                 ),
-                if (scale != ThemeController.carDisplayScaleOptions.last)
-                  Divider(
-                    height: 1,
-                    indent: 52,
-                    color: colorScheme.outlineVariant.withValues(alpha: .24),
-                  ),
               ],
             ],
           ),
         ),
-      );
-    }
-
-    final selected = await showCoolBottomSheet<double>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      builder: (sheetContext) {
-        return SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(18, 0, 18, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '界面缩放',
-                  style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                buildOptions(sheetContext),
-              ],
-            ),
-          ),
-        );
-      },
+      ),
     );
     if (selected == null) return;
     await theme.setCarDisplayScale(selected);
@@ -329,20 +198,19 @@ class CarDisplaySettingsSection extends StatelessWidget {
   /// 留白先随弹窗 `pop` 返回、再 `await` 写入：留白会移动整个视口内容（弹窗
   /// 也在视口内），弹窗存活期间改值会让它自己跳变并遮住真实让位效果。
   Future<void> _editMargin(BuildContext context, {required bool top}) async {
-    final selected = await showCoolBottomSheet<double>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      builder: (sheetContext) {
-        return _CarMarginSheet(
+    final selected = await Navigator.of(context).push<double>(
+      MaterialPageRoute<double>(
+        builder: (pageContext) => CoolSettingsScaffold(
           title: top ? '顶部安全留白' : '底部安全留白',
-          description: top
-              ? '车机状态栏悬浮在应用上方、系统未上报高度时，向下留出这段距离'
-              : '车机导航条/控制栏悬浮在应用下方、系统未上报高度时，向上留出这段距离',
-          value: top ? theme.carMarginTop : theme.carMarginBottom,
-        );
-      },
+          body: _CarMarginSheet(
+            title: top ? '顶部安全留白' : '底部安全留白',
+            description: top
+                ? '车机状态栏悬浮在应用上方、系统未上报高度时，向下留出这段距离'
+                : '车机导航条/控制栏悬浮在应用下方、系统未上报高度时，向上留出这段距离',
+            value: top ? theme.carMarginTop : theme.carMarginBottom,
+          ),
+        ),
+      ),
     );
     if (selected == null) return;
     if (top) {
@@ -419,12 +287,10 @@ class _CarMarginSheetState extends State<_CarMarginSheet> {
               onChanged: (value) => setState(() => _value = value),
             ),
             const SizedBox(height: 4),
-            SizedBox(
-              height: 46,
-              child: FilledButton(
-                onPressed: () => Navigator.of(context).pop(_value),
-                child: const Text('完成'),
-              ),
+            CoolDialogButton(
+              label: '完成',
+              primary: true,
+              onPressed: () => Navigator.of(context).pop(_value),
             ),
           ],
         ),

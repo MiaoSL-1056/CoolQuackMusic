@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../cool/cool_widgets.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -161,17 +162,12 @@ class _KeyboardShortcutsPageState extends State<KeyboardShortcutsPage> {
             ? Brightness.dark
             : Brightness.light,
       ),
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('键盘快捷键'),
-          actions: [
-            TextButton(
-              key: const ValueKey('shortcut_reset_all'),
-              onPressed: _resetAll,
-              child: const Text('恢复默认'),
-            ),
-            const SizedBox(width: 8),
-          ],
+      child: CoolSettingsScaffold(
+        title: '键盘快捷键',
+        trailing: TextButton(
+          key: const ValueKey('shortcut_reset_all'),
+          onPressed: _resetAll,
+          child: const Text('恢复默认'),
         ),
         body: AnimatedBuilder(
           animation: Listenable.merge([

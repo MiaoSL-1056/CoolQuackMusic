@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../cool/cool_widgets.dart';
 
 import '../../controllers/theme_controller.dart';
 import 'package:flutter/services.dart';
@@ -26,8 +27,9 @@ class AudioInterruptionSettingsPage extends StatelessWidget {
             : Brightness.light,
       ),
       child: Scaffold(
-        appBar: AppBar(title: const Text('后台打断机制')),
-        body: AnimatedBuilder(
+        body: CoolSettingsScaffold(
+          title: '后台打断机制',
+          body: AnimatedBuilder(
           animation: player,
           builder: (context, _) {
             return ListView(
@@ -161,6 +163,7 @@ class AudioInterruptionSettingsPage extends StatelessWidget {
               ],
             );
           },
+          ),
         ),
       ),
     );

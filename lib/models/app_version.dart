@@ -129,7 +129,7 @@ class AppVersionInfo {
           ? AppUpdatePlatform.linux.apiValue
           : AppUpdatePlatform.android.apiValue,
       versionName: versionName.isEmpty ? rawTag : versionName,
-      versionCode: semverToCode(versionName),
+      versionCode: appVersionCodeFor(versionName),
       updateContent: asString(json['body']) ?? '',
       downloadUrl: picked.isNotEmpty ? picked : releasePageUrl,
       forceUpdate: false,
@@ -327,6 +327,25 @@ int semverToCode(String version) {
 const int _kMajorStride = 1000000;
 const int _kMinorStride = 1000;
 const int _kResetVersionOffset = 10000000;
+
+/// 远端版本（Release tag / Atom 标题）换算成与当前包可直接比较的版本码。
+///
+/// 1.1.5 起正式版本号不再带 `(旧号)` 括号，但版本码仍沿用重置代偏移
+///（`AppConfig.appVersionCode`，如 `11001005`）。若远端纯语义化版本直接走
+/// [semverToCode]，算出来是不带偏移的 `1001005`，会恒小于当前包、被判成
+/// "没有更新"。因此重置代版本线内一律补上重置代偏移；历史带括号的 tag
+/// 由 [semverToCode] 自身处理，不重复加。
+@visibleForTesting
+int appVersionCodeFor(String version) {
+  final parts = _semverParts(version);
+  final offset = parts[0] == 1 && parts[1] == 1
+      ? _kResetVersionOffset
+      : (_isResetGeneration(version) ? _kResetVersionOffset : 0);
+  return offset +
+      parts[0] * _kMajorStride +
+      parts[1] * _kMinorStride +
+      parts[2];
+}
 
 int normalizedVersionCode(Object? value) {
   if (value == null) {

@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 
 import '../../controllers/auth_controller.dart';
 import '../../controllers/download_controller.dart';
@@ -23,10 +25,12 @@ import '../widgets/locate_current_song_button.dart';
 import '../widgets/artwork.dart';
 import '../widgets/queue_sheet.dart';
 import 'cool_collection_page.dart';
+import 'cool_glass_scope.dart';
 import 'cool_downloads_page.dart';
 import 'cool_guest_page.dart';
 import 'cool_library_page.dart';
 import 'cool_local_page.dart';
+import 'cool_theme.dart';
 import 'cool_widgets.dart';
 
 /// CoolQuack 壳层。
@@ -92,9 +96,9 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
   bool _playerOpen = false;
   bool _hideMiniBehindPlayer = false;
   int _tabMotionRevision = 0;
-  late final AnimationController _morph = AnimationController(
+  late final AnimationController _morph = AnimationController.unbounded(
     vsync: this,
-    duration: const Duration(milliseconds: 260),
+    value: 0,
   )..addListener(() => _miniLift.value = _morph.value);
 
   static const double _sideW = 220;
@@ -273,8 +277,7 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
 
   Future<void> _animateMorphTo(
     double target, {
-    Duration duration = const Duration(milliseconds: 260),
-    Curve curve = Curves.easeOutCubic,
+    double velocity = 0,
   }) async {
     _morph.stop();
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
@@ -283,9 +286,15 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
       return;
     }
     _morph.value = _miniLift.value;
-    _morph.duration = duration;
+    // 带速度的欠阻尼弹簧：松手后自然延续手指速度，中途可被新拖拽打断。
+    final simulation = SpringSimulation(
+      SpringDescription(mass: 1, stiffness: 260, damping: 26),
+      _miniLift.value,
+      target,
+      velocity,
+    );
     try {
-      await _morph.animateTo(target, duration: duration, curve: curve).orCancel;
+      await _morph.animateWith(simulation).orCancel;
     } on TickerCanceled {
       // 手势中途接管时由新的动画继续。
     }
@@ -332,7 +341,7 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
       await _pushPlayer();
       return;
     }
-    await _animateMorphTo(1, duration: const Duration(milliseconds: 260));
+    await _animateMorphTo(1);
     if (mounted && !_miniDragging) await _pushPlayer();
   }
 
@@ -354,24 +363,28 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
     final size = MediaQuery.sizeOf(context);
     final bottom = MediaQuery.paddingOf(context).bottom;
     final travel = math.max(160.0, size.height - bottom - 76);
-    final next = (_miniLift.value - (details.primaryDelta ?? 0) / travel).clamp(
-      0.0,
-      1.0,
-    );
+    final delta = details.primaryDelta ?? 0;
+    final next = (_miniLift.value - delta / travel).clamp(0.0, 1.0);
     _miniLift.value = next;
   }
 
   void _onMiniDragEnd(DragEndDetails details) {
     if (!_miniDragging) return;
-    final velocity = details.primaryVelocity ?? 0;
-    final shouldOpen = _miniLift.value > .22 || velocity < -320;
+    final velocityPx = details.primaryVelocity ?? 0;
+    final travel = math.max(160.0, MediaQuery.sizeOf(context).height - 76);
+    final normalizedVelocity = -velocityPx / travel;
+    final shouldOpen =
+        _miniLift.value > .30 || normalizedVelocity > 1.25;
     _miniDragging = false;
     if (shouldOpen) {
-      _animateMorphTo(1, duration: const Duration(milliseconds: 220)).then((_) {
+      _animateMorphTo(1, velocity: normalizedVelocity).then((_) {
         if (mounted && !_miniDragging) _pushPlayer();
       });
     } else {
-      _animateMorphTo(0, duration: const Duration(milliseconds: 200));
+      _animateMorphTo(
+        0,
+        velocity: normalizedVelocity < 0 ? normalizedVelocity : 0,
+      );
     }
   }
 
@@ -681,55 +694,64 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
     final coverRadius = 23 + (target.coverRadius - 23) * p;
     final radius = 32 * (1 - p);
     final rowOpacity = (1 - p * 2.1).clamp(0.0, 1.0);
-    final glassColor = dark ? const Color(0x9915171B) : const Color(0x99F5F7FA);
-    final surfaceColor = Color.lerp(
-      glassColor,
-      Colors.black,
-      Curves.easeIn.transform(p),
-    )!;
+    final surfaceOpacity = Curves.easeIn.transform(p.clamp(0.0, 1.0));
 
-    final content = Stack(
-      fit: StackFit.expand,
-      children: [
-        Positioned.fill(child: ColoredBox(color: surfaceColor)),
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          height: 64,
-          child: IgnorePointer(
-            ignoring: p > .44,
-            child: Opacity(
-              opacity: rowOpacity,
-              child: _miniRow(context, song, scheme),
-            ),
-          ),
+    final cover = Positioned.fromRect(
+      rect: coverRect,
+      child: Hero(
+        tag: 'player_cover',
+        child: Artwork(
+          url: song.coverUrl,
+          size: 320,
+          borderRadius: coverRadius,
         ),
-        Positioned.fromRect(
-          rect: coverRect,
-          child: Hero(
-            tag: 'player_cover',
-            child: Artwork(
-              url: song.coverUrl,
-              size: 320,
-              borderRadius: coverRadius,
-            ),
-          ),
-        ),
-      ],
+      ),
     );
-
+    final row = Positioned(
+      left: 0,
+      right: 0,
+      bottom: 0,
+      height: 64,
+      child: IgnorePointer(
+        ignoring: p > .44,
+        child: Opacity(
+          opacity: rowOpacity,
+          child: _miniRow(context, song, scheme),
+        ),
+      ),
+    );
+    final glass = CqGlassScope.glassEnabledOf(context);
     final Widget panel = ClipRRect(
       borderRadius: BorderRadius.circular(radius),
-      child: p >= .995
-          ? content
-          : BackdropFilter(
-              filter: ImageFilter.blur(
-                sigmaX: 20 * (1 - p),
-                sigmaY: 20 * (1 - p),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (surfaceOpacity > .001)
+            Opacity(
+              opacity: surfaceOpacity,
+              child: ColoredBox(
+                color: dark ? Colors.black : const Color(0xFF06070A),
               ),
-              child: content,
             ),
+          // 真实液态玻璃底层：整个拖动过程中保留折射/着色，不退化成普通磨砂。
+          Positioned.fill(
+            child: GlassContainer(
+              useOwnLayer: true,
+              allowElevation: false,
+              glowIntensity: 0,
+              quality: glass ? coolGlassQuality : GlassQuality.minimal,
+              settings: glass
+                  ? coolGlassSettings(context)
+                  : coolFrostedSettings(context),
+              shape: LiquidRoundedSuperellipse(borderRadius: radius),
+              clipBehavior: Clip.antiAlias,
+              child: const SizedBox.expand(),
+            ),
+          ),
+          row,
+          cover,
+        ],
+      ),
     );
 
     return GestureDetector(
@@ -822,9 +844,10 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
         child: SizedBox(
           width: _sideW,
           height: double.infinity,
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-            child: ColoredBox(
+          child: ClipRect(
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+              child: ColoredBox(
               color: Theme.of(context).brightness == Brightness.dark
                   ? const Color(0xE615171B)
                   : const Color(0xE6F5F7FA),
@@ -964,6 +987,7 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
                   ),
                 ),
               ),
+            ),
             ),
           ),
         ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../services/notification_button_slots.dart';
+import '../cool/cool_sheet.dart';
 import '../widgets/toast.dart';
 import 'settings_widgets.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
@@ -29,64 +30,66 @@ class _NotificationButtonsSettingsState
   Future<void> _pick() async {
     if (_saving) return;
     var slots = NotificationButtonSlots.current.value;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showCoolDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
-          title: const Text('通知栏按钮'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+        builder: (dialogContext, setDialogState) => CoolDialogPanel(
+          title: '通知栏按钮',
+          maxWidth: 520,
+          children: [
+            const Text('中间固定是 上一首 / 播放 / 下一首，两侧各放一个；选另一侧正占用的按钮会自动对调'),
+            const SizedBox(height: 12),
+            _NotificationPreview(slots: slots),
+            const SizedBox(height: 12),
+            Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('中间固定是 上一首 / 播放 / 下一首，两侧各放一个；选另一侧正占用的按钮会自动对调'),
-                const SizedBox(height: 12),
-                _NotificationPreview(slots: slots),
-                const SizedBox(height: 12),
-                // 两组并排：高度只有竖排的一半（横屏/小屏不滚动就能看完），
-                // 而且「左侧」就摆在预览的左边，不用再解释指的是哪边。
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: _slotGroup(
-                        title: '左侧',
-                        selected: slots.left,
-                        select: (action) => setDialogState(
-                          () => slots = NotificationButtonSlots.resolve(
-                            slots,
-                            isLeft: true,
-                            action: action,
-                          ),
-                        ),
+                Expanded(
+                  child: _slotGroup(
+                    title: '左侧',
+                    selected: slots.left,
+                    select: (action) => setDialogState(
+                      () => slots = NotificationButtonSlots.resolve(
+                        slots,
+                        isLeft: true,
+                        action: action,
                       ),
                     ),
-                    Expanded(
-                      child: _slotGroup(
-                        title: '右侧',
-                        selected: slots.right,
-                        select: (action) => setDialogState(
-                          () => slots = NotificationButtonSlots.resolve(
-                            slots,
-                            isLeft: false,
-                            action: action,
-                          ),
-                        ),
+                  ),
+                ),
+                Expanded(
+                  child: _slotGroup(
+                    title: '右侧',
+                    selected: slots.right,
+                    select: (action) => setDialogState(
+                      () => slots = NotificationButtonSlots.resolve(
+                        slots,
+                        isLeft: false,
+                        action: action,
                       ),
                     ),
-                  ],
+                  ),
                 ),
               ],
             ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('取消'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('确定'),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                Expanded(
+                  child: CoolDialogButton(
+                    label: '取消',
+                    onPressed: () => Navigator.of(dialogContext).pop(false),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: CoolDialogButton(
+                    label: '确定',
+                    primary: true,
+                    onPressed: () => Navigator.of(dialogContext).pop(true),
+                  ),
+                ),
+              ],
             ),
           ],
         ),

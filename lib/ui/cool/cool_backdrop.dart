@@ -33,7 +33,9 @@ class CoolBackdrop extends StatelessWidget {
         final imagePath = tc.backgroundImagePath;
         final showImage =
             tc.backgroundEnabled && imagePath != null && imagePath.isNotEmpty;
-        return DecoratedBox(
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 280),
+          curve: Curves.easeOutCubic,
           decoration: BoxDecoration(
             color: dark ? Colors.black : const Color(0xFFF4F6FB),
           ),
@@ -49,7 +51,9 @@ class CoolBackdrop extends StatelessWidget {
                   ),
                 ),
                 Positioned.fill(
-                  child: ColoredBox(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 280),
+                    curve: Curves.easeOutCubic,
                     color: coolBackdropScrimColor(
                       Theme.of(context).brightness,
                       tc.backgroundOpacity,

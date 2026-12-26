@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../../ui/cool/cool_widgets.dart';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -46,8 +47,8 @@ class _SourceManagerPageState extends State<SourceManagerPage> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final list = _manager.adapters;
-    return Scaffold(
-      appBar: AppBar(title: const Text('音乐源')),
+    return CoolSettingsScaffold(
+      title: '音乐源',
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [

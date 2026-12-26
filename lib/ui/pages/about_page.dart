@@ -272,7 +272,7 @@ class _AboutRepoLink extends StatelessWidget {
   const _AboutRepoLink();
 
   static const String url = 'https://github.com/MiaoSL-1056/CoolQuackMusic';
-  static const String display = 'MiaoSL-1056/CoolQuackMusic';
+  static const String display = 'CoolQuackMusic';
 
   @override
   Widget build(BuildContext context) {
@@ -378,7 +378,7 @@ class ChangelogVersion {
         }
         final header = line.substring(3).trim();
         final match = RegExp(
-          r'(v\d+\.\d+(?:\.\d+)?(?:\(\d+\))?)(.*)',
+          r'(v\d+(?:\.\d+)+(?:\(\d+\))?)(.*)',
         ).firstMatch(header);
         currentVersion = {
           'version': match?.group(1) ?? header,
@@ -432,10 +432,16 @@ class ChangelogVersion {
   /// 版本号比较（`v1.2.3` / `v1.1.4(33)` 形态，段数不足按 0 补）：
   /// a > b 返回正数、相等 0、a < b 返回负数。
   ///
-  /// 带括号的重置代版本固定高于非重置代；括号与后续非数字后缀不参与段比较。
+  /// 括号内的旧版本号仅作展示映射，不参与段比较；1.1.x 重置代版本线
+  ///（含无括号的 1.1.5 起版本）视为高于旧版本线，避免 `v1.1.6` 被
+  /// `v1.31` 按数值比较误判为更旧而从关于页截掉。
   static int _compareVersions(String a, String b) {
-    bool isReset(String version) =>
-        RegExp(r'\(\d+\)\s*$').hasMatch(version.trim());
+    // 1.1.4(33) 起的重置代版本线；更老的 v1.1 / v1.1.1 / v1.1.2 属于
+    // 历史旧线，不能按重置代抬到 v1.31 之上。
+    final resetLine = RegExp(
+      r'^[vV]?1\.1\.(?:4(?:\(\d+\))?|[5-9]|[1-9][0-9]+)\s*$',
+    );
+    bool isReset(String version) => resetLine.hasMatch(version.trim());
     if (isReset(a) != isReset(b)) return isReset(a) ? 1 : -1;
     List<int> segments(String version) {
       final core = version
@@ -463,7 +469,15 @@ class ChangelogVersion {
 /// 与根目录 [update.md] 同步维护：发版时两处都要加上本版条目。
 const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
-    tag: 'v1.1.5(33)',
+    tag: 'v1.1.6',
+    expanded: true,
+    body:
+        '添加设置二级页液态玻璃顶栏、统一圆角大按钮弹窗与主题切换淡入淡出功能\n'
+        '添加胶囊展开跟手弹簧动画、真实液态玻璃与侧栏不模糊主界面功能\n'
+        '移除更新日志卡片边框、浅色背景与历史日志截断的问题',
+  ),
+  _ChangelogVersion(
+    tag: 'v1.1.5',
     expanded: true,
     body:
         '添加侧栏无框极简样式、普通放大镜搜索按钮与本地极简列表功能\n'
@@ -811,6 +825,8 @@ class _ChangelogVersion {
 ///
 /// 最新版本用 [featured] 突出（主色描边、主色标题、展开态标签），历史版本
 /// 各自独立折叠，不再把所有历史塞进同一个大 ExpansionTile。
+/// 单个版本的更新日志条目：无卡片边框、无浅色底，直接展示文本，
+/// 点击标题行可展开/收起本版正文。
 class _ChangelogVersionCard extends StatefulWidget {
   const _ChangelogVersionCard({
     required this.entry,
@@ -833,186 +849,96 @@ class _ChangelogVersionCardState extends State<_ChangelogVersionCard> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    final cool = ThemeController.instance.isCoolQuack;
-    final featured = widget.featured;
-    final headerColor = featured
-        ? cool
-              ? scheme.primary.withValues(alpha: .12)
-              : Color.alphaBlend(
-                  scheme.primary.withValues(alpha: .10),
-                  scheme.surface,
-                )
-        : Colors.transparent;
-    final card = Material(
-      color: cool ? Colors.transparent : scheme.surface,
-      shape: RoundedSuperellipseBorder(
-        borderRadius: BorderRadius.circular(featured ? 30 : 26),
-        side: BorderSide(
-          color: featured
-              ? scheme.primary.withValues(alpha: .38)
-              : scheme.outlineVariant.withValues(alpha: .8),
-          width: featured ? 1.2 : 1,
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Material(
-            color: headerColor,
-            child: InkWell(
-              onTap: () {
-                setState(() => _expanded = !_expanded);
-              },
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  featured ? 16 : 14,
-                  featured ? 15 : 12,
-                  10,
-                  featured ? 13 : 10,
-                ),
-                child: Row(
-                  children: [
-                    if (featured) ...[
-                      Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          color: scheme.primary.withValues(alpha: .14),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          Icons.auto_awesome_rounded,
-                          size: 18,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          button: true,
+          expanded: _expanded,
+          label: _expanded ? '收起本版本更新内容' : '查看本版本更新内容',
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => setState(() => _expanded = !_expanded),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+              child: Row(
+                children: [
+                  Text(
+                    widget.entry.tag,
+                    style: textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: widget.featured
+                          ? scheme.primary
+                          : scheme.onSurface,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  if (widget.featured)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: scheme.primary.withValues(alpha: .14),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        '当前版本',
+                        style: textTheme.labelSmall?.copyWith(
                           color: scheme.primary,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
-                      const SizedBox(width: 12),
-                    ],
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  widget.entry.tag,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style:
-                                      (featured
-                                              ? textTheme.titleLarge
-                                              : textTheme.titleSmall)
-                                          ?.copyWith(
-                                            fontWeight: FontWeight.w700,
-                                            color: featured
-                                                ? scheme.primary
-                                                : scheme.onSurface,
-                                          ),
-                                ),
-                              ),
-                              if (featured) ...[
-                                const SizedBox(width: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 7,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: scheme.primary.withValues(
-                                      alpha: .14,
-                                    ),
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                  child: Text(
-                                    '最新版本',
-                                    style: textTheme.labelSmall?.copyWith(
-                                      color: scheme.primary,
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            featured
-                                ? '当前版本更新内容'
-                                : _expanded
-                                ? '收起本版本更新内容'
-                                : '查看本版本更新内容',
-                            style: textTheme.labelSmall?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                              fontSize: 11.5,
-                            ),
-                          ),
-                        ],
-                      ),
                     ),
-                    const SizedBox(width: 6),
-                    AnimatedRotation(
-                      turns: _expanded ? .5 : 0,
-                      duration: const Duration(milliseconds: 180),
-                      curve: Curves.easeOutCubic,
-                      child: Icon(
-                        Icons.expand_more_rounded,
-                        size: 22,
-                        color: scheme.onSurfaceVariant,
-                      ),
+                  const Spacer(),
+                  Text(
+                    _expanded ? '收起' : '展开',
+                    style: textTheme.labelSmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      fontSize: 11.5,
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 4),
+                  AnimatedRotation(
+                    turns: _expanded ? .5 : 0,
+                    duration: const Duration(milliseconds: 180),
+                    curve: Curves.easeOutCubic,
+                    child: Icon(
+                      Icons.expand_more_rounded,
+                      size: 21,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-          AnimatedSize(
-            duration: const Duration(milliseconds: 180),
-            curve: Curves.easeOutCubic,
-            alignment: Alignment.topCenter,
-            child: _expanded
-                ? Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Divider(
-                          height: 1,
-                          color: scheme.outlineVariant.withValues(alpha: .8),
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          widget.entry.body,
-                          style:
-                              (featured
-                                      ? textTheme.bodyMedium
-                                      : textTheme.bodySmall)
-                                  ?.copyWith(
-                                    color: scheme.onSurfaceVariant,
-                                    height: 1.6,
-                                  ),
-                        ),
-                      ],
-                    ),
-                  )
-                : const SizedBox.shrink(),
+        ),
+        AnimatedCrossFade(
+          firstChild: const SizedBox(width: double.infinity),
+          secondChild: Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 16),
+            child: Text(
+              widget.entry.body,
+              style: textTheme.bodyMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
+                height: 1.65,
+              ),
+            ),
           ),
-        ],
-      ),
+          crossFadeState: _expanded
+              ? CrossFadeState.showSecond
+              : CrossFadeState.showFirst,
+          duration: const Duration(milliseconds: 180),
+          sizeCurve: Curves.easeOutCubic,
+        ),
+      ],
     );
-    return cool
-        ? CoolGlassPanel(
-            radius: featured ? 30 : 26,
-            scrollSafe: true,
-            child: card,
-          )
-        : card;
   }
 }
 
-/// 关于页菜单容器：白色圆角卡片，条目左文字、右跳转/外链图标。
 class _AboutMenuCard extends StatelessWidget {
   const _AboutMenuCard({required this.children});
 
@@ -1160,131 +1086,6 @@ class _AboutFooter extends StatelessWidget {
   }
 }
 
-/// 历史版本列表：用一个表面承载所有版本行，行间细分隔线，避免几十张
-/// 独立描边卡片把页面堆成“卡片墙”。
-class _ChangelogHistoryList extends StatelessWidget {
-  const _ChangelogHistoryList({required this.entries});
-
-  final List<_ChangelogVersion> entries;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final cool = ThemeController.instance.isCoolQuack;
-    final content = Material(
-      color: cool ? Colors.transparent : scheme.surface,
-      shape: RoundedSuperellipseBorder(
-        borderRadius: BorderRadius.circular(28),
-        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: .8)),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          for (var i = 0; i < entries.length; i++) ...[
-            if (i > 0)
-              Divider(
-                height: 1,
-                indent: 16,
-                endIndent: 16,
-                color: scheme.outlineVariant.withValues(alpha: .55),
-              ),
-            _ChangelogHistoryRow(entry: entries[i]),
-          ],
-        ],
-      ),
-    );
-    return cool
-        ? CoolGlassPanel(radius: 28, scrollSafe: true, child: content)
-        : content;
-  }
-}
-
-class _ChangelogHistoryRow extends StatefulWidget {
-  const _ChangelogHistoryRow({required this.entry});
-
-  final _ChangelogVersion entry;
-
-  @override
-  State<_ChangelogHistoryRow> createState() => _ChangelogHistoryRowState();
-}
-
-class _ChangelogHistoryRowState extends State<_ChangelogHistoryRow> {
-  bool _expanded = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        InkWell(
-          onTap: () {
-            setState(() => _expanded = !_expanded);
-          },
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-            child: Row(
-              children: [
-                Text(
-                  widget.entry.tag,
-                  style: textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const Spacer(),
-                Text(
-                  _expanded ? '收起' : '查看',
-                  style: textTheme.labelSmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                    fontSize: 11.5,
-                  ),
-                ),
-                const SizedBox(width: 4),
-                AnimatedRotation(
-                  turns: _expanded ? .5 : 0,
-                  duration: const Duration(milliseconds: 180),
-                  curve: Curves.easeOutCubic,
-                  child: Icon(
-                    Icons.expand_more_rounded,
-                    size: 21,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        AnimatedSize(
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOutCubic,
-          alignment: Alignment.topCenter,
-          child: _expanded
-              ? Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 15),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          widget.entry.body,
-                          style: textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                            height: 1.6,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-              : const SizedBox.shrink(),
-        ),
-      ],
-    );
-  }
-}
-
 /// 更新日志二级页：展示当前版本与历史版本详情。
 class _AboutChangelogPage extends StatelessWidget {
   const _AboutChangelogPage();
@@ -1294,85 +1095,58 @@ class _AboutChangelogPage extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final cool = ThemeController.instance.isCoolQuack;
-    // 关于页只铺最近六个整理过的版本，避免把旧版流水账全部堆在页面上。
-    final shown = _aboutChangelog.take(6).toList();
-    final latest = shown.isEmpty ? null : shown.first;
-    final history = shown.length > 1
-        ? shown.sublist(1)
-        : const <_ChangelogVersion>[];
+    final entries = _aboutChangelog;
     final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
-    final hasGlobalBackground =
-        ThemeController.instance.backgroundEnabled &&
-        ThemeController.instance.backgroundImagePath != null;
+    final content = ListView(
+      padding: EdgeInsets.fromLTRB(16, 16, 16, bottomInset + 28 + (cool ? 96 : 0)),
+      children: [
+        if (entries.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 48),
+            child: Text(
+              '暂无更新日志',
+              textAlign: TextAlign.center,
+              style: textTheme.bodyMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        for (var i = 0; i < entries.length; i++) ...[
+          if (i > 0)
+            Divider(
+              height: 1,
+              color: scheme.outlineVariant.withValues(alpha: .28),
+            ),
+          _ChangelogVersionCard(
+            entry: entries[i],
+            featured: i == 0,
+            initiallyExpanded: i == 0,
+          ),
+        ],
+      ],
+    );
     return Scaffold(
-      // CQ 或启用自定义背景时透出全局背景；卡片自身仍有不透明表面保证
-      // 更新日志文字清晰。
-      backgroundColor: cool || hasGlobalBackground
-          ? Colors.transparent
-          : scheme.surface,
-      appBar: AppBar(
-        title: cool
-            ? CoolGlassPanel(
-                height: 44,
-                radius: 22,
-                scrollSafe: true,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                child: const Text('更新日志'),
-              )
-            : const Text('更新日志'),
-        backgroundColor: cool ? Colors.transparent : scheme.surface,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-      ),
-      body: ListView(
-        padding: EdgeInsets.fromLTRB(
-          16,
-          16,
-          16,
-          bottomInset + 28 + (cool ? 96 : 0),
-        ),
+      backgroundColor: cool ? Colors.transparent : scheme.surface,
+      body: Stack(
         children: [
-          if (latest == null)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 48),
-              child: Text(
-                '暂无更新日志',
-                textAlign: TextAlign.center,
-                style: textTheme.bodyMedium?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
+          Positioned.fill(
+            child: Padding(
+              padding: EdgeInsets.only(
+                top: cool ? MediaQuery.paddingOf(context).top + 66 : 0,
+              ),
+              child: content,
+            ),
+          ),
+          if (cool)
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: CoolFloatingTopBar(
+                title: '更新日志',
+                onBack: () => Navigator.of(context).maybePop(),
               ),
             ),
-          if (latest != null)
-            _ChangelogVersionCard(
-              entry: latest,
-              featured: true,
-              initiallyExpanded: true,
-            ),
-          if (history.isNotEmpty) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 26, 4, 10),
-              child: Row(
-                children: [
-                  Text(
-                    '历史日志',
-                    style: textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const Spacer(),
-                  Text(
-                    '${history.length} 个版本',
-                    style: textTheme.labelSmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                      fontSize: 12,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            _ChangelogHistoryList(entries: history),
-          ],
         ],
       ),
     );

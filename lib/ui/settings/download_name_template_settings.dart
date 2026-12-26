@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../services/download_service.dart';
+import '../cool/cool_sheet.dart';
 import '../widgets/toast.dart';
 import 'settings_widgets.dart';
 
@@ -42,48 +43,27 @@ class _DownloadNameTemplateSettingsState
 
   Future<void> _selectTemplate() async {
     if (_saving) return;
-    final selected = await showDialog<DownloadNameTemplate>(
+    final selected = await showCoolDialog<DownloadNameTemplate>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('下载文件名'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              RadioGroup<DownloadNameTemplate>(
-                groupValue: _template,
-                onChanged: (value) {
-                  if (value == null) return;
-                  Navigator.of(dialogContext).pop(value);
-                },
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final template in DownloadNameTemplate.values)
-                      RadioListTile<DownloadNameTemplate>(
-                        value: template,
-                        title: Text(template.label),
-                        subtitle: Text(
-                          '示例：${template.example}'
-                          '${template == DownloadNameTemplate.artistTitle ? '（默认）' : ''}',
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              // 生效范围对四个模板都一样：列在选项外提示一次，不在每条里重复。
-              const Padding(
-                padding: EdgeInsets.fromLTRB(24, 4, 24, 0),
-                child: Text('仅对新下载生效，已下载文件不改名'),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('取消'),
+      builder: (dialogContext) => CoolDialogPanel(
+        title: '下载文件名',
+        children: [
+          for (final template in DownloadNameTemplate.values) ...[
+            CoolDialogButton(
+              label: template.label,
+              icon: template == _template
+                  ? Icons.radio_button_checked_rounded
+                  : Icons.radio_button_off_rounded,
+              onPressed: () => Navigator.of(dialogContext).pop(template),
+            ),
+            const SizedBox(height: 10),
+          ],
+          const SizedBox(height: 4),
+          Text(
+            '仅对新下载生效，已下载文件不改名',
+            style: Theme.of(dialogContext).textTheme.bodySmall?.copyWith(
+              color: Theme.of(dialogContext).colorScheme.onSurfaceVariant,
+            ),
           ),
         ],
       ),

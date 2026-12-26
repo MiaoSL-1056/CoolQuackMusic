@@ -6,6 +6,7 @@ import 'desktop_anchored_menu.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
 import '../cool/cool_sheet.dart';
+import '../cool/cool_widgets.dart';
 Future<AudioQuality?> showAudioQualitySheet({
   required BuildContext context,
   required AudioQuality selected,
@@ -45,81 +46,32 @@ Future<AudioQuality?> showAudioQualitySheet({
       );
     }
 
-    return showDialog<AudioQuality>(
+    return showCoolDialog<AudioQuality>(
       context: context,
-      builder: (dialogContext) {
-        final colorScheme = Theme.of(dialogContext).colorScheme;
-        return Dialog(
-          backgroundColor: colorScheme.surface,
-          shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(28)),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 400),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        title,
-                        style: Theme.of(dialogContext).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.close_rounded),
-                        tooltip: '关闭',
-                        onPressed: () => Navigator.of(dialogContext).pop(),
-                      ),
-                    ],
-                  ),
-                  if (subtitle != null) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      subtitle,
-                      style: Theme.of(dialogContext).textTheme.bodyMedium?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 16),
-                  Material(
-                    color: colorScheme.surfaceContainer,
-                    borderRadius: BorderRadius.circular(28),
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(
-                      children: [
-                        for (final quality in AudioQuality.values) ...[
-                          ListTile(
-                            onTap: () => Navigator.of(dialogContext).pop(quality),
-                            leading: Icon(_iconForQuality(quality)),
-                            title: Text(quality.label),
-                            subtitle: Text(quality.badge),
-                            trailing: selected == quality
-                                ? Icon(
-                                    Icons.check_rounded,
-                                    color: colorScheme.primary,
-                                  )
-                                : null,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                            ),
-                          ),
-                          if (quality != AudioQuality.values.last)
-                            const Divider(height: 1, indent: 58),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
+      builder: (dialogContext) => CoolDialogPanel(
+        title: title,
+        children: [
+          if (subtitle != null) ...[
+            Text(
+              subtitle,
+              style: Theme.of(dialogContext).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(dialogContext).colorScheme.onSurfaceVariant,
               ),
             ),
-          ),
-        );
-      },
+            const SizedBox(height: 12),
+          ],
+          for (final quality in AudioQuality.values) ...[
+            CoolDialogButton(
+              label: '${quality.label} · ${quality.badge}',
+              icon: quality == selected
+                  ? Icons.radio_button_checked_rounded
+                  : Icons.radio_button_off_rounded,
+              onPressed: () => Navigator.of(dialogContext).pop(quality),
+            ),
+            const SizedBox(height: 10),
+          ],
+        ],
+      ),
     );
   }
 

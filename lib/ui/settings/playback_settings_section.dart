@@ -15,6 +15,8 @@ import '../pages/desktop_lyrics_settings_page.dart';
 import '../pages/playback_history_page.dart';
 import '../pages/playback_stats_page.dart';
 import '../pages/status_bar_lyrics_settings_page.dart';
+import '../cool/cool_sheet.dart';
+import '../cool/cool_widgets.dart';
 import '../widgets/audio_effects_sheet.dart';
 import '../widgets/toast.dart';
 import 'notification_buttons_settings.dart';
@@ -101,34 +103,23 @@ class PlaybackSettingsSection extends StatelessWidget {
     BuildContext context,
     PlayerController player,
   ) async {
-    final selected = await showDialog<String>(
+    final selected = await showCoolDialog<String>(
       context: context,
-      builder: (dialogContext) {
-        SimpleDialogOption option(String value) {
-          final active = player.voiceSearchMode == value;
-          return SimpleDialogOption(
-            onPressed: () => Navigator.of(dialogContext).pop(value),
-            child: Row(
-              children: [
-                Icon(
-                  active ? Icons.radio_button_checked : Icons.radio_button_off,
-                  size: 20,
-                  color: active
-                      ? Theme.of(dialogContext).colorScheme.primary
-                      : Theme.of(dialogContext).colorScheme.outline,
-                ),
-                const SizedBox(width: 12),
-                Expanded(child: Text(_voiceSearchModeLabel(value))),
-              ],
+      builder: (dialogContext) => CoolDialogPanel(
+        title: '语音点歌',
+        children: [
+          for (final value in const ['all', 'first']) ...[
+            CoolDialogButton(
+              label: _voiceSearchModeLabel(value),
+              icon: player.voiceSearchMode == value
+                  ? Icons.radio_button_checked_rounded
+                  : Icons.radio_button_off_rounded,
+              onPressed: () => Navigator.of(dialogContext).pop(value),
             ),
-          );
-        }
-
-        return SimpleDialog(
-          title: const Text('语音点歌'),
-          children: [option('all'), option('first')],
-        );
-      },
+            const SizedBox(height: 10),
+          ],
+        ],
+      ),
     );
     if (selected != null) {
       await player.setVoiceSearchMode(selected);

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../cool/cool_widgets.dart';
+import '../../controllers/theme_controller.dart';
 
 import '../../controllers/auth_controller.dart';
 import '../../controllers/player_controller.dart';
@@ -96,77 +98,102 @@ class _PlaybackHistoryPageState extends State<PlaybackHistoryPage> {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     final colorScheme = Theme.of(context).colorScheme;
 
-    return Scaffold(
-      body: AdaptiveContentPadding(
-        child: Stack(
-          children: [
-            FutureBuilder<List<Song>>(
-              future: _future,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState != ConnectionState.done) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                if (snapshot.hasError) {
-                  return CustomScrollView(
-                    slivers: [
-                      _buildAppBar(context, colorScheme, 0),
-                      SliverFillRemaining(
-                        hasScrollBody: false,
-                        child: _EmptyOrError(
-                          icon: Icons.error_outline_rounded,
-                          title: '加载失败',
-                          message: '请检查网络后重试',
-                          onRetry: _reload,
-                        ),
-                      ),
-                    ],
-                  );
-                }
-                final songs = snapshot.data ?? const <Song>[];
+    final cool = ThemeController.instance.isCoolQuack;
+    final content = AdaptiveContentPadding(
+      child: Stack(
+        children: [
+          FutureBuilder<List<Song>>(
+            future: _future,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snapshot.hasError) {
                 return CustomScrollView(
                   slivers: [
-                    _buildAppBar(context, colorScheme, songs.length),
-                    if (songs.isEmpty)
-                      const SliverFillRemaining(
-                        hasScrollBody: false,
-                        child: _EmptyOrError(
-                          icon: Icons.history_rounded,
-                          title: '还没有播放记录',
-                          message: '播放过的歌曲会显示在这里',
-                        ),
-                      )
-                    else
-                      SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(0, 4, 0, 12),
-                        sliver: SliverList.separated(
-                          itemCount: songs.length,
-                          separatorBuilder: (_, _) => const SizedBox(height: 2),
-                          itemBuilder: (context, index) {
-                            final song = songs[index];
-                            return _HistorySongRow(
-                              song: song,
-                              player: widget.player,
-                              onTap: () => _play(song, songs),
-                              onAddToPlaylist: () => _addSongToPlaylist(song),
-                              onViewArtist: () => _openArtist(song),
-                            );
-                          },
-                        ),
+                    if (!cool) _buildAppBar(context, colorScheme, 0),
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: _EmptyOrError(
+                        icon: Icons.error_outline_rounded,
+                        title: '加载失败',
+                        message: '请检查网络后重试',
+                        onRetry: _reload,
                       ),
+                    ),
                   ],
                 );
-              },
-            ),
+              }
+              final songs = snapshot.data ?? const <Song>[];
+              return CustomScrollView(
+                slivers: [
+                  if (!cool) _buildAppBar(context, colorScheme, songs.length),
+                  if (songs.isEmpty)
+                    const SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: _EmptyOrError(
+                        icon: Icons.history_rounded,
+                        title: '还没有播放记录',
+                        message: '播放过的歌曲会显示在这里',
+                      ),
+                    )
+                  else
+                    SliverPadding(
+                      padding: EdgeInsets.fromLTRB(
+                        0,
+                        cool ? MediaQuery.paddingOf(context).top + 66 : 4,
+                        0,
+                        92,
+                      ),
+                      sliver: SliverList.separated(
+                        itemCount: songs.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 2),
+                        itemBuilder: (context, index) {
+                          final song = songs[index];
+                          return _HistorySongRow(
+                            song: song,
+                            player: widget.player,
+                            onTap: () => _play(song, songs),
+                            onAddToPlaylist: () => _addSongToPlaylist(song),
+                            onViewArtist: () => _openArtist(song),
+                          );
+                        },
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: bottomInset + 10,
+            child: MiniPlayerSlot(player: widget.player, auth: widget.auth),
+          ),
+          if (cool)
             Positioned(
+              top: 0,
               left: 0,
               right: 0,
-              bottom: bottomInset + 10,
-              child: MiniPlayerSlot(player: widget.player, auth: widget.auth),
+              child: CoolFloatingTopBar(
+                title: '播放历史',
+                onBack: () => Navigator.of(context).maybePop(),
+                trailing: FutureBuilder<List<Song>>(
+                  future: _future,
+                  builder: (context, snapshot) => IconButton(
+                    tooltip: '清空',
+                    onPressed: (snapshot.data?.isNotEmpty ?? false)
+                        ? _confirmClear
+                        : null,
+                    icon: const Icon(Icons.delete_sweep_outlined),
+                  ),
+                ),
+              ),
             ),
-          ],
-        ),
+        ],
       ),
     );
+    return Scaffold(body: content);
   }
 
   SliverAppBar _buildAppBar(

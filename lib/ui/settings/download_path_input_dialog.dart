@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../cool/cool_sheet.dart';
+
 /// 选择下载目录的弹窗：可直接输入/粘贴路径，也可点「浏览...」调系统选择器。
 ///
 /// 系统文件夹选择器在部分平台（Windows 旧式 FolderBrowserDialog、Android
@@ -84,54 +86,61 @@ class _DownloadPathInputDialogState extends State<DownloadPathInputDialog> {
       TargetPlatform.windows => r'D:\Music\shiyin_downloads',
       _ => '/home/user/Music',
     };
-    return AlertDialog(
-      title: const Text('选择下载位置'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          TextField(
-            controller: _controller,
-            autofocus: true,
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) => _submit(),
-            onChanged: (_) {
-              if (_error != null) setState(() => _error = null);
-            },
-            decoration: InputDecoration(
-              labelText: '文件夹路径',
-              hintText: '例如 $hint',
-              errorText: _error,
-              border: const OutlineInputBorder(),
-              prefixIcon: const Icon(Icons.folder_outlined),
-            ),
+    return CoolDialogPanel(
+      title: '选择下载位置',
+      children: [
+        TextField(
+          controller: _controller,
+          autofocus: true,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _submit(),
+          onChanged: (_) {
+            if (_error != null) setState(() => _error = null);
+          },
+          decoration: InputDecoration(
+            labelText: '文件夹路径',
+            hintText: '例如 $hint',
+            errorText: _error,
+            border: const OutlineInputBorder(),
+            prefixIcon: const Icon(Icons.folder_outlined),
           ),
-          const SizedBox(height: 10),
-          Text(
-            '支持直接粘贴完整路径；文件夹不存在时会自动创建。',
-            style: Theme.of(
-              context,
-            ).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
-          ),
-        ],
-      ),
-      actions: [
-        if (widget.onBrowse != null)
-          TextButton.icon(
-            onPressed: _browsing ? null : _browse,
-            icon: _browsing
-                ? const SizedBox.square(
-                    dimension: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.folder_open_rounded, size: 18),
-            label: const Text('浏览...'),
-          ),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
         ),
-        FilledButton(onPressed: _submit, child: const Text('确定')),
+        const SizedBox(height: 10),
+        Text(
+          '支持直接粘贴完整路径；文件夹不存在时会自动创建。',
+          style: Theme.of(
+            context,
+          ).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+        ),
+        const SizedBox(height: 18),
+        Row(
+          children: [
+            if (widget.onBrowse != null) ...[
+              Expanded(
+                child: CoolDialogButton(
+                  label: _browsing ? '浏览中…' : '浏览',
+                  icon: Icons.folder_open_rounded,
+                  onPressed: _browsing ? null : _browse,
+                ),
+              ),
+              const SizedBox(width: 10),
+            ],
+            Expanded(
+              child: CoolDialogButton(
+                label: '取消',
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: CoolDialogButton(
+                label: '确定',
+                primary: true,
+                onPressed: _submit,
+              ),
+            ),
+          ],
+        ),
       ],
     );
   }

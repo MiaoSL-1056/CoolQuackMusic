@@ -943,6 +943,8 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
           themeMode: _theme.themeMode,
           theme: lightTheme,
           darkTheme: darkTheme,
+          themeAnimationDuration: const Duration(milliseconds: 280),
+          themeAnimationCurve: Curves.easeOutCubic,
           builder: (context, child) {
             // 输入方式跟踪：触摸点击后不留焦点（消除点击后蓝色焦点框），
             // 键盘 Tab 仍可聚焦并显示 M3 焦点环（见 m3/interaction.dart）。
