@@ -116,138 +116,6 @@ ThemeData coolThemeData({
     splashFactory: NoSplash.splashFactory,
     highlightColor: Colors.transparent,
     hoverColor: ink.withValues(alpha: .04),
-    // CQ 组件统一层：设置页/二级页/弹窗里直接使用的 Material 控件也收成
-    // CQ 的圆角、强调色与平面质感，而不是保留 MD3 的默认外观。
-    switchTheme: SwitchThemeData(
-      trackColor: WidgetStateProperty.resolveWith(
-        (states) => states.contains(WidgetState.selected)
-            ? accent
-            : (dark
-                  ? Colors.white.withValues(alpha: .14)
-                  : Colors.black.withValues(alpha: .10)),
-      ),
-      trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
-      thumbColor: WidgetStateProperty.resolveWith(
-        (states) => states.contains(WidgetState.disabled)
-            ? sub.withValues(alpha: .6)
-            : Colors.white,
-      ),
-    ),
-    sliderTheme: SliderThemeData(
-      activeTrackColor: accent,
-      inactiveTrackColor: ink.withValues(alpha: .12),
-      thumbColor: Colors.white,
-      overlayColor: accent.withValues(alpha: .12),
-      trackHeight: 5,
-      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 9),
-      overlayShape: const RoundSliderOverlayShape(overlayRadius: 18),
-    ),
-    segmentedButtonTheme: SegmentedButtonThemeData(
-      style: ButtonStyle(
-        backgroundColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected)
-              ? accent.withValues(alpha: dark ? .32 : .16)
-              : Colors.transparent,
-        ),
-        foregroundColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected) ? accent : ink,
-        ),
-        side: WidgetStatePropertyAll(
-          BorderSide(color: ink.withValues(alpha: .08)),
-        ),
-        shape: WidgetStatePropertyAll(
-          RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        ),
-        textStyle: const WidgetStatePropertyAll(
-          TextStyle(fontWeight: FontWeight.w600),
-        ),
-      ),
-    ),
-    inputDecorationTheme: InputDecorationTheme(
-      filled: false,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: ink.withValues(alpha: .14)),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: ink.withValues(alpha: .14)),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: accent, width: 1.5),
-      ),
-      errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: scheme.error),
-      ),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-    ),
-    filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(
-        backgroundColor: accent,
-        foregroundColor: Colors.white,
-        minimumSize: const Size(0, 46),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        textStyle: const TextStyle(fontWeight: FontWeight.w600),
-      ),
-    ),
-    outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(
-        foregroundColor: ink,
-        minimumSize: const Size(0, 46),
-        side: BorderSide(color: ink.withValues(alpha: .12)),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        textStyle: const TextStyle(fontWeight: FontWeight.w600),
-      ),
-    ),
-    textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(
-        foregroundColor: accent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: const TextStyle(fontWeight: FontWeight.w600),
-      ),
-    ),
-    elevatedButtonTheme: ElevatedButtonThemeData(
-      style: ElevatedButton.styleFrom(
-        backgroundColor: surface,
-        foregroundColor: ink,
-        elevation: 0,
-        minimumSize: const Size(0, 46),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        textStyle: const TextStyle(fontWeight: FontWeight.w600),
-      ),
-    ),
-    cardTheme: CardThemeData(
-      color: surface,
-      surfaceTintColor: Colors.transparent,
-      elevation: 0,
-      margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      clipBehavior: Clip.antiAlias,
-    ),
-    dialogTheme: DialogThemeData(
-      backgroundColor: surface,
-      surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-    ),
-    checkboxTheme: CheckboxThemeData(
-      fillColor: WidgetStateProperty.resolveWith(
-        (states) => states.contains(WidgetState.selected)
-            ? accent
-            : Colors.transparent,
-      ),
-      checkColor: const WidgetStatePropertyAll(Colors.white),
-      side: BorderSide(color: ink.withValues(alpha: .25)),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-    ),
-    radioTheme: RadioThemeData(
-      fillColor: WidgetStateProperty.resolveWith(
-        (states) => states.contains(WidgetState.selected)
-            ? accent
-            : ink.withValues(alpha: .25),
-      ),
-    ),
     dividerTheme: DividerThemeData(
       color: sub.withValues(alpha: .16),
       thickness: .8,
@@ -275,15 +143,18 @@ ThemeData coolThemeData({
   );
 }
 
-/// CQ 页面转场：新页面从右向左滑入，旧页面保持不动并被新页面覆盖。
+
+/// CQ 页面转场：根视口背景只在 MaterialApp 根 builder 安装一层，
+/// 页面路由本身保持透明、不再重复包裹背景。
 class _CqPageTransitionsBuilder extends PageTransitionsBuilder {
   const _CqPageTransitionsBuilder();
 
   @override
-  Duration get transitionDuration => const Duration(milliseconds: 260);
+  Duration get transitionDuration => const Duration(milliseconds: 220);
 
+  /// 退出只保留一个短暂停顿，不再整页反向滑走。
   @override
-  Duration get reverseTransitionDuration => const Duration(milliseconds: 220);
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 160);
 
   @override
   Widget buildTransitions<T>(
@@ -300,11 +171,13 @@ class _CqPageTransitionsBuilder extends PageTransitionsBuilder {
       animation: animation,
       child: child,
       builder: (context, child) {
-        final enter = Curves.easeOutCubic.transform(
-          animation.value.clamp(0.0, 1.0),
-        );
+        // 退出（pop）时页面保持原样 160ms 后直接消失，顿一下但不滑走。
+        if (animation.status == AnimationStatus.reverse) {
+          return child!;
+        }
+        final t = Curves.easeOutCubic.transform(animation.value);
         return FractionalTranslation(
-          translation: Offset(1 - enter, 0),
+          translation: Offset((1 - t) * .045, 0),
           child: child,
         );
       },

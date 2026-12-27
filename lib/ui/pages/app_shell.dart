@@ -59,7 +59,7 @@ class AppShell extends StatefulWidget {
   /// 默认推荐，与历史行为一致。
   final StartupPage startupPage;
 
-  /// 免登录模式：CQ 壳层隐藏推荐/收藏/我的，显示游客首页。
+  /// 免登录模式：CQ 壳层隐藏推荐/收藏/我的，显示游客首页/本地音乐。
   final bool guestMode;
   final VoidCallback? onRequestLogin;
 
@@ -270,7 +270,7 @@ class _AppShellState extends State<AppShell>
       // 车机模式下文字相对放大（保留系统无障碍设置）：统一 ×1.12，不做补档。
       //
       // 曾试过「低于大档时补到大」，但那会让「标准」和「大」在车机里渲染一致，
-      // 切档时画面毫无变化；而且低分辨率车机上「大」档观感偏大，
+      // 切档时画面毫无变化（像 bug）；而且低分辨率车机上部分用户觉得「大」偏大，
       // 默认必须能回到 1.12。所以字号档位一概交给用户自己选（设置 → 字体大小），
       // 车机只保留这个远距离系数。
       final baseTextScaler = MediaQuery.textScalerOf(context);

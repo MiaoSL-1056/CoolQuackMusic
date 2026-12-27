@@ -1,36 +1,28 @@
-import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
-
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/physics.dart';
 
 import '../../controllers/auth_controller.dart';
 import '../../controllers/download_controller.dart';
 import '../../controllers/local_music_controller.dart';
 import '../../controllers/player_controller.dart';
 import '../../controllers/theme_controller.dart';
-import '../../models/music_models.dart';
+import '../../core/utils/app_haptics.dart';
 import '../../models/startup_page.dart';
 import '../../services/cache_service.dart';
 import '../../services/music_api.dart';
-import '../form_factor.dart';
 import '../pages/about_page.dart';
 import '../pages/home_page.dart';
+import '../pages/local_songs_page.dart';
 import '../pages/search_page.dart';
 import '../pages/settings_page.dart';
 import '../player/player_route.dart';
-import '../player/player_morph_geometry.dart';
 import '../widgets/locate_current_song_button.dart';
 import '../widgets/artwork.dart';
 import '../widgets/queue_sheet.dart';
 import 'cool_collection_page.dart';
-import 'cool_glass_scope.dart';
 import 'cool_downloads_page.dart';
 import 'cool_guest_page.dart';
 import 'cool_library_page.dart';
-import 'cool_local_page.dart';
-import 'cool_theme.dart';
 import 'cool_widgets.dart';
 
 /// CoolQuack 壳层。
@@ -75,7 +67,8 @@ class CoolShell extends StatefulWidget {
   State<CoolShell> createState() => _CoolShellState();
 }
 
-class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
+class _CoolShellState extends State<CoolShell>
+    with SingleTickerProviderStateMixin {
   /// 0 = 主页（收藏），1 = 我的，2 = 推荐。
   late int _tab = widget.startupPage.coolTab;
   late bool _homeDownloads = widget.startupPage.coolDownload;
@@ -85,23 +78,15 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
   final GlobalKey<CoolCollectionPageState> _collectionKey =
       GlobalKey<CoolCollectionPageState>();
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
-  late final _CoolNavigatorObserver _routeObserver = _CoolNavigatorObserver(
-    _onNestedRouteDepthChanged,
-  );
+  late final _CoolNavigatorObserver _routeObserver =
+      _CoolNavigatorObserver(_onNestedRouteDepthChanged);
   int _nestedRouteDepth = 1;
   final ValueNotifier<int> _rootRevision = ValueNotifier(0);
+  final GlobalKey _miniOriginKey = GlobalKey();
   final ValueNotifier<double> _miniLift = ValueNotifier(0.0);
   bool _miniDragging = false;
-  bool _openingPlayer = false;
-  bool _playerOpen = false;
-  bool _hideMiniBehindPlayer = false;
-  int _tabMotionRevision = 0;
-  late final AnimationController _morph = AnimationController.unbounded(
-    vsync: this,
-    value: 0,
-  )..addListener(() => _miniLift.value = _morph.value);
 
-  static const double _sideW = 180;
+  static const double _sideW = 182;
   static const double _peek = .085;
 
   /// 侧边栏进度：0 关闭，~0.085 轻量露出（peek），1 展开。
@@ -112,34 +97,44 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
   double _dragStartValue = 0;
   double _dragAccum = 0;
 
-  /// 一次横向列表到达左边缘后的右滑是否已触发打开；每次 pointer down
-  /// 复位，避免连续 overscroll 重复调用。
-  bool _overscrollOpenGuard = false;
+  /// 根页签的原始指针右滑跟踪（不参与 gesture arena）。
+  int? _rootSwipePointer;
+  double _rootSwipeDx = 0;
+  double _rootSwipeDy = 0;
+  bool _rootSwipeClaimed = false;
 
-  /// 横向内容优先滚动；滚动到最左边缘后继续右滑（Clamping 的
-  /// OverscrollNotification，或 Bouncing 的 ScrollUpdate 负偏移）才打开
-  /// 侧栏。竖向页面没有横向手势竞争，仍由外层 GestureDetector 打开。
-  bool _onEdgeScroll(ScrollNotification notification) {
-    final metrics = notification.metrics;
-    if (metrics.axis != Axis.horizontal) return false;
-    double beyondStart;
-    if (notification is OverscrollNotification) {
-      if (metrics.pixels > metrics.minScrollExtent + 0.5) return false;
-      beyondStart = -notification.overscroll;
-    } else if (notification is ScrollUpdateNotification) {
-      beyondStart = metrics.minScrollExtent - metrics.pixels;
-    } else {
-      return false;
-    }
-    if (beyondStart <= 24) return false;
-    if (_overscrollOpenGuard || _side.value > .01) return false;
-    _overscrollOpenGuard = true;
-    _animateSide(1, bouncy: true);
-    return false;
+  void _onRootPointerDown(PointerDownEvent event) {
+    if (_side.value > .01 || _nestedRouteDepth > 1) return;
+    _rootSwipePointer = event.pointer;
+    _rootSwipeDx = 0;
+    _rootSwipeDy = 0;
+    _rootSwipeClaimed = false;
   }
 
-  void _onContentPointerDown(PointerDownEvent event) {
-    _overscrollOpenGuard = false;
+  void _onRootPointerMove(PointerMoveEvent event) {
+    if (_rootSwipeClaimed || event.pointer != _rootSwipePointer) return;
+    _rootSwipeDx += event.delta.dx;
+    _rootSwipeDy += event.delta.dy;
+    if (_rootSwipeDx > 12 &&
+        _rootSwipeDx > _rootSwipeDy.abs() * 1.2) {
+      _rootSwipeClaimed = true;
+      // 取消歌单/PageView 已经开始的横拖，避免侧栏和内容同时移动。
+      GestureBinding.instance.cancelPointer(event.pointer);
+      AppHaptics.lightImpact(HapticCategory.navigation);
+      _animateSide(1, bouncy: true);
+    }
+  }
+
+  void _onRootPointerUp(PointerUpEvent event) {
+    if (event.pointer == _rootSwipePointer) {
+      _rootSwipePointer = null;
+    }
+  }
+
+  void _onRootPointerCancel(PointerCancelEvent event) {
+    if (event.pointer == _rootSwipePointer) {
+      _rootSwipePointer = null;
+    }
   }
 
   void _animateSide(double target, {bool bouncy = false}) {
@@ -149,12 +144,13 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
     }
     _side.animateTo(
       target,
-      duration: Duration(milliseconds: target > _side.value ? 280 : 240),
+      duration: Duration(milliseconds: target > _side.value ? 220 : 170),
       curve: Curves.easeOutCubic,
     );
   }
 
   void _openSidebar() {
+    AppHaptics.lightImpact(HapticCategory.navigation);
     _animateSide(1, bouncy: true);
   }
 
@@ -179,6 +175,7 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
     if (_dragStartValue > .01 && leftSwipe) {
       _animateSide(0);
     } else if (rightSwipe && v > .15) {
+      AppHaptics.lightImpact(HapticCategory.navigation);
       _animateSide(1, bouncy: true);
     } else if (v > .30) {
       _animateSide(1, bouncy: true);
@@ -214,7 +211,6 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
     _navigatorKey.currentState?.popUntil((route) => route.isFirst);
     setState(() {
       _tab = t;
-      _tabMotionRevision++;
       // 点侧栏「收藏」回到收藏列表；启动页为「下载」时也能切回来。
       if (t == 0) {
         _homeDownloads = false;
@@ -267,148 +263,47 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
   }
 
   @override
-  void initState() {
-    super.initState();
-  }
-
-  @override
   void dispose() {
     _side.dispose();
-    _morph.dispose();
     _miniLift.dispose();
     _rootRevision.dispose();
     super.dispose();
   }
 
-  Future<void> _animateMorphTo(
-    double target, {
-    double velocity = 0,
-  }) async {
-    _morph.stop();
-    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
-      _morph.value = target;
-      _miniLift.value = target;
-      return;
-    }
-    _morph.value = _miniLift.value;
-    // 带速度的欠阻尼弹簧：松手后自然延续手指速度，中途可被新拖拽打断。
-    final simulation = SpringSimulation(
-      SpringDescription(mass: 1, stiffness: 260, damping: 26),
-      _miniLift.value,
-      target,
-      velocity,
+  /// 底部胶囊在屏幕上的静止矩形，用于播放页整框展开/收回动画的起点。
+  Rect? _miniOrigin() {
+    final box = _miniOriginKey.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return null;
+    return box.localToGlobal(Offset.zero) & box.size;
+  }
+
+  void _openPlayerFromMini() {
+    PlayerPageRoute.open(
+      context,
+      player: widget.player,
+      auth: widget.auth,
+      origin: _miniOrigin(),
     );
-    try {
-      await _morph.animateWith(simulation).orCancel;
-    } on TickerCanceled {
-      // 手势中途接管时由新的动画继续。
-    }
-  }
-
-  void _preparePlayerOpening() {
-    _morph.stop();
-    _morph.value = 0;
-    _miniLift.value = 0;
-  }
-
-  /// 播放页手势接管 morph 时停掉壳层弹簧，避免两处同时驱动进度。
-  void _interruptShellMorph() {
-    if (_morph.isAnimating) _morph.stop();
-  }
-
-  Future<void> _pushPlayer() async {
-    if (_openingPlayer || !mounted) return;
-    if (widget.player.currentSong == null) {
-      _miniLift.value = 0;
-      return;
-    }
-    _openingPlayer = true;
-    _playerOpen = true;
-    final useMorph = _canMorphMini;
-    try {
-      final route = PlayerPageRoute.open(
-        context,
-        player: widget.player,
-        auth: widget.auth,
-        morph: useMorph ? _miniLift : null,
-        coolMorph: useMorph,
-        onMorphInterrupt: useMorph ? _interruptShellMorph : null,
-      );
-      if (useMorph) {
-        // 播放页从第一帧起就是完整界面（背景 + 控件），由 morph 驱动
-        // 空间缩放/位移，不再等首帧淡入。壳层胶囊立即隐藏，由播放页接管。
-        if (mounted) setState(() => _hideMiniBehindPlayer = true);
-      } else {
-        Future<void>.delayed(const Duration(milliseconds: 300), () {
-          if (!mounted || !_playerOpen) return;
-          setState(() => _hideMiniBehindPlayer = true);
-        });
-      }
-      await route;
-    } finally {
-      _openingPlayer = false;
-      _playerOpen = false;
-      _hideMiniBehindPlayer = false;
-      if (mounted) {
-        _morph.stop();
-        _morph.value = 0;
-        _miniLift.value = 0;
-      }
-    }
-  }
-
-  Future<void> _openPlayerFromMini() async {
-    if (widget.player.currentSong == null || _openingPlayer) return;
-    _miniDragging = false;
-    if (!_canMorphMini) {
-      await _pushPlayer();
-      return;
-    }
-    _preparePlayerOpening();
-    // 直接推入完整播放页，由 morph 驱动整页空间展开；不使用淡入淡出。
-    _pushPlayer();
-    _animateMorphTo(1);
-  }
-
-  bool get _canMorphMini {
-    if (isDesktopFormFactor) return false;
-    final size = MediaQuery.sizeOf(context);
-    final landscape = size.width > size.height;
-    return !(landscape && ThemeController.instance.carModeEnabled);
   }
 
   void _onMiniDragStart(DragStartDetails details) {
-    if (!_canMorphMini) return;
-    if (widget.player.currentSong == null || _openingPlayer) return;
     _miniDragging = true;
-    // 拖动一开始就推入播放页：整页随手指空间缩放，胶囊由播放页接管。
-    _morph.stop();
-    _pushPlayer();
+    _miniLift.value = 0;
   }
 
   void _onMiniDragUpdate(DragUpdateDetails details) {
-    if (!_miniDragging || widget.player.currentSong == null) return;
-    final size = MediaQuery.sizeOf(context);
-    final bottom = MediaQuery.paddingOf(context).bottom;
-    final travel = math.max(160.0, size.height - bottom - 76);
-    final delta = details.primaryDelta ?? 0;
-    final next = (_miniLift.value - delta / travel).clamp(0.0, 1.0);
+    final next = (_miniLift.value - (details.primaryDelta ?? 0)).clamp(0.0, 48.0);
     _miniLift.value = next;
   }
 
   void _onMiniDragEnd(DragEndDetails details) {
-    if (!_miniDragging) return;
-    final velocityPx = details.primaryVelocity ?? 0;
-    final travel = math.max(160.0, MediaQuery.sizeOf(context).height - 76);
-    final normalizedVelocity = -velocityPx / travel;
-    final shouldOpen =
-        _miniLift.value > .30 || normalizedVelocity > 1.25;
+    final velocity = details.primaryVelocity ?? 0;
+    final shouldOpen = _miniLift.value > 22 || velocity < -320;
     _miniDragging = false;
+    _miniLift.value = 0;
     if (shouldOpen) {
-      _animateMorphTo(1, velocity: normalizedVelocity);
-    } else {
-      // 未达阈值：交回播放页收起（自身弹簧把 morph 收敛到 0 后 pop）。
-      Navigator.of(context, rootNavigator: true).maybePop();
+      AppHaptics.lightImpact(HapticCategory.navigation);
+      _openPlayerFromMini();
     }
   }
 
@@ -436,31 +331,37 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
   }
 
   String get _title {
-    if (widget.guestMode) return _guestShowLocal ? '本地' : '首页';
+    if (widget.guestMode) return _guestShowLocal ? '本地音乐' : '首页';
     if (_tab == 1) return '我的';
     if (_tab == 2) return '推荐';
-    if (_homeLocal) return '本地';
+    if (_homeLocal) return '本地音乐';
     return _homeDownloads ? '下载' : '收藏';
   }
 
-  /// 内容优先：横向歌单/PageView 会先拿到普通横拖；到达左边缘后继续右滑
-  /// 产生的 Overscroll 才打开侧栏。竖向页面/无横向内容由外层 GestureDetector
-  /// 正常打开。Listener 只用于每次 pointer down 复位 overscroll 防重标志，
-  /// 不抢任何手势。
+  /// 根页签里的横向歌单/推荐卡会先抢走普通父级横拖；根页签改用“右滑
+  /// 优先”的识别器（左滑仍交给页面滚动）。设置等二级页面保留普通识别器，
+  /// 避免把滑杆的右拖误判成打开侧栏。
   Widget _wrapContentSwipe(Widget child) {
-    return Listener(
+    if (_nestedRouteDepth <= 1) {
+      // 用原始 Listener 而不是 gesture arena：根页签的横向歌单会先赢下
+      // 普通横拖，导致菜单滑不出来。Listener 始终能看到事件；确认是右向
+      // 横拖后取消子节点手势（防止歌单同时滚动），再打开侧栏。
+      return Listener(
+        key: const ValueKey('cq-root-swipe-priority'),
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: _onRootPointerDown,
+        onPointerMove: _onRootPointerMove,
+        onPointerUp: _onRootPointerUp,
+        onPointerCancel: _onRootPointerCancel,
+        child: child,
+      );
+    }
+    return GestureDetector(
       behavior: HitTestBehavior.translucent,
-      onPointerDown: _onContentPointerDown,
-      child: NotificationListener<ScrollNotification>(
-        onNotification: _onEdgeScroll,
-        child: GestureDetector(
-          behavior: HitTestBehavior.translucent,
-          onHorizontalDragStart: _onEdgeStart,
-          onHorizontalDragUpdate: _onEdgeUpdate,
-          onHorizontalDragEnd: _onEdgeEnd,
-          child: child,
-        ),
-      ),
+      onHorizontalDragStart: _onEdgeStart,
+      onHorizontalDragUpdate: _onEdgeUpdate,
+      onHorizontalDragEnd: _onEdgeEnd,
+      child: child,
     );
   }
 
@@ -498,17 +399,20 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
             child: _topBar(context),
           ),
         // 全局播放控制框由壳层常驻，不跟着二级页面重建/消失。
-        Positioned.fill(
+        Positioned(
           key: const ValueKey('cq-mini-player'),
+          left: 12,
+          right: 12,
+          bottom: 12 + bottomInset,
           child: _miniPlayer(context),
         ),
         // 根主页的定位按钮：与长播放框右缘对齐。
         if (!widget.guestMode && _nestedRouteDepth <= 1)
           AnimatedBuilder(
             key: const ValueKey('cq-locate'),
-            animation: Listenable.merge([widget.player, _miniLift]),
+            animation: widget.player,
             builder: (context, _) {
-              if (widget.player.currentSong == null || _miniLift.value > .01) {
+              if (widget.player.currentSong == null) {
                 return const SizedBox.shrink();
               }
               return Positioned(
@@ -518,9 +422,8 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
                   size: 40,
                   onPressed: () {
                     if (_tab != 0 || _homeDownloads || _homeLocal) {
-                      _navigatorKey.currentState?.popUntil(
-                        (route) => route.isFirst,
-                      );
+                      _navigatorKey.currentState
+                          ?.popUntil((route) => route.isFirst);
                       setState(() {
                         _tab = 0;
                         _homeDownloads = false;
@@ -549,10 +452,11 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
         final pagePad = MediaQuery.paddingOf(context).top + 76;
         if (widget.guestMode) {
           if (_guestShowLocal) {
-            return CoolLocalSongsPage(
+            return LocalSongsPage(
               player: widget.player,
               auth: widget.auth,
               localMusic: widget.localMusic,
+              embedded: true,
               topPadding: pagePad.toDouble(),
             );
           }
@@ -564,15 +468,15 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
             onRequestLogin: widget.onRequestLogin,
           );
         }
-        return _CoolTabStack(
+        return IndexedStack(
           index: _tab,
-          revision: _tabMotionRevision,
           children: [
             _homeLocal
-                ? CoolLocalSongsPage(
+                ? LocalSongsPage(
                     player: widget.player,
                     auth: widget.auth,
                     localMusic: widget.localMusic,
+                    embedded: true,
                     topPadding: pagePad.toDouble(),
                   )
                 : _homeDownloads
@@ -627,12 +531,9 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
           IconButton(
             tooltip: '菜单',
             onPressed: _openSidebar,
-            icon: Icon(
-              Icons.menu_rounded,
-              size: 24,
-              color: scheme.onSurfaceVariant,
-            ),
+            icon: const Icon(Icons.menu_rounded),
           ),
+          const SizedBox(width: 2),
           Expanded(
             child: Text(
               _title,
@@ -645,198 +546,130 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
             ),
           ),
           GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () {
-              _openSearch();
-            },
-            child: SizedBox(
-              width: 46,
-              height: 46,
-              child: Center(
-                child: _CqSearchGlyph(size: 25, color: scheme.onSurface),
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                AppHaptics.lightImpact(HapticCategory.navigation);
+                _openSearch();
+              },
+              child: SizedBox(
+                width: 46,
+                height: 46,
+                child: Center(
+                  child: _CqSearchGlyph(
+                    size: 25,
+                    color: scheme.onSurface,
+                  ),
+                ),
               ),
             ),
-          ),
         ],
       ),
     );
   }
 
   Widget _miniPlayer(BuildContext context) {
-    return AnimatedBuilder(
-      animation: Listenable.merge([widget.player, _miniLift]),
-      builder: (context, _) {
-        final song = widget.player.currentSong;
-        if (song == null) {
-          return const SizedBox.shrink(key: ValueKey('cq-mini-empty'));
-        }
-        final p = _miniLift.value.clamp(0.0, 1.0);
-        if (_hideMiniBehindPlayer) {
-          return const SizedBox.shrink(key: ValueKey('cq-mini-empty'));
-        }
-        final size = MediaQuery.sizeOf(context);
-        final bottomInset = MediaQuery.paddingOf(context).bottom;
-        final startTop = size.height - bottomInset - 12 - 64;
-        final top = startTop * (1 - p);
-        final inset = 12 * (1 - p);
-        final bottom = (12 + bottomInset) * (1 - p);
-        return Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Positioned(
-              left: inset,
-              right: inset,
-              top: top,
-              bottom: bottom,
-              child: _miniMorphPanel(context, song, p, top, inset),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _miniMorphPanel(
-    BuildContext context,
-    Song song,
-    double p,
-    double panelTop,
-    double panelLeft,
-  ) {
     final scheme = Theme.of(context).colorScheme;
-    final size = MediaQuery.sizeOf(context);
-    final padding = MediaQuery.paddingOf(context);
-    final target = PlayerMorphGeometry.resolve(
-      screenSize: size,
-      padding: padding,
-    );
-    final miniTop = size.height - padding.bottom - 12 - 64 + 9;
-    final startCover = Rect.fromLTWH(20, miniTop, 46, 46);
-    final globalCover = Rect.lerp(startCover, target.coverRect, p)!;
-    final coverRect = globalCover.shift(Offset(-panelLeft, -panelTop));
-    final coverRadius = 23 + (target.coverRadius - 23) * p;
-    final radius = 32 * (1 - p);
-    final rowOpacity = (1 - p * 2.1).clamp(0.0, 1.0);
-
-    final cover = Positioned.fromRect(
-      rect: coverRect,
-      child: Hero(
-        tag: 'player_cover',
-        child: Artwork(
-          url: song.coverUrl,
-          size: 320,
-          borderRadius: coverRadius,
-        ),
-      ),
-    );
-    final row = Positioned(
-      left: 0,
-      right: 0,
-      bottom: 0,
-      height: 64,
-      child: IgnorePointer(
-        ignoring: p > .44,
-        child: Opacity(
-          opacity: rowOpacity,
-          child: _miniRow(context, song, scheme),
-        ),
-      ),
-    );
-    final glass = CqGlassScope.glassEnabledOf(context);
-    final Widget panel = ClipRRect(
-      borderRadius: BorderRadius.circular(radius),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          // 真实液态玻璃底层：整个拖动过程中保留折射/着色，不退化成普通磨砂。
-          Positioned.fill(
-            child: GlassContainer(
-              useOwnLayer: true,
-              allowElevation: false,
-              glowIntensity: 0,
-              quality: glass ? coolGlassQuality : GlassQuality.minimal,
-              settings: glass
-                  ? coolGlassSettings(context)
-                  : coolFrostedSettings(context),
-              shape: LiquidRoundedSuperellipse(borderRadius: radius),
-              clipBehavior: Clip.antiAlias,
-              child: const SizedBox.expand(),
-            ),
-          ),
-          row,
-          cover,
-        ],
-      ),
-    );
-
-    return GestureDetector(
-      key: const ValueKey('cq-mini-present'),
-      behavior: HitTestBehavior.opaque,
-      onTap: _openingPlayer ? null : _openPlayerFromMini,
-      onVerticalDragStart: _openingPlayer ? null : _onMiniDragStart,
-      onVerticalDragUpdate: _openingPlayer ? null : _onMiniDragUpdate,
-      onVerticalDragEnd: _openingPlayer ? null : _onMiniDragEnd,
-      child: panel,
-    );
-  }
-
-  Widget _miniRow(BuildContext context, Song song, ColorScheme scheme) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      child: Row(
-        children: [
-          const SizedBox(width: 46 + 12),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  song.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
+    return SizedBox(
+      key: _miniOriginKey,
+      child: AnimatedBuilder(
+        animation: widget.player,
+        builder: (context, _) {
+          final song = widget.player.currentSong;
+          if (song == null) return const SizedBox.shrink();
+          return ValueListenableBuilder<double>(
+            valueListenable: _miniLift,
+            builder: (context, lift, _) {
+              return AnimatedContainer(
+                duration: _miniDragging
+                    ? Duration.zero
+                    : const Duration(milliseconds: 180),
+                curve: Curves.easeOutCubic,
+                transform: Matrix4.translationValues(0, -lift, 0),
+                child: CoolGlassPanel(
+            height: 64,
+            radius: 32,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                AppHaptics.lightImpact(HapticCategory.navigation);
+                _openPlayerFromMini();
+              },
+              onVerticalDragStart: _onMiniDragStart,
+              onVerticalDragUpdate: _onMiniDragUpdate,
+              onVerticalDragEnd: _onMiniDragEnd,
+              child: Row(
+                children: [
+                  Hero(
+                    tag: 'player_cover',
+                    child: ClipPath(
+                      clipper: ShapeBorderClipper(shape: const CircleBorder()),
+                      child: Artwork(
+                        url: song.coverUrl,
+                        size: 46,
+                        borderRadius: 23,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          song.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: scheme.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: 1),
+                        Text(
+                          song.artist,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: widget.player.isPlaying ? '暂停' : '播放',
+                    iconSize: 22,
                     color: scheme.onSurface,
+                    onPressed: widget.player.isPreparing
+                        ? null
+                        : widget.player.togglePlay,
+                    icon: Icon(
+                      widget.player.isPlaying
+                          ? Icons.pause_rounded
+                          : Icons.play_arrow_rounded,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 1),
-                Text(
-                  song.artist,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11.5,
+                  IconButton(
+                    tooltip: '播放列表',
+                    iconSize: 20,
                     color: scheme.onSurfaceVariant,
+                    onPressed: () => showQueueSheet(context, widget.player),
+                    icon: const Icon(Icons.queue_music_rounded),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          IconButton(
-            tooltip: widget.player.isPlaying ? '暂停' : '播放',
-            iconSize: 22,
-            color: scheme.onSurface,
-            onPressed: widget.player.isPreparing
-                ? null
-                : widget.player.togglePlay,
-            icon: Icon(
-              widget.player.isPlaying
-                  ? Icons.pause_rounded
-                  : Icons.play_arrow_rounded,
             ),
-          ),
-          IconButton(
-            tooltip: '播放列表',
-            iconSize: 20,
-            color: scheme.onSurfaceVariant,
-            onPressed: () => showQueueSheet(context, widget.player),
-            icon: const Icon(Icons.queue_music_rounded),
-          ),
-        ],
-      ),
-    );
+          );
+        },
+      );
+    },
+    ),
+  );
   }
 
   Widget _sidebar(BuildContext context) {
@@ -859,136 +692,137 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
         child: SizedBox(
           width: _sideW,
           height: double.infinity,
-          child: ClipRect(
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-              child: ColoredBox(
-              color: Theme.of(context).brightness == Brightness.dark
-                  ? const Color(0xE615171B)
-                  : const Color(0xE6F5F7FA),
-              child: SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 16, 12, 16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (widget.guestMode) ...[
-                        _sideItem(
-                          icon: Icons.library_music_rounded,
-                          label: '本地',
-                          selected: _guestShowLocal,
-                          onTap: () {
-                            _navigatorKey.currentState?.popUntil(
-                              (route) => route.isFirst,
-                            );
-                            setState(() => _guestShowLocal = true);
-                            _rootRevision.value++;
-                            _closeSidebar();
-                          },
-                        ),
-                        const SizedBox(height: 7),
-                        _sideItem(
-                          icon: Icons.home_rounded,
-                          label: '首页',
-                          selected: !_guestShowLocal,
-                          onTap: () {
-                            _navigatorKey.currentState?.popUntil(
-                              (route) => route.isFirst,
-                            );
-                            setState(() => _guestShowLocal = false);
-                            _rootRevision.value++;
-                            _closeSidebar();
-                          },
-                        ),
-                      ] else ...[
-                        _sideItem(
-                          icon: Icons.music_note_rounded,
-                          label: '收藏',
-                          selected: _tab == 0 && !_homeDownloads && !_homeLocal,
-                          onTap: () => _goTab(0),
-                        ),
-                        const SizedBox(height: 7),
-                        _sideItem(
-                          icon: Icons.library_music_rounded,
-                          label: '本地',
-                          selected: _tab == 0 && _homeLocal,
-                          onTap: () {
-                            _navigatorKey.currentState?.popUntil(
-                              (route) => route.isFirst,
-                            );
-                            setState(() {
-                              _tab = 0;
-                              _homeDownloads = false;
-                              _homeLocal = true;
-                              _tabMotionRevision++;
-                            });
-                            _rootRevision.value++;
-                            _closeSidebar();
-                          },
-                        ),
-                        const SizedBox(height: 7),
-                        _sideItem(
-                          icon: Icons.person_rounded,
-                          label: '我的',
-                          selected: _tab == 1,
-                          onTap: () => _goTab(1),
-                        ),
-                        const SizedBox(height: 7),
-                        _sideItem(
-                          icon: Icons.explore_rounded,
-                          label: '推荐',
-                          selected: _tab == 2,
-                          onTap: () => _goTab(2),
-                        ),
-                      ],
-                      const Spacer(),
+          // 侧栏与正常界面同底色，不做单独的玻璃板/边框。
+          child: Container(
+            color: Colors.transparent,
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 28, 12, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 0, 4, 14),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'CoolQuack',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                                color: scheme.onSurface,
+                                letterSpacing: -.2,
+                              ),
+                            ),
+                          ),
+                          CoolGlassIconButton(
+                            semanticLabel: '切换深浅色',
+                            icon: Theme.of(context).brightness == Brightness.dark
+                                ? Icons.light_mode_rounded
+                                : Icons.dark_mode_rounded,
+                            onPressed: () {
+                              final dark =
+                                  Theme.of(context).brightness ==
+                                  Brightness.dark;
+                              widget.theme.setThemeMode(
+                                dark ? ThemeMode.light : ThemeMode.dark,
+                              );
+                              if (mounted) setState(() {});
+                            },
+                            size: 38,
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (widget.guestMode) ...[
                       _sideItem(
-                        icon: Icons.settings_rounded,
-                        label: '设置',
-                        selected: false,
+                        icon: Icons.library_music_rounded,
+                        label: '本地音乐',
+                        selected: _guestShowLocal,
                         onTap: () {
+                          _navigatorKey.currentState
+                              ?.popUntil((route) => route.isFirst);
+                          setState(() => _guestShowLocal = true);
+                          _rootRevision.value++;
                           _closeSidebar();
-                          _openSettings();
                         },
                       ),
                       const SizedBox(height: 7),
                       _sideItem(
-                        icon: Icons.info_outline_rounded,
-                        label: '关于',
-                        selected: false,
+                        icon: Icons.home_rounded,
+                        label: '首页',
+                        selected: !_guestShowLocal,
                         onTap: () {
+                          _navigatorKey.currentState
+                              ?.popUntil((route) => route.isFirst);
+                          setState(() => _guestShowLocal = false);
+                          _rootRevision.value++;
                           _closeSidebar();
-                          _openAbout();
                         },
-                        trailing: IconButton(
-                          tooltip: '切换深浅色',
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints.tightFor(
-                            width: 34,
-                            height: 34,
-                          ),
-                          onPressed: () {
-                            final dark =
-                                Theme.of(context).brightness == Brightness.dark;
-                            widget.theme.setThemeMode(
-                              dark ? ThemeMode.light : ThemeMode.dark,
-                            );
-                            if (mounted) setState(() {});
-                          },
-                          icon: Icon(
-                            Theme.of(context).brightness == Brightness.dark
-                                ? Icons.light_mode_rounded
-                                : Icons.dark_mode_rounded,
-                            color: scheme.onSurfaceVariant,
-                            size: 20,
-                          ),
-                        ),
+                      ),
+                    ] else ...[
+                      _sideItem(
+                        icon: Icons.music_note_rounded,
+                        label: '收藏',
+                        selected: _tab == 0 && !_homeDownloads && !_homeLocal,
+                        onTap: () => _goTab(0),
+                      ),
+                      const SizedBox(height: 7),
+                      _sideItem(
+                        icon: Icons.library_music_rounded,
+                        label: '本地音乐',
+                        selected: _tab == 0 && _homeLocal,
+                        onTap: () {
+                          _navigatorKey.currentState
+                              ?.popUntil((route) => route.isFirst);
+                          setState(() {
+                            _tab = 0;
+                            _homeDownloads = false;
+                            _homeLocal = true;
+                          });
+                          _rootRevision.value++;
+                          _closeSidebar();
+                        },
+                      ),
+                      const SizedBox(height: 7),
+                      _sideItem(
+                        icon: Icons.person_rounded,
+                        label: '我的',
+                        selected: _tab == 1,
+                        onTap: () => _goTab(1),
+                      ),
+                      const SizedBox(height: 7),
+                      _sideItem(
+                        icon: Icons.explore_rounded,
+                        label: '推荐',
+                        selected: _tab == 2,
+                        onTap: () => _goTab(2),
                       ),
                     ],
-                  ),
+                    const Spacer(),
+                    _sideItem(
+                      icon: Icons.settings_rounded,
+                      label: '设置',
+                      selected: false,
+                      onTap: () {
+                        _closeSidebar();
+                        _openSettings();
+                      },
+                    ),
+                    const SizedBox(height: 7),
+                    _sideItem(
+                      icon: Icons.info_outline_rounded,
+                      label: '关于',
+                      selected: false,
+                      onTap: () {
+                        _closeSidebar();
+                        _openAbout();
+                      },
+                    ),
+                  ],
                 ),
               ),
-            ),
             ),
           ),
         ),
@@ -1001,39 +835,35 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
     required String label,
     required bool selected,
     required VoidCallback onTap,
-    Widget? trailing,
   }) {
     final scheme = Theme.of(context).colorScheme;
+    final content = Row(
+      children: [
+        Icon(
+          icon,
+          size: 21,
+          color: selected ? scheme.primary : scheme.onSurface,
+        ),
+        const SizedBox(width: 10),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 16,
+            height: 1.2,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            color: selected ? scheme.primary : scheme.onSurface,
+          ),
+        ),
+      ],
+    );
     return CoolPress(
       scale: .97,
       onTap: onTap,
-      child: Padding(
+      child: Container(
+        height: 50,
         padding: const EdgeInsets.symmetric(horizontal: 10),
-        child: SizedBox(
-          height: 50,
-          child: Row(
-            children: [
-              Icon(
-                icon,
-                size: 22,
-                color: selected ? scheme.primary : scheme.onSurfaceVariant,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 16,
-                    height: 1.2,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    color: selected ? scheme.primary : scheme.onSurface,
-                  ),
-                ),
-              ),
-              ?trailing,
-            ],
-          ),
-        ),
+        alignment: Alignment.centerLeft,
+        child: content,
       ),
     );
   }
@@ -1061,89 +891,6 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
           ),
         );
       },
-    );
-  }
-}
-
-/// 根页签容器：所有页面保持挂载以保留滚动/请求状态，仅当前页上屏。
-/// 从侧栏切换时用 440ms 的轻微右滑接替，避免硬切；只做位移不做整屏透明层，
-/// 减少大页面在转场时的合成开销。
-class _CoolTabStack extends StatefulWidget {
-  const _CoolTabStack({
-    required this.index,
-    required this.revision,
-    required this.children,
-  });
-
-  final int index;
-  final int revision;
-  final List<Widget> children;
-
-  @override
-  State<_CoolTabStack> createState() => _CoolTabStackState();
-}
-
-class _CoolTabStackState extends State<_CoolTabStack>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 440),
-    value: 1,
-  );
-  late final CurvedAnimation _curve = CurvedAnimation(
-    parent: _controller,
-    curve: Curves.easeOutCubic,
-  );
-
-  @override
-  void didUpdateWidget(covariant _CoolTabStack oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.revision == widget.revision &&
-        oldWidget.index == widget.index) {
-      return;
-    }
-    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
-      _controller.value = 1;
-    } else {
-      _controller.forward(from: 0);
-    }
-  }
-
-  @override
-  void dispose() {
-    _curve.dispose();
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        for (var i = 0; i < widget.children.length; i++)
-          Offstage(
-            offstage: i != widget.index,
-            child: TickerMode(
-              enabled: i == widget.index,
-              child: RepaintBoundary(
-                child: i == widget.index
-                    ? AnimatedBuilder(
-                        animation: _curve,
-                        child: widget.children[i],
-                        builder: (context, child) {
-                          final t = _curve.value;
-                          return Transform.translate(
-                            offset: Offset((1 - t) * 44, 0),
-                            child: child,
-                          );
-                        },
-                      )
-                    : widget.children[i],
-              ),
-            ),
-          ),
-      ],
     );
   }
 }
@@ -1219,11 +966,7 @@ class _CqSearchPainter extends CustomPainter {
     final center = Offset(size.width * 0.425, size.height * 0.425);
     canvas.drawCircle(center, radius, paint);
     final start = center + Offset(radius * .70, radius * .70);
-    canvas.drawLine(
-      start,
-      Offset(size.width * .865, size.height * .865),
-      paint,
-    );
+    canvas.drawLine(start, Offset(size.width * .865, size.height * .865), paint);
   }
 
   @override

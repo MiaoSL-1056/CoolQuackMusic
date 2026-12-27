@@ -1,10 +1,7 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
-import '../../controllers/theme_controller.dart';
 import '../../core/utils/app_haptics.dart';
 import 'cool_glass_scope.dart';
 import '../../models/music_models.dart' show Song;
@@ -33,10 +30,8 @@ class CoolPress extends StatefulWidget {
 
 class _CoolPressState extends State<CoolPress>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController.unbounded(
-    vsync: this,
-    value: 1,
-  );
+  late final AnimationController _c =
+      AnimationController.unbounded(vsync: this, value: 1);
 
   void _to(double v) {
     // 系统「减弱动效」：不做弹簧，直接落位。
@@ -66,6 +61,7 @@ class _CoolPressState extends State<CoolPress>
           onTap: widget.onTap == null
               ? null
               : () {
+                  AppHaptics.lightImpact(HapticCategory.control);
                   widget.onTap!.call();
                 },
           onLongPress: widget.onLongPress == null
@@ -106,13 +102,9 @@ class CoolCard extends StatelessWidget {
     final dark = scheme.brightness == Brightness.dark;
     final card = Container(
       decoration: ShapeDecoration(
-        color:
-            color ??
+        color: color ??
             (dark ? CoolPalette.darkSurface : CoolPalette.lightSurface),
-        shape: squircle(
-          radius,
-          side: BorderSide(color: scheme.onSurface.withValues(alpha: .05)),
-        ),
+        shape: squircle(radius, side: BorderSide(color: scheme.onSurface.withValues(alpha: .05))),
         shadows: [
           BoxShadow(
             color: Colors.black.withValues(alpha: dark ? .34 : .06),
@@ -125,12 +117,7 @@ class CoolCard extends StatelessWidget {
       child: child,
     );
     if (onTap == null && onLongPress == null) return card;
-    return CoolPress(
-      onTap: onTap,
-      onLongPress: onLongPress,
-      scale: .97,
-      child: card,
-    );
+    return CoolPress(onTap: onTap, onLongPress: onLongPress, scale: .97, child: card);
   }
 }
 
@@ -149,32 +136,6 @@ LiquidGlassSettings coolGlassSettings(BuildContext context) {
     glassColor: Colors.white.withValues(alpha: dark ? .07 : .12),
     refractiveIndex: 1.17,
     saturation: 2.1,
-    chromaticAberration: 0,
-    fresnelStrength: 0,
-    lightIntensity: 0,
-    rimLight: 0,
-    rimShade: 0,
-    edgeAbsorption: 0,
-    glowIntensity: 0,
-    shadowElevation: 0,
-    shadow: const [],
-  );
-}
-
-/// 悬浮顶栏专用玻璃：不铺白色填充（glassColor 透明、frost 关闭），只保留
-/// 折射与轻微饱和。设置/关于等页面的顶栏下方是浅色背景时，白色填充会
-/// 像一块白板挡在玻璃下；顶栏应该只透出下方内容。
-LiquidGlassSettings coolGlassTopBarSettings(BuildContext context) {
-  return LiquidGlassSettings(
-    thickness: 14,
-    // 顶栏整体保持通透；文字区域的渐进模糊由 ProgressiveBlur 负责。
-    blur: .45,
-    frost: 0,
-    frostOpacity: 0,
-    frostClamp: 0,
-    glassColor: Colors.transparent,
-    refractiveIndex: 1.17,
-    saturation: 1.8,
     chromaticAberration: 0,
     fresnelStrength: 0,
     lightIntensity: 0,
@@ -242,10 +203,7 @@ LiquidGlassSettings coolGlassSheetSettings(BuildContext context) {
 ///
 /// minimal 路径只做 BackdropFilter + 饱和度 + surface 染色，不做折射，
 /// 但仍是磨砂玻璃；开关关闭不等于变成实色块。
-LiquidGlassSettings coolFrostedSettings(
-  BuildContext context, {
-  bool sheet = false,
-}) {
+LiquidGlassSettings coolFrostedSettings(BuildContext context, {bool sheet = false}) {
   final scheme = Theme.of(context).colorScheme;
   final dark = scheme.brightness == Brightness.dark;
   return LiquidGlassSettings(
@@ -309,7 +267,6 @@ class CoolGlassPanel extends StatelessWidget {
     this.radius = 28,
     this.padding = EdgeInsets.zero,
     this.scrollSafe = false,
-    this.topBar = false,
   });
 
   final Widget child;
@@ -320,21 +277,16 @@ class CoolGlassPanel extends StatelessWidget {
   /// 放在可滚动内容里时传 true：避开 premium 折射在滚动时的黑块。
   final bool scrollSafe;
 
-  /// 悬浮顶栏：不铺白色填充，避免设置顶栏下出现白色底。
-  final bool topBar;
-
   @override
   Widget build(BuildContext context) {
     final glass = CqGlassScope.glassEnabledOf(context);
     final premium = glass && !scrollSafe;
-    final panel = GlassContainer(
+    return GlassContainer(
       useOwnLayer: true,
       allowElevation: false,
       glowIntensity: 0,
       quality: premium ? coolGlassQuality : GlassQuality.minimal,
-      settings: topBar
-          ? coolGlassTopBarSettings(context)
-          : premium
+      settings: premium
           ? coolGlassSettings(context)
           : glass
           ? coolGlassScrollSettings(context)
@@ -344,81 +296,6 @@ class CoolGlassPanel extends StatelessWidget {
       shape: LiquidRoundedSuperellipse(borderRadius: radius),
       clipBehavior: Clip.antiAlias,
       child: Padding(padding: padding, child: child),
-    );
-    if (!topBar) return panel;
-    // 仅顶栏文字区做上重下轻的渐进模糊，下缘自然过渡回清晰内容；
-    // 纯模糊、不叠白色/黑色染色。
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(radius),
-            child: const ProgressiveBlur(
-              maxSigma: 12,
-              direction: ProgressiveBlurDirection.topToBottom,
-              falloff: 1.3,
-            ),
-          ),
-        ),
-        panel,
-      ],
-    );
-  }
-}
-
-/// CQ 二级页悬浮顶栏：与壳层收藏页顶栏同尺寸、同玻璃语言。
-class CoolFloatingTopBar extends StatelessWidget {
-  const CoolFloatingTopBar({
-    super.key,
-    required this.title,
-    required this.onBack,
-    this.trailing,
-  });
-
-  final String title;
-  final VoidCallback onBack;
-  final Widget? trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final topInset = MediaQuery.paddingOf(context).top;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(12, topInset + 12, 12, 0),
-      child: CoolGlassPanel(
-        height: 54,
-        radius: 27,
-        topBar: true,
-        padding: const EdgeInsets.symmetric(horizontal: 2),
-        child: Row(
-          children: [
-            IconButton(
-              tooltip: '返回',
-              onPressed: onBack,
-              icon: Icon(
-                Icons.arrow_back_rounded,
-                size: 24,
-                color: scheme.onSurface,
-              ),
-            ),
-            const SizedBox(width: 2),
-            Expanded(
-              child: Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -.2,
-                  color: scheme.onSurface,
-                ),
-              ),
-            ),
-            ?trailing,
-          ],
-        ),
-      ),
     );
   }
 }
@@ -436,55 +313,18 @@ class CoolGlassSheet extends StatelessWidget {
       child: child,
     );
     final glass = CqGlassScope.glassEnabledOf(context);
-    final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 0, 10, 0),
-      child: Stack(
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(bottom: 18),
-            child: GlassContainer(
-              useOwnLayer: true,
-              quality: glass ? coolGlassQuality : GlassQuality.minimal,
-              glowIntensity: 0,
-              settings: glass
-                  ? coolGlassSheetSettings(context)
-                  : coolFrostedSettings(context, sheet: true),
-              shape: const LiquidRoundedSuperellipse(borderRadius: 28),
-              clipBehavior: Clip.antiAlias,
-              child: content,
-            ),
-          ),
-          // 底部按钮区下方的边距做一层虚化过渡，避免玻璃片底边生硬切断。
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: 18,
-            child: IgnorePointer(
-              child: ClipRRect(
-                borderRadius: const BorderRadius.vertical(
-                  bottom: Radius.circular(28),
-                ),
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          scheme.surface.withValues(alpha: 0),
-                          scheme.surface.withValues(alpha: .18),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
+      padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+      child: GlassContainer(
+        useOwnLayer: true,
+        quality: glass ? coolGlassQuality : GlassQuality.minimal,
+        glowIntensity: 0,
+        settings: glass
+            ? coolGlassSheetSettings(context)
+            : coolFrostedSettings(context, sheet: true),
+        shape: const LiquidRoundedSuperellipse(borderRadius: 28),
+        clipBehavior: Clip.antiAlias,
+        child: content,
       ),
     );
   }
@@ -556,6 +396,7 @@ class CoolGlassIconButton extends StatelessWidget {
               onTap: onPressed == null
                   ? null
                   : () {
+                      AppHaptics.lightImpact(HapticCategory.control);
                       onPressed!.call();
                     },
               child: Icon(icon, size: 21, color: scheme.onSurface),
@@ -569,6 +410,7 @@ class CoolGlassIconButton extends StatelessWidget {
       onPressed: onPressed == null
           ? null
           : () {
+              AppHaptics.lightImpact(HapticCategory.control);
               onPressed!.call();
             },
       size: size,
@@ -799,61 +641,6 @@ class CoolEmpty extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-
-/// CQ 设置/二级页统一骨架：液态玻璃悬浮顶栏 + 透明背景 + 内容顶部避让。
-/// MD3 下退化为普通 AppBar，保持原行为。
-class CoolSettingsScaffold extends StatelessWidget {
-  const CoolSettingsScaffold({
-    super.key,
-    required this.title,
-    required this.body,
-    this.onBack,
-    this.trailing,
-    this.backgroundColor,
-  });
-
-  final String title;
-  final Widget body;
-  final VoidCallback? onBack;
-  final Widget? trailing;
-  final Color? backgroundColor;
-
-  @override
-  Widget build(BuildContext context) {
-    final cool = ThemeController.instance.isCoolQuack;
-    return Scaffold(
-      backgroundColor: cool ? (backgroundColor ?? Colors.transparent) : backgroundColor,
-      appBar: cool
-          ? null
-          : AppBar(title: Text(title), actions: trailing == null ? null : [trailing!]),
-      body: Stack(
-        children: [
-          Positioned.fill(
-            // CQ 顶栏是悬浮玻璃：内容一直滚到顶栏下方，透过玻璃显示。
-            child: cool
-                ? body
-                : Padding(
-                    padding: const EdgeInsets.only(top: 0),
-                    child: body,
-                  ),
-          ),
-          if (cool)
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: CoolFloatingTopBar(
-                title: title,
-                onBack: onBack ?? () => Navigator.of(context).maybePop(),
-                trailing: trailing,
-              ),
-            ),
-        ],
       ),
     );
   }

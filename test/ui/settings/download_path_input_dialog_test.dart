@@ -49,7 +49,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(result(), r'D:\Music\dl');
-    expect(find.byType(DownloadPathInputDialog), findsNothing);
+    expect(find.byType(AlertDialog), findsNothing);
   });
 
   testWidgets('空路径提示错误且不关闭弹窗', (tester) async {
@@ -59,7 +59,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('请输入文件夹路径'), findsOneWidget);
-    expect(find.byType(DownloadPathInputDialog), findsOneWidget);
+    expect(find.byType(AlertDialog), findsOneWidget);
     expect(result(), isNull);
 
     // 重新输入后错误提示消失。
@@ -79,8 +79,8 @@ void main() {
       },
     );
 
-    expect(find.text('浏览'), findsOneWidget);
-    await tester.tap(find.text('浏览'));
+    expect(find.text('浏览...'), findsOneWidget);
+    await tester.tap(find.text('浏览...'));
     await tester.pumpAndSettle();
     expect(browseInitial, r'D:\Start');
     expect(find.text(r'D:\Picked\Music'), findsOneWidget);
@@ -92,17 +92,17 @@ void main() {
 
   testWidgets('不提供 onBrowse 时不显示「浏览...」', (tester) async {
     await openDialog(tester);
-    expect(find.text('浏览'), findsNothing);
+    expect(find.text('浏览...'), findsNothing);
   });
 
   testWidgets('浏览选择器异常时在弹窗内提示且不关闭', (tester) async {
     await openDialog(tester, onBrowse: (_) async => throw StateError('boom'));
 
-    await tester.tap(find.text('浏览'));
+    await tester.tap(find.text('浏览...'));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('打开文件夹选择器失败'), findsOneWidget);
-    expect(find.byType(DownloadPathInputDialog), findsOneWidget);
+    expect(find.byType(AlertDialog), findsOneWidget);
   });
 
   testWidgets('相对路径提示错误且不关闭弹窗', (tester) async {
@@ -113,7 +113,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('请输入完整路径'), findsOneWidget);
-    expect(find.byType(DownloadPathInputDialog), findsOneWidget);
+    expect(find.byType(AlertDialog), findsOneWidget);
     expect(result(), isNull);
   });
 
@@ -125,8 +125,8 @@ void main() {
     await openDialog(tester, onBrowse: (_) async => null);
 
     expect(tester.takeException(), isNull);
-    expect(find.byType(DownloadPathInputDialog), findsOneWidget);
-    expect(find.text('浏览'), findsOneWidget);
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.text('浏览...'), findsOneWidget);
   });
 
   testWidgets('取消返回 null', (tester) async {
@@ -137,6 +137,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(result(), isNull);
-    expect(find.byType(DownloadPathInputDialog), findsNothing);
+    expect(find.byType(AlertDialog), findsNothing);
   });
 }

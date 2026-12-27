@@ -8,7 +8,6 @@ import 'package:shiyin_music/models/music_models.dart' hide formatDuration;
 import 'package:shiyin_music/services/music_api.dart';
 import 'package:shiyin_music/services/status_bar_lyrics_service.dart';
 import 'package:shiyin_music/services/vip_background_task.dart';
-import 'package:shiyin_music/ui/background_crop.dart';
 import 'package:shiyin_music/ui/form_factor.dart';
 import 'package:shiyin_music/ui/pages/settings_page.dart';
 import 'package:shiyin_music/ui/widgets/toast.dart';
@@ -39,10 +38,10 @@ void main() {
       expect(find.byType(Dialog), findsOneWidget);
       expect(find.byType(BottomSheet), findsNothing);
       expect(find.text('默认音质'), findsWidgets);
-      expect(find.text('无损音质 · FLAC'), findsOneWidget);
+      expect(find.text('无损音质'), findsOneWidget);
 
       // 点击无损音质
-      await tester.tap(find.text('无损音质 · FLAC'));
+      await tester.tap(find.text('无损音质'));
       await tester.pumpAndSettle();
 
       expect(player.setAudioQualityCalls, [AudioQuality.lossless]);
@@ -59,11 +58,11 @@ void main() {
 
       expect(find.byType(Dialog), findsOneWidget);
       expect(find.byType(BottomSheet), findsNothing);
-      expect(find.textContaining('特大'), findsOneWidget);
-      expect(find.textContaining('超大'), findsOneWidget, reason: '字号共四档');
+      expect(find.text('特大'), findsOneWidget);
+      expect(find.text('超大'), findsOneWidget, reason: '字号共四档');
 
       // 点击特大
-      await tester.tap(find.textContaining('特大'));
+      await tester.tap(find.text('特大'));
       await tester.pumpAndSettle();
 
       expect(theme.fontScaleCalls, [1.2]);
@@ -83,13 +82,7 @@ void main() {
       await tester.pumpAndSettle();
       // 弹窗内四档齐全（页面背景里还有一处「标准」摘要，所以按 Dialog 限定）
       final inDialog = find.byType(Dialog);
-      const labels = [
-        '标准 · 默认大小',
-        '大 · 整体放大 10%',
-        '特大 · 整体放大 20%',
-        '超大 · 整体放大 30%',
-      ];
-      for (final label in labels) {
+      for (final label in const ['标准', '大', '特大', '超大']) {
         expect(
           find.descendant(of: inDialog, matching: find.text(label)),
           findsOneWidget,
@@ -143,8 +136,8 @@ void main() {
       await tester.tap(find.text('字体大小'));
       await tester.pumpAndSettle();
 
-      expect(find.byType(Dialog), findsOneWidget);
-      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(find.byType(Dialog), findsNothing);
     });
 
     testWidgets('缓存管理弹窗保持 BottomSheet', (tester) async {
@@ -366,35 +359,9 @@ class _FakeTheme extends ChangeNotifier implements ThemeController {
   // 个性化分节标题「外观模式」副标题读取该 getter（HEAD 测试 fake 漏补导致
   // 既有失败，这里一并补全，避免每次构建 SettingsPage 都 NoSuchMethod）。
   @override
-  bool get isCoolQuack => false;
-  @override
-  bool get googlePalette => false;
-  @override
-  Future<void> setGooglePalette(bool value) async {}
-  @override
-  UiStyle get uiStyle => UiStyle.material;
-  @override
-  bool get useSystemFont => false;
-  @override
-  bool get glassEnabled => false;
-  @override
-  BackgroundCrop get backgroundCrop => BackgroundCrop.center;
-  @override
-  bool get hasExplicitCarModeChoice => false;
-  @override
-  bool? get resolvedCarMode => null;
-  @override
-  bool get automotiveDetectionPending => false;
-  @override
   ThemeMode get themeMode => ThemeMode.system;
   @override
   String get themeModeLabel => '跟随系统';
-
-  @override
-  bool get showHotSearch => false;
-
-  @override
-  Future<void> setShowHotSearch(bool show) async {}
 
   @override
   double get fontScale => _fontScale;

@@ -107,24 +107,22 @@ class _AppSongRowState extends State<AppSongRow> {
             final bgColor = widget.homeStyle
                 ? Colors.transparent
                 : widget.highlighted
-                    ? activeColor.withValues(alpha: .10)
-                    : active
-                        ? activeColor.withValues(alpha: .08)
-                        : _hovering && !unavailable
-                            ? (isDark
-                                ? Colors.white.withValues(alpha: .06)
-                                : colorScheme.surfaceContainerHighest
-                                    .withValues(alpha: .5))
-                            : Colors.transparent;
+                ? activeColor.withValues(alpha: .10)
+                : active
+                ? activeColor.withValues(alpha: .08)
+                : _hovering && !unavailable
+                ? (isDark
+                      ? Colors.white.withValues(alpha: .06)
+                      : colorScheme.surfaceContainerHighest.withValues(alpha: .5))
+                : Colors.transparent;
             // 当前播放/多选高亮整行贴边：去掉圆角与左右留白，由行内
             // 16px 内边距保证封面与高亮左缘的呼吸感。
-            final fullBleed =
-                !widget.homeStyle && (active || widget.highlighted);
+            final fullBleed = !widget.homeStyle && (active || widget.highlighted);
             final rowRadius = widget.homeStyle
                 ? BorderRadius.circular(12)
                 : fullBleed
-                    ? BorderRadius.zero
-                    : BorderRadius.circular(10);
+                ? BorderRadius.zero
+                : BorderRadius.circular(10);
             return Container(
               decoration: CqSquircleDecoration(
                 color: bgColor,
@@ -133,6 +131,7 @@ class _AppSongRowState extends State<AppSongRow> {
               child: InkWell(
                 borderRadius: rowRadius,
                 onTap: () {
+                  AppHaptics.lightImpact(HapticCategory.listItem);
                   widget.onTap();
                 },
                 onLongPress: widget.onLongPress == null

@@ -68,10 +68,16 @@ Future<void> _pumpAndSubmit(WidgetTester tester, _FakeAuth auth) async {
       ),
     ),
   );
-  expect(find.text('验证码登录'), findsOneWidget);
+  expect(find.text('手机号登录'), findsWidgets);
 
-  await tester.enterText(find.widgetWithText(TextField, '手机号'), '13800138000');
-  await tester.enterText(find.widgetWithText(TextField, '验证码'), '123456');
+  await tester.enterText(
+    find.widgetWithText(TextField, '手机号'),
+    '13800138000',
+  );
+  await tester.enterText(
+    find.widgetWithText(TextField, '验证码'),
+    '123456',
+  );
   await tester.tap(find.text('登录'));
   await tester.pumpAndSettle();
 }

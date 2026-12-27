@@ -10,7 +10,6 @@ import 'package:shiyin_music/services/desktop_system_integration.dart';
 import 'package:shiyin_music/services/music_api.dart';
 import 'package:shiyin_music/services/status_bar_lyrics_service.dart';
 import 'package:shiyin_music/services/vip_background_task.dart';
-import 'package:shiyin_music/ui/background_crop.dart';
 import 'package:shiyin_music/ui/form_factor.dart';
 import 'package:shiyin_music/ui/pages/settings_page.dart';
 import 'package:shiyin_music/ui/widgets/toast.dart';
@@ -601,54 +600,6 @@ class _FakeTheme extends ChangeNotifier implements ThemeController {
   ThemeMode get themeMode => ThemeMode.system;
 
   @override
-  Future<void> setThemeMode(ThemeMode mode) async {}
-
-  @override
-  bool get isCoolQuack => false;
-
-  @override
-  UiStyle get uiStyle => UiStyle.material;
-
-  @override
-  Future<void> setUiStyle(UiStyle style) async {}
-
-  @override
-  bool get googlePalette => false;
-
-  @override
-  Future<void> setGooglePalette(bool value) async {}
-
-  @override
-  bool get useSystemFont => false;
-
-  @override
-  Future<void> setUseSystemFont(bool value) async {}
-
-  @override
-  bool get glassEnabled => false;
-
-  @override
-  Future<void> setGlassEnabled(bool enabled) async {}
-
-  @override
-  BackgroundCrop get backgroundCrop => BackgroundCrop.center;
-
-  @override
-  bool get hasExplicitCarModeChoice => false;
-
-  @override
-  bool? get resolvedCarMode => null;
-
-  @override
-  bool get automotiveDetectionPending => false;
-
-  @override
-  Future<void> setHomeIdentifyIconStyle(HomeIdentifyIconStyle style) async {}
-
-  @override
-  Future<void> setStartupPage(StartupPage page) async {}
-
-  @override
   String get themeModeLabel => '跟随系统';
 
   @override
@@ -656,12 +607,6 @@ class _FakeTheme extends ChangeNotifier implements ThemeController {
 
   @override
   bool isAutomotiveDevice;
-
-  @override
-  bool get showHotSearch => false;
-
-  @override
-  Future<void> setShowHotSearch(bool show) async {}
 
   @override
   double get fontScale => 1.0;

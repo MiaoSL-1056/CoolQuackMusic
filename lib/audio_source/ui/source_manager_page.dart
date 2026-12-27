@@ -1,9 +1,9 @@
 import 'dart:convert';
-import '../../ui/cool/cool_sheet.dart';
-import '../../ui/cool/cool_widgets.dart';
+import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../adapter/audio_source_adapter.dart';
@@ -12,7 +12,6 @@ import '../hoilai/hoilai_source.dart';
 import '../ui/hoilai_login_page.dart';
 import '../manager/source_manager.dart';
 import '../models.dart';
-import 'source_script_downloader.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 音源管理页：启用/禁用、能力矩阵、在线/本地导入、删除。
@@ -47,30 +46,31 @@ class _SourceManagerPageState extends State<SourceManagerPage> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final list = _manager.adapters;
-    return CoolSettingsScaffold(
-      title: '音乐源',
+    return Scaffold(
+      appBar: AppBar(title: const Text('音乐源')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
-          CoolGlassPanel(
-            scrollSafe: true,
-            radius: 26,
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                Icon(Icons.info_outline, color: scheme.primary),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    '推荐与排行榜始终使用主源（酷狗），'
-                    '切换音源只影响搜索与播放。',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                      height: 1.5,
+          Card(
+            color: scheme.surfaceContainerHigh,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Icon(Icons.info_outline, color: scheme.primary),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      '推荐与排行榜始终使用主源（酷狗），'
+                      '切换音源只影响搜索与播放。',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        height: 1.5,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 12),
@@ -84,17 +84,16 @@ class _SourceManagerPageState extends State<SourceManagerPage> {
               onLoginHoilai: _loginHoilai,
             ),
           const SizedBox(height: 12),
-          CoolDialogButton(
-            label: '在线导入（URL）',
-            icon: Icons.link_rounded,
-            primary: true,
+          OutlinedButton.icon(
             onPressed: _importOnline,
+            icon: const Icon(Icons.link),
+            label: const Text('在线导入（URL）'),
           ),
-          const SizedBox(height: 10),
-          CoolDialogButton(
-            label: '本地导入（.js 文件）',
-            icon: Icons.folder_open_rounded,
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
             onPressed: _importLocal,
+            icon: const Icon(Icons.folder_open),
+            label: const Text('本地导入（.js 文件）'),
           ),
         ],
       ),
@@ -103,46 +102,35 @@ class _SourceManagerPageState extends State<SourceManagerPage> {
 
   Future<void> _importOnline() async {
     final controller = TextEditingController();
-    final url = await showCoolDialog<String>(
+    final url = await GlassDialog.show<String>(
       context: context,
+      title: '在线导入',
       barrierDismissible: true,
-      builder: (dialogContext) => CoolDialogPanel(
-        title: '在线导入',
-        children: [
-          TextField(
-            controller: controller,
-            autofocus: true,
-            decoration: const InputDecoration(
-              hintText: 'https://example.com/source.js',
-            ),
-          ),
-          const SizedBox(height: 18),
-          Row(
-            children: [
-              Expanded(
-                child: CoolDialogButton(
-                  label: '取消',
-                  onPressed: () => Navigator.of(dialogContext).pop(),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: CoolDialogButton(
-                  label: '导入',
-                  primary: true,
-                  onPressed: () =>
-                      Navigator.of(dialogContext).pop(controller.text.trim()),
-                ),
-              ),
-            ],
-          ),
-        ],
+      content: TextField(
+        controller: controller,
+        autofocus: true,
+        decoration: const InputDecoration(
+          hintText: 'https://example.com/source.js',
+        ),
       ),
+      actions: [
+        GlassDialogAction(
+          label: '取消',
+          onPressed: () =>
+              Navigator.of(context, rootNavigator: true).pop(),
+        ),
+        GlassDialogAction(
+          label: '导入',
+          isPrimary: true,
+          onPressed: () => Navigator.of(context, rootNavigator: true)
+              .pop(controller.text.trim()),
+        ),
+      ],
     );
     if (url == null || url.isEmpty) return;
     setState(() => _importing = true);
     try {
-      final script = await downloadSourceScript(url);
+      final script = await _downloadScript(url);
       final error = await _manager.registerScript(script: script);
       if (!mounted) return;
       setState(() => _importing = false);
@@ -152,6 +140,59 @@ class _SourceManagerPageState extends State<SourceManagerPage> {
       setState(() => _importing = false);
       _toast('下载失败：$e');
     }
+  }
+
+  /// 在线下载脚本：GitHub raw 在部分网络不可达时自动换镜像重试。
+  Future<String> _downloadScript(String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri == null) throw const FormatException('URL 格式不正确');
+    final candidates = <String>[url];
+    if (uri.host == 'raw.githubusercontent.com') {
+      final rest = url.replaceFirst(
+        'https://raw.githubusercontent.com/',
+        '',
+      );
+      // jsDelivr：gh/user/repo/branch/path
+      final parts = rest.split('/');
+      if (parts.length >= 4) {
+        final repo = parts[0];
+        final name = parts[1];
+        final branch = parts[2];
+        final path = parts.sublist(3).join('/');
+        candidates.add(
+          'https://cdn.jsdelivr.net/gh/$repo/$name@$branch/$path',
+        );
+      }
+      candidates.add('https://raw.gitmirror.com/$rest');
+    }
+    Object? lastError;
+    for (final u in candidates) {
+      try {
+        final client = HttpClient()
+          ..connectionTimeout = const Duration(seconds: 10);
+        try {
+          final req = await client.getUrl(Uri.parse(u));
+          req.headers.set(
+            'User-Agent',
+            'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36',
+          );
+          final resp = await req.close();
+          if (resp.statusCode < 200 || resp.statusCode >= 300) {
+            throw HttpException('HTTP ${resp.statusCode}');
+          }
+          final bytes = await resp.fold<List<int>>(
+            <int>[],
+            (p, e) => p..addAll(e),
+          );
+          return utf8.decode(bytes);
+        } finally {
+          client.close(force: true);
+        }
+      } catch (e) {
+        lastError = e;
+      }
+    }
+    throw lastError ?? '下载失败';
   }
 
   Future<void> _importLocal() async {
@@ -175,56 +216,48 @@ class _SourceManagerPageState extends State<SourceManagerPage> {
   /// B 站访问密钥：输入框 + 「获取密钥」跳转。
   Future<void> _editBiliKey() async {
     final controller = TextEditingController(text: BilibiliSource.accessKey);
-    final result = await showCoolDialog<String>(
+    final result = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => CoolDialogPanel(
-        title: 'B站访问密钥',
-        children: [
-          TextField(
-            controller: controller,
-            autofocus: true,
-            decoration: const InputDecoration(
-              hintText: 'wisp-xxxxxxxxxxxxxxxx',
-            ),
-          ),
-          const SizedBox(height: 12),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: () async {
-                final uri = Uri.parse(
-                  'https://miaosl-1056.github.io/pw/blm.html',
-                );
-                await launchUrl(uri, mode: LaunchMode.externalApplication);
-              },
-              icon: const Icon(Icons.open_in_new, size: 18),
-              label: const Text('获取密钥'),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: CoolDialogButton(
-                  label: '取消',
-                  onPressed: () => Navigator.of(dialogContext).pop(),
-                ),
+      builder: (_) => AlertDialog(
+        title: const Text('B站访问密钥'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: controller,
+              autofocus: true,
+              decoration: const InputDecoration(
+                hintText: 'wisp-xxxxxxxxxxxxxxxx',
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: CoolDialogButton(
-                  label: '保存',
-                  primary: true,
-                  onPressed: () =>
-                      Navigator.of(dialogContext).pop(controller.text.trim()),
-                ),
+            ),
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () async {
+                  final uri = Uri.parse(
+                    'https://miaosl-1056.github.io/pw/blm.html',
+                  );
+                  await launchUrl(uri, mode: LaunchMode.externalApplication);
+                },
+                icon: const Icon(Icons.open_in_new, size: 18),
+                label: const Text('获取密钥'),
               ),
-            ],
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(controller.text.trim()),
+            child: const Text('保存'),
           ),
         ],
       ),
     );
-    controller.dispose();
     if (result == null) return;
     await BilibiliSource.saveAccessKey(result);
     // 重新初始化以带上新密钥。
@@ -275,11 +308,10 @@ class _SourceTile extends StatelessWidget {
     final caps = adapter.capabilities;
     final builtin = adapter.sourceId == SourceId.bilibili ||
         adapter.sourceId == SourceId.primary;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: CoolGlassPanel(
-        scrollSafe: true,
-        radius: 26,
+    return Card(
+      color: scheme.surfaceContainerLow,
+      margin: const EdgeInsets.only(bottom: 10),
+      child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -418,7 +450,7 @@ class _CapChip extends StatelessWidget {
       decoration: CqSquircleDecoration(
         color: on
             ? scheme.primary.withValues(alpha: .12)
-            : scheme.onSurface.withValues(alpha: .06),
+            : scheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(999),
         border: Border.all(
           color: on ? scheme.primary.withValues(alpha: .4) : scheme.outlineVariant,

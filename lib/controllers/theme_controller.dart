@@ -101,6 +101,8 @@ class ThemeController extends ChangeNotifier {
   static const _seedColorKey = 'theme.seed_color';
   static const _uiStyleKey = 'theme.ui_style';
   static const _useSystemFontKey = 'theme.use_system_font';
+  /// 应用字体选择：sourceHan（思源黑体，默认）/ hanyi（汉仪文黑 85W）/ system。
+  static const _appFontKey = 'theme.app_font';
   static const _uiStyleBeforeSeedKey = 'theme.ui_style_before_seed';
   static const _uiStyleBeforeModeKey = 'theme.ui_style_before_mode';
   static const _uiStyleBeforeGoogleKey = 'theme.ui_style_before_google';
@@ -153,7 +155,7 @@ class ThemeController extends ChangeNotifier {
   ///
   /// 车机模式会再乘 [carModeFontScaleFactor]（1.12），四档在车机上分别是
   /// 1.12 / 1.232 / 1.344 / 1.456——每一档都保留，不再做任何「补档」：
-  /// 低分辨率车机上大档观感偏大，因此默认档位必须能回到 1.12。
+  /// 低分车机的用户会觉得「大」偏大，默认必须能回到 1.12。
   static const fontScaleOptions = [1.0, 1.1, 1.2, 1.3];
 
   /// 车机模式下文字放大倍数（远距离观看更清晰）。
@@ -201,7 +203,7 @@ class ThemeController extends ChangeNotifier {
   bool _showHotSearch = false;
   // 未 load 时按 MD3 处理；load() 会从存储决定（缺省为 CoolQuack）。
   UiStyle _uiStyle = UiStyle.material;
-  bool _useSystemFont = false;
+  String _appFont = 'sourceHan';
   Color? _seedBeforeCoolQuack;
   ThemeMode? _modeBeforeCoolQuack;
   bool? _googleBeforeCoolQuack;
@@ -271,7 +273,16 @@ class ThemeController extends ChangeNotifier {
   UiStyle get uiStyle => _uiStyle;
 
   /// 是否使用系统字体（默认 false：思源黑体）。
-  bool get useSystemFont => _useSystemFont;
+  bool get useSystemFont => _appFont == 'system';
+
+  /// 当前应用字体：sourceHan / hanyi / system。
+  String get appFont => _appFont;
+
+  static const appFontOptions = <(String, String, String)>[
+    ('sourceHan', '思源黑体（默认）', '默认字体'),
+    ('hanyi', '汉仪文黑 85W', '原神游戏内字体'),
+    ('system', '系统字体', '跟随设备系统字体'),
+  ];
   bool get isCoolQuack => _uiStyle == UiStyle.coolQuack;
 
   /// 当前外观模式（跟随系统/浅色/深色）。
@@ -612,7 +623,19 @@ class ThemeController extends ChangeNotifier {
       _showHotSearch = false;
     }
     _uiStyle = loadedUiStyle;
-    _useSystemFont = prefs.getBool(_useSystemFontKey) ?? false;
+    try {
+      final storedFont = prefs.getString(_appFontKey);
+      if (storedFont != null &&
+          appFontOptions.any((option) => option.$1 == storedFont)) {
+        _appFont = storedFont;
+      } else {
+        _appFont = (prefs.getBool(_useSystemFontKey) ?? false)
+            ? 'system'
+            : 'sourceHan';
+      }
+    } catch (_) {
+      _appFont = 'sourceHan';
+    }
     if (_uiStyle == UiStyle.coolQuack) {
       final prevSeed = prefs.getInt(_uiStyleBeforeSeedKey);
       final prevMode = prefs.getString(_uiStyleBeforeModeKey);
@@ -651,12 +674,19 @@ class ThemeController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// 切换「使用系统字体」。开启后不再注入 Inter / 霞鹜975黑体。
+  /// 切换「使用系统字体」。开启后不再注入应用字体。
   Future<void> setUseSystemFont(bool value) async {
-    if (_useSystemFont == value) return;
-    _useSystemFont = value;
+    await setAppFont(value ? 'system' : 'sourceHan');
+  }
+
+  /// 切换应用字体（sourceHan / hanyi / system），立即生效并落盘。
+  Future<void> setAppFont(String value) async {
+    if (!appFontOptions.any((option) => option.$1 == value)) return;
+    if (_appFont == value) return;
+    _appFont = value;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_useSystemFontKey, value);
+    await prefs.setString(_appFontKey, value);
+    await prefs.setBool(_useSystemFontKey, value == 'system');
     notifyListeners();
   }
 
@@ -729,6 +759,10 @@ class ThemeController extends ChangeNotifier {
     } catch (_) {}
   }
 
+  /// 开启/关闭自定义背景图。
+  ///
+  /// 写盘失败不回滚也不抛：开关是「本次会话先按用户选择显示」的弱设置，
+  /// 强行抛异常会把清除/安装链路（它们会删旧文件）拦腰打断。
   /// 开关搜索页热搜面板（默认关闭）。
   Future<void> setShowHotSearch(bool show) async {
     if (_showHotSearch == show) return;
@@ -740,10 +774,6 @@ class ThemeController extends ChangeNotifier {
     } catch (_) {}
   }
 
-  /// 开启/关闭自定义背景图。
-  ///
-  /// 写盘失败不回滚也不抛：开关是「本次会话先按用户选择显示」的弱设置，
-  /// 强行抛异常会把清除/安装链路（它们会删旧文件）拦腰打断。
   Future<void> setBackgroundEnabled(bool enabled) async {
     if (_backgroundEnabled == enabled) return;
     _backgroundEnabled = enabled;

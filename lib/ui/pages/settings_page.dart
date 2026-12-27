@@ -23,8 +23,6 @@ import 'personalization_settings_page.dart';
 import 'playback_settings_page.dart';
 
 import '../cool/cool_sheet.dart';
-import '../cool/cool_widgets.dart';
-
 /// 设置主页面：只做「目录」。
 ///
 /// 每个分节长度控制在 1–4 项，最长的「播放」与「外观与个性化」下沉到二级页，
@@ -87,7 +85,6 @@ class SettingsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final cool = ThemeController.instance.isCoolQuack;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
@@ -109,263 +106,205 @@ class SettingsPage extends StatelessWidget {
       //  分区标题由 M3 `labelLarge` + secondary 色承担，不再用主色加粗
       //   制造「主色滥用」。
       child: Scaffold(
-        backgroundColor: cool ? Colors.transparent : null,
-        appBar: cool ? null : AppBar(title: const Text('设置')),
-        body: Stack(
-          children: [
-            Positioned.fill(
-              child: AnimatedBuilder(
-                animation: Listenable.merge([
-                  auth,
-                  player,
-                  ?localMusic,
-                  theme,
-                  auth.vipClaim,
-                ]),
-                builder: (context, _) {
-                  // CQ 顶栏是悬浮玻璃：内容一直滚到顶栏下方，不再额外让出
-                  // 顶栏高度（否则顶栏下方留出一条空白带，滚动时内容被截断）。
-                  const top = 8.0;
-                  return Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 800),
-                      child: ListView(
-                        padding: EdgeInsets.fromLTRB(16, top, 16, 120),
-                        children: [
-                          // 账号
-                          AccountSettingsSection(
-                            api: api,
-                            auth: auth,
-                            onClaimVip: () => _claimVipNow(context),
-                            onLogout: () => _confirmLogout(context),
-                          ),
-                          // 播放（二级页）
-                          const SectionHeader(title: '播放'),
-                          const SizedBox(height: 8),
-                          SettingsCard(
-                            children: [
-                              SettingsTile(
-                                icon: Icons.play_circle_outline_rounded,
-                                title: '播放设置',
-                                subtitle:
-                                    '${player.audioQuality.label}  '
-                                    '智能音质${player.smartQualityEnabled ? '开' : '关'}',
-                                onTap: () => _openPlaybackSettings(context),
-                              ),
-                              const SettingsDivider(),
-                              // 音乐源：放在播放设置下方（一级入口）。
-                              AnimatedBuilder(
-                                animation: SourceManager.instance,
-                                builder: (context, _) {
-                                  final active =
-                                      SourceManager.instance.activeSources;
-                                  final label = active.isEmpty
-                                      ? '未启用任何音源'
-                                      : active
-                                            .map((a) => a.displayName)
-                                            .join('  ');
-                                  return Column(
-                                    children: [
-                                      SettingsSwitchTile(
-                                        icon: Icons.hub_rounded,
-                                        title: '其他音乐源',
-                                        subtitle:
-                                            SourceManager
-                                                .instance
-                                                .otherSourcesEnabled
-                                            ? '已开启：搜索可用 bilibili源与自定义源'
-                                            : '关闭时只使用默认音源',
-                                        value: SourceManager
-                                            .instance
-                                            .otherSourcesEnabled,
-                                        onChanged: (v) => SourceManager.instance
-                                            .setOtherSourcesEnabled(v),
-                                      ),
-                                      if (SourceManager
-                                          .instance
-                                          .otherSourcesEnabled) ...[
-                                        const SettingsDivider(),
-                                        SettingsTile(
-                                          icon: Icons.tune_rounded,
-                                          title: '音乐源管理',
-                                          subtitle: label,
-                                          onTap: () =>
-                                              Navigator.of(context).push(
-                                                MaterialPageRoute(
-                                                  builder: (_) =>
-                                                      const SourceManagerPage(),
-                                                ),
-                                              ),
-                                        ),
-                                      ],
-                                    ],
-                                  );
-                                },
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 20),
-                          // 存储与下载（下载位置 + 下载音质 + 缓存管理）
-                          StorageSettingsSection(
-                            downloads: downloads,
-                            player: player,
-                            onOpenManager: () => _showCacheManagement(context),
-                          ),
-                          // 外观与个性化（二级页）
-                          const SectionHeader(title: '外观与个性化'),
-                          const SizedBox(height: 8),
-                          SettingsCard(
-                            children: [
-                              SettingsTile(
-                                icon: Icons.palette_rounded,
-                                title: '主题与显示',
-                                subtitle:
-                                    '${theme.themeModeLabel}  '
-                                    '${fontScaleLabel(theme.fontScale)}字号',
-                                onTap: () =>
-                                    _openPersonalizationSettings(context),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 20),
-                          // 搜索
-                          const SectionHeader(title: '搜索'),
-                          const SizedBox(height: 8),
-                          SettingsCard(
-                            children: [
-                              SettingsSwitchTile(
-                                icon: Icons.local_fire_department_rounded,
-                                title: '显示热搜',
-                                subtitle: '在搜索页展示热搜榜单（默认关闭）',
-                                value: theme.showHotSearch,
-                                onChanged: theme.setShowHotSearch,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 20),
-                          // 桌面（仅桌面形态：托盘 + 登录自启 + 窗口重置）
-                          if (isDesktopFormFactor)
-                            const DesktopSettingsSection(),
-                          // 关于与诊断
-                          AboutSettingsSection(api: api),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-            if (cool)
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                child: CoolFloatingTopBar(
-                  title: '设置',
-                  onBack: () => Navigator.of(context).maybePop(),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// 打开缓存管理页：CQ 下统一为普通二级页面 + 液态玻璃顶栏。
-  Future<void> _showCacheManagement(BuildContext context) async {
-    final cache = this.cache;
-    final downloads = this.downloads;
-    if (!ThemeController.instance.isCoolQuack) {
-      if (isDesktopFormFactor) {
-        await showDialog<void>(
-          context: context,
-          builder: (dialogContext) {
-            return Dialog(
-              backgroundColor: Theme.of(dialogContext).colorScheme.surface,
+        appBar: AppBar(title: const Text('设置')),
+        body: AnimatedBuilder(
+          animation: Listenable.merge([
+            auth,
+            player,
+            ?localMusic,
+            theme,
+            auth.vipClaim,
+          ]),
+          builder: (context, _) {
+            return Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 520),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
-                  child: CacheManagementSheet(
-                    cache: cache,
-                    downloads: downloads,
-                    player: player,
-                    isDialog: true,
-                  ),
+                constraints: const BoxConstraints(maxWidth: 800),
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+                  children: [
+                // 账号
+                AccountSettingsSection(
+                  api: api,
+                  auth: auth,
+                  onClaimVip: () => _claimVipNow(context),
+                  onLogout: () => _confirmLogout(context),
+                ),
+                // 播放（二级页）
+                const SectionHeader(title: '播放'),
+                const SizedBox(height: 8),
+                SettingsCard(
+                  children: [
+                    SettingsTile(
+                      icon: Icons.play_circle_outline_rounded,
+                      title: '播放设置',
+                      subtitle:
+                          '${player.audioQuality.label}  '
+                          '智能音质${player.smartQualityEnabled ? '开' : '关'}',
+                      onTap: () => _openPlaybackSettings(context),
+                    ),
+                    const SettingsDivider(),
+                    // 音乐源：放在播放设置下方（一级入口）。
+                    AnimatedBuilder(
+                      animation: SourceManager.instance,
+                      builder: (context, _) {
+                        final active = SourceManager.instance.activeSources;
+                        final label = active.isEmpty
+                            ? '未启用任何音源'
+                            : active.map((a) => a.displayName).join('  ');
+                        return Column(
+                          children: [
+                            SettingsSwitchTile(
+                              icon: Icons.hub_rounded,
+                              title: '其他音乐源',
+                              subtitle: SourceManager.instance
+                                      .otherSourcesEnabled
+                                  ? '已开启：搜索可用 bilibili源与自定义源'
+                                  : '关闭时只使用默认音源',
+                              value: SourceManager.instance
+                                  .otherSourcesEnabled,
+                              onChanged: (v) => SourceManager.instance
+                                  .setOtherSourcesEnabled(v),
+                            ),
+                            if (SourceManager.instance.otherSourcesEnabled) ...[
+                              const SettingsDivider(),
+                              SettingsTile(
+                                icon: Icons.tune_rounded,
+                                title: '音乐源管理',
+                                subtitle: label,
+                                onTap: () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        const SourceManagerPage(),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        );
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                // 存储与下载（下载位置 + 下载音质 + 缓存管理）
+                StorageSettingsSection(
+                  downloads: downloads,
+                  player: player,
+                  onOpenManager: () => _showCacheManagement(context),
+                ),
+                const SizedBox(height: 20),
+                // 搜索
+                const SectionHeader(title: '搜索'),
+                const SizedBox(height: 8),
+                SettingsCard(
+                  children: [
+                    SettingsSwitchTile(
+                      icon: Icons.local_fire_department_rounded,
+                      title: '显示热搜',
+                      subtitle: '在搜索页展示热搜榜单（默认关闭）',
+                      value: theme.showHotSearch,
+                      onChanged: theme.setShowHotSearch,
+                    ),
+                  ],
+                ),
+                // 外观与个性化（二级页）
+                const SectionHeader(title: '外观与个性化'),
+                const SizedBox(height: 8),
+                SettingsCard(
+                  children: [
+                    SettingsTile(
+                      icon: Icons.palette_rounded,
+                      title: '主题与显示',
+                      subtitle:
+                          '${theme.themeModeLabel}  '
+                          '${fontScaleLabel(theme.fontScale)}字号',
+                      onTap: () => _openPersonalizationSettings(context),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                // 桌面（仅桌面形态：托盘 + 登录自启 + 窗口重置）
+                if (isDesktopFormFactor) const DesktopSettingsSection(),
+                // 关于与诊断
+                AboutSettingsSection(api: api),
+              ],
                 ),
               ),
             );
           },
-        );
-      } else {
-        await showCoolBottomSheet<void>(
-          context: context,
-          showDragHandle: true,
-          isScrollControlled: true,
-          backgroundColor: Theme.of(context).colorScheme.surface,
-          builder: (_) => CacheManagementSheet(
-            cache: cache,
-            downloads: downloads,
-            player: player,
-          ),
-        );
-      }
-      return;
-    }
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => CoolSettingsScaffold(
-          title: '缓存管理',
-          body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
-            children: [
-              CacheManagementPageBody(
-                cache: cache,
-                downloads: downloads,
-                player: player,
-              ),
-            ],
-          ),
         ),
       ),
     );
   }
 
-  Future<void> _confirmLogout(BuildContext context) async {
-    final confirmed = await showCoolDialog<bool>(
-      context: context,
-      builder: (dialogContext) => CoolDialogPanel(
-        title: '退出登录',
-        children: [
-          Text(
-            '确定要退出当前账号吗？',
-            style: Theme.of(dialogContext).textTheme.bodyMedium?.copyWith(
-              color: Theme.of(dialogContext).colorScheme.onSurfaceVariant,
+  /// 打开缓存管理弹窗（桌面端居中 Dialog，移动端 BottomSheet）。
+  Future<void> _showCacheManagement(BuildContext context) async {
+    final cache = this.cache;
+    final downloads = this.downloads;
+
+    if (isDesktopFormFactor) {
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) {
+          return Dialog(
+            backgroundColor: Theme.of(dialogContext).colorScheme.surface,
+            shape: RoundedSuperellipseBorder(
+              borderRadius: BorderRadius.circular(16),
             ),
-          ),
-          const SizedBox(height: 18),
-          Row(
-            children: [
-              Expanded(
-                child: CoolDialogButton(
-                  label: '取消',
-                  onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+                child: CacheManagementSheet(
+                  cache: cache,
+                  downloads: downloads,
+                  player: player,
+                  isDialog: true,
                 ),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: CoolDialogButton(
-                  label: '退出登录',
-                  primary: true,
-                  destructive: true,
-                  onPressed: () => Navigator.of(dialogContext).pop(true),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+            ),
+          );
+        },
+      );
+      return;
+    }
+
+    await showCoolBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      builder: (sheetContext) {
+        return CacheManagementSheet(
+          cache: cache,
+          downloads: downloads,
+          player: player,
+        );
+      },
     );
+  }
+
+  Future<void> _confirmLogout(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('退出登录'),
+          content: const Text('确定要退出当前账号吗？'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('取消'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('退出登录'),
+            ),
+          ],
+        );
+      },
+    );
+
     if (confirmed != true || !context.mounted) return;
     await auth.logout();
     if (!context.mounted) return;

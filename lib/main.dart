@@ -883,10 +883,12 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
             darkScheme = _coolGlassScheme(darkScheme);
           }
         }
-        // 默认字体：思源黑体（Source Han Sans SC / Noto Sans SC），可在设置里改回系统字体。
-        final appFont = _theme.useSystemFont
-            ? null
-            : const (family: 'SourceHanSansSC', fallback: <String>[]);
+        // 字体：默认思源黑体；可在设置里改选汉仪文黑 85W 或系统字体。
+        final appFont = switch (_theme.appFont) {
+          'system' => null,
+          'hanyi' => const (family: 'HanyiWenHei85W', fallback: <String>[]),
+          _ => const (family: 'SourceHanSansSC', fallback: <String>[]),
+        };
         // CQ 文本主题作为两套外观的同一来源：MD3 直接把它传给构造器，
         // 让 AppBar/TabBar/Chip 等组件主题也按同一套字号/字重/行高生成。
         final coolLight = coolThemeData(
@@ -943,8 +945,6 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
           themeMode: _theme.themeMode,
           theme: lightTheme,
           darkTheme: darkTheme,
-          themeAnimationDuration: const Duration(milliseconds: 280),
-          themeAnimationCurve: Curves.easeOutCubic,
           builder: (context, child) {
             // 输入方式跟踪：触摸点击后不留焦点（消除点击后蓝色焦点框），
             // 键盘 Tab 仍可聚焦并显示 M3 焦点环（见 m3/interaction.dart）。
@@ -989,7 +989,7 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
                       // 必须使用包装后的 child（输入方式 + CoolQuack 背景 +
                       // 玻璃开关 scope）；此前误传 routeChild 导致这些包装
                       // 全部失效，背景回退成系统窗口的纯黑色。
-                      child: child,
+                      child: child!,
                     ),
                   ),
                 ),
@@ -1095,8 +1095,8 @@ class _SystemUiOverlay extends StatelessWidget {
 
 /// 纯色（非谷歌）主题：主色直接用种子色，保持鲜艳。
 ///
-/// `ColorScheme.fromSeed` 会降低种子色饱和度，因此在派生结果上
-/// 用种子色本身覆盖主色族，保持纯色主题的饱和度。
+/// `ColorScheme.fromSeed` 会把种子色降饱和，用户要「鲜艳」，
+/// 因此在派生结果上覆盖主色族为种子色本身。
 /// CoolQuack / SaltUI 默认色板：从 SaltColors.defaultLight()/defaultDark() 移植。
 ColorScheme _saltScheme(Brightness brightness) {
   final dark = brightness == Brightness.dark;

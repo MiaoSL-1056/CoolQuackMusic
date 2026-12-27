@@ -1,5 +1,4 @@
 import 'dart:async';
-import '../cool/cool_widgets.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -276,11 +275,10 @@ class _DiagnosticsLogPageState extends State<DiagnosticsLogPage> {
     final colorScheme = Theme.of(context).colorScheme;
     final entries = _filteredEntries;
 
-    return CoolSettingsScaffold(
-      title: '运行日志与诊断',
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('运行日志与诊断'),
+        actions: [
           IconButton(
             tooltip: _autoScroll ? '自动滚动已开启' : '自动滚动已暂停',
             icon: Icon(

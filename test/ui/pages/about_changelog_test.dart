@@ -4,93 +4,85 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/ui/pages/about_page.dart';
 
 /// 关于页更新日志只铺较新版本（见 ChangelogVersion.oldestShownVersion）：
-/// update.md 保持全量历史，上屏时按 v1.31 截断。
+/// update.md 保持全量历史，上屏时按 v1.9 截断。
 void main() {
   const sample = '''
 # 时音更新日志
 
-## v1.35
+## v3.0.7
 
-> v1.34 因问题撤回未正式发布。
+> v3.0.6 因问题撤回未正式发布。
 
 ### 修复
 - 最新一版的修复项
 
-## v1.32
+## v2.5.0
 
 ### 优化
 - 中间版本
 
-## v1.31
+## v1.9
 - 边界版本（含）
 
-## v1.30
+## v1.8.0
 - 边界以下的第一个版本（不含）
 
-## v1.2
+## v1.7.0
 - 更老的历史
 
-## v0.9
+## v1.0.0
 - 最早的一版
 ''';
 
   group('ChangelogVersion.parseForAbout', () {
-    test('只保留 v1.31 及更新的版本，且顺序沿用原文（新版本在前）', () {
+    test('只保留 v1.9 及更新的版本，且顺序沿用原文（新版本在前）', () {
       final versions = ChangelogVersion.parseForAbout(sample);
 
-      expect(versions.map((v) => v.version).toList(), [
-        'v1.35',
-        'v1.32',
-        'v1.31',
-      ]);
+      expect(
+        versions.map((v) => v.version).toList(),
+        ['v3.0.7', 'v2.5.0', 'v1.9'],
+      );
       // 条目仍然照常解析（截断不影响每版内容）。
       expect(versions.first.lines, contains('最新一版的修复项'));
     });
 
-    test('边界严格：v1.30 被截掉、v1.31 保留', () {
-      final kept = ChangelogVersion.parseForAbout(
-        sample,
-      ).map((v) => v.version).toList();
+    test('边界严格：v1.8.0 被截掉、v1.9 保留', () {
+      final kept = ChangelogVersion.parseForAbout(sample)
+          .map((v) => v.version)
+          .toList();
 
-      expect(kept, contains('v1.31'));
-      expect(kept, isNot(contains('v1.30')));
-      expect(kept, isNot(contains('v0.9')));
+      expect(kept, contains('v1.9'));
+      expect(kept, isNot(contains('v1.8.0')));
+      expect(kept, isNot(contains('v1.0.0')));
     });
 
-    test('版本号按段比较，不做字符串比较（v1.40.0 > v1.31）', () {
+    test('版本号按段比较，不做字符串比较（v2.10.0 > v1.9）', () {
       final versions = ChangelogVersion.parseForAbout('''
-## v1.40.0
+## v2.10.0
 - 十位小版本
-## v1.31
+## v1.9
 - 边界
-## v1.9.0
+## v1.8.0
 - 老版本
 ''');
 
-      expect(versions.map((v) => v.version).toList(), ['v1.40.0', 'v1.31']);
-    });
-
-    test('旧式版本线按数值排序，不再把括号后缀抬到新版本线', () {
-      const content = '## v1.1.4(33)\n- 旧版本线\n## v1.31\n- 新版本\n## v1.30\n- 更早';
-      final versions = ChangelogVersion.parseForAbout(content);
-
-      expect(versions.map((v) => v.version).toList(), ['v1.31']);
+      expect(versions.map((v) => v.version).toList(), ['v2.10.0', 'v1.9']);
     });
 
     test('全量解析不受影响（update.md 里仍保留全部历史）', () {
       final all = ChangelogVersion.parse(sample);
 
       expect(all.map((v) => v.version).toList(), [
-        'v1.35',
-        'v1.32',
-        'v1.31',
-        'v1.30',
-        'v1.2',
-        'v0.9',
+        'v3.0.7',
+        'v2.5.0',
+        'v1.9',
+        'v1.8.0',
+        'v1.7.0',
+        'v1.0.0',
       ]);
     });
 
-    test('真实 update.md：截断后最老一版就是 v1.31，且少于全量', () {
+    test('真实 update.md：截断后最老一版就是 v1.9，且少于全量', () {
       final content = File('update.md').readAsStringSync();
 
       final all = ChangelogVersion.parse(content);

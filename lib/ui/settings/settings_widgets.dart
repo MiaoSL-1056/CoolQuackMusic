@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../form_factor.dart';
 import '../theme/coolquack_ui.dart';
 import '../../controllers/theme_controller.dart';
+import '../../core/utils/app_haptics.dart';
 import '../theme/squircle.dart';
 
 /// 字号档位对应的中文文案。
@@ -146,6 +147,7 @@ class SettingsTile extends StatelessWidget {
           onTap: onTap == null
               ? null
               : () {
+                  AppHaptics.lightImpact(HapticCategory.control);
                   onTap!.call();
                 },
           child: Padding(
@@ -333,6 +335,7 @@ class SettingsSwitchTile extends StatelessWidget {
           onTap: onChanged == null
               ? null
               : () {
+                  AppHaptics.lightImpact(HapticCategory.control);
                   onChanged!(!value);
                 },
           child: Padding(
@@ -354,6 +357,7 @@ class SettingsSwitchTile extends StatelessWidget {
                   onChanged: onChanged == null
                       ? null
                       : (next) {
+                          AppHaptics.lightImpact(HapticCategory.control);
                           onChanged!(next);
                         },
                 ),
@@ -375,6 +379,7 @@ class SettingsSwitchTile extends StatelessWidget {
         onTap: onChanged == null
               ? null
               : () {
+                  AppHaptics.lightImpact(HapticCategory.control);
                   onChanged!(!value);
                 },
         child: Padding(

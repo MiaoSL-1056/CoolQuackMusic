@@ -1,15 +1,12 @@
 import 'dart:async';
-import '../cool/cool_widgets.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../controllers/theme_controller.dart';
 import '../../services/global_hotkey_service.dart';
 import '../global_shortcuts.dart';
 import '../keyboard_shortcuts.dart';
 import '../widgets/toast.dart';
-import '../settings/settings_widgets.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 设置 →「键盘快捷键」（仅桌面形态，issue #31）。
@@ -164,12 +161,17 @@ class _KeyboardShortcutsPageState extends State<KeyboardShortcutsPage> {
             ? Brightness.dark
             : Brightness.light,
       ),
-      child: CoolSettingsScaffold(
-        title: '键盘快捷键',
-        trailing: TextButton(
-          key: const ValueKey('shortcut_reset_all'),
-          onPressed: _resetAll,
-          child: const Text('恢复默认'),
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('键盘快捷键'),
+          actions: [
+            TextButton(
+              key: const ValueKey('shortcut_reset_all'),
+              onPressed: _resetAll,
+              child: const Text('恢复默认'),
+            ),
+            const SizedBox(width: 8),
+          ],
         ),
         body: AnimatedBuilder(
           animation: Listenable.merge([
@@ -330,9 +332,6 @@ class _Card extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (ThemeController.instance.isCoolQuack) {
-      return SettingsCard(children: children);
-    }
     return Material(
       color: Theme.of(context).colorScheme.surfaceContainer,
       borderRadius: BorderRadius.circular(14),

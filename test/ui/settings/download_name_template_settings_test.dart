@@ -37,8 +37,10 @@ void main() {
 
     await tester.tap(find.text('下载文件名'));
     await tester.pumpAndSettle();
-    // 弹窗里点「歌名-歌手」选项（精确匹配，避开副标题里的字样）。
-    await tester.tap(find.text('歌名-歌手'));
+    // 弹窗里点「歌名-歌手」选项（title 精确匹配，避开副标题里的字样）。
+    await tester.tap(
+      find.widgetWithText(RadioListTile<DownloadNameTemplate>, '歌名-歌手'),
+    );
     await tester.pumpAndSettle();
 
     final prefs = await SharedPreferences.getInstance();
@@ -58,7 +60,12 @@ void main() {
 
     await tester.tap(find.text('下载文件名'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('歌名 - 歌手'));
+    await tester.tap(
+      find.widgetWithText(
+        RadioListTile<DownloadNameTemplate>,
+        '歌名 - 歌手',
+      ),
+    );
     await tester.pumpAndSettle();
 
     final prefs = await SharedPreferences.getInstance();
@@ -79,9 +86,10 @@ void main() {
     await tester.tap(find.text('下载文件名'));
     await tester.pumpAndSettle();
 
-    for (final template in DownloadNameTemplate.values) {
-      expect(find.text(template.label), findsWidgets);
-    }
+    expect(
+      find.byType(RadioListTile<DownloadNameTemplate>),
+      findsNWidgets(DownloadNameTemplate.values.length),
+    );
     expect(find.textContaining('仅对新下载生效'), findsOneWidget);
   });
 }

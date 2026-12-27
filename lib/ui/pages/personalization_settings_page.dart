@@ -15,7 +15,6 @@ import 'background_crop_page.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
 import '../cool/cool_sheet.dart';
-import '../cool/cool_widgets.dart';
 /// 「外观与个性化」二级页：外观模式 + 皮肤配色 + 自定义背景图 +
 /// 字体大小/横屏/车机模式 + 车机显示。
 ///
@@ -64,8 +63,8 @@ class _PersonalizationSettingsPageState
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    return CoolSettingsScaffold(
-      title: '外观与个性化',
+    return Scaffold(
+      appBar: AppBar(title: const Text('外观与个性化')),
       body: AnimatedBuilder(
         animation: widget.themeController,
         builder: (context, _) {
@@ -287,15 +286,13 @@ class _PersonalizationSettingsPageState
                     onTap: () => _selectFontScale(context),
                   ),
                   const SettingsDivider(),
-                  // 默认英文 Inter + 中文霞鹜975黑体；打开后使用系统字体。
-                  SettingsSwitchTile(
+                  SettingsTile(
                     icon: Icons.font_download_outlined,
-                    title: '使用系统字体',
-                    subtitle: tc.useSystemFont
-                        ? '当前使用系统默认字体'
-                        : '当前使用 思源黑体',
-                    value: tc.useSystemFont,
-                    onChanged: (v) => tc.setUseSystemFont(v),
+                    title: '应用字体',
+                    subtitle: ThemeController.appFontOptions
+                        .firstWhere((o) => o.$1 == tc.appFont)
+                        .$2,
+                    onTap: () => _selectAppFont(context),
                   ),
                   // 「首页识曲图标」设置项已移除：识曲入口统一进搜索框。
                   const SettingsDivider(),
@@ -377,22 +374,46 @@ class _PersonalizationSettingsPageState
   /// 选择首页识曲入口图标：波形（默认，与搜索页统一）或品牌 Logo。
   Future<void> _selectIdentifyIconStyle(BuildContext context) async {
     final tc = widget.themeController;
-    final selected = await showCoolDialog<HomeIdentifyIconStyle>(
+    final selected = await showDialog<HomeIdentifyIconStyle>(
       context: context,
       builder: (dialogContext) {
-        return CoolDialogPanel(
-          title: '首页识曲图标',
+        final colorScheme = Theme.of(dialogContext).colorScheme;
+        return SimpleDialog(
+          title: const Text('首页识曲图标'),
           children: [
-            for (final style in HomeIdentifyIconStyle.values) ...[
-              CoolDialogButton(
-                label: style.label,
-                icon: style == tc.homeIdentifyIconStyle
-                    ? Icons.radio_button_checked_rounded
-                    : Icons.radio_button_off_rounded,
+            for (final style in HomeIdentifyIconStyle.values)
+              SimpleDialogOption(
                 onPressed: () => Navigator.of(dialogContext).pop(style),
+                child: Row(
+                  children: [
+                    Icon(
+                      style == tc.homeIdentifyIconStyle
+                          ? Icons.radio_button_checked
+                          : Icons.radio_button_off,
+                      size: 20,
+                      color: style == tc.homeIdentifyIconStyle
+                          ? colorScheme.primary
+                          : colorScheme.outline,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(style.label),
+                          Text(
+                            style.description,
+                            style: Theme.of(dialogContext).textTheme.bodySmall
+                                ?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 10),
-            ],
           ],
         );
       },
@@ -405,24 +426,34 @@ class _PersonalizationSettingsPageState
   /// 选择冷启动落点页面（issue #45）：推荐 / 我的 / 排行榜 / 电台。
   Future<void> _selectStartupPage(BuildContext context) async {
     final tc = widget.themeController;
-    final selected = await showCoolDialog<StartupPage>(
+    final selected = await showDialog<StartupPage>(
       context: context,
       builder: (dialogContext) {
-        return CoolDialogPanel(
-          title: '启动页面',
+        final colorScheme = Theme.of(dialogContext).colorScheme;
+        return SimpleDialog(
+          title: const Text('启动页面'),
           children: [
             for (final page in (tc.isCoolQuack
                     ? StartupPage.coolOptions
-                    : StartupPage.md3Options)) ...[
-              CoolDialogButton(
-                label: page.label,
-                icon: page == tc.startupPage
-                    ? Icons.radio_button_checked_rounded
-                    : Icons.radio_button_off_rounded,
+                    : StartupPage.md3Options))
+              SimpleDialogOption(
                 onPressed: () => Navigator.of(dialogContext).pop(page),
+                child: Row(
+                  children: [
+                    Icon(
+                      page == tc.startupPage
+                          ? Icons.radio_button_checked
+                          : Icons.radio_button_off,
+                      size: 20,
+                      color: page == tc.startupPage
+                          ? colorScheme.primary
+                          : colorScheme.outline,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(child: Text(page.label)),
+                  ],
+                ),
               ),
-              const SizedBox(height: 10),
-            ],
           ],
         );
       },
@@ -432,29 +463,217 @@ class _PersonalizationSettingsPageState
     }
   }
 
-  Future<void> _selectFontScale(BuildContext context) async {
+  /// 选择字体大小：桌面端居中 Dialog，移动端 BottomSheet。
+  Future<void> _selectAppFont(BuildContext context) async {
     final tc = widget.themeController;
-    final selected = await showCoolDialog<double>(
+    await showCoolBottomSheet<void>(
       context: context,
-      builder: (dialogContext) {
-        return CoolDialogPanel(
-          title: '字体大小',
-          children: [
-            for (final scale in ThemeController.fontScaleOptions) ...[
-              CoolDialogButton(
-                label:
-                    '${fontScaleLabel(scale)}${scale == 1.0 ? ' · 默认大小' : ' · 整体放大 ${((scale - 1) * 100).round()}%'}',
-                icon: scale == tc.fontScale
-                    ? Icons.radio_button_checked_rounded
-                    : Icons.radio_button_off_rounded,
-                onPressed: () => Navigator.of(dialogContext).pop(scale),
-              ),
-              const SizedBox(height: 10),
-            ],
-          ],
+      showDragHandle: true,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '应用字体',
+                  style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                for (final option in ThemeController.appFontOptions)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(
+                      option.$1 == tc.appFont
+                          ? Icons.radio_button_checked_rounded
+                          : Icons.radio_button_off_rounded,
+                      color: option.$1 == tc.appFont
+                          ? Theme.of(sheetContext).colorScheme.primary
+                          : Theme.of(sheetContext).colorScheme.outline,
+                    ),
+                    title: Text(option.$2),
+                    subtitle: Text(option.$3),
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+                      tc.setAppFont(option.$1);
+                    },
+                  ),
+              ],
+            ),
+          ),
         );
       },
     );
+  }
+
+  Future<void> _selectFontScale(BuildContext context) async {
+    final tc = widget.themeController;
+    Widget buildOptions(BuildContext ctx) {
+      final colorScheme = Theme.of(ctx).colorScheme;
+      final isDark = Theme.of(ctx).brightness == Brightness.dark;
+      return Container(
+        decoration: CqSquircleDecoration(
+          color: isDark ? Colors.white.withValues(alpha: .06) : Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: isDark
+                ? Colors.white.withValues(alpha: .10)
+                : Colors.white.withValues(alpha: .92),
+            width: 1.1,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? .18 : .06),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: CqClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final scale in ThemeController.fontScaleOptions) ...[
+                InkWell(
+                  mouseCursor: isDesktopFormFactor
+                      ? SystemMouseCursors.click
+                      : null,
+                  onTap: () => Navigator.of(ctx).pop(scale),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          scale == tc.fontScale
+                              ? Icons.radio_button_checked_rounded
+                              : Icons.radio_button_off_rounded,
+                          color: scale == tc.fontScale
+                              ? colorScheme.primary
+                              : colorScheme.onSurfaceVariant.withValues(
+                                  alpha: .6,
+                                ),
+                          size: 22,
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                fontScaleLabel(scale),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 15,
+                                ),
+                              ),
+                              Text(
+                                scale == 1.0
+                                    ? '默认大小'
+                                    : '整体放大 ${((scale - 1) * 100).round()}%',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (scale != ThemeController.fontScaleOptions.last)
+                  Divider(
+                    height: 1,
+                    indent: 52,
+                    color: colorScheme.outlineVariant.withValues(alpha: .24),
+                  ),
+              ],
+            ],
+          ),
+        ),
+      );
+    }
+
+    final double? selected;
+    if (isDesktopFormFactor) {
+      selected = await showDialog<double>(
+        context: context,
+        builder: (dialogContext) {
+          return Dialog(
+            backgroundColor: Theme.of(dialogContext).colorScheme.surface,
+            shape: RoundedSuperellipseBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 380),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          '字体大小',
+                          style: Theme.of(dialogContext).textTheme.titleLarge
+                              ?.copyWith(fontWeight: FontWeight.w900),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close_rounded),
+                          tooltip: '关闭',
+                          onPressed: () => Navigator.of(dialogContext).pop(),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    buildOptions(dialogContext),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      );
+    } else {
+      selected = await showCoolBottomSheet<double>(
+        context: context,
+        showDragHandle: true,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        builder: (sheetContext) {
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 0, 18, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '字体大小',
+                    style: Theme.of(sheetContext).textTheme.titleLarge
+                        ?.copyWith(fontWeight: FontWeight.w900),
+                  ),
+                  const SizedBox(height: 12),
+                  buildOptions(sheetContext),
+                ],
+              ),
+            ),
+          );
+        },
+      );
+    }
+
     if (selected != null) {
       await tc.setFontScale(selected);
     }
@@ -552,36 +771,19 @@ class _PersonalizationSettingsPageState
   }
 
   Future<void> _confirmRemove(BuildContext context) async {
-    final confirmed = await showCoolDialog<bool>(
+    final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => CoolDialogPanel(
-        title: '移除背景图',
-        children: [
-          Text(
-            '确定要移除自定义背景图吗？',
-            style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
-              color: Theme.of(ctx).colorScheme.onSurfaceVariant,
-            ),
+      builder: (ctx) => AlertDialog(
+        title: const Text('移除背景图'),
+        content: const Text('确定要移除自定义背景图吗？'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('取消'),
           ),
-          const SizedBox(height: 18),
-          Row(
-            children: [
-              Expanded(
-                child: CoolDialogButton(
-                  label: '取消',
-                  onPressed: () => Navigator.pop(ctx, false),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: CoolDialogButton(
-                  label: '移除',
-                  primary: true,
-                  destructive: true,
-                  onPressed: () => Navigator.pop(ctx, true),
-                ),
-              ),
-            ],
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('移除'),
           ),
         ],
       ),
@@ -589,6 +791,7 @@ class _PersonalizationSettingsPageState
     if (confirmed == true) {
       final cleared = await widget.themeController.clearBackgroundImage();
       if (!mounted) return;
+      // 持久化失败时什么都不该改：提示失败让用户重试，而不是假装移除成功。
       if (cleared) {
         Toast.success('已移除背景图');
       } else {
@@ -853,8 +1056,8 @@ class _FullBackgroundPreview extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return CoolSettingsScaffold(
-      title: '背景预览',
+    return Scaffold(
+      appBar: AppBar(title: const Text('背景预览')),
       body: Stack(
         children: [
           Positioned.fill(

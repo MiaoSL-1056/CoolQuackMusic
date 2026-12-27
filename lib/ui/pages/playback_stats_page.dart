@@ -1,12 +1,8 @@
 import 'package:flutter/material.dart';
-import '../cool/cool_widgets.dart';
-import '../cool/cool_sheet.dart';
 
 import '../../controllers/player_controller.dart';
-import '../../controllers/theme_controller.dart';
 import '../../services/playback_stats_service.dart';
 import '../widgets/toast.dart';
-import '../settings/settings_widgets.dart';
 import '../adaptive_layout.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
@@ -36,34 +32,24 @@ class _PlaybackStatsPageState extends State<PlaybackStatsPage> {
   }
 
   Future<void> _confirmClear() async {
-    final confirmed = await showCoolDialog<bool>(
+    final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => CoolDialogPanel(
-        title: '清空播放统计',
-        children: [
-          const Text('确定要清空全部播放统计吗？此操作不可恢复。'),
-          const SizedBox(height: 18),
-          Row(
-            children: [
-              Expanded(
-                child: CoolDialogButton(
-                  label: '取消',
-                  onPressed: () => Navigator.of(ctx).pop(false),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: CoolDialogButton(
-                  label: '清空',
-                  primary: true,
-                  destructive: true,
-                  onPressed: () => Navigator.of(ctx).pop(true),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+      builder: (ctx) {
+        return AlertDialog(
+          title: const Text('清空播放统计'),
+          content: const Text('确定要清空全部播放统计吗？此操作不可恢复。'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('取消'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: const Text('清空'),
+            ),
+          ],
+        );
+      },
     );
     if (confirmed != true) return;
     await widget.player.clearPlaybackStats();
@@ -73,23 +59,28 @@ class _PlaybackStatsPageState extends State<PlaybackStatsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return CoolSettingsScaffold(
-      title: '播放统计',
-      trailing: FutureBuilder<PlaybackStats>(
-        future: _future,
-        builder: (context, snapshot) {
-          final hasData = snapshot.hasData;
-          final stats = snapshot.data;
-          final hasStats =
-              hasData &&
-              stats != null &&
-              (stats.totalPlays > 0 || stats.totalListenTime > Duration.zero);
-          return IconButton(
-            tooltip: '清空统计',
-            onPressed: hasStats ? _confirmClear : null,
-            icon: const Icon(Icons.delete_sweep_outlined),
-          );
-        },
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('播放统计'),
+        actions: [
+          FutureBuilder<PlaybackStats>(
+            future: _future,
+            builder: (context, snapshot) {
+              final hasData = snapshot.hasData;
+              final stats = snapshot.data;
+              final hasStats =
+                  hasData &&
+                  stats != null &&
+                  (stats.totalPlays > 0 ||
+                      stats.totalListenTime > Duration.zero);
+              return IconButton(
+                tooltip: '清空统计',
+                onPressed: hasStats ? _confirmClear : null,
+                icon: const Icon(Icons.delete_sweep_outlined),
+              );
+            },
+          ),
+        ],
       ),
       body: AdaptiveContentPadding(
         child: FutureBuilder<PlaybackStats>(
@@ -220,9 +211,6 @@ class _StatsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (ThemeController.instance.isCoolQuack) {
-      return SettingsCard(children: children);
-    }
     final colorScheme = Theme.of(context).colorScheme;
     return DecoratedBox(
       decoration: CqSquircleDecoration(

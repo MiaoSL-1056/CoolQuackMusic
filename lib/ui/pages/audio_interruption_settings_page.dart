@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import '../cool/cool_widgets.dart';
-import '../settings/settings_widgets.dart';
 
 import '../../controllers/theme_controller.dart';
 import 'package:flutter/services.dart';
@@ -27,18 +25,13 @@ class AudioInterruptionSettingsPage extends StatelessWidget {
             ? Brightness.dark
             : Brightness.light,
       ),
-      child: CoolSettingsScaffold(
-        title: '后台打断机制',
+      child: Scaffold(
+        appBar: AppBar(title: const Text('后台打断机制')),
         body: AnimatedBuilder(
           animation: player,
           builder: (context, _) {
             return ListView(
-              padding: EdgeInsets.fromLTRB(
-                16,
-                12,
-                16,
-                ThemeController.instance.isCoolQuack ? 140 : 32,
-              ),
+              padding: EdgeInsets.fromLTRB(16, 12, 16, ThemeController.instance.isCoolQuack ? 140 : 32),
               children: [
                 // Info banner
                 Container(
@@ -60,11 +53,10 @@ class AudioInterruptionSettingsPage extends StatelessWidget {
                         child: Text(
                           '当你在听歌时，其他 App（如短视频、游戏）可能会抢占音频焦点导致音乐暂停。'
                           '你可以在下方调整打断行为。',
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(
-                                color: colorScheme.onSurfaceVariant,
-                                height: 1.5,
-                              ),
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                            height: 1.5,
+                          ),
                         ),
                       ),
                     ],
@@ -72,99 +64,69 @@ class AudioInterruptionSettingsPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 20),
                 // Settings card
-                if (ThemeController.instance.isCoolQuack)
-                  SettingsCard(
+                Material(
+                  color: colorScheme.surfaceContainer,
+                  borderRadius: BorderRadius.circular(14),
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
                     children: [
-                      SettingsSwitchTile(
-                        icon: Icons.block_rounded,
-                        title: '阻止后台打断',
-                        subtitle: '其他 App 播放音频时不会暂停当前音乐',
+                      SwitchListTile(
                         value: !player.audioInterruptionEnabled,
                         onChanged: (value) =>
                             player.setAudioInterruptionEnabled(!value),
+                        secondary: Icon(
+                          Icons.block_rounded,
+                          color: colorScheme.primary,
+                        ),
+                        title: const Text('阻止后台打断'),
+                        subtitle: const Text(
+                          '其他 App 播放音频时不会暂停当前音乐',
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                        ),
                       ),
-                      const SettingsDivider(),
-                      SettingsSwitchTile(
-                        icon: Icons.play_circle_outline_rounded,
-                        title: '自动恢复播放',
-                        subtitle: '被打断后自动继续播放',
+                      Divider(
+                        height: 1,
+                        indent: 58,
+                        color: colorScheme.outlineVariant.withValues(alpha: .4),
+                      ),
+                      SwitchListTile(
                         value: player.autoResumeAfterInterruption,
                         onChanged: player.setAutoResumeAfterInterruption,
+                        secondary: Icon(
+                          Icons.play_circle_outline_rounded,
+                          color: colorScheme.primary,
+                        ),
+                        title: const Text('自动恢复播放'),
+                        subtitle: const Text('被打断后自动继续播放'),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                        ),
                       ),
-                      const SettingsDivider(),
-                      SettingsSwitchTile(
-                        icon: Icons.headset_off_rounded,
-                        title: '蓝牙断开停止播放',
-                        subtitle: '耳机/车机蓝牙断开时立即暂停，避免声音切到扬声器外放',
+                      Divider(
+                        height: 1,
+                        indent: 58,
+                        color: colorScheme.outlineVariant.withValues(alpha: .4),
+                      ),
+                      SwitchListTile(
                         value: player.autoPauseOnDeviceDisconnect,
                         onChanged: player.setAutoPauseOnDeviceDisconnect,
+                        secondary: Icon(
+                          Icons.headset_off_rounded,
+                          color: colorScheme.primary,
+                        ),
+                        title: const Text('蓝牙断开停止播放'),
+                        subtitle: const Text(
+                          '耳机/车机蓝牙断开时立即暂停，避免声音切到扬声器外放',
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                        ),
                       ),
                     ],
-                  )
-                else
-                  Material(
-                    color: colorScheme.surfaceContainer,
-                    borderRadius: BorderRadius.circular(14),
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(
-                      children: [
-                        SwitchListTile(
-                          value: !player.audioInterruptionEnabled,
-                          onChanged: (value) =>
-                              player.setAudioInterruptionEnabled(!value),
-                          secondary: Icon(
-                            Icons.block_rounded,
-                            color: colorScheme.primary,
-                          ),
-                          title: const Text('阻止后台打断'),
-                          subtitle: const Text('其他 App 播放音频时不会暂停当前音乐'),
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                          ),
-                        ),
-                        Divider(
-                          height: 1,
-                          indent: 58,
-                          color: colorScheme.outlineVariant.withValues(
-                            alpha: .4,
-                          ),
-                        ),
-                        SwitchListTile(
-                          value: player.autoResumeAfterInterruption,
-                          onChanged: player.setAutoResumeAfterInterruption,
-                          secondary: Icon(
-                            Icons.play_circle_outline_rounded,
-                            color: colorScheme.primary,
-                          ),
-                          title: const Text('自动恢复播放'),
-                          subtitle: const Text('被打断后自动继续播放'),
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                          ),
-                        ),
-                        Divider(
-                          height: 1,
-                          indent: 58,
-                          color: colorScheme.outlineVariant.withValues(
-                            alpha: .4,
-                          ),
-                        ),
-                        SwitchListTile(
-                          value: player.autoPauseOnDeviceDisconnect,
-                          onChanged: player.setAutoPauseOnDeviceDisconnect,
-                          secondary: Icon(
-                            Icons.headset_off_rounded,
-                            color: colorScheme.primary,
-                          ),
-                          title: const Text('蓝牙断开停止播放'),
-                          subtitle: const Text('耳机/车机蓝牙断开时立即暂停，避免声音切到扬声器外放'),
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                          ),
-                        ),
-                      ],
-                    ),
                   ),
+                ),
                 const SizedBox(height: 16),
                 // Compatibility notice
                 Container(
@@ -187,11 +149,10 @@ class AudioInterruptionSettingsPage extends StatelessWidget {
                           '兼容性提示：vivo / iQOO 等 OriginOS 系统对安卓音频框架做了深度定制，'
                           '本功能在这些设备上可能无法正常生效。目前暂无适配方案，'
                           '如遇到问题建议在系统设置中关闭相关后台音频优化。',
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(
-                                color: colorScheme.onSurfaceVariant,
-                                height: 1.5,
-                              ),
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                            height: 1.5,
+                          ),
                         ),
                       ),
                     ],

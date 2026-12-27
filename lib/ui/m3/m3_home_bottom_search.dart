@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/utils/app_haptics.dart';
 
 import '../../controllers/player_controller.dart';
 import '../../services/identify_service.dart';
@@ -84,6 +85,7 @@ class M3DiscWithProgress extends StatelessWidget {
             onLongPress: song == null
                 ? null
                 : () {
+                    AppHaptics.lightImpact(HapticCategory.transport);
                     player.togglePlay();
                   },
             child: SizedBox.square(

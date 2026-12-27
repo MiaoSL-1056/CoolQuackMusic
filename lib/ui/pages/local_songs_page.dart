@@ -12,10 +12,12 @@ import '../../controllers/local_music_controller.dart';
 import '../../models/music_models.dart';
 import '../form_factor.dart';
 import '../widgets/toast.dart';
+import '../widgets/app_search_field.dart';
 import '../widgets/app_song_row.dart';
 import '../widgets/mini_player.dart';
 import '../widgets/song_action_sheets.dart';
 import '../player/song_tap_handler.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 
 import '../cool/cool_sheet.dart';
 
@@ -199,7 +201,7 @@ class _LocalSongsPageState extends State<LocalSongsPage> {
             return SafeArea(
               child: ConstrainedBox(
                 constraints: BoxConstraints(
-                  maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.86,
+                  maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.72,
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -333,7 +335,203 @@ class _LocalSongsPageState extends State<LocalSongsPage> {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    final headerActions = AnimatedBuilder(
+    final bodyStack = Stack(
+      children: [
+        AnimatedBuilder(
+          animation: Listenable.merge([widget.localMusic, widget.player]),
+          builder: (context, _) {
+            // 桌面（Windows/Linux）：无目录时引导添加；有目录走通用列表。
+            if (_isDesktop) {
+              if (widget.localMusic.desktopRoots.isEmpty) {
+                return _buildEmptyState(
+                  context,
+                  colorScheme,
+                  icon: Icons.library_music_rounded,
+                  title: '添加本地音乐目录',
+                  subtitle: '选择存放音乐文件的文件夹，会递归扫描其中的音频并读取标签信息',
+                  action: FilledButton.icon(
+                    onPressed: _pickAndAddDesktopRoot,
+                    icon: const Icon(Icons.create_new_folder_outlined),
+                    label: const Text('添加音乐目录'),
+                  ),
+                );
+              }
+            } else if (defaultTargetPlatform != TargetPlatform.android) {
+              // macOS：Rust 引擎未接入（见 form_factor.dart 的 macOS 适配清单）。
+              return _buildEmptyState(
+                context,
+                colorScheme,
+                icon: Icons.phone_android_rounded,
+                title: '暂不支持当前平台',
+                subtitle: '本地音乐功能支持 Android / Windows / Linux',
+              );
+            }
+
+            // Android 未授权状态（桌面跳过）
+            if (!_isDesktop && !widget.localMusic.hasPermission) {
+              return _buildEmptyState(
+                context,
+                colorScheme,
+                icon: Icons.lock_outline_rounded,
+                title: '需要音频访问权限',
+                subtitle: '授予音频访问权限后，即可扫描并播放设备上的本地音乐',
+                action: FilledButton.icon(
+                  onPressed: _requestPermission,
+                  icon: const Icon(Icons.security_rounded),
+                  label: const Text('授予权限'),
+                ),
+              );
+            }
+
+            final allSongs = widget.localMusic.songs;
+            final filteredSongs = allSongs.where((song) {
+              final titleMatch = song.title.toLowerCase().contains(
+                _searchQuery,
+              );
+              final artistMatch = song.artist.toLowerCase().contains(
+                _searchQuery,
+              );
+              return titleMatch || artistMatch;
+            }).toList();
+
+            return Column(
+              children: [
+                // 歌曲数显示
+                if (allSongs.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      decoration: CqSquircleDecoration(
+                        color: colorScheme.surfaceContainer,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.music_note_rounded,
+                            color: colorScheme.primary,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              '已扫描到本地音乐',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: colorScheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            '共 ${allSongs.length} 首',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: colorScheme.primary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                // 搜索栏：与首页/搜索页/歌单内搜索同款胶囊（36 高整圆角）。
+                if (allSongs.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: M3GlobalSearchBar.input(
+                      controller: _searchController,
+                      hintText: '检索本地音乐...',
+                      onSubmitted: (_) => FocusScope.of(context).unfocus(),
+                    ),
+                  ),
+                // 歌曲列表
+                Expanded(
+                  child: widget.localMusic.isScanning
+                      ? const Center(child: CircularProgressIndicator())
+                      : filteredSongs.isEmpty
+                      ? _buildEmptyState(
+                          context,
+                          colorScheme,
+                          icon: Icons.library_music_rounded,
+                          title: allSongs.isEmpty ? '未找到本地音乐' : '没有检索到匹配的歌曲',
+                          subtitle: allSongs.isEmpty
+                              ? (_isDesktop
+                                    ? '所选目录中没有音频文件，可添加或更换目录'
+                                    : '设备上没有可播放的音频文件')
+                              : '尝试其他关键词搜索',
+                          action: allSongs.isEmpty && _isDesktop
+                              ? TextButton.icon(
+                                  onPressed: _showDesktopRootsDialog,
+                                  icon: const Icon(Icons.folder_open_rounded),
+                                  label: const Text('管理音乐目录'),
+                                )
+                              : null,
+                        )
+                      : ListView.separated(
+                          padding: EdgeInsets.fromLTRB(
+                            ThemeController.instance.isCoolQuack ? 18 : 0,
+                            0,
+                            ThemeController.instance.isCoolQuack ? 18 : 0,
+                            120,
+                          ),
+                          itemCount: filteredSongs.length,
+                          separatorBuilder: (_, _) => const SizedBox(height: 2),
+                          itemBuilder: (context, index) => LocalSongRow(
+                            song: filteredSongs[index],
+                            queue: filteredSongs,
+                            player: widget.player,
+                            auth: widget.auth,
+                            homeStyle: ThemeController.instance.isCoolQuack,
+                          ),
+                        ),
+                ),
+              ],
+            );
+          },
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: MediaQuery.paddingOf(context).bottom + 10,
+          child: MiniPlayerSlot(player: widget.player, auth: widget.auth),
+        ),
+      ],
+    );
+
+    return Scaffold(
+      appBar: widget.embedded
+          ? null
+          : AppBar(title: const Text('本地音乐'), actions: [_buildHeaderActions()]),
+      backgroundColor: widget.embedded ? Colors.transparent : null,
+      body: AdaptiveContentPadding(
+        child: widget.embedded
+            ? Column(
+                children: [
+                  Padding(
+                    padding: EdgeInsets.only(top: widget.topPadding),
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: _buildHeaderActions(),
+                    ),
+                  ),
+                  Expanded(child: bodyStack),
+                ],
+              )
+            : bodyStack,
+      ),
+    );
+  }
+
+  Widget _buildHeaderActions() {
+    return AnimatedBuilder(
       animation: widget.localMusic,
       builder: (context, _) {
         if (widget.localMusic.isScanning) {
@@ -404,179 +602,6 @@ class _LocalSongsPageState extends State<LocalSongsPage> {
           ],
         );
       },
-    );
-
-    return Scaffold(
-      appBar: widget.embedded
-          ? null
-          : AppBar(title: const Text('本地音乐'), actions: [headerActions]),
-      backgroundColor: widget.embedded ? Colors.transparent : null,
-      body: AdaptiveContentPadding(
-        // 悬浮迷你播放条：桌面形态由 MiniPlayerSlot 内部收敛为 shrink，
-        // 移动端有播放时浮在列表底部（歌单/历史页同款挂法）。
-        child: Column(
-          children: [
-            if (widget.embedded)
-              Padding(
-                padding: EdgeInsets.only(top: widget.topPadding),
-                child: Align(
-                  alignment: Alignment.centerRight,
-                  child: headerActions,
-                ),
-              ),
-            Expanded(
-              child: Stack(
-                children: [
-                  AnimatedBuilder(
-                    animation: Listenable.merge([
-                      widget.localMusic,
-                      widget.player,
-                    ]),
-                    builder: (context, _) {
-                      // 桌面（Windows/Linux）：无目录时引导添加；有目录走通用列表。
-                      if (_isDesktop) {
-                        if (widget.localMusic.desktopRoots.isEmpty) {
-                          return _buildEmptyState(
-                            context,
-                            colorScheme,
-                            icon: Icons.library_music_rounded,
-                            title: '添加本地音乐目录',
-                            subtitle: '选择存放音乐文件的文件夹，会递归扫描其中的音频并读取标签信息',
-                            action: FilledButton.icon(
-                              onPressed: _pickAndAddDesktopRoot,
-                              icon: const Icon(
-                                Icons.create_new_folder_outlined,
-                              ),
-                              label: const Text('添加音乐目录'),
-                            ),
-                          );
-                        }
-                      } else if (defaultTargetPlatform !=
-                          TargetPlatform.android) {
-                        // macOS：Rust 引擎未接入（见 form_factor.dart 的 macOS 适配清单）。
-                        return _buildEmptyState(
-                          context,
-                          colorScheme,
-                          icon: Icons.phone_android_rounded,
-                          title: '暂不支持当前平台',
-                          subtitle: '本地音乐功能支持 Android / Windows / Linux',
-                        );
-                      }
-
-                      // Android 未授权状态（桌面跳过）
-                      if (!_isDesktop && !widget.localMusic.hasPermission) {
-                        return _buildEmptyState(
-                          context,
-                          colorScheme,
-                          icon: Icons.lock_outline_rounded,
-                          title: '需要音频访问权限',
-                          subtitle: '授予音频访问权限后，即可扫描并播放设备上的本地音乐',
-                          action: FilledButton.icon(
-                            onPressed: _requestPermission,
-                            icon: const Icon(Icons.security_rounded),
-                            label: const Text('授予权限'),
-                          ),
-                        );
-                      }
-
-                      final allSongs = widget.localMusic.songs;
-                      final filteredSongs = allSongs.where((song) {
-                        final titleMatch = song.title.toLowerCase().contains(
-                          _searchQuery,
-                        );
-                        final artistMatch = song.artist.toLowerCase().contains(
-                          _searchQuery,
-                        );
-                        return titleMatch || artistMatch;
-                      }).toList();
-
-                      return Column(
-                        children: [
-                          // 搜索栏：与首页/搜索页/歌单内搜索同款胶囊（36 高整圆角）。
-                          if (allSongs.isNotEmpty)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 4),
-                              child: M3GlobalSearchBar.input(
-                                controller: _searchController,
-                                hintText: '检索本地音乐...',
-                                onSubmitted: (_) =>
-                                    FocusScope.of(context).unfocus(),
-                              ),
-                            ),
-                          // 歌曲列表
-                          Expanded(
-                            child: widget.localMusic.isScanning
-                                ? const Center(
-                                    child: CircularProgressIndicator(),
-                                  )
-                                : filteredSongs.isEmpty
-                                ? _buildEmptyState(
-                                    context,
-                                    colorScheme,
-                                    icon: Icons.library_music_rounded,
-                                    title: allSongs.isEmpty
-                                        ? '未找到本地音乐'
-                                        : '没有检索到匹配的歌曲',
-                                    subtitle: allSongs.isEmpty
-                                        ? (_isDesktop
-                                              ? '所选目录中没有音频文件，可添加或更换目录'
-                                              : '设备上没有可播放的音频文件')
-                                        : '尝试其他关键词搜索',
-                                    action: allSongs.isEmpty && _isDesktop
-                                        ? TextButton.icon(
-                                            onPressed: _showDesktopRootsDialog,
-                                            icon: const Icon(
-                                              Icons.folder_open_rounded,
-                                            ),
-                                            label: const Text('管理音乐目录'),
-                                          )
-                                        : null,
-                                  )
-                                : ListView.separated(
-                                    padding: EdgeInsets.fromLTRB(
-                                      ThemeController.instance.isCoolQuack
-                                          ? 18
-                                          : 0,
-                                      0,
-                                      ThemeController.instance.isCoolQuack
-                                          ? 18
-                                          : 0,
-                                      120,
-                                    ),
-                                    itemCount: filteredSongs.length,
-                                    separatorBuilder: (_, _) =>
-                                        const SizedBox(height: 2),
-                                    itemBuilder: (context, index) =>
-                                        LocalSongRow(
-                                          song: filteredSongs[index],
-                                          queue: filteredSongs,
-                                          player: widget.player,
-                                          auth: widget.auth,
-                                          homeStyle: ThemeController
-                                              .instance
-                                              .isCoolQuack,
-                                        ),
-                                  ),
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: MediaQuery.paddingOf(context).bottom + 10,
-                    child: MiniPlayerSlot(
-                      player: widget.player,
-                      auth: widget.auth,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 

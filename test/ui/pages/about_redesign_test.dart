@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shiyin_music/config/app_config.dart';
-import 'package:shiyin_music/controllers/theme_controller.dart';
 import 'package:shiyin_music/core/api_client_interface.dart';
 import 'package:shiyin_music/services/music_api.dart';
-import 'package:shiyin_music/ui/cool/cool_widgets.dart';
 import 'package:shiyin_music/ui/cool/cool_theme.dart';
 import 'package:shiyin_music/ui/pages/about_page.dart';
 
@@ -14,8 +11,6 @@ class _NoopClient implements ApiClientInterface {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-const _repoUrl = 'https://github.com/MiaoSL-1056/CoolQuackMusic';
-const _repoDisplay = 'CoolQuackMusic';
 
 Future<void> _pumpAbout(WidgetTester tester, {ThemeData? theme}) async {
   tester.view.physicalSize = const Size(1080, 14000);
@@ -37,14 +32,11 @@ void main() {
     await _pumpAbout(tester);
 
     expect(find.text('一个第三方音乐客户端 v${AppConfig.appVersion}'), findsNothing);
-    expect(find.text(_repoDisplay), findsOneWidget);
-    expect(find.text(_repoUrl), findsNothing);
+    expect(find.text('CoolQuackMusic'), findsOneWidget);
     expect(find.text('CoolQuackMusic 仓库'), findsNothing);
-    expect(find.text('作者MiaoSL'), findsNothing);
-    expect(find.text('v${AppConfig.appVersion}'), findsOneWidget);
     expect(
-      find.textContaining('CoolQuack v${AppConfig.appVersion}'),
-      findsNothing,
+      find.text('作者 MiaoSL  v${AppConfig.appVersion}版本'),
+      findsOneWidget,
     );
     expect(find.text('历史日志'), findsNothing);
 
@@ -53,31 +45,12 @@ void main() {
 
     // 最新版本默认展开且突出，历史版本各自独立折叠。
     expect(find.byType(ExpansionTile), findsNothing);
-    expect(find.text('v1.37'), findsOneWidget);
-    expect(find.text('当前版本'), findsOneWidget);
-    expect(find.textContaining('添加设置二级页液态玻璃顶栏'), findsOneWidget);
-    expect(find.textContaining('登录/音源反复返工'), findsNothing);
-    expect(find.text('v1.33'), findsNothing);
-    expect(find.text('v1.32'), findsNothing);
+    expect(find.text('历史日志'), findsOneWidget);
+    expect(find.text('最新版本'), findsOneWidget);
+    expect(find.text('v2.0'), findsOneWidget);
+    expect(find.textContaining('以 v1.31 为基线'), findsOneWidget);
     expect(find.text('v1.31'), findsOneWidget);
-    expect(find.text('v1.29'), findsOneWidget);
-    expect(find.text('v1.28'), findsOneWidget);
-    expect(find.textContaining('添加真实折射玻璃'), findsOneWidget);
-    expect(find.text('v0.9'), findsOneWidget);
-  });
-
-  testWidgets('CQ 更新日志二级页使用透明顶栏与玻璃卡片', (tester) async {
-    SharedPreferences.setMockInitialValues({'theme.ui_style': 'cool_quack'});
-    final controller = ThemeController();
-    await controller.load();
-    await _pumpAbout(tester, theme: coolThemeData(brightness: Brightness.dark));
-
-    await tester.tap(find.text('更新日志'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(AppBar), findsNothing);
-    expect(find.byType(CoolFloatingTopBar), findsOneWidget);
-    expect(find.text('v1.37'), findsOneWidget);
+    expect(find.text('v1.9'), findsOneWidget);
   });
 
   testWidgets('许可页面在 CQ 主题下使用不透明表面，保留应用信息与返回键', (tester) async {
@@ -96,11 +69,9 @@ void main() {
       localTheme.appBarTheme.backgroundColor,
       localTheme.colorScheme.surface,
     );
-    expect(find.text('CoolquackMusic'), findsOneWidget);
-    expect(find.text('作者MiaoSL'), findsNothing);
-    expect(find.text(AppConfig.appName), findsNothing);
-    expect(find.text('v${AppConfig.appVersion}'), findsNothing);
-    expect(find.textContaining('第三方音乐客户端'), findsNothing);
+    expect(find.text(AppConfig.appName), findsWidgets);
+    expect(find.text('v${AppConfig.appVersion}'), findsOneWidget);
+    expect(find.textContaining('作者 MiaoSL'), findsOneWidget);
 
     await tester.pageBack();
     await tester.pumpAndSettle();

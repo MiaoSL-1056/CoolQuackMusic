@@ -33,11 +33,7 @@ void main() {
   // 老用户不会被判成"没有更新"。
   test('新口径 code 恒大于旧口径 code', () {
     int legacyCode(String v) {
-      final p = v
-          .replaceFirst(RegExp(r'^v'), '')
-          .split('.')
-          .map(int.parse)
-          .toList();
+      final p = v.replaceFirst(RegExp(r'^v'), '').split('.').map(int.parse).toList();
       return p[0] * 100 + p[1] * 10 + p[2];
     }
 
@@ -48,40 +44,19 @@ void main() {
   // 后两个用例以 AppConfig.appVersion 为基准动态构造 tag，发版升版后
   // 无需同步修改本文件（此前硬编码 v2.5.1/v2.5.2，升版必红）。
   test('同版本 GitHub 信息不判为更新（口径分叉回归）', () {
-    final fromGithub = AppVersionInfo.fromGitHubRelease({
-      'tag_name': 'v${AppConfig.appVersion}',
-      'body': '',
-      'assets': [],
-    });
-    expect(
-      fromGithub.versionCode,
-      normalizedVersionCode(AppConfig.appVersionCode),
+    final fromGithub = AppVersionInfo.fromGitHubRelease(
+      {'tag_name': 'v${AppConfig.appVersion}', 'body': '', 'assets': []},
     );
     expect(fromGithub.isNewerThanCurrent, isFalse);
   });
 
   test('高版本 GitHub 仍判为更新', () {
     final parts = AppConfig.appVersion.split('.');
-    final bumped = parts.length >= 3
-        ? '${parts[0]}.${parts[1]}.${int.parse(parts[2]) + 1}'
-        : '${parts[0]}.${int.parse(parts[1]) + 1}';
-    final newer = AppVersionInfo.fromGitHubRelease({
-      'tag_name': 'v$bumped',
-      'body': '',
-      'assets': [],
-    });
+    final patch = parts.length > 2 ? int.parse(parts[2]) : 0;
+    final bumped = '${parts[0]}.${parts[1]}.${patch + 1}';
+    final newer = AppVersionInfo.fromGitHubRelease(
+      {'tag_name': 'v$bumped', 'body': '', 'assets': []},
+    );
     expect(newer.isNewerThanCurrent, isTrue);
-  });
-
-  test('旧式 1.35 版本线排序：1.37 高于 1.31 / 1.1.6', () {
-    expect(semverToCode('1.37'), 1037000);
-    expect(semverToCode('1.35'), 1035000);
-    expect(semverToCode('1.37'), greaterThan(semverToCode('1.31')));
-    expect(compareSemver('1.37', '1.31'), greaterThan(0));
-    expect(compareSemver('1.37', '1.36'), greaterThan(0));
-    expect(compareSemver('1.37', '1.1.6'), greaterThan(0));
-    expect(isStableVersionTag('v1.37'), isTrue);
-    expect(isStableVersionTag('v1.37-beta'), isFalse);
-    expect(isStableVersionTag('v1.1.4(33)'), isFalse);
   });
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/utils/app_haptics.dart';
 
 import '../../controllers/auth_controller.dart';
 import '../../controllers/player_controller.dart';
@@ -72,6 +73,7 @@ class MiniPlayer extends StatelessWidget {
                 behavior: HitTestBehavior.opaque,
                 onTap: () => _openPlayer(context),
                 onLongPress: () {
+                  AppHaptics.lightImpact(HapticCategory.transport);
                   player.togglePlay();
                 },
                 child: Hero(

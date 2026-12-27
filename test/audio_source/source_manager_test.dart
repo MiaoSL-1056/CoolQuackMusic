@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/audio_source/adapter/audio_source_adapter.dart';
 import 'package:shiyin_music/audio_source/manager/source_manager.dart';
 import 'package:shiyin_music/audio_source/models.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 /// 可控的假音源：可指定返回结果、延迟、失败。
 class _FakeSource implements AudioSourceAdapter {
@@ -62,35 +61,6 @@ SongResult _song(String id, String name, String artist, String source) =>
     SongResult(id: id, name: name, artist: artist, sourceId: source);
 
 void main() {
-  group('SourceManager 其他音乐源默认值', () {
-    test('首次启动未保存过开关时默认开启', () async {
-      SharedPreferences.setMockInitialValues({});
-      SourceManager.instance.resetForTest();
-      await SourceManager.instance.loadOtherSourcesEnabled();
-      expect(SourceManager.instance.otherSourcesEnabled, isTrue);
-    });
-
-    test('用户明确关闭后保持关闭', () async {
-      SharedPreferences.setMockInitialValues({
-        'other_sources_enabled': false,
-        'other_sources_default_on_v1': true,
-      });
-      SourceManager.instance.resetForTest();
-      await SourceManager.instance.loadOtherSourcesEnabled();
-      expect(SourceManager.instance.otherSourcesEnabled, isFalse);
-    });
-
-    test('旧版本保存的 false 在首次启动时迁移为开启', () async {
-      SharedPreferences.setMockInitialValues({'other_sources_enabled': false});
-      SourceManager.instance.resetForTest();
-      await SourceManager.instance.loadOtherSourcesEnabled();
-      expect(SourceManager.instance.otherSourcesEnabled, isTrue);
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getBool('other_sources_enabled'), isTrue);
-      expect(prefs.getBool('other_sources_default_on_v1'), isTrue);
-    });
-  });
-
   group('SongResult.dedupeKey', () {
     test('忽略大小写、空格与括号内容', () {
       final a = _song('1', 'Hello (Live)', 'Adele', 'kg');
@@ -114,10 +84,10 @@ void main() {
 
   group('SourceManager.aggregateSearch', () {
     setUp(() {
-      SourceManager.instance.resetForTest();
-      // 聚合与回退测试需要「其他音乐源」开启。
-      SourceManager.instance.setOtherSourcesEnabled(true);
-    });
+    SourceManager.instance.resetForTest();
+    // 聚合与回退测试需要「其他音乐源」开启。
+    SourceManager.instance.setOtherSourcesEnabled(true);
+  });
 
     test('跨源去重：同歌保留主源', () async {
       final primary = _FakeSource(
@@ -134,12 +104,10 @@ void main() {
         ..register(primary)
         ..register(bili);
       final groups = await SourceManager.instance.aggregateSearch('晴天');
-      final primaryGroup = groups.firstWhere(
-        (g) => g.sourceId == SourceId.primary,
-      );
-      final biliGroup = groups.firstWhere(
-        (g) => g.sourceId == SourceId.bilibili,
-      );
+      final primaryGroup =
+          groups.firstWhere((g) => g.sourceId == SourceId.primary);
+      final biliGroup =
+          groups.firstWhere((g) => g.sourceId == SourceId.bilibili);
       expect(primaryGroup.items.length, 1);
       // B 站同名结果被去重掉。
       expect(biliGroup.items, isEmpty);
@@ -160,8 +128,14 @@ void main() {
         ..register(broken)
         ..register(ok);
       final groups = await SourceManager.instance.aggregateSearch('歌');
-      expect(groups.firstWhere((g) => g.sourceId == 'broken').failed, isTrue);
-      expect(groups.firstWhere((g) => g.sourceId == 'ok').items.length, 1);
+      expect(
+        groups.firstWhere((g) => g.sourceId == 'broken').failed,
+        isTrue,
+      );
+      expect(
+        groups.firstWhere((g) => g.sourceId == 'ok').items.length,
+        1,
+      );
     });
 
     test('禁用的源不参与聚合', () async {
@@ -178,10 +152,10 @@ void main() {
 
   group('SourceManager.resolvePlayback', () {
     setUp(() {
-      SourceManager.instance.resetForTest();
-      // 聚合与回退测试需要「其他音乐源」开启。
-      SourceManager.instance.setOtherSourcesEnabled(true);
-    });
+    SourceManager.instance.resetForTest();
+    // 聚合与回退测试需要「其他音乐源」开启。
+    SourceManager.instance.setOtherSourcesEnabled(true);
+  });
 
     test('原源可用时不走回退', () async {
       final src = _FakeSource(

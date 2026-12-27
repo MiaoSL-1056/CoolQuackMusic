@@ -2,10 +2,8 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/physics.dart';
 
 import '../../audio_source/manager/source_manager.dart';
 import '../../audio_source/models.dart';
@@ -15,6 +13,7 @@ import '../../controllers/theme_controller.dart';
 import '../../models/music_models.dart';
 import '../desktop/desktop_window_controls.dart';
 import '../m3/m3_tokens.dart';
+import '../widgets/background_crop_view.dart';
 import 'm3_player_bar.dart';
 import '../form_factor.dart';
 import '../player/bilibili_player_body.dart';
@@ -31,22 +30,11 @@ import 'artist_detail_page.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
 import '../cool/cool_sheet.dart';
-
 class PlayerPage extends StatefulWidget {
-  const PlayerPage({
-    super.key,
-    required this.player,
-    required this.auth,
-    this.morph,
-    this.onMorphInterrupt,
-  });
+  const PlayerPage({super.key, required this.player, required this.auth});
 
   final PlayerController player;
   final AuthController auth;
-  final ValueNotifier<double>? morph;
-
-  /// 播放页手势接管 morph 时通知壳层停掉自己的展开弹簧，避免双驱动。
-  final VoidCallback? onMorphInterrupt;
 
   @override
   State<PlayerPage> createState() => _PlayerPageState();
@@ -180,17 +168,14 @@ class _PlayerPageState extends State<PlayerPage> {
           );
         }
 
-        Widget body = _PlayerBody(
+        return _PlayerBody(
           player: widget.player,
           auth: widget.auth,
           song: song,
           onClose: () => Navigator.of(context).pop(),
-          morph: widget.morph,
-          onMorphInterrupt: widget.onMorphInterrupt,
           // 与底栏共用同一队列面板：点当前行只关面板不重播、删歌不重载
           onQueue: () => showQueueSheet(context, widget.player),
         );
-        return body;
       },
     );
     // 桌面端播放页是整屏路由，盖住了 DesktopShell 的标题栏：叠加窗口
@@ -215,8 +200,6 @@ class _PlayerBody extends StatefulWidget {
     required this.song,
     required this.onClose,
     required this.onQueue,
-    this.morph,
-    this.onMorphInterrupt,
   });
 
   final PlayerController player;
@@ -224,8 +207,6 @@ class _PlayerBody extends StatefulWidget {
   final Song song;
   final VoidCallback onClose;
   final VoidCallback onQueue;
-  final ValueNotifier<double>? morph;
-  final VoidCallback? onMorphInterrupt;
 
   @override
   State<_PlayerBody> createState() => _PlayerBodyState();
@@ -240,8 +221,6 @@ class _PlayerBodyState extends State<_PlayerBody>
 
   double _dragDownY = 0.0;
   double _dragDistance = 0.0;
-  double _morphDragStart = 1.0;
-  double _morphDragOffset = 0.0;
   bool _isDismissing = false;
   late final AnimationController _dismissController;
   late Animation<double> _dismissAnimation;
@@ -259,18 +238,14 @@ class _PlayerBodyState extends State<_PlayerBody>
     _lastCarModeEnabled = ThemeController.instance.carModeEnabled;
     ThemeController.instance.addListener(_onThemeChanged);
     _dismissAnimation = const AlwaysStoppedAnimation(0.0);
-    // morph 路径用无界控制器驱动弹簧；普通下拉路径必须是有界控制器，
-    // 否则 CurvedAnimation.easeOutBack 在大于 1 的值上会触发 Infinity 断言。
-    _dismissController = (widget.morph != null
-            ? AnimationController.unbounded(vsync: this, value: 0)
-            : AnimationController(vsync: this, duration: const Duration(milliseconds: 300)))
-        ..addListener(() {
-          final morph = widget.morph;
-          if (morph != null) {
-            morph.value = _dismissController.value.clamp(0.0, 1.0).toDouble();
-            return;
-          }
-          setState(() => _dragDistance = _dismissAnimation.value);
+    _dismissController =
+        AnimationController(
+          vsync: this,
+          duration: const Duration(milliseconds: 250),
+        )..addListener(() {
+          setState(() {
+            _dragDistance = _dismissAnimation.value;
+          });
         });
   }
 
@@ -297,14 +272,6 @@ class _PlayerBodyState extends State<_PlayerBody>
   }
 
   void _onVerticalDragStart(DragStartDetails details) {
-    if (widget.morph != null) {
-      _isDismissing = false;
-      widget.onMorphInterrupt?.call();
-      if (_dismissController.isAnimating) _dismissController.stop();
-      _morphDragStart = widget.morph!.value.clamp(0.0, 1.0);
-      _morphDragOffset = 0;
-      return;
-    }
     if (_isDismissing) return;
     if (_dismissController.isAnimating) {
       _dismissController.stop();
@@ -318,17 +285,6 @@ class _PlayerBodyState extends State<_PlayerBody>
   }
 
   void _onVerticalDragUpdate(DragUpdateDetails details) {
-    if (widget.morph != null) {
-      final delta = details.primaryDelta ?? 0.0;
-      if (delta == 0) return;
-      _morphDragOffset += delta;
-      final range = math.max(220.0, MediaQuery.sizeOf(context).height * .34);
-      widget.morph!.value = (_morphDragStart - _morphDragOffset / range).clamp(
-        0.0,
-        1.0,
-      );
-      return;
-    }
     if (_isDismissing) return;
     final delta = details.primaryDelta ?? 0.0;
     // 阻尼处理：超过 80 之后位移系数降低
@@ -342,20 +298,11 @@ class _PlayerBodyState extends State<_PlayerBody>
   }
 
   void _onVerticalDragEnd(DragEndDetails details) {
-    if (widget.morph != null) {
-      final velocity = details.primaryVelocity ?? 0.0;
-      final normalizedVelocity = velocity / math.max(220.0, MediaQuery.sizeOf(context).height * .34);
-      if (widget.morph!.value < .72 || normalizedVelocity > 1.2) {
-        _collapseMorphAndPop(velocity: -normalizedVelocity);
-      } else {
-        _animateMorphTo(1, velocity: -normalizedVelocity);
-      }
-      return;
-    }
     if (_isDismissing) return;
     final velocity = details.primaryVelocity ?? 0.0;
     if (_dragDistance > 80.0 || velocity > 800.0) {
       _isDismissing = true;
+      if (mounted) setState(() => _dragDistance = 0.0);
       widget.onClose();
     } else {
       _animateReset();
@@ -363,12 +310,6 @@ class _PlayerBodyState extends State<_PlayerBody>
   }
 
   void _onVerticalDragCancel() {
-    if (widget.morph != null) {
-      if (widget.morph!.value < 1) {
-        _animateMorphTo(1);
-      }
-      return;
-    }
     if (_isDismissing) return;
     if (_dragDistance > 0) {
       _animateReset();
@@ -384,54 +325,8 @@ class _PlayerBodyState extends State<_PlayerBody>
     _dismissAnimation = Tween<double>(begin: _dragDistance, end: 0.0).animate(
       CurvedAnimation(parent: _dismissController, curve: Curves.easeOutCubic),
     );
+    _dismissController.duration = const Duration(milliseconds: 250);
     _dismissController.forward(from: 0.0);
-  }
-
-  Future<void> _animateMorphTo(
-    double target, {
-    double velocity = 0,
-  }) async {
-    final morph = widget.morph;
-    if (morph == null) return;
-    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
-      morph.value = target;
-      return;
-    }
-    final simulation = SpringSimulation(
-      SpringDescription(mass: 1, stiffness: 280, damping: 27),
-      morph.value,
-      target,
-      velocity,
-    );
-    try {
-      await _dismissController.animateWith(simulation).orCancel;
-    } on TickerCanceled {
-      // 用户重新按住时由新手势接管。
-    }
-  }
-
-  Future<void> _collapseMorphAndPop({double velocity = 0}) async {
-    final morph = widget.morph;
-    if (morph == null) {
-      widget.onClose();
-      return;
-    }
-    if (_isDismissing) return;
-    // 手势/系统返回真正触发收起前，先让壳层把页面显形到 1 并停掉展开弹簧。
-    widget.onMorphInterrupt?.call();
-    _isDismissing = true;
-    await _animateMorphTo(0, velocity: velocity);
-    if (!mounted || !_isDismissing) return;
-    widget.onClose();
-  }
-
-  void _requestClose() {
-    if (widget.morph == null) {
-      widget.onClose();
-    } else {
-      widget.onMorphInterrupt?.call();
-      _collapseMorphAndPop();
-    }
   }
 
   @override
@@ -461,9 +356,9 @@ class _PlayerBodyState extends State<_PlayerBody>
       layout: widget.player.carPlayerLayout,
     );
 
-    final body = CallbackShortcuts(
+    return CallbackShortcuts(
       bindings: <ShortcutActivator, VoidCallback>{
-        const SingleActivator(LogicalKeyboardKey.escape): _requestClose,
+        const SingleActivator(LogicalKeyboardKey.escape): widget.onClose,
       },
       child: Focus(
         autofocus: true,
@@ -485,9 +380,7 @@ class _PlayerBodyState extends State<_PlayerBody>
                 top: Radius.circular(_dragDistance > 0 ? 28.0 : 0.0),
               ),
               child: Scaffold(
-                backgroundColor: widget.morph == null
-                    ? scheme.surface
-                    : Colors.transparent,
+                backgroundColor: scheme.surface,
                 // —— M3 播放页骨架 ——
                 // 旧实现：纯黑底 + 自绘 TopBar（下滑手势条 + 封面/歌词页签）
                 // + 手写圆角拖拽。
@@ -498,11 +391,33 @@ class _PlayerBodyState extends State<_PlayerBody>
                 //  底部：M3 播放控制栏（进度条 + 五个动作位）。
                 body: Stack(
                   children: [
-                    PlayerBackdrop(
-                      song: widget.song,
-                      playing: widget.player.isPlaying,
-                      pageVisible: _page == 0 || _pageScrolling,
-                    ),
+                    // 播放页自己的背景：启用自定义图时铺图 + 压暗，否则用封面模糊。
+                    if (ThemeController.instance.backgroundEnabled &&
+                        ThemeController.instance.backgroundImagePath != null)
+                      Positioned.fill(
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            BackgroundCropView(
+                              image: buildBackgroundImageProvider(
+                                ThemeController.instance.backgroundImagePath!,
+                              ),
+                              crop: ThemeController.instance.backgroundCrop,
+                            ),
+                            ColoredBox(
+                              color: Colors.black.withValues(
+                                alpha: 1.0 - ThemeController.instance.backgroundOpacity,
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    else
+                      ArtworkBackground(
+                        song: widget.song,
+                        playing: widget.player.isPlaying,
+                        pageVisible: _page == 0 || _pageScrolling,
+                      ),
                     SafeArea(
                       child: Padding(
                         padding: EdgeInsets.only(
@@ -513,7 +428,7 @@ class _PlayerBodyState extends State<_PlayerBody>
                             if (!useSplitLayout)
                               M3PlayerTopBar(
                                 song: widget.song,
-                                onClose: _requestClose,
+                                onClose: widget.onClose,
                                 onMore: () => _showMoreSheet(context),
                                 onVerticalDragDown: _onVerticalDragDown,
                                 onVerticalDragStart: _onVerticalDragStart,
@@ -537,95 +452,68 @@ class _PlayerBodyState extends State<_PlayerBody>
                                               player: widget.player,
                                               auth: widget.auth,
                                               song: widget.song,
-                                              onClose: _requestClose,
+                                              onClose: widget.onClose,
                                               onQueue: widget.onQueue,
                                             )
                                           : LandscapePlayerContent(
                                               player: widget.player,
                                               auth: widget.auth,
                                               song: widget.song,
-                                              onClose: _requestClose,
+                                              onClose: widget.onClose,
                                               onQueue: widget.onQueue,
                                             ),
                                     )
                                   : HorizontalWheelPageScroll(
                                       controller: _pageController,
-                                      child:
-                                          NotificationListener<
-                                            ScrollNotification
-                                          >(
-                                            onNotification:
-                                                _handlePageScrollNotification,
-                                            child: PageView(
-                                              controller: _pageController,
-                                              allowImplicitScrolling: true,
-                                              onPageChanged: (value) =>
-                                                  _setPageState(page: value),
-                                              children: [
-                                                PosterPlayerPage(
-                                                  key: const PageStorageKey(
-                                                    'poster-player-page',
-                                                  ),
-                                                  player: widget.player,
-                                                  song: widget.song,
-                                                  onQueue: widget.onQueue,
-                                                  auth: widget.auth,
-                                                  useHero: widget.morph == null,
-                                                  onArtistTap: _openArtist,
-                                                  isPageVisible:
-                                                      _page == 0 ||
-                                                      _pageScrolling,
-                                                  onCoverTap: () =>
-                                                      _showMoreSheet(context),
-                                                  onVerticalDragDown:
-                                                      _onVerticalDragDown,
-                                                  onVerticalDragStart:
-                                                      _onVerticalDragStart,
-                                                  onVerticalDragUpdate:
-                                                      _onVerticalDragUpdate,
-                                                  onVerticalDragEnd:
-                                                      _onVerticalDragEnd,
-                                                  onVerticalDragCancel:
-                                                      _onVerticalDragCancel,
-                                                  onLyricTap: () {
-                                                    if (_pageController
-                                                        .hasClients) {
-                                                      _pageController
-                                                          .animateToPage(
-                                                            1,
-                                                            duration: M3Motion
-                                                                .medium2,
-                                                            curve: M3Motion
-                                                                .emphasized,
-                                                          );
-                                                    }
-                                                  },
-                                                ),
-                                                LyricPlayerPage(
-                                                  key: const PageStorageKey(
-                                                    'lyric-player-page',
-                                                  ),
-                                                  player: widget.player,
-                                                  song: widget.song,
-                                                  isPageVisible:
-                                                      _lyricPageVisible,
-                                                  auth: widget.auth,
-                                                  onArtistTap: _openArtist,
-                                                ),
-                                              ],
+                                      child: NotificationListener<ScrollNotification>(
+                                        onNotification: _handlePageScrollNotification,
+                                        child: PageView(
+                                          controller: _pageController,
+                                          allowImplicitScrolling: true,
+                                          onPageChanged: (value) =>
+                                              _setPageState(page: value),
+                                          children: [
+                                            PosterPlayerPage(
+                                              key: const PageStorageKey('poster-player-page'),
+                                              player: widget.player,
+                                              song: widget.song,
+                                              onQueue: widget.onQueue,
+                                              auth: widget.auth,
+                                              onArtistTap: _openArtist,
+                                              isPageVisible: _page == 0 || _pageScrolling,
+                                              onCoverTap: () => _showMoreSheet(context),
+                                              onVerticalDragDown: _onVerticalDragDown,
+                                              onVerticalDragStart: _onVerticalDragStart,
+                                              onVerticalDragUpdate: _onVerticalDragUpdate,
+                                              onVerticalDragEnd: _onVerticalDragEnd,
+                                              onVerticalDragCancel: _onVerticalDragCancel,
+                                              onLyricTap: () {
+                                                if (_pageController.hasClients) {
+                                                  _pageController.animateToPage(
+                                                    1,
+                                                    duration: M3Motion.medium2,
+                                                    curve: M3Motion.emphasized,
+                                                  );
+                                                }
+                                              },
                                             ),
-                                          ),
+                                            LyricPlayerPage(
+                                              key: const PageStorageKey('lyric-player-page'),
+                                              player: widget.player,
+                                              song: widget.song,
+                                              isPageVisible: _lyricPageVisible,
+                                              auth: widget.auth,
+                                              onArtistTap: _openArtist,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
                                     ),
                             ),
                             // 底部页签：一长一短两个点（当前页为长条）。
                             if (!useSplitLayout && !isBili)
                               Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  24,
-                                  4,
-                                  24,
-                                  8,
-                                ),
+                                padding: const EdgeInsets.fromLTRB(24, 4, 24, 8),
                                 child: Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
@@ -633,11 +521,13 @@ class _PlayerBodyState extends State<_PlayerBody>
                                       AnimatedContainer(
                                         duration:
                                             (MediaQuery.maybeDisableAnimationsOf(
-                                                  context,
-                                                ) ??
-                                                false)
-                                            ? Duration.zero
-                                            : const Duration(milliseconds: 220),
+                                                      context,
+                                                    ) ??
+                                                    false)
+                                                ? Duration.zero
+                                                : const Duration(
+                                                    milliseconds: 220,
+                                                  ),
                                         curve: Curves.easeOutCubic,
                                         margin: const EdgeInsets.symmetric(
                                           horizontal: 4,
@@ -651,9 +541,8 @@ class _PlayerBodyState extends State<_PlayerBody>
                                               : Colors.white.withValues(
                                                   alpha: .38,
                                                 ),
-                                          borderRadius: BorderRadius.circular(
-                                            3,
-                                          ),
+                                          borderRadius:
+                                              BorderRadius.circular(3),
                                         ),
                                       ),
                                   ],
@@ -670,56 +559,6 @@ class _PlayerBodyState extends State<_PlayerBody>
           ),
         ),
       ),
-    );
-    final morphBody = _morphSurface(context, body, size);
-    if (widget.morph == null) return morphBody;
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, result) {
-        if (!didPop) _collapseMorphAndPop();
-      },
-      child: morphBody,
-    );
-  }
-
-  /// CQ：整个播放页（背景 + 控件）作为同一界面，由 morph 驱动空间缩放与
-  /// 位移：0 收在底部胶囊位置，1 铺满全屏。不使用透明度淡入淡出。
-  Widget _morphSurface(BuildContext context, Widget child, Size size) {
-    final morph = widget.morph;
-    if (morph == null) return child;
-    final padding = MediaQuery.paddingOf(context);
-    final miniRect = Rect.fromLTRB(
-      12,
-      size.height - padding.bottom - 12 - 64,
-      size.width - 12,
-      size.height - padding.bottom - 12,
-    );
-    final fullRect = Offset.zero & size;
-    return ValueListenableBuilder<double>(
-      valueListenable: morph,
-      // 变换/裁剪每帧只重建外壳；用 RepaintBoundary 缓存整页子树，
-      // 避免缩放动画期间重复栅格化（尤其带 Blur/Shader 的控件）。
-      child: RepaintBoundary(child: child),
-      builder: (context, value, child) {
-        final t = Curves.easeOutCubic.transform(
-          value.clamp(0.0, 1.0).toDouble(),
-        );
-        final rect = Rect.lerp(miniRect, fullRect, t)!;
-        final radius = 32 * (1 - t);
-        return ClipPath(
-          clipper: _MorphRectClipper(rect, radius),
-          child: Transform(
-            transform: Matrix4.identity()
-              ..translate(rect.left, rect.top)
-              ..scale(
-                rect.width / size.width,
-                rect.height / size.height,
-                1.0,
-              ),
-            child: child,
-          ),
-        );
-      },
     );
   }
 
@@ -839,24 +678,4 @@ class _PlayerBodyState extends State<_PlayerBody>
       song: widget.song,
     );
   }
-}
-
-
-class _MorphRectClipper extends CustomClipper<Path> {
-  const _MorphRectClipper(this.rect, this.radius);
-
-  final Rect rect;
-  final double radius;
-
-  @override
-  Path getClip(Size size) {
-    return Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(rect, Radius.circular(radius)),
-      );
-  }
-
-  @override
-  bool shouldReclip(covariant _MorphRectClipper oldClipper) =>
-      oldClipper.rect != rect || oldClipper.radius != radius;
 }

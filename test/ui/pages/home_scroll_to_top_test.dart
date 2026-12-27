@@ -11,16 +11,15 @@ import 'package:shiyin_music/services/cache_service.dart';
 import 'package:shiyin_music/services/music_api.dart';
 import 'package:shiyin_music/ui/form_factor.dart';
 import 'package:shiyin_music/ui/cool/cool_shell.dart';
-import 'package:shiyin_music/ui/cool/cool_local_page.dart';
 import 'package:shiyin_music/ui/cool/cool_theme.dart';
-import 'package:shiyin_music/ui/cool/cool_widgets.dart';
 import 'package:shiyin_music/ui/m3/m3_floating_nav_bar.dart';
 import 'package:shiyin_music/ui/m3/m3_home_scaffold.dart';
 import 'package:shiyin_music/ui/pages/app_shell.dart';
 import 'package:shiyin_music/ui/pages/home_page.dart';
-import 'package:shiyin_music/ui/pages/m3_player_bar.dart';
-import 'package:shiyin_music/ui/pages/player_page.dart';
+import 'package:shiyin_music/ui/pages/library_page.dart';
+import 'package:shiyin_music/ui/pages/settings_page.dart';
 import 'package:shiyin_music/ui/widgets/home_collapsible_header.dart';
+
 
 class _FakeMusicApi implements MusicApi {
   int dailyRecommendCalls = 0;
@@ -71,7 +70,8 @@ class _FakeMusicApi implements MusicApi {
   Future<List<RankCategory>> rankList({int withSong = 0}) async => ranks;
 
   @override
-  Future<List<Song>> newSongs({int rankId = 0, int page = 1}) async => const [];
+  Future<List<Song>> newSongs({int rankId = 0, int page = 1}) async =>
+      const [];
 
   @override
   Future<List<FmStation>> fmRecommendedStations() async => fmRecommended;
@@ -89,22 +89,8 @@ class _FakeMusicApi implements MusicApi {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _FakePlayerController extends ChangeNotifier implements PlayerController {
-  @override
-  CarPlayerLayout carPlayerLayout = CarPlayerLayout.immersive;
-
-  @override
-  LyricAppearance lyricAppearance = LyricAppearance.defaults;
-
-  @override
-  bool keepScreenOnEnabled = true;
-
-  @override
-  Future<void> setKeepScreenOnEnabled(bool enabled) async {
-    keepScreenOnEnabled = enabled;
-    notifyListeners();
-  }
-
+class _FakePlayerController extends ChangeNotifier
+    implements PlayerController {
   @override
   bool isPersonalFmActive = false;
 
@@ -130,80 +116,6 @@ class _FakePlayerController extends ChangeNotifier implements PlayerController {
   Duration duration = Duration.zero;
 
   @override
-  Duration get smoothPosition => position;
-
-  @override
-  bool lyricPageSkipButtonsEnabled = false;
-
-  @override
-  LyricMotionStyle get lyricMotionStyle => LyricMotionStyle.standard;
-
-  @override
-  bool isScrubbing = false;
-
-  @override
-  PlaybackMode playbackMode = PlaybackMode.playlistLoop;
-
-  @override
-  String get playbackModeLabel => '列表循环';
-
-  @override
-  AudioQuality audioQuality = AudioQuality.standard;
-
-  @override
-  String playbackSpeedLabel = '1.0x';
-
-  @override
-  bool isAudioEffectsSupported = true;
-
-  @override
-  String get audioEffectsLabel => '音效已开启';
-
-  @override
-  bool isDesktopLyricsSupported = false;
-
-  @override
-  bool desktopLyricsEnabled = false;
-
-  @override
-  List<LyricLine> lyrics = const [
-    LyricLine(time: Duration.zero, text: '故事的小黄花'),
-  ];
-
-  @override
-  int get activeLyricIndex => 0;
-
-  @override
-  Future<void> ensureLyricsLoaded() async {}
-
-  @override
-  Future<void> seekToAndPlay(Duration position) async {}
-
-  @override
-  SongClimax? climax;
-
-  @override
-  MusicApi get api => _FakeMusicApi();
-
-  @override
-  Duration get lyricPosition => smoothPosition;
-
-  @override
-  Duration lyricOffset = Duration.zero;
-
-  @override
-  bool get hasLyricOffset => false;
-
-  @override
-  String get lyricOffsetLabel => '无偏移';
-
-  @override
-  Future<void> adjustLyricOffset(Duration delta) async {}
-
-  @override
-  Future<void> resetLyricOffset() async {}
-
-  @override
   String? errorMessage;
 
   @override
@@ -216,9 +128,8 @@ class _FakePlayerController extends ChangeNotifier implements PlayerController {
   bool hasRestoredPlaybackState = false;
 
   @override
-  final ValueNotifier<Duration> positionListenable = ValueNotifier(
-    Duration.zero,
-  );
+  final ValueNotifier<Duration> positionListenable =
+      ValueNotifier(Duration.zero);
 
   @override
   CacheService get cacheService => _NoopCache();
@@ -287,7 +198,8 @@ class _FakeCache implements CacheService {
     String key, {
     required T Function(Map<String, dynamic> json) decode,
     Duration ttl = const Duration(hours: 24),
-  }) async => null;
+  }) async =>
+      null;
 
   @override
   Future<void> write(String key, Map<String, dynamic> payload) async {}
@@ -311,20 +223,15 @@ class _FakeLocalMusicController extends ChangeNotifier
   List<Song> get songs => const [];
 
   @override
-  bool get isScanning => false;
-
-  @override
-  bool get hasPermission => false;
-
-  @override
-  List<String> get desktopRoots => const [];
-
-  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-Song _song(int i) =>
-    Song(id: 'id_$i', title: '新歌$i', artist: '歌手$i', hash: 'hash_$i');
+Song _song(int i) => Song(
+      id: 'id_$i',
+      title: '新歌$i',
+      artist: '歌手$i',
+      hash: 'hash_$i',
+    );
 
 /// M3 首页分区页签（AppShell 内唯一的 key，避免与内容区同名标题冲突）。
 Finder sectionSegment(int index) => find.byKey(ValueKey('section_tab_$index'));
@@ -368,9 +275,6 @@ void main() {
   Future<void> pumpCoolShell(
     WidgetTester tester, {
     Size size = const Size(400, 800),
-    bool guestMode = false,
-    VoidCallback? onRequestLogin,
-    _FakePlayerController? player,
   }) async {
     SharedPreferences.setMockInitialValues({});
     debugDesktopFormFactorOverride = false;
@@ -385,13 +289,11 @@ void main() {
         home: CoolShell(
           api: _FakeMusicApi(),
           auth: _FakeAuthController(),
-          player: player ?? _FakePlayerController(),
+          player: _FakePlayerController(),
           cache: _FakeCache(),
           downloads: _FakeDownloadController(),
           theme: ThemeController(),
           localMusic: _FakeLocalMusicController(),
-          guestMode: guestMode,
-          onRequestLogin: onRequestLogin,
         ),
       ),
     );
@@ -447,9 +349,8 @@ void main() {
   }
 
   ScrollableState getVerticalScrollable(WidgetTester tester) {
-    final scrollables = tester.stateList<ScrollableState>(
-      find.byType(Scrollable),
-    );
+    final scrollables =
+        tester.stateList<ScrollableState>(find.byType(Scrollable));
     return scrollables.firstWhere(
       (s) =>
           s.axisDirection == AxisDirection.down ||
@@ -494,6 +395,7 @@ void main() {
     // Verify it smoothly scrolled back to top
     expect(scrollable.position.pixels, 0.0);
 
+
     // Verify refresh API was called
     expect(api.dailyRecommendCalls, greaterThan(initialDailyCalls));
   });
@@ -513,6 +415,7 @@ void main() {
     await tester.drag(innerFinder, const Offset(0, -800));
     await tester.pumpAndSettle();
 
+
     // Double tap '首页' item on bottom bar
     final homeTabFinder = navDestination('推荐');
     await tester.tap(homeTabFinder);
@@ -521,10 +424,13 @@ void main() {
     await tester.pumpAndSettle();
 
     // 内层回到顶部
-    final innerState = tester.state<ScrollableState>(
-      find.descendant(of: innerFinder, matching: find.byType(Scrollable)).first,
-    );
+    final innerState =
+        tester.state<ScrollableState>(find.descendant(
+      of: innerFinder,
+      matching: find.byType(Scrollable),
+    ).first);
     expect(innerState.position.pixels, 0.0);
+
 
     // Verify refresh API was called
     expect(api.dailyRecommendCalls, greaterThan(initialDailyCalls));
@@ -596,7 +502,10 @@ void main() {
 
   ScrollableState playlistRailScrollable(WidgetTester tester) {
     final states = tester.stateList<ScrollableState>(
-      find.ancestor(of: find.text('歌单1'), matching: find.byType(Scrollable)),
+      find.ancestor(
+        of: find.text('歌单1'),
+        matching: find.byType(Scrollable),
+      ),
     );
     // 横轨是离卡片最近的横向 Scrollable（ancestor 按由近到远排序，取 first；
     // 外层 PageView 也是横向，在更后面）。
@@ -678,31 +587,26 @@ void main() {
     );
     if (vertical.isNotEmpty) return vertical.first;
     if (candidates.isNotEmpty) return candidates.first;
-    return tester
-        .stateList<ScrollableState>(find.byType(Scrollable))
-        .firstWhere(
+    return tester.stateList<ScrollableState>(find.byType(Scrollable)).firstWhere(
           (s) =>
               s.axisDirection == AxisDirection.down ||
               s.axisDirection == AxisDirection.up,
         );
   }
-
   /// 内容区分区标题（17px），直接处于内层纵滑之下，适合取内层滚动位置。
   /// 内容区分区标题（M3SectionHeader 的 titleMedium）：
   /// 带 key 的顶栏页签不算，故按「无 key + 16px」筛选。
   Finder sectionTitle(String label) => find.byWidgetPredicate(
-    (w) =>
-        w is Text &&
-        w.data == label &&
-        w.key == null &&
-        w.style?.fontSize == 16,
-  );
+        (w) => w is Text && w.data == label && w.key == null && w.style?.fontSize == 16,
+      );
 
   testWidgets('刷新推荐页后排行榜 tab 的滚动位置保持不变', (tester) async {
     await pumpAppShell(tester);
 
-    double rankNow() =>
-        nearestScrollableOf(tester, sectionTitle('排行榜')).position.pixels;
+    double rankNow() => nearestScrollableOf(
+          tester,
+          sectionTitle('排行榜'),
+        ).position.pixels;
 
     // 切到排行榜并下滑
     await tester.tap(sectionSegment(1));
@@ -787,8 +691,9 @@ void main() {
   testWidgets('平板侧栏点「电台」直接驱动首页切到电台分区', (tester) async {
     await pumpAppShell(tester, size: const Size(1000, 800));
 
-    PageView homePageView() =>
-        tester.widget<PageView>(find.byKey(const Key('home_tabs_page_view')));
+    PageView homePageView() => tester.widget<PageView>(
+          find.byKey(const Key('home_tabs_page_view')),
+        );
     expect(homePageView().controller?.page ?? -1, 0);
 
     await tester.tap(sectionSegment(2));
@@ -857,7 +762,9 @@ void main() {
     );
   });
 
-  testWidgets('推荐页收起后首次切到电台顶栏保持收起（跨页懒加载不对齐会闪出）', (tester) async {
+  testWidgets('推荐页收起后首次切到电台顶栏保持收起（跨页懒加载不对齐会闪出）', (
+    tester,
+  ) async {
     FmStation station(int i) => FmStation(id: 'fm_$i', name: '电台$i', type: 0);
     // 非车机分支分组渲染为 188 高的横滑轨道，需多组数据把内容撑到
     // 超出一屏，否则列表滚不到 48（完全收折距离）。
@@ -928,151 +835,5 @@ void main() {
     await tester.dragFrom(const Offset(300, 420), const Offset(-150, 0));
     await tester.pumpAndSettle();
     expect(find.text('设置'), findsNothing);
-  });
-
-  testWidgets('CQ 免登录默认本地，侧栏可回首页并隐藏个人页面', (tester) async {
-    var loginRequested = 0;
-    await pumpCoolShell(
-      tester,
-      guestMode: true,
-      onRequestLogin: () => loginRequested++,
-    );
-    // 免登录默认进入本地，而不是游客首页。
-    expect(find.text('本地'), findsOneWidget);
-    expect(find.byType(CoolLocalSongsPage), findsOneWidget);
-    expect(find.text('免登录模式'), findsNothing);
-
-    await tester.tap(find.byTooltip('菜单'));
-    await tester.pumpAndSettle();
-    expect(find.text('本地'), findsWidgets);
-    expect(find.text('首页'), findsOneWidget);
-    expect(find.text('下载'), findsNothing);
-    expect(find.text('设置'), findsOneWidget);
-    expect(find.text('关于'), findsOneWidget);
-    expect(find.text('收藏'), findsNothing);
-    expect(find.text('我的'), findsNothing);
-    expect(find.text('推荐'), findsNothing);
-
-    await tester.tap(find.text('首页'));
-    await tester.pumpAndSettle();
-    expect(find.text('免登录模式'), findsOneWidget);
-    expect(find.text('搜索歌曲'), findsOneWidget);
-    expect(find.text('此模式不显示推荐、收藏和我的页面'), findsNothing);
-
-    // 游客页上的登录入口交回 main 退出免登录态。
-    await tester.tap(find.text('登录'));
-    await tester.pump();
-    expect(loginRequested, 1);
-  });
-
-  testWidgets('CQ 侧栏本地使用极简收藏同款列表', (tester) async {
-    await pumpCoolShell(tester);
-    await tester.tap(find.byTooltip('菜单'));
-    await tester.pumpAndSettle();
-    expect(find.text('下载'), findsNothing);
-
-    await tester.tap(find.text('本地'));
-    await tester.pumpAndSettle();
-    expect(find.text('本地'), findsOneWidget);
-    expect(find.byType(CoolLocalSongsPage), findsOneWidget);
-  });
-
-  testWidgets('CQ 侧栏采用 180 宽无圆角面板与无框入口', (tester) async {
-    await pumpCoolShell(tester);
-    await tester.tap(find.byTooltip('菜单'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('CoolQuack'), findsNothing);
-    final panel = find.ancestor(
-      of: find.text('关于'),
-      matching: find.byType(BackdropFilter),
-    );
-    expect(panel, findsOneWidget);
-    expect(tester.getSize(panel).width, 180);
-    expect(
-      find.ancestor(
-        of: find.text('关于'),
-        matching: find.byType(CoolGlassPanel),
-      ),
-      findsNothing,
-    );
-    expect(find.byTooltip('切换深浅色'), findsOneWidget);
-    expect(find.text('本地'), findsWidgets);
-    expect(find.byIcon(Icons.music_note_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.library_music_rounded), findsOneWidget);
-  });
-
-  testWidgets('CQ 迷你播放器随歌曲出现/清空平滑显示收起', (tester) async {
-    final player = _FakePlayerController()
-      ..currentSong = const Song(
-        id: 'm1',
-        title: '迷你测试歌',
-        artist: '歌手',
-        hash: 'mh1',
-      );
-    await pumpCoolShell(tester, player: player);
-    expect(find.text('迷你测试歌'), findsOneWidget);
-
-    player.currentSong = null;
-    player.notifyListeners();
-    await tester.pump(const Duration(milliseconds: 80));
-    // 动画中不应抛异常；等动画结束再确认已收起。
-    await tester.pumpAndSettle();
-    expect(find.text('迷你测试歌'), findsNothing);
-
-    player.currentSong = const Song(
-      id: 'm1',
-      title: '迷你测试歌',
-      artist: '歌手',
-      hash: 'mh1',
-    );
-    player.notifyListeners();
-    await tester.pumpAndSettle();
-    expect(find.text('迷你测试歌'), findsOneWidget);
-  });
-  testWidgets('CQ 胶囊展开直接显示完整播放页，不用淡入淡出', (tester) async {
-    const song = Song(
-      id: 'morph-test',
-      title: '展开测试歌',
-      artist: '测试',
-      hash: 'morph-hash',
-    );
-    final player = _FakePlayerController()
-      ..currentSong = song
-      ..queue = const [song];
-    await pumpCoolShell(tester, player: player);
-
-    await tester.tap(find.byKey(const ValueKey('cq-mini-present')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 80));
-
-    // 播放页在展开动画一开始就已挂载，路由非不透明以保证壳层背景可见。
-    expect(find.byType(PlayerPage), findsOneWidget);
-    final route = ModalRoute.of(tester.element(find.byType(PlayerPage)));
-    expect(route, isNotNull);
-    expect(route!.opaque, isFalse);
-
-    // 控件与背景属于同一界面，没有透明度淡入层。
-    expect(find.byType(M3PlayerTopBar), findsOneWidget);
-    expect(
-      find.ancestor(
-        of: find.byType(PlayerPage),
-        matching: find.byType(FadeTransition),
-      ),
-      findsNothing,
-    );
-
-    await tester.pumpAndSettle();
-    expect(find.byType(PlayerPage), findsOneWidget);
-
-    // 关闭（下拉超过阈值）后播放页退出。
-    final gesture = await tester.startGesture(
-      tester.getCenter(find.byType(M3PlayerTopBar)),
-    );
-    await gesture.moveBy(const Offset(0, 300));
-    await tester.pump();
-    await gesture.up();
-    await tester.pumpAndSettle();
-    expect(find.byType(PlayerPage), findsNothing);
   });
 }

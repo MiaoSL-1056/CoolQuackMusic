@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/utils/app_haptics.dart';
 import '../../controllers/player_controller.dart';
 import '../../controllers/theme_controller.dart';
 import '../../models/music_models.dart';
@@ -142,6 +143,7 @@ class _LyricRoundPlayPauseButton extends StatelessWidget {
             key: const ValueKey('lyric_round_play_pause_button'),
             borderRadius: BorderRadius.circular(20),
             onTap: () {
+              AppHaptics.lightImpact(HapticCategory.transport);
               player.togglePlay();
             },
             child: Container(
@@ -253,6 +255,7 @@ class LyricBottomBar extends StatelessWidget {
   final ValueChanged<String>? onOpenComment;
 
   void _showFontSizeSheet(BuildContext context) {
+    AppHaptics.lightImpact(HapticCategory.control);
     showCoolBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -297,6 +300,7 @@ class LyricBottomBar extends StatelessWidget {
                 isOn: showTranslation,
                 tooltip: '翻译 (${showTranslation ? '已开启' : '已关闭'})',
                 onToggle: () {
+                  AppHaptics.lightImpact(HapticCategory.control);
                   onToggleTranslation(!showTranslation);
                 },
               ),
@@ -310,6 +314,7 @@ class LyricBottomBar extends StatelessWidget {
                 isOn: showRomanization,
                 tooltip: '拼音/音译 (${showRomanization ? '已开启' : '已关闭'})',
                 onToggle: () {
+                  AppHaptics.lightImpact(HapticCategory.control);
                   onToggleRomanization(!showRomanization);
                 },
               ),
@@ -465,6 +470,7 @@ class _LyricFontSizeSheetState extends State<_LyricFontSizeSheet> {
                     ),
                     TextButton(
                       onPressed: () {
+                        AppHaptics.lightImpact(HapticCategory.control);
                         _update(1.0);
                       },
                       child: Text(
@@ -488,6 +494,7 @@ class _LyricFontSizeSheetState extends State<_LyricFontSizeSheet> {
                       ),
                       onPressed: _scale > 0.7
                           ? () {
+                              AppHaptics.lightImpact(HapticCategory.control);
                               _update(_scale - 0.1);
                             }
                           : null,
@@ -503,6 +510,9 @@ class _LyricFontSizeSheetState extends State<_LyricFontSizeSheet> {
                         activeColor: Colors.white,
                         inactiveColor: Colors.white.withValues(alpha: 0.24),
                         onChanged: (val) => _update(val),
+                        onChangeEnd: (val) {
+                          AppHaptics.selectionClick(HapticCategory.slider);
+                        },
                       ),
                     ),
                     IconButton(
@@ -510,6 +520,7 @@ class _LyricFontSizeSheetState extends State<_LyricFontSizeSheet> {
                       icon: const Icon(Icons.add_rounded, color: Colors.white),
                       onPressed: _scale < 1.5
                           ? () {
+                              AppHaptics.lightImpact(HapticCategory.control);
                               _update(_scale + 0.1);
                             }
                           : null,

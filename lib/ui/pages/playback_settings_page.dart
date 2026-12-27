@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../cool/cool_widgets.dart';
 
 import '../../controllers/theme_controller.dart';
 
@@ -63,18 +62,13 @@ class PlaybackSettingsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CoolSettingsScaffold(
-      title: '播放设置',
+    return Scaffold(
+      appBar: AppBar(title: const Text('播放设置')),
       body: AnimatedBuilder(
         animation: player,
         builder: (context, _) {
           return ListView(
-            padding: EdgeInsets.fromLTRB(
-              18,
-              10,
-              18,
-              ThemeController.instance.isCoolQuack ? 140 : 32,
-            ),
+            padding: EdgeInsets.fromLTRB(18, 10, 18, ThemeController.instance.isCoolQuack ? 140 : 32),
             children: [
               PlaybackSettingsSection(
                 api: api,

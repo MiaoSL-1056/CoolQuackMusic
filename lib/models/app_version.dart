@@ -43,10 +43,8 @@ class AppVersionInfo {
 
   bool get hasDownloadUrl => downloadUrl.trim().isNotEmpty;
 
-  bool get isNewerThanCurrent {
-    final currentCode = normalizedVersionCode(AppConfig.appVersionCode);
-    return versionCode > currentCode;
-  }
+  bool get isNewerThanCurrent =>
+      compareSemver(versionName, AppConfig.appVersion) > 0;
 
   /// 标准字段覆写复制（平台相关性选版后需要用拼接的 changelog 覆写
   /// [updateContent]，其余字段沿用 Release 原始数据）。

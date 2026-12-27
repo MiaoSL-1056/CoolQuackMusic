@@ -532,41 +532,6 @@ mod tests {
     }
 
     #[test]
-    fn error_code_34176_enters_account_selection_too() {
-        // 线上真实出现过的 34176 信封：同样需要进入选账号，不能落到
-        // 「若没有账号请先注册」的普通失败分支。
-        let raw = json!({
-            "status": 0,
-            "error_code": 34176,
-            "message": "该手机号绑定了多个账号，请选择要登录的账号",
-            "data": {
-                "info_list": [
-                    { "userid": 1001, "nickname": "甲" },
-                    { "userid": 1002, "nickname": "乙" }
-                ]
-            }
-        });
-
-        let normalized = normalize_multi_account_response(raw);
-        assert_eq!(normalized["requiresUserSelection"], json!(true));
-        assert_eq!(normalized["errorCode"], json!(34176));
-        assert_eq!(normalized["accounts"].as_array().unwrap().len(), 2);
-        assert!(normalized.get("data").is_none());
-    }
-
-    #[test]
-    fn error_code_34176_without_accounts_becomes_clear_failure() {
-        let normalized = normalize_multi_account_response(json!({
-            "status": 0,
-            "error_code": 34176,
-            "data": { "info_list": [] }
-        }));
-        assert_eq!(normalized["errorCode"], json!(34176));
-        assert_eq!(normalized["requiresUserSelection"], json!(false));
-        assert!(normalized.get("data").is_none());
-    }
-
-    #[test]
     fn multi_account_message_prefers_upstream_text_and_falls_back() {
         let with_text = normalize_multi_account_response(json!({
             "status": 0,

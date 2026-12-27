@@ -114,7 +114,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(DownloadPathInputDialog), findsOneWidget);
-    expect(find.text('浏览'), findsOneWidget);
+    expect(find.text('浏览...'), findsOneWidget);
 
     await tester.tap(find.text('取消'));
     await tester.pump();

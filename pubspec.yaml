@@ -1,7 +1,7 @@
 name: shiyin_music
 description: "KGM - Material 3 音乐客户端"
 publish_to: 'none'
-version: 1.37.0+1037000
+version: 2.0.0+20000
 
 environment:
   sdk: ^3.11.5
@@ -184,6 +184,9 @@ flutter:
           weight: 600
         - asset: lib/assets/fonts/SourceHanSansSC-Bold.otf
           weight: 700
+    - family: HanyiWenHei85W
+      fonts:
+        - asset: lib/assets/fonts/HanyiWenHei85W.ttf
 
   assets:
     - update.md

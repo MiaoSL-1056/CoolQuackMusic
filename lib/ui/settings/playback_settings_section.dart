@@ -15,8 +15,6 @@ import '../pages/desktop_lyrics_settings_page.dart';
 import '../pages/playback_history_page.dart';
 import '../pages/playback_stats_page.dart';
 import '../pages/status_bar_lyrics_settings_page.dart';
-import '../cool/cool_sheet.dart';
-import '../cool/cool_widgets.dart';
 import '../widgets/audio_effects_sheet.dart';
 import '../widgets/toast.dart';
 import 'notification_buttons_settings.dart';
@@ -103,23 +101,34 @@ class PlaybackSettingsSection extends StatelessWidget {
     BuildContext context,
     PlayerController player,
   ) async {
-    final selected = await showCoolDialog<String>(
+    final selected = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => CoolDialogPanel(
-        title: '语音点歌',
-        children: [
-          for (final value in const ['all', 'first']) ...[
-            CoolDialogButton(
-              label: _voiceSearchModeLabel(value),
-              icon: player.voiceSearchMode == value
-                  ? Icons.radio_button_checked_rounded
-                  : Icons.radio_button_off_rounded,
-              onPressed: () => Navigator.of(dialogContext).pop(value),
+      builder: (dialogContext) {
+        SimpleDialogOption option(String value) {
+          final active = player.voiceSearchMode == value;
+          return SimpleDialogOption(
+            onPressed: () => Navigator.of(dialogContext).pop(value),
+            child: Row(
+              children: [
+                Icon(
+                  active ? Icons.radio_button_checked : Icons.radio_button_off,
+                  size: 20,
+                  color: active
+                      ? Theme.of(dialogContext).colorScheme.primary
+                      : Theme.of(dialogContext).colorScheme.outline,
+                ),
+                const SizedBox(width: 12),
+                Expanded(child: Text(_voiceSearchModeLabel(value))),
+              ],
             ),
-            const SizedBox(height: 10),
-          ],
-        ],
-      ),
+          );
+        }
+
+        return SimpleDialog(
+          title: const Text('语音点歌'),
+          children: [option('all'), option('first')],
+        );
+      },
     );
     if (selected != null) {
       await player.setVoiceSearchMode(selected);
@@ -324,7 +333,7 @@ class PlaybackSettingsSection extends StatelessWidget {
             '${player.lyricMotionStyle.description}',
         onTap: onSelectLyricMotionStyle,
       ),
-      // 歌词样式（issue #42）：提供字重 / 行距 / 对齐选项。
+      // 歌词样式（issue #42）：车机用户反馈字重/行距/对齐都改不了。
       // 与「歌词动效」并列放在最前，两者都是播放页歌词的观感设置。
       //
       // 仅非桌面形态提供：PC 分栏歌词走 DesktopLyricList，不消费

@@ -1,16 +1,12 @@
 import 'package:flutter/material.dart';
-
 import 'package:flutter/services.dart';
 
 import '../../controllers/download_controller.dart';
 import '../../controllers/player_controller.dart';
-import '../../controllers/theme_controller.dart';
 import '../../services/cache_service.dart';
 import '../../services/image_disk_cache.dart';
 import '../../services/lyric_cache_service.dart';
-import '../cool/cool_sheet.dart';
 import '../widgets/toast.dart';
-import 'settings_widgets.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 缓存管理 BottomSheet。
@@ -21,16 +17,12 @@ class CacheManagementSheet extends StatefulWidget {
     this.downloads,
     this.player,
     this.isDialog = false,
-    this.showHeader = true,
   });
 
   final CacheService? cache;
   final DownloadController? downloads;
   final PlayerController? player;
   final bool isDialog;
-
-  /// 作为二级页面主体时外层已有玻璃顶栏标题，不再在正文重复画标题。
-  final bool showHeader;
 
   @override
   State<CacheManagementSheet> createState() => _CacheManagementSheetState();
@@ -145,22 +137,33 @@ class _CacheManagementSheetState extends State<CacheManagementSheet> {
       (label: '无限制', value: -1),
     ];
 
-    final selected = await showCoolDialog<int>(
+    final selected = await showDialog<int>(
       context: context,
       builder: (dialogContext) {
-        return CoolDialogPanel(
-          title: '设置播放缓存上限',
-          children: [
-            for (final opt in options) ...[
-              CoolDialogButton(
-                label: opt.label,
-                icon: opt.value == currentLimit
-                    ? Icons.radio_button_checked_rounded
-                    : Icons.radio_button_off_rounded,
-                onPressed: () => Navigator.of(dialogContext).pop(opt.value),
+        return AlertDialog(
+          title: const Text('设置播放缓存上限'),
+          content: SingleChildScrollView(
+            child: RadioGroup<int>(
+              groupValue: currentLimit,
+              onChanged: (val) {
+                Navigator.of(dialogContext).pop(val);
+              },
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: options.map((opt) {
+                  return RadioListTile<int>(
+                    title: Text(opt.label),
+                    value: opt.value,
+                  );
+                }).toList(),
               ),
-              const SizedBox(height: 10),
-            ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('取消'),
+            ),
           ],
         );
       },
@@ -348,9 +351,7 @@ class _CacheManagementSheetState extends State<CacheManagementSheet> {
     final colorScheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
 
-    final header = !widget.showHeader
-        ? const SizedBox.shrink()
-        : widget.isDialog
+    final header = widget.isDialog
         ? Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -817,65 +818,10 @@ class CacheItem extends StatelessWidget {
   final String size;
   final VoidCallback? onClear;
 
-  Widget _cqRow(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Row(
-      children: [
-        Icon(icon, size: 22, color: colorScheme.primary),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 15,
-                ),
-              ),
-              Text(
-                size,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                  fontSize: 12,
-                ),
-              ),
-            ],
-          ),
-        ),
-        if (onClear != null)
-          TextButton(
-            onPressed: onClear,
-            child: Text(
-              '清理',
-              style: TextStyle(
-                color: colorScheme.error,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    if (ThemeController.instance.isCoolQuack) {
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: SettingsCard(
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              child: _cqRow(context),
-            ),
-          ],
-        ),
-      );
-    }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: CqSquircleDecoration(
@@ -941,25 +887,6 @@ class CacheItem extends StatelessWidget {
             ),
         ],
       ),
-    );
-  }
-}
-
-/// CQ 缓存管理二级页主体：复用同一套清理逻辑，不再以底部弹窗呈现。
-class CacheManagementPageBody extends StatelessWidget {
-  const CacheManagementPageBody({super.key, this.cache, this.downloads, this.player});
-
-  final CacheService? cache;
-  final DownloadController? downloads;
-  final PlayerController? player;
-
-  @override
-  Widget build(BuildContext context) {
-    return CacheManagementSheet(
-      cache: cache,
-      downloads: downloads,
-      player: player,
-      showHeader: false,
     );
   }
 }

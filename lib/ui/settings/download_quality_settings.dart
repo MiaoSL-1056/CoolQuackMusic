@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../controllers/download_controller.dart';
 import '../../controllers/player_controller.dart';
 import '../../models/music_models.dart';
-import '../cool/cool_sheet.dart';
 import '../widgets/toast.dart';
 import 'settings_widgets.dart';
 
@@ -118,25 +117,37 @@ class _DownloadQualitySettingsState extends State<DownloadQualitySettings> {
     // radio 的值用列表下标而不是 AudioQuality?：null 既表示「跟随」又是
     // showDialog 的「取消」，直接拿可空音质当值会让用户点「跟随」时被当成
     // 取消，回不到跟随。
-    final currentIndex = choices.indexWhere(
-      (choice) => choice.quality == current,
-    );
-    final selected = await showCoolDialog<int>(
+    final selected = await showDialog<int>(
       context: context,
-      builder: (dialogContext) => CoolDialogPanel(
-        title: '下载音质',
-        children: [
-          for (var i = 0; i < choices.length; i++) ...[
-            CoolDialogButton(
-              label: choices[i].title,
-              subtitle: choices[i].subtitle,
-              icon: i == currentIndex
-                  ? Icons.radio_button_checked_rounded
-                  : Icons.radio_button_off_rounded,
-              onPressed: () => Navigator.of(dialogContext).pop(i),
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('下载音质'),
+        content: SingleChildScrollView(
+          child: RadioGroup<int>(
+            groupValue: choices.indexWhere(
+              (choice) => choice.quality == current,
             ),
-            const SizedBox(height: 10),
-          ],
+            onChanged: (index) {
+              if (index == null) return;
+              Navigator.of(dialogContext).pop(index);
+            },
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < choices.length; i++)
+                  RadioListTile<int>(
+                    value: i,
+                    title: Text(choices[i].title),
+                    subtitle: Text(choices[i].subtitle),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('取消'),
+          ),
         ],
       ),
     );
