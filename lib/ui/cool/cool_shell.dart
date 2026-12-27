@@ -21,7 +21,6 @@ import '../pages/search_page.dart';
 import '../pages/settings_page.dart';
 import '../player/player_route.dart';
 import '../player/player_morph_geometry.dart';
-import '../player/player_backdrops.dart';
 import '../widgets/locate_current_song_button.dart';
 import '../widgets/artwork.dart';
 import '../widgets/queue_sheet.dart';
@@ -96,22 +95,6 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
   bool _openingPlayer = false;
   bool _playerOpen = false;
   bool _hideMiniBehindPlayer = false;
-  bool _playerPageReady = false;
-  bool _pendingReveal = false;
-  bool _playerRevealed = false;
-  double _lastMiniLift = 0;
-  /// CQ 胶囊展开时壳层推进的整页淡入，和 PlayerPage 的 morph 分离：
-  /// morph 负责胶囊/控件的形状与淡出，reveal 只在首帧 ready 后淡入。
-  final ValueNotifier<double> _playerReveal = ValueNotifier<double>(0.0);
-  late final AnimationController _playerRevealController = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 240),
-  )..addListener(() {
-      _playerReveal.value = Curves.easeOutCubic.transform(
-        _playerRevealController.value.clamp(0.0, 1.0).toDouble(),
-      );
-    });
-  static const double _playerRevealAt = .85;
   int _tabMotionRevision = 0;
   late final AnimationController _morph = AnimationController.unbounded(
     vsync: this,
@@ -286,15 +269,10 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
-    _lastMiniLift = _miniLift.value;
-    _miniLift.addListener(_onMiniLiftChanged);
   }
 
   @override
   void dispose() {
-    _miniLift.removeListener(_onMiniLiftChanged);
-    _playerRevealController.dispose();
-    _playerReveal.dispose();
     _side.dispose();
     _morph.dispose();
     _miniLift.dispose();
@@ -327,66 +305,15 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
     }
   }
 
-  void _onMiniLiftChanged() {
-    final value = _miniLift.value;
-    // 收起时（进度在下降）让胶囊背景恢复，覆盖住正在淡出的播放页底部。
-    if (_playerRevealed && value < .999 && value < _lastMiniLift) {
-      _playerRevealed = false;
-    }
-    _lastMiniLift = value;
-    _maybeRevealPlayer();
-  }
-
-  void _maybeRevealPlayer() {
-    if (!mounted || !_pendingReveal || !_playerPageReady || !_openingPlayer) {
-      return;
-    }
-    if (_miniLift.value < _playerRevealAt) return;
-    _pendingReveal = false;
-    final disableAnimations =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    if (disableAnimations) {
-      _playerRevealController.value = 1;
-      _playerReveal.value = 1;
-      _markPlayerRevealed();
-      return;
-    }
-    _playerRevealController.forward(from: 0).whenComplete(_markPlayerRevealed);
-  }
-
-  void _onPlayerFirstFrame() {
-    _playerPageReady = true;
-    _maybeRevealPlayer();
-  }
-
-  void _markPlayerRevealed() {
-    if (!mounted || !_openingPlayer) return;
-    _playerRevealed = true;
-    if (!_hideMiniBehindPlayer) {
-      setState(() => _hideMiniBehindPlayer = true);
-    }
-  }
-
   void _preparePlayerOpening() {
-    _playerPageReady = false;
-    _pendingReveal = false;
-    _playerRevealed = false;
-    _hideMiniBehindPlayer = false;
-    _playerRevealController.stop();
-    _playerRevealController.value = 0;
-    _playerReveal.value = 0;
+    _morph.stop();
+    _morph.value = 0;
+    _miniLift.value = 0;
   }
 
-  /// 播放页手势接管 morph 时停掉壳层弹簧；并确保页面已完全显形再允许收起。
+  /// 播放页手势接管 morph 时停掉壳层弹簧，避免两处同时驱动进度。
   void _interruptShellMorph() {
     if (_morph.isAnimating) _morph.stop();
-    _pendingReveal = false;
-    _playerRevealController.stop();
-    if (_playerRevealController.value < 1) {
-      _playerRevealController.value = 1;
-    }
-    _playerReveal.value = 1;
-    _markPlayerRevealed();
   }
 
   Future<void> _pushPlayer() async {
@@ -398,8 +325,6 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
     _openingPlayer = true;
     _playerOpen = true;
     final useMorph = _canMorphMini;
-    _playerPageReady = false;
-    _pendingReveal = useMorph;
     try {
       final route = PlayerPageRoute.open(
         context,
@@ -407,11 +332,13 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
         auth: widget.auth,
         morph: useMorph ? _miniLift : null,
         coolMorph: useMorph,
-        reveal: useMorph ? _playerReveal : null,
-        onFirstFrame: useMorph ? _onPlayerFirstFrame : null,
         onMorphInterrupt: useMorph ? _interruptShellMorph : null,
       );
-      if (!useMorph) {
+      if (useMorph) {
+        // 播放页从第一帧起就是完整界面（背景 + 控件），由 morph 驱动
+        // 空间缩放/位移，不再等首帧淡入。壳层胶囊立即隐藏，由播放页接管。
+        if (mounted) setState(() => _hideMiniBehindPlayer = true);
+      } else {
         Future<void>.delayed(const Duration(milliseconds: 300), () {
           if (!mounted || !_playerOpen) return;
           setState(() => _hideMiniBehindPlayer = true);
@@ -422,9 +349,6 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
       _openingPlayer = false;
       _playerOpen = false;
       _hideMiniBehindPlayer = false;
-      _pendingReveal = false;
-      _playerPageReady = false;
-      _playerRevealed = false;
       if (mounted) {
         _morph.stop();
         _morph.value = 0;
@@ -441,8 +365,7 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
       return;
     }
     _preparePlayerOpening();
-    // 先推入透明播放页，等首帧 ready 与壳动画到位后再让壳层淡入页面；
-    // 动画不再等 push 完成才开始。
+    // 直接推入完整播放页，由 morph 驱动整页空间展开；不使用淡入淡出。
     _pushPlayer();
     _animateMorphTo(1);
   }
@@ -456,8 +379,11 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
 
   void _onMiniDragStart(DragStartDetails details) {
     if (!_canMorphMini) return;
+    if (widget.player.currentSong == null || _openingPlayer) return;
     _miniDragging = true;
+    // 拖动一开始就推入播放页：整页随手指空间缩放，胶囊由播放页接管。
     _morph.stop();
+    _pushPlayer();
   }
 
   void _onMiniDragUpdate(DragUpdateDetails details) {
@@ -479,15 +405,10 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
         _miniLift.value > .30 || normalizedVelocity > 1.25;
     _miniDragging = false;
     if (shouldOpen) {
-      if (_openingPlayer) return;
-      _preparePlayerOpening();
-      _pushPlayer();
       _animateMorphTo(1, velocity: normalizedVelocity);
     } else {
-      _animateMorphTo(
-        0,
-        velocity: normalizedVelocity < 0 ? normalizedVelocity : 0,
-      );
+      // 未达阈值：交回播放页收起（自身弹簧把 morph 收敛到 0 后 pop）。
+      Navigator.of(context, rootNavigator: true).maybePop();
     }
   }
 
@@ -750,7 +671,7 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
           return const SizedBox.shrink(key: ValueKey('cq-mini-empty'));
         }
         final p = _miniLift.value.clamp(0.0, 1.0);
-        if (_hideMiniBehindPlayer && p >= .999) {
+        if (_hideMiniBehindPlayer) {
           return const SizedBox.shrink(key: ValueKey('cq-mini-empty'));
         }
         final size = MediaQuery.sizeOf(context);
@@ -796,11 +717,6 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
     final coverRadius = 23 + (target.coverRadius - 23) * p;
     final radius = 32 * (1 - p);
     final rowOpacity = (1 - p * 2.1).clamp(0.0, 1.0);
-    // 先让胶囊移动一小段距离，再逐渐抬出与播放页相同的背景；
-    // 不走黑色实底，避免展开到全屏时露出黑屏。
-    final surfaceOpacity = Curves.easeOutCubic.transform(
-      ((p - .16) / .62).clamp(0.0, 1.0),
-    );
 
     final cover = Positioned.fromRect(
       rect: coverRect,
@@ -832,18 +748,6 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          if (!_playerRevealed && surfaceOpacity > .001)
-            Opacity(
-              opacity: surfaceOpacity.clamp(0.0, 1.0).toDouble(),
-              child: PlayerBackdrop(
-                key: const ValueKey('cq-capsule-backdrop'),
-                song: song,
-                playing: false,
-                pageVisible: true,
-                staticPreview: true,
-                blurSigma: 16,
-              ),
-            ),
           // 真实液态玻璃底层：整个拖动过程中保留折射/着色，不退化成普通磨砂。
           Positioned.fill(
             child: GlassContainer(
@@ -964,47 +868,10 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
                   : const Color(0xE6F5F7FA),
               child: SafeArea(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 28, 12, 16),
+                  padding: const EdgeInsets.fromLTRB(12, 16, 12, 16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(8, 0, 4, 14),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                'CoolQuack',
-                                style: TextStyle(
-                                  fontSize: 19,
-                                  fontWeight: FontWeight.w700,
-                                  color: scheme.onSurface,
-                                  letterSpacing: -.2,
-                                ),
-                              ),
-                            ),
-                            IconButton(
-                              tooltip: '切换深浅色',
-                              onPressed: () {
-                                final dark =
-                                    Theme.of(context).brightness ==
-                                    Brightness.dark;
-                                widget.theme.setThemeMode(
-                                  dark ? ThemeMode.light : ThemeMode.dark,
-                                );
-                                if (mounted) setState(() {});
-                              },
-                              icon: Icon(
-                                Theme.of(context).brightness == Brightness.dark
-                                    ? Icons.light_mode_rounded
-                                    : Icons.dark_mode_rounded,
-                                color: scheme.onSurfaceVariant,
-                                size: 22,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
                       if (widget.guestMode) ...[
                         _sideItem(
                           icon: Icons.library_music_rounded,
@@ -1093,6 +960,29 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
                           _closeSidebar();
                           _openAbout();
                         },
+                        trailing: IconButton(
+                          tooltip: '切换深浅色',
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints.tightFor(
+                            width: 34,
+                            height: 34,
+                          ),
+                          onPressed: () {
+                            final dark =
+                                Theme.of(context).brightness == Brightness.dark;
+                            widget.theme.setThemeMode(
+                              dark ? ThemeMode.light : ThemeMode.dark,
+                            );
+                            if (mounted) setState(() {});
+                          },
+                          icon: Icon(
+                            Theme.of(context).brightness == Brightness.dark
+                                ? Icons.light_mode_rounded
+                                : Icons.dark_mode_rounded,
+                            color: scheme.onSurfaceVariant,
+                            size: 20,
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -1111,6 +1001,7 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
     required String label,
     required bool selected,
     required VoidCallback onTap,
+    Widget? trailing,
   }) {
     final scheme = Theme.of(context).colorScheme;
     return CoolPress(
@@ -1128,15 +1019,18 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
                 color: selected ? scheme.primary : scheme.onSurfaceVariant,
               ),
               const SizedBox(width: 12),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 16,
-                  height: 1.2,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: selected ? scheme.primary : scheme.onSurface,
+              Expanded(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 16,
+                    height: 1.2,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    color: selected ? scheme.primary : scheme.onSurface,
+                  ),
                 ),
               ),
+              ?trailing,
             ],
           ),
         ),

@@ -36,7 +36,9 @@ Future<ThemeController> _loadedTheme() async {
 void main() {
   setUp(() {
     TestWidgetsFlutterBinding.ensureInitialized();
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      'theme.ui_style': 'material',
+    });
     // 本机（Windows）跑测试时 isDesktopFormFactor 恒 true，车机显示 getter
     // 会被桌面门控钳回中性值；测试内统一按移动形态（车机/平板路径）跑。
     debugDesktopFormFactorOverride = false;
@@ -70,17 +72,16 @@ void main() {
     await tester.tap(find.text('界面缩放'));
     await tester.pumpAndSettle();
 
-    // 五个档位文案齐全。
-    expect(find.text('紧凑（80%）'), findsOneWidget);
-    expect(find.text('略小（90%）'), findsOneWidget);
-    expect(find.text('放大（115%）'), findsOneWidget);
-    expect(find.text('特大（130%）'), findsOneWidget);
-    expect(find.byType(BottomSheet), findsOneWidget);
+    // 走向「界面缩放」二级页，档位文案齐全。
+    expect(find.text('界面缩放'), findsWidgets);
+    expect(find.textContaining('紧凑（80%）'), findsOneWidget);
+    expect(find.textContaining('略小（90%）'), findsOneWidget);
+    expect(find.textContaining('放大（115%）'), findsOneWidget);
+    expect(find.textContaining('特大（130%）'), findsOneWidget);
 
-    await tester.tap(find.text('放大（115%）'));
+    await tester.tap(find.textContaining('放大（115%）'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(BottomSheet), findsNothing);
     expect(theme.carDisplayScale, 1.15);
     // 弹窗关闭后瓦片副标题即时刷新（AnimatedBuilder 重建）。
     expect(find.text('放大（115%）'), findsOneWidget);

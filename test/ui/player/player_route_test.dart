@@ -76,10 +76,10 @@ void main() {
       expect(route.opaque, isFalse);
       expect(route.barrierColor, Colors.black45);
       expect(route.barrierDismissible, isFalse);
-      expect(route.transitionDuration, const Duration(milliseconds: 440));
+      expect(route.transitionDuration, const Duration(milliseconds: 300));
       expect(
         route.reverseTransitionDuration,
-        const Duration(milliseconds: 340),
+        const Duration(milliseconds: 250),
       );
     });
 
@@ -156,7 +156,7 @@ void main() {
       await tester.tap(find.text('Background Page'));
       await tester.pump();
 
-      // 动画进行中（150ms / 440ms）：位移、缩放与渐显同步展开。
+      // 动画进行中（150ms / 300ms）：纯上下滑入，无缩放淡出。
       await tester.pump(const Duration(milliseconds: 150));
 
       final slideFinder = find.ancestor(
@@ -173,14 +173,14 @@ void main() {
           of: find.text('Player Content'),
           matching: find.byType(ScaleTransition),
         ),
-        findsWidgets,
+        findsNothing,
       );
       expect(
         find.ancestor(
           of: find.text('Player Content'),
           matching: find.byType(FadeTransition),
         ),
-        findsWidgets,
+        findsNothing,
       );
 
       // 动画完全结束
@@ -201,7 +201,7 @@ void main() {
       nav.pop();
       await tester.pump();
 
-      // 退场动画进行中（125ms / 340ms）
+      // 退场动画进行中（125ms / 250ms）
       await tester.pump(const Duration(milliseconds: 125));
       final reverseSlide = tester.widget<SlideTransition>(slideFinder);
       expect(reverseSlide.position.value.dy, greaterThan(0.0));

@@ -4,7 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shiyin_music/ui/cool/cool_theme.dart';
 
 void main() {
-  testWidgets('CQ 页面退出时新旧页面沿同一水平轴同步滑动', (tester) async {
+  testWidgets('CQ 页面推入时新页面从右向左滑入，旧页面保持不动', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(
       MaterialApp(
@@ -27,28 +27,30 @@ void main() {
         ),
       ),
     );
+    final oldBefore = tester.getTopLeft(find.text('Open'));
     await tester.tap(find.text('Open'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 80));
+
+    // 旧页面不动。
+    expect(tester.getTopLeft(find.text('Open')), oldBefore);
+    // 新页面仍在左侧滑入途中。
+    final newPage = find.text('Second Page', skipOffstage: false);
+    expect(newPage, findsOneWidget);
+    expect(tester.getTopLeft(newPage).dx, greaterThan(0));
+
     await tester.pumpAndSettle();
     expect(find.text('Second Page'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('Second Page')).dx, lessThan(400));
 
-    final outgoingBefore = tester.getTopLeft(find.text('Second Page'));
-    final incoming = find.text('Open', skipOffstage: false);
-    final incomingBefore = tester.getTopLeft(incoming);
+    // 退出时新页面滑出，旧页面依旧不动。
+    final oldDx = tester.getTopLeft(find.text('Open', skipOffstage: false)).dx;
     Navigator.of(tester.element(find.text('Second Page'))).pop();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 80));
-    expect(find.text('Second Page'), findsOneWidget);
-    final outgoingAfter = tester.getTopLeft(find.text('Second Page'));
-    final incomingAfter = tester.getTopLeft(incoming);
     expect(
-      outgoingAfter.dx,
-      greaterThan(outgoingBefore.dx),
-      reason: '退场页应沿水平轴向右滑出',
-    );
-    expect(
-      incomingAfter.dx,
-      greaterThan(incomingBefore.dx),
-      reason: '下层页面应从左侧同步滑回，避免透明页面出现叠影',
+      tester.getTopLeft(find.text('Open', skipOffstage: false)).dx,
+      oldDx,
     );
     await tester.pumpAndSettle();
     expect(find.text('Second Page'), findsNothing);

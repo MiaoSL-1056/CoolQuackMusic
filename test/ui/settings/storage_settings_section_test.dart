@@ -22,6 +22,17 @@ class _FakeDownloads extends ChangeNotifier implements DownloadController {
     notifyListeners();
   }
 
+  bool saveCover = false;
+
+  @override
+  bool get saveCoverFile => saveCover;
+
+  @override
+  Future<void> setSaveCoverFile(bool enabled) async {
+    saveCover = enabled;
+    notifyListeners();
+  }
+
   @override
   AudioQuality? get downloadQualityOverride => null;
 
@@ -84,12 +95,12 @@ void main() {
     expect(downloads.setCalls, 1);
     expect(downloads.saveLyrics, isTrue);
 
-    final tile = tester.widget<Switch>(find.byType(Switch));
+    final tile = tester.widget<Switch>(find.byType(Switch).first);
     expect(tile.value, isTrue);
 
     // 行内 InkWell 与 Switch 都是可点区域：点开关本体必须只切换一次，
     // 不能「InkWell 再翻一次」变成原地不动。
-    await tester.tap(find.byType(Switch));
+    await tester.tap(find.byType(Switch).first);
     await tester.pump();
     expect(downloads.setCalls, 2);
     expect(downloads.saveLyrics, isFalse);
@@ -103,7 +114,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(DownloadPathInputDialog), findsOneWidget);
-    expect(find.text('浏览...'), findsOneWidget);
+    expect(find.text('浏览'), findsOneWidget);
 
     await tester.tap(find.text('取消'));
     await tester.pump();

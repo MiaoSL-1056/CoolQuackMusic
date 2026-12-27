@@ -34,7 +34,9 @@ void main() {
   late _FakePlayerController player;
 
   setUp(() async {
-    SharedPreferences.setMockInitialValues(<String, Object>{});
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      'theme.ui_style': 'material',
+    });
     ThemeController();
     player = _FakePlayerController();
   });

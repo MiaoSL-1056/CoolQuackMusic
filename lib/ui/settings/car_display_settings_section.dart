@@ -72,7 +72,7 @@ class CarDisplaySettingsSection extends StatelessWidget {
                   icon: Icons.fullscreen_rounded,
                   title: '播放页版式',
                   subtitle:
-                      '${player!.carPlayerLayout.label}  '
+                      '${player!.carPlayerLayout.label} · '
                       '${player!.carPlayerLayout.description}',
                   onTap: () => _selectLayout(context),
                 ),
@@ -117,7 +117,7 @@ class CarDisplaySettingsSection extends StatelessWidget {
   /// 让弹层活着时被重排会跳变。
   /// 留白瓦片副标题：0 时明确「不额外留白」，避免 0 dp 被误解为未生效。
   String _marginSubtitle(double margin, String purpose) {
-    if (margin <= 0) return '0 dp  不额外留白';
+    if (margin <= 0) return '0 dp · 不额外留白';
     return '${margin.round()} dp  $purpose';
   }
 
@@ -244,8 +244,9 @@ class _CarMarginSheetState extends State<_CarMarginSheet> {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     return SafeArea(
+      top: !ThemeController.instance.isCoolQuack,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,

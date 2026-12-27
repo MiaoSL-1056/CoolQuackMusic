@@ -63,30 +63,33 @@ class PlaybackSettingsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: CoolSettingsScaffold(
-        title: '播放设置',
-        body: AnimatedBuilder(
-          animation: player,
-          builder: (context, _) {
-            return ListView(
-              padding: EdgeInsets.fromLTRB(18, 10, 18, ThemeController.instance.isCoolQuack ? 140 : 32),
-              children: [
-                PlaybackSettingsSection(
-                  api: api,
-                  auth: auth,
-                  player: player,
-                  showLyricPageSkipButtons: showLyricPageSkipButtons,
-                  onSelectDefaultAudioQuality: () =>
-                      _selectDefaultAudioQuality(context),
-                  onSelectLyricMotionStyle: () =>
-                      _selectLyricMotionStyle(context),
-                  onSelectLyricStyle: () => _selectLyricStyle(context),
-                ),
-              ],
-            );
-          },
-        ),
+    return CoolSettingsScaffold(
+      title: '播放设置',
+      body: AnimatedBuilder(
+        animation: player,
+        builder: (context, _) {
+          return ListView(
+            padding: EdgeInsets.fromLTRB(
+              18,
+              10,
+              18,
+              ThemeController.instance.isCoolQuack ? 140 : 32,
+            ),
+            children: [
+              PlaybackSettingsSection(
+                api: api,
+                auth: auth,
+                player: player,
+                showLyricPageSkipButtons: showLyricPageSkipButtons,
+                onSelectDefaultAudioQuality: () =>
+                    _selectDefaultAudioQuality(context),
+                onSelectLyricMotionStyle: () =>
+                    _selectLyricMotionStyle(context),
+                onSelectLyricStyle: () => _selectLyricStyle(context),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart' show ValueNotifier, visibleForTesting;
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/physics.dart';
@@ -38,8 +38,6 @@ class PlayerPage extends StatefulWidget {
     required this.player,
     required this.auth,
     this.morph,
-    this.reveal,
-    this.onFirstFrame,
     this.onMorphInterrupt,
   });
 
@@ -47,19 +45,8 @@ class PlayerPage extends StatefulWidget {
   final AuthController auth;
   final ValueNotifier<double>? morph;
 
-  /// CQ 胶囊展开时由壳层驱动的整页淡入进度：0 = 页面仍不可见。
-  /// 页面首帧就绪且壳层展开到位后，壳层才会把它从 0 推到 1。
-  final ValueNotifier<double>? reveal;
-
-  /// 页面首帧已完成（addPostFrameCallback），壳层用它来决定何时开始淡入。
-  final VoidCallback? onFirstFrame;
-
   /// 播放页手势接管 morph 时通知壳层停掉自己的展开弹簧，避免双驱动。
   final VoidCallback? onMorphInterrupt;
-
-  /// 测试用：模拟播放页首帧很慢，延迟 onFirstFrame 回调。
-  @visibleForTesting
-  static Duration debugFirstFrameDelay = Duration.zero;
 
   @override
   State<PlayerPage> createState() => _PlayerPageState();
@@ -199,8 +186,6 @@ class _PlayerPageState extends State<PlayerPage> {
           song: song,
           onClose: () => Navigator.of(context).pop(),
           morph: widget.morph,
-          reveal: widget.reveal,
-          onFirstFrame: widget.onFirstFrame,
           onMorphInterrupt: widget.onMorphInterrupt,
           // 与底栏共用同一队列面板：点当前行只关面板不重播、删歌不重载
           onQueue: () => showQueueSheet(context, widget.player),
@@ -231,8 +216,6 @@ class _PlayerBody extends StatefulWidget {
     required this.onClose,
     required this.onQueue,
     this.morph,
-    this.reveal,
-    this.onFirstFrame,
     this.onMorphInterrupt,
   });
 
@@ -242,8 +225,6 @@ class _PlayerBody extends StatefulWidget {
   final VoidCallback onClose;
   final VoidCallback onQueue;
   final ValueNotifier<double>? morph;
-  final ValueNotifier<double>? reveal;
-  final VoidCallback? onFirstFrame;
   final VoidCallback? onMorphInterrupt;
 
   @override
@@ -275,17 +256,6 @@ class _PlayerBodyState extends State<_PlayerBody>
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final delay = PlayerPage.debugFirstFrameDelay;
-      if (delay <= Duration.zero) {
-        widget.onFirstFrame?.call();
-      } else {
-        Future<void>.delayed(delay, () {
-          if (mounted) widget.onFirstFrame?.call();
-        });
-      }
-    });
     _lastCarModeEnabled = ThemeController.instance.carModeEnabled;
     ThemeController.instance.addListener(_onThemeChanged);
     _dismissAnimation = const AlwaysStoppedAnimation(0.0);
@@ -528,12 +498,10 @@ class _PlayerBodyState extends State<_PlayerBody>
                 //  底部：M3 播放控制栏（进度条 + 五个动作位）。
                 body: Stack(
                   children: [
-                    _morphFadeLayer(
-                      child: PlayerBackdrop(
-                        song: widget.song,
-                        playing: widget.player.isPlaying,
-                        pageVisible: _page == 0 || _pageScrolling,
-                      ),
+                    PlayerBackdrop(
+                      song: widget.song,
+                      playing: widget.player.isPlaying,
+                      pageVisible: _page == 0 || _pageScrolling,
                     ),
                     SafeArea(
                       child: Padding(
@@ -543,17 +511,15 @@ class _PlayerBodyState extends State<_PlayerBody>
                         child: Column(
                           children: [
                             if (!useSplitLayout)
-                              _morphFadeLayer(
-                                child: M3PlayerTopBar(
-                                  song: widget.song,
-                                  onClose: _requestClose,
-                                  onMore: () => _showMoreSheet(context),
-                                  onVerticalDragDown: _onVerticalDragDown,
-                                  onVerticalDragStart: _onVerticalDragStart,
-                                  onVerticalDragUpdate: _onVerticalDragUpdate,
-                                  onVerticalDragEnd: _onVerticalDragEnd,
-                                  onVerticalDragCancel: _onVerticalDragCancel,
-                                ),
+                              M3PlayerTopBar(
+                                song: widget.song,
+                                onClose: _requestClose,
+                                onMore: () => _showMoreSheet(context),
+                                onVerticalDragDown: _onVerticalDragDown,
+                                onVerticalDragStart: _onVerticalDragStart,
+                                onVerticalDragUpdate: _onVerticalDragUpdate,
+                                onVerticalDragEnd: _onVerticalDragEnd,
+                                onVerticalDragCancel: _onVerticalDragCancel,
                               ),
                             Expanded(
                               child: isBili
@@ -705,48 +671,55 @@ class _PlayerBodyState extends State<_PlayerBody>
         ),
       ),
     );
-    final revealedBody = _revealLayer(child: body);
-    if (widget.morph == null) return revealedBody;
+    final morphBody = _morphSurface(context, body, size);
+    if (widget.morph == null) return morphBody;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop) _collapseMorphAndPop();
       },
-      child: revealedBody,
+      child: morphBody,
     );
   }
 
-  Widget _revealLayer({required Widget child}) {
-    final reveal = widget.reveal;
-    if (reveal == null) return child;
+  /// CQ：整个播放页（背景 + 控件）作为同一界面，由 morph 驱动空间缩放与
+  /// 位移：0 收在底部胶囊位置，1 铺满全屏。不使用透明度淡入淡出。
+  Widget _morphSurface(BuildContext context, Widget child, Size size) {
+    final morph = widget.morph;
+    if (morph == null) return child;
+    final padding = MediaQuery.paddingOf(context);
+    final miniRect = Rect.fromLTRB(
+      12,
+      size.height - padding.bottom - 12 - 64,
+      size.width - 12,
+      size.height - padding.bottom - 12,
+    );
+    final fullRect = Offset.zero & size;
     return ValueListenableBuilder<double>(
-      valueListenable: reveal,
-      child: child,
+      valueListenable: morph,
+      // 变换/裁剪每帧只重建外壳；用 RepaintBoundary 缓存整页子树，
+      // 避免缩放动画期间重复栅格化（尤其带 Blur/Shader 的控件）。
+      child: RepaintBoundary(child: child),
       builder: (context, value, child) {
-        final opacity = value.clamp(0.0, 1.0).toDouble();
-        return IgnorePointer(
-          key: const ValueKey('player-reveal-ignore'),
-          ignoring: opacity < .01,
-          child: Opacity(
-            key: const ValueKey('player-reveal-opacity'),
-            opacity: opacity,
+        final t = Curves.easeOutCubic.transform(
+          value.clamp(0.0, 1.0).toDouble(),
+        );
+        final rect = Rect.lerp(miniRect, fullRect, t)!;
+        final radius = 32 * (1 - t);
+        return ClipPath(
+          clipper: _MorphRectClipper(rect, radius),
+          child: Transform(
+            transform: Matrix4.identity()
+              ..translate(rect.left, rect.top)
+              ..scale(
+                rect.width / size.width,
+                rect.height / size.height,
+                1.0,
+              ),
             child: child,
           ),
         );
       },
-    );
-  }
-
-  Widget _morphFadeLayer({required Widget child}) {
-    final morph = widget.morph;
-    if (morph == null) return child;
-    return ValueListenableBuilder<double>(
-      valueListenable: morph,
-      child: child,
-      builder: (context, value, child) => Opacity(
-        opacity: Curves.easeOutCubic.transform(value.clamp(0.0, 1.0)),
-        child: child,
-      ),
     );
   }
 
@@ -866,4 +839,24 @@ class _PlayerBodyState extends State<_PlayerBody>
       song: widget.song,
     );
   }
+}
+
+
+class _MorphRectClipper extends CustomClipper<Path> {
+  const _MorphRectClipper(this.rect, this.radius);
+
+  final Rect rect;
+  final double radius;
+
+  @override
+  Path getClip(Size size) {
+    return Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(rect, Radius.circular(radius)),
+      );
+  }
+
+  @override
+  bool shouldReclip(covariant _MorphRectClipper oldClipper) =>
+      oldClipper.rect != rect || oldClipper.radius != radius;
 }

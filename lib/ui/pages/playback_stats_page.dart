@@ -3,8 +3,10 @@ import '../cool/cool_widgets.dart';
 import '../cool/cool_sheet.dart';
 
 import '../../controllers/player_controller.dart';
+import '../../controllers/theme_controller.dart';
 import '../../services/playback_stats_service.dart';
 import '../widgets/toast.dart';
+import '../settings/settings_widgets.dart';
 import '../adaptive_layout.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
@@ -218,6 +220,9 @@ class _StatsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (ThemeController.instance.isCoolQuack) {
+      return SettingsCard(children: children);
+    }
     final colorScheme = Theme.of(context).colorScheme;
     return DecoratedBox(
       decoration: CqSquircleDecoration(

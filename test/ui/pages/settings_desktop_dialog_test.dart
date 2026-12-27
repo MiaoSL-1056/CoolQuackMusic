@@ -391,6 +391,12 @@ class _FakeTheme extends ChangeNotifier implements ThemeController {
   String get themeModeLabel => '跟随系统';
 
   @override
+  bool get showHotSearch => false;
+
+  @override
+  Future<void> setShowHotSearch(bool show) async {}
+
+  @override
   double get fontScale => _fontScale;
 
   @override

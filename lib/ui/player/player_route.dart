@@ -21,10 +21,10 @@ class PlayerPageRoute<T> extends PageRouteBuilder<T> {
              builder(context),
          transitionDuration: coolMorph
              ? const Duration(milliseconds: 220)
-             : const Duration(milliseconds: 440),
+             : const Duration(milliseconds: 300),
          reverseTransitionDuration: coolMorph
              ? const Duration(milliseconds: 220)
-             : const Duration(milliseconds: 340),
+             : const Duration(milliseconds: 250),
        );
 
   /// CQ 迷你播放器展开进度：0 = 胶囊，1 = 全屏播放页。
@@ -49,22 +49,16 @@ class PlayerPageRoute<T> extends PageRouteBuilder<T> {
     }
     final curved = CurvedAnimation(
       parent: animation,
-      curve: Curves.easeOutQuint,
+      curve: Curves.easeOutCubic,
       reverseCurve: Curves.easeInCubic,
     );
     return SlideTransition(
       key: const ValueKey('player-route-slide'),
       position: Tween<Offset>(
-        begin: const Offset(0, .18),
+        begin: const Offset(0, 1),
         end: Offset.zero,
       ).animate(curved),
-      child: ScaleTransition(
-        scale: Tween<double>(begin: .94, end: 1).animate(curved),
-        child: FadeTransition(
-          opacity: Tween<double>(begin: .35, end: 1).animate(curved),
-          child: child,
-        ),
-      ),
+      child: child,
     );
   }
 
@@ -75,8 +69,6 @@ class PlayerPageRoute<T> extends PageRouteBuilder<T> {
     required AuthController auth,
     ValueNotifier<double>? morph,
     bool coolMorph = false,
-    ValueNotifier<double>? reveal,
-    VoidCallback? onFirstFrame,
     VoidCallback? onMorphInterrupt,
   }) {
     final size = MediaQuery.sizeOf(context);
@@ -103,8 +95,6 @@ class PlayerPageRoute<T> extends PageRouteBuilder<T> {
           player: player,
           auth: auth,
           morph: morph,
-          reveal: reveal,
-          onFirstFrame: onFirstFrame,
           onMorphInterrupt: onMorphInterrupt,
         ),
       ),

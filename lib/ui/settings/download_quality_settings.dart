@@ -101,17 +101,17 @@ class _DownloadQualitySettingsState extends State<DownloadQualitySettings> {
       ),
       const _QualityChoice(
         quality: AudioQuality.standard,
-        title: '标准音质  128K',
+        title: '标准音质 · 128K',
         subtitle: '省流量，文件最小',
       ),
       const _QualityChoice(
         quality: AudioQuality.high,
-        title: '高品音质  320K',
+        title: '高品音质 · 320K',
         subtitle: '推荐；体积与音质均衡',
       ),
       const _QualityChoice(
         quality: AudioQuality.lossless,
-        title: '无损音质  FLAC',
+        title: '无损音质 · FLAC',
         subtitle: '单曲约 30–50MB；该曲无无损源时自动降级',
       ),
     ];
@@ -129,6 +129,7 @@ class _DownloadQualitySettingsState extends State<DownloadQualitySettings> {
           for (var i = 0; i < choices.length; i++) ...[
             CoolDialogButton(
               label: choices[i].title,
+              subtitle: choices[i].subtitle,
               icon: i == currentIndex
                   ? Icons.radio_button_checked_rounded
                   : Icons.radio_button_off_rounded,

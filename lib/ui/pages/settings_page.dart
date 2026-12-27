@@ -123,9 +123,9 @@ class SettingsPage extends StatelessWidget {
                   auth.vipClaim,
                 ]),
                 builder: (context, _) {
-                  final top = cool
-                      ? MediaQuery.paddingOf(context).top + 76
-                      : 8.0;
+                  // CQ 顶栏是悬浮玻璃：内容一直滚到顶栏下方，不再额外让出
+                  // 顶栏高度（否则顶栏下方留出一条空白带，滚动时内容被截断）。
+                  const top = 8.0;
                   return Center(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 800),
@@ -228,6 +228,21 @@ class SettingsPage extends StatelessWidget {
                             ],
                           ),
                           const SizedBox(height: 20),
+                          // 搜索
+                          const SectionHeader(title: '搜索'),
+                          const SizedBox(height: 8),
+                          SettingsCard(
+                            children: [
+                              SettingsSwitchTile(
+                                icon: Icons.local_fire_department_rounded,
+                                title: '显示热搜',
+                                subtitle: '在搜索页展示热搜榜单（默认关闭）',
+                                value: theme.showHotSearch,
+                                onChanged: theme.setShowHotSearch,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 20),
                           // 桌面（仅桌面形态：托盘 + 登录自启 + 窗口重置）
                           if (isDesktopFormFactor)
                             const DesktopSettingsSection(),
@@ -301,17 +316,15 @@ class SettingsPage extends StatelessWidget {
       MaterialPageRoute<void>(
         builder: (_) => CoolSettingsScaffold(
           title: '缓存管理',
-          body: SafeArea(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
-              children: [
-                CacheManagementPageBody(
-                  cache: cache,
-                  downloads: downloads,
-                  player: player,
-                ),
-              ],
-            ),
+          body: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+            children: [
+              CacheManagementPageBody(
+                cache: cache,
+                downloads: downloads,
+                player: player,
+              ),
+            ],
           ),
         ),
       ),

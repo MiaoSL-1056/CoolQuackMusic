@@ -11,7 +11,6 @@ import '../../models/music_models.dart' show Song;
 import '../theme/squircle.dart';
 import '../widgets/artwork.dart';
 import 'cool_theme.dart';
-import 'cool_glass_scope.dart';
 
 /// 弹簧按压：按下缩小、松手按 snappy 弹簧回弹（与触摸绑定）。
 class CoolPress extends StatefulWidget {
@@ -162,6 +161,32 @@ LiquidGlassSettings coolGlassSettings(BuildContext context) {
   );
 }
 
+/// 悬浮顶栏专用玻璃：不铺白色填充（glassColor 透明、frost 关闭），只保留
+/// 折射与轻微饱和。设置/关于等页面的顶栏下方是浅色背景时，白色填充会
+/// 像一块白板挡在玻璃下；顶栏应该只透出下方内容。
+LiquidGlassSettings coolGlassTopBarSettings(BuildContext context) {
+  return LiquidGlassSettings(
+    thickness: 14,
+    // 顶栏整体保持通透；文字区域的渐进模糊由 ProgressiveBlur 负责。
+    blur: .45,
+    frost: 0,
+    frostOpacity: 0,
+    frostClamp: 0,
+    glassColor: Colors.transparent,
+    refractiveIndex: 1.17,
+    saturation: 1.8,
+    chromaticAberration: 0,
+    fresnelStrength: 0,
+    lightIntensity: 0,
+    rimLight: 0,
+    rimShade: 0,
+    edgeAbsorption: 0,
+    glowIntensity: 0,
+    shadowElevation: 0,
+    shadow: const [],
+  );
+}
+
 /// 小型玻璃按钮参数：折射更克制、frost 更薄，避免小按钮下方文字出现
 /// 灰色光晕（定位按钮和图标按钮共用）。
 LiquidGlassSettings coolGlassSmallSettings(BuildContext context) {
@@ -284,6 +309,7 @@ class CoolGlassPanel extends StatelessWidget {
     this.radius = 28,
     this.padding = EdgeInsets.zero,
     this.scrollSafe = false,
+    this.topBar = false,
   });
 
   final Widget child;
@@ -294,16 +320,21 @@ class CoolGlassPanel extends StatelessWidget {
   /// 放在可滚动内容里时传 true：避开 premium 折射在滚动时的黑块。
   final bool scrollSafe;
 
+  /// 悬浮顶栏：不铺白色填充，避免设置顶栏下出现白色底。
+  final bool topBar;
+
   @override
   Widget build(BuildContext context) {
     final glass = CqGlassScope.glassEnabledOf(context);
     final premium = glass && !scrollSafe;
-    return GlassContainer(
+    final panel = GlassContainer(
       useOwnLayer: true,
       allowElevation: false,
       glowIntensity: 0,
       quality: premium ? coolGlassQuality : GlassQuality.minimal,
-      settings: premium
+      settings: topBar
+          ? coolGlassTopBarSettings(context)
+          : premium
           ? coolGlassSettings(context)
           : glass
           ? coolGlassScrollSettings(context)
@@ -313,6 +344,24 @@ class CoolGlassPanel extends StatelessWidget {
       shape: LiquidRoundedSuperellipse(borderRadius: radius),
       clipBehavior: Clip.antiAlias,
       child: Padding(padding: padding, child: child),
+    );
+    if (!topBar) return panel;
+    // 仅顶栏文字区做上重下轻的渐进模糊，下缘自然过渡回清晰内容；
+    // 纯模糊、不叠白色/黑色染色。
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(radius),
+            child: const ProgressiveBlur(
+              maxSigma: 12,
+              direction: ProgressiveBlurDirection.topToBottom,
+              falloff: 1.3,
+            ),
+          ),
+        ),
+        panel,
+      ],
     );
   }
 }
@@ -339,6 +388,7 @@ class CoolFloatingTopBar extends StatelessWidget {
       child: CoolGlassPanel(
         height: 54,
         radius: 27,
+        topBar: true,
         padding: const EdgeInsets.symmetric(horizontal: 2),
         child: Row(
           children: [
@@ -776,7 +826,6 @@ class CoolSettingsScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cool = ThemeController.instance.isCoolQuack;
-    final topInset = MediaQuery.paddingOf(context).top;
     return Scaffold(
       backgroundColor: cool ? (backgroundColor ?? Colors.transparent) : backgroundColor,
       appBar: cool
@@ -785,10 +834,13 @@ class CoolSettingsScaffold extends StatelessWidget {
       body: Stack(
         children: [
           Positioned.fill(
-            child: Padding(
-              padding: EdgeInsets.only(top: cool ? topInset + 66 : 0),
-              child: body,
-            ),
+            // CQ 顶栏是悬浮玻璃：内容一直滚到顶栏下方，透过玻璃显示。
+            child: cool
+                ? body
+                : Padding(
+                    padding: const EdgeInsets.only(top: 0),
+                    child: body,
+                  ),
           ),
           if (cool)
             Positioned(

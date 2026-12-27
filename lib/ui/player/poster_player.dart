@@ -165,8 +165,14 @@ class _PosterPlayerPageState extends State<PosterPlayerPage>
             ),
             child: showVideo
                 ? BilibiliVideoBox(song: biliSong)
-                : widget.morph == null
-                ? _MaybeHero(
+                : widget.morph != null
+                ? Artwork(
+                    url: widget.song.coverUrl,
+                    size: double.infinity,
+                    borderRadius: 36,
+                    highRes: true,
+                  )
+                : _MaybeHero(
                     enabled: widget.useHero,
                     tag: 'player_cover',
                     child: Artwork(
@@ -175,18 +181,6 @@ class _PosterPlayerPageState extends State<PosterPlayerPage>
                       borderRadius: 36,
                       // 播放页海报大图：任何形态都保持 2x/600 解码档。
                       highRes: true,
-                    ),
-                  )
-                : ValueListenableBuilder<double>(
-                    valueListenable: widget.morph!,
-                    builder: (context, value, _) => Opacity(
-                      opacity: value.clamp(0.0, 1.0),
-                      child: Artwork(
-                        url: widget.song.coverUrl,
-                        size: double.infinity,
-                        borderRadius: 36,
-                        highRes: true,
-                      ),
                     ),
                   ),
           );
@@ -878,16 +872,8 @@ class _PosterFadeGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final morph = this.morph;
-    if (morph == null) return child;
-    return ValueListenableBuilder<double>(
-      valueListenable: morph,
-      child: child,
-      builder: (context, value, child) => Opacity(
-        opacity: Curves.easeOutCubic.transform(value.clamp(0.0, 1.0)),
-        child: child,
-      ),
-    );
+    // CQ 展开/收起通过整页空间 morph 完成，内容不再做透明度淡入淡出。
+    return child;
   }
 }
 

@@ -4,10 +4,12 @@ import '../cool/cool_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../controllers/theme_controller.dart';
 import '../../services/global_hotkey_service.dart';
 import '../global_shortcuts.dart';
 import '../keyboard_shortcuts.dart';
 import '../widgets/toast.dart';
+import '../settings/settings_widgets.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 设置 →「键盘快捷键」（仅桌面形态，issue #31）。
@@ -328,6 +330,9 @@ class _Card extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (ThemeController.instance.isCoolQuack) {
+      return SettingsCard(children: children);
+    }
     return Material(
       color: Theme.of(context).colorScheme.surfaceContainer,
       borderRadius: BorderRadius.circular(14),

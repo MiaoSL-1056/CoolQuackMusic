@@ -7,6 +7,15 @@ import '../theme/squircle.dart';
 import 'cool_theme.dart';
 import 'cool_widgets.dart';
 
+/// CQ 弹窗统一圆角：与 iOS 玻璃弹窗（在线导入）面板一致。
+///
+/// 弹窗内按钮距面板边缘 [cqDialogActionInset]，因此按钮圆角取
+/// `面板圆角 - 内边距`，两者同心，按钮边线才会与面板边线平行。
+const double cqDialogCornerRadius = 34;
+const double cqDialogActionInset = 16;
+const double cqDialogActionRadius =
+    cqDialogCornerRadius - cqDialogActionInset;
+
 /// CQ 统一的底部弹层入口：MD3 原样调用 `showModalBottomSheet`，CQ 则换成
 /// 悬浮圆角玻璃片（内容自带 SafeArea 与滚动）。调用方原有的背景/圆角在 CQ
 /// 下被忽略，其余参数（是否滚动控制、拖拽、约束等）照常生效。
@@ -154,12 +163,39 @@ class CoolDialogPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final dark = scheme.brightness == Brightness.dark;
+    final content = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          title,
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.w600,
+            fontSize: 17,
+          ),
+        ),
+        const SizedBox(height: 14),
+        ...children,
+      ],
+    );
+    // CQ 弹窗与「在线导入」共用同一套液态玻璃：透明、可折射背后页面，
+    // 不再是 MD3 白底卡片。
+    if (ThemeController.instance.isCoolQuack) {
+      return ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: maxWidth),
+        child: CoolGlassPanel(
+          radius: cqDialogCornerRadius,
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+          child: content,
+        ),
+      );
+    }
     return ConstrainedBox(
       constraints: BoxConstraints(maxWidth: maxWidth),
       child: DecoratedBox(
         decoration: ShapeDecoration(
           color: dark ? CoolPalette.darkSurface : CoolPalette.lightSurface,
-          shape: squircle(28),
+          shape: squircle(cqDialogCornerRadius),
           shadows: [
             BoxShadow(
               color: Colors.black.withValues(alpha: .26),
@@ -169,26 +205,12 @@ class CoolDialogPanel extends StatelessWidget {
           ],
         ),
         child: ClipPath(
-          clipper: ShapeBorderClipper(shape: squircle(28)),
+          clipper: ShapeBorderClipper(shape: squircle(cqDialogCornerRadius)),
           child: Material(
             color: Colors.transparent,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    title,
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 20,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  ...children,
-                ],
-              ),
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+              child: content,
             ),
           ),
         ),
@@ -197,11 +219,12 @@ class CoolDialogPanel extends StatelessWidget {
   }
 }
 
-/// 弹窗/设置大按钮：统一 20 圆角。
+/// 弹窗/设置大按钮：统一 [cqDialogActionRadius] 圆角，与 CQ 弹窗同心。
 class CoolDialogButton extends StatelessWidget {
   const CoolDialogButton({
     super.key,
     required this.label,
+    this.subtitle,
     this.onPressed,
     this.primary = false,
     this.destructive = false,
@@ -209,6 +232,9 @@ class CoolDialogButton extends StatelessWidget {
   });
 
   final String label;
+
+  /// 可选的第二行说明（例如下载音质各档差异），不传时按钮保持单行 50 高。
+  final String? subtitle;
   final VoidCallback? onPressed;
   final bool primary;
   final bool destructive;
@@ -228,28 +254,53 @@ class CoolDialogButton extends StatelessWidget {
         : scheme.onSurface;
     return Material(
       color: background,
-      shape: squircle(20),
+      shape: squircle(cqDialogActionRadius),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onPressed,
-        child: SizedBox(
-          height: 50,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (icon != null) ...[
-                Icon(icon, size: 20, color: foreground),
-                const SizedBox(width: 8),
-              ],
-              Text(
-                label,
-                style: TextStyle(
-                  color: foreground,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 50),
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: subtitle == null ? 0 : 10,
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, size: 20, color: foreground),
+                  const SizedBox(width: 8),
+                ],
+                Flexible(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        label,
+                        style: TextStyle(
+                          color: foreground,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      if (subtitle != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle!,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: foreground.withValues(alpha: .68),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

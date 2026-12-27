@@ -4,6 +4,8 @@ import '../../controllers/theme_controller.dart';
 
 import '../../controllers/player_controller.dart';
 import '../../services/desktop_lyrics_service.dart';
+import '../cool/cool_widgets.dart';
+import '../settings/settings_widgets.dart';
 import '../desktop/lyrics_karaoke_line.dart';
 import '../form_factor.dart';
 import '../widgets/toast.dart';
@@ -399,17 +401,12 @@ class _DesktopLyricsSettingsPageState
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('桌面歌词设置'),
-        actions: [
-          TextButton.icon(
-            onPressed: _resetToDefaults,
-            icon: const Icon(Icons.restart_alt_rounded, size: 18),
-            label: const Text('恢复默认'),
-          ),
-          const SizedBox(width: 8),
-        ],
+    return CoolSettingsScaffold(
+      title: '桌面歌词设置',
+      trailing: TextButton.icon(
+        onPressed: _resetToDefaults,
+        icon: const Icon(Icons.restart_alt_rounded, size: 18),
+        label: const Text('恢复默认'),
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
@@ -484,6 +481,17 @@ class _SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (ThemeController.instance.isCoolQuack) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Text(
+          title,
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+            color: Theme.of(context).colorScheme.secondary,
+          ),
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Text(
@@ -504,6 +512,9 @@ class _SettingsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (ThemeController.instance.isCoolQuack) {
+      return SettingsCard(children: children);
+    }
     final colorScheme = Theme.of(context).colorScheme;
     return DecoratedBox(
       decoration: CqSquircleDecoration(

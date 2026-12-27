@@ -17,6 +17,17 @@ class _FakeDownloads extends ChangeNotifier implements DownloadController {
   /// `setDownloadQuality` 收到的入参记录（断言 UI → controller 接线）。
   final List<AudioQuality?> writes = [];
 
+  bool saveCover = false;
+
+  @override
+  bool get saveCoverFile => saveCover;
+
+  @override
+  Future<void> setSaveCoverFile(bool enabled) async {
+    saveCover = enabled;
+    notifyListeners();
+  }
+
   @override
   AudioQuality? get downloadQualityOverride => _override;
 
