@@ -5,6 +5,7 @@ import '../../controllers/player_controller.dart';
 import '../../models/music_models.dart';
 import '../widgets/toast.dart';
 import 'settings_widgets.dart';
+import '../cool/cool_sheet.dart';
 
 /// 「下载音质」设置项（设置 → 下载）。
 ///
@@ -117,39 +118,21 @@ class _DownloadQualitySettingsState extends State<DownloadQualitySettings> {
     // radio 的值用列表下标而不是 AudioQuality?：null 既表示「跟随」又是
     // showDialog 的「取消」，直接拿可空音质当值会让用户点「跟随」时被当成
     // 取消，回不到跟随。
-    final selected = await showDialog<int>(
+    final currentIndex = choices.indexWhere(
+      (choice) => choice.quality == current,
+    );
+    final selected = await showCoolChoiceSheet<int>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('下载音质'),
-        content: SingleChildScrollView(
-          child: RadioGroup<int>(
-            groupValue: choices.indexWhere(
-              (choice) => choice.quality == current,
-            ),
-            onChanged: (index) {
-              if (index == null) return;
-              Navigator.of(dialogContext).pop(index);
-            },
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (var i = 0; i < choices.length; i++)
-                  RadioListTile<int>(
-                    value: i,
-                    title: Text(choices[i].title),
-                    subtitle: Text(choices[i].subtitle),
-                  ),
-              ],
-            ),
+      title: '下载音质',
+      selectedOf: () => currentIndex,
+      options: [
+        for (var i = 0; i < choices.length; i++)
+          CoolChoiceOption(
+            value: i,
+            label: choices[i].title,
+            subtitle: choices[i].subtitle,
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('取消'),
-          ),
-        ],
-      ),
+      ],
     );
     if (selected == null || !mounted) return; // null = 用户取消
     final quality = choices[selected].quality;

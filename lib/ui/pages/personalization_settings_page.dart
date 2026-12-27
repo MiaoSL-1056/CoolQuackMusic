@@ -374,89 +374,36 @@ class _PersonalizationSettingsPageState
   /// 选择首页识曲入口图标：波形（默认，与搜索页统一）或品牌 Logo。
   Future<void> _selectIdentifyIconStyle(BuildContext context) async {
     final tc = widget.themeController;
-    final selected = await showDialog<HomeIdentifyIconStyle>(
+    final selected = await showCoolChoiceSheet<HomeIdentifyIconStyle>(
       context: context,
-      builder: (dialogContext) {
-        final colorScheme = Theme.of(dialogContext).colorScheme;
-        return SimpleDialog(
-          title: const Text('首页识曲图标'),
-          children: [
-            for (final style in HomeIdentifyIconStyle.values)
-              SimpleDialogOption(
-                onPressed: () => Navigator.of(dialogContext).pop(style),
-                child: Row(
-                  children: [
-                    Icon(
-                      style == tc.homeIdentifyIconStyle
-                          ? Icons.radio_button_checked
-                          : Icons.radio_button_off,
-                      size: 20,
-                      color: style == tc.homeIdentifyIconStyle
-                          ? colorScheme.primary
-                          : colorScheme.outline,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(style.label),
-                          Text(
-                            style.description,
-                            style: Theme.of(dialogContext).textTheme.bodySmall
-                                ?.copyWith(
-                                  color: colorScheme.onSurfaceVariant,
-                                ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        );
-      },
+      title: '首页识曲图标',
+      selectedOf: () => tc.homeIdentifyIconStyle,
+      options: [
+        for (final style in HomeIdentifyIconStyle.values)
+          CoolChoiceOption(
+            value: style,
+            label: style.label,
+            subtitle: style.description,
+          ),
+      ],
     );
     if (selected != null) {
       await tc.setHomeIdentifyIconStyle(selected);
     }
   }
 
-  /// 选择冷启动落点页面（issue #45）：推荐 / 我的 / 排行榜 / 电台。
   Future<void> _selectStartupPage(BuildContext context) async {
     final tc = widget.themeController;
-    final selected = await showDialog<StartupPage>(
+    final selected = await showCoolChoiceSheet<StartupPage>(
       context: context,
-      builder: (dialogContext) {
-        final colorScheme = Theme.of(dialogContext).colorScheme;
-        return SimpleDialog(
-          title: const Text('启动页面'),
-          children: [
-            for (final page in (tc.isCoolQuack
-                    ? StartupPage.coolOptions
-                    : StartupPage.md3Options))
-              SimpleDialogOption(
-                onPressed: () => Navigator.of(dialogContext).pop(page),
-                child: Row(
-                  children: [
-                    Icon(
-                      page == tc.startupPage
-                          ? Icons.radio_button_checked
-                          : Icons.radio_button_off,
-                      size: 20,
-                      color: page == tc.startupPage
-                          ? colorScheme.primary
-                          : colorScheme.outline,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(child: Text(page.label)),
-                  ],
-                ),
-              ),
-          ],
-        );
-      },
+      title: '启动页面',
+      selectedOf: () => tc.startupPage,
+      options: [
+        for (final page in (tc.isCoolQuack
+                ? StartupPage.coolOptions
+                : StartupPage.md3Options))
+          CoolChoiceOption(value: page, label: page.label),
+      ],
     );
     if (selected != null) {
       await tc.setStartupPage(selected);

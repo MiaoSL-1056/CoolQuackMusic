@@ -13,6 +13,7 @@ import '../../services/music_api.dart';
 import '../pages/about_page.dart';
 import '../pages/home_page.dart';
 import '../pages/local_songs_page.dart';
+import 'cool_local_page.dart';
 import '../pages/search_page.dart';
 import '../pages/settings_page.dart';
 import '../player/player_route.dart';
@@ -96,6 +97,7 @@ class _CoolShellState extends State<CoolShell>
   );
   double _dragStartValue = 0;
   double _dragAccum = 0;
+  bool _overscrollOpenGuard = false;
 
   /// 根页签的原始指针右滑跟踪（不参与 gesture arena）。
   int? _rootSwipePointer;
@@ -120,8 +122,7 @@ class _CoolShellState extends State<CoolShell>
       _rootSwipeClaimed = true;
       // 取消歌单/PageView 已经开始的横拖，避免侧栏和内容同时移动。
       GestureBinding.instance.cancelPointer(event.pointer);
-      AppHaptics.lightImpact(HapticCategory.navigation);
-      _animateSide(1, bouncy: true);
+        _animateSide(1, bouncy: true);
     }
   }
 
@@ -150,7 +151,6 @@ class _CoolShellState extends State<CoolShell>
   }
 
   void _openSidebar() {
-    AppHaptics.lightImpact(HapticCategory.navigation);
     _animateSide(1, bouncy: true);
   }
 
@@ -175,13 +175,11 @@ class _CoolShellState extends State<CoolShell>
     if (_dragStartValue > .01 && leftSwipe) {
       _animateSide(0);
     } else if (rightSwipe && v > .15) {
-      AppHaptics.lightImpact(HapticCategory.navigation);
+        _animateSide(1, bouncy: true);
+    } else if (v > .45) {
       _animateSide(1, bouncy: true);
-    } else if (v > .30) {
-      _animateSide(1, bouncy: true);
-    } else if (v > .015) {
-      _animateSide(_peek);
     } else {
+      // 不展开就完全收回，停在 peek 会露出半条边卡住。
       _animateSide(0);
     }
     _dragAccum = 0;
@@ -292,18 +290,30 @@ class _CoolShellState extends State<CoolShell>
   }
 
   void _onMiniDragUpdate(DragUpdateDetails details) {
-    final next = (_miniLift.value - (details.primaryDelta ?? 0)).clamp(0.0, 48.0);
+    // 阻尼跟手：手指移动幅度打折，避免胶囊一滑就飞太远。
+    final next = (_miniLift.value - (details.primaryDelta ?? 0) * .35)
+        .clamp(0.0, 36.0);
     _miniLift.value = next;
   }
 
   void _onMiniDragEnd(DragEndDetails details) {
     final velocity = details.primaryVelocity ?? 0;
-    final shouldOpen = _miniLift.value > 22 || velocity < -320;
+    // 只有快速上划才进入播放页；慢速上划/下滑只做回弹。
+    final shouldOpen = velocity < -650;
     _miniDragging = false;
-    _miniLift.value = 0;
     if (shouldOpen) {
-      AppHaptics.lightImpact(HapticCategory.navigation);
+      _miniLift.value = 0;
       _openPlayerFromMini();
+      return;
+    }
+    // 松手回弹（elasticOut）：先从当前偏移弹回底部并带回弹。
+    if (_miniLift.value < 6) {
+      _miniLift.value = 18;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _miniLift.value = 0;
+      });
+    } else {
+      _miniLift.value = 0;
     }
   }
 
@@ -331,37 +341,53 @@ class _CoolShellState extends State<CoolShell>
   }
 
   String get _title {
-    if (widget.guestMode) return _guestShowLocal ? '本地音乐' : '首页';
+    if (widget.guestMode) return _guestShowLocal ? '本地' : '首页';
     if (_tab == 1) return '我的';
     if (_tab == 2) return '推荐';
-    if (_homeLocal) return '本地音乐';
+    if (_homeLocal) return '本地';
     return _homeDownloads ? '下载' : '收藏';
   }
 
-  /// 根页签里的横向歌单/推荐卡会先抢走普通父级横拖；根页签改用“右滑
-  /// 优先”的识别器（左滑仍交给页面滚动）。设置等二级页面保留普通识别器，
-  /// 避免把滑杆的右拖误判成打开侧栏。
-  Widget _wrapContentSwipe(Widget child) {
-    if (_nestedRouteDepth <= 1) {
-      // 用原始 Listener 而不是 gesture arena：根页签的横向歌单会先赢下
-      // 普通横拖，导致菜单滑不出来。Listener 始终能看到事件；确认是右向
-      // 横拖后取消子节点手势（防止歌单同时滚动），再打开侧栏。
-      return Listener(
-        key: const ValueKey('cq-root-swipe-priority'),
-        behavior: HitTestBehavior.translucent,
-        onPointerDown: _onRootPointerDown,
-        onPointerMove: _onRootPointerMove,
-        onPointerUp: _onRootPointerUp,
-        onPointerCancel: _onRootPointerCancel,
-        child: child,
-      );
+  /// 内容优先：横向歌单/推荐卡先滚动；到达左边缘后继续右滑（Overscroll）
+  /// 才打开侧栏，避免横向列表被拖偏一半又划出侧栏。竖向页面仍由外层
+  /// GestureDetector 正常打开。
+  bool _onEdgeScroll(ScrollNotification notification) {
+    final metrics = notification.metrics;
+    if (metrics.axis != Axis.horizontal) return false;
+    double beyondStart;
+    if (notification is OverscrollNotification) {
+      if (metrics.pixels > metrics.minScrollExtent + 0.5) return false;
+      beyondStart = -notification.overscroll;
+    } else if (notification is ScrollUpdateNotification) {
+      beyondStart = metrics.minScrollExtent - metrics.pixels;
+    } else {
+      return false;
     }
-    return GestureDetector(
+    if (beyondStart <= 24) return false;
+    if (_overscrollOpenGuard || _side.value > .01) return false;
+    _overscrollOpenGuard = true;
+    _animateSide(1, bouncy: true);
+    return false;
+  }
+
+  void _onContentPointerDown(PointerDownEvent event) {
+    _overscrollOpenGuard = false;
+  }
+
+  Widget _wrapContentSwipe(Widget child) {
+    return Listener(
       behavior: HitTestBehavior.translucent,
-      onHorizontalDragStart: _onEdgeStart,
-      onHorizontalDragUpdate: _onEdgeUpdate,
-      onHorizontalDragEnd: _onEdgeEnd,
-      child: child,
+      onPointerDown: _onContentPointerDown,
+      child: NotificationListener<ScrollNotification>(
+        onNotification: _onEdgeScroll,
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onHorizontalDragStart: _onEdgeStart,
+          onHorizontalDragUpdate: _onEdgeUpdate,
+          onHorizontalDragEnd: _onEdgeEnd,
+          child: child,
+        ),
+      ),
     );
   }
 
@@ -452,11 +478,10 @@ class _CoolShellState extends State<CoolShell>
         final pagePad = MediaQuery.paddingOf(context).top + 76;
         if (widget.guestMode) {
           if (_guestShowLocal) {
-            return LocalSongsPage(
+            return CoolLocalSongsPage(
               player: widget.player,
               auth: widget.auth,
               localMusic: widget.localMusic,
-              embedded: true,
               topPadding: pagePad.toDouble(),
             );
           }
@@ -472,11 +497,10 @@ class _CoolShellState extends State<CoolShell>
           index: _tab,
           children: [
             _homeLocal
-                ? LocalSongsPage(
+                ? CoolLocalSongsPage(
                     player: widget.player,
                     auth: widget.auth,
                     localMusic: widget.localMusic,
-                    embedded: true,
                     topPadding: pagePad.toDouble(),
                   )
                 : _homeDownloads
@@ -548,8 +572,7 @@ class _CoolShellState extends State<CoolShell>
           GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () {
-                AppHaptics.lightImpact(HapticCategory.navigation);
-                _openSearch();
+                            _openSearch();
               },
               child: SizedBox(
                 width: 46,
@@ -582,8 +605,8 @@ class _CoolShellState extends State<CoolShell>
               return AnimatedContainer(
                 duration: _miniDragging
                     ? Duration.zero
-                    : const Duration(milliseconds: 180),
-                curve: Curves.easeOutCubic,
+                    : const Duration(milliseconds: 420),
+                curve: Curves.elasticOut,
                 transform: Matrix4.translationValues(0, -lift, 0),
                 child: CoolGlassPanel(
             height: 64,
@@ -592,8 +615,7 @@ class _CoolShellState extends State<CoolShell>
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () {
-                AppHaptics.lightImpact(HapticCategory.navigation);
-                _openPlayerFromMini();
+                            _openPlayerFromMini();
               },
               onVerticalDragStart: _onMiniDragStart,
               onVerticalDragUpdate: _onMiniDragUpdate,
@@ -738,7 +760,7 @@ class _CoolShellState extends State<CoolShell>
                     if (widget.guestMode) ...[
                       _sideItem(
                         icon: Icons.library_music_rounded,
-                        label: '本地音乐',
+                        label: '本地',
                         selected: _guestShowLocal,
                         onTap: () {
                           _navigatorKey.currentState
@@ -771,7 +793,7 @@ class _CoolShellState extends State<CoolShell>
                       const SizedBox(height: 7),
                       _sideItem(
                         icon: Icons.library_music_rounded,
-                        label: '本地音乐',
+                        label: '本地',
                         selected: _tab == 0 && _homeLocal,
                         onTap: () {
                           _navigatorKey.currentState

@@ -8,9 +8,6 @@ const _registerHint = '若没有账号请先在酷狗音乐概念版App注册';
 /// 否则会把「选哪个账号」误报成「请先注册」。
 const _multiAccountErrorCodes = <int>{34175, 34176};
 
-/// 酷狗风控要求人工安全验证时返回的错误码。
-const _securityVerifyErrorCode = 20028;
-
 /// 登录 / 会话 / 用户资料 / 会员权益。
 mixin _MusicApiAuth on _MusicApiBase {
   void setSession(LoginSession? session) {
@@ -52,10 +49,6 @@ mixin _MusicApiAuth on _MusicApiBase {
       await _client.post('/captcha/sent', query: {'mobile': mobile}),
     );
     if (!_isSuccess(json)) {
-      if (asInt(json['errorCode'] ?? json['error_code']) ==
-          _securityVerifyErrorCode) {
-        throw ApiException('触发酷狗安全验证，请稍后重试或改用扫码登录');
-      }
       throw ApiException('发送验证码失败，$_registerHint${_failureSuffix(json)}');
     }
   }
@@ -96,9 +89,6 @@ mixin _MusicApiAuth on _MusicApiBase {
       final errorCode = asInt(json['errorCode'] ?? json['error_code']);
       if (_multiAccountErrorCodes.contains(errorCode)) {
         throw ApiException('该手机号绑定了多个账号，但未能获取账号列表，请稍后重试');
-      }
-      if (errorCode == _securityVerifyErrorCode) {
-        throw ApiException('触发酷狗安全验证，请稍后重试或改用扫码登录');
       }
       throw ApiException('登录失败，$_registerHint${_failureSuffix(json)}');
     }

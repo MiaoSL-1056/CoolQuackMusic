@@ -20,10 +20,10 @@ abstract final class CoolPalette {
 /// CQ 玻璃统一走完整折射档位（Impeller 下为真实折射；Skia 会自动回退到
 /// 轻量着色器）。此前为了消除灰边把大面积改成 minimal，导致折射完全消失；
 /// 现在保留折射，通过降低 frost 云团厚度来消除文字灰边。
-const GlassQuality coolGlassQuality = GlassQuality.premium;
+const GlassQuality coolGlassQuality = GlassQuality.standard;
 
 /// 小型交互玻璃（图标按钮/定位按钮）同样保留折射。
-const GlassQuality coolGlassButtonQuality = GlassQuality.premium;
+const GlassQuality coolGlassButtonQuality = GlassQuality.standard;
 
 /// CQ 玻璃全局主题：去掉白色边缘高光 / 灰色暗边，保留高饱和折射与
 /// 一点磨砂。交互控件（GlassIconButton 等）也统一走这套参数。
@@ -150,11 +150,10 @@ class _CqPageTransitionsBuilder extends PageTransitionsBuilder {
   const _CqPageTransitionsBuilder();
 
   @override
-  Duration get transitionDuration => const Duration(milliseconds: 220);
+  Duration get transitionDuration => const Duration(milliseconds: 260);
 
-  /// 退出只保留一个短暂停顿，不再整页反向滑走。
   @override
-  Duration get reverseTransitionDuration => const Duration(milliseconds: 160);
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 220);
 
   @override
   Widget buildTransitions<T>(
@@ -168,16 +167,17 @@ class _CqPageTransitionsBuilder extends PageTransitionsBuilder {
       return child;
     }
     return AnimatedBuilder(
-      animation: animation,
+      animation: Listenable.merge([animation, secondaryAnimation]),
       child: child,
       builder: (context, child) {
-        // 退出（pop）时页面保持原样 160ms 后直接消失，顿一下但不滑走。
-        if (animation.status == AnimationStatus.reverse) {
-          return child!;
-        }
-        final t = Curves.easeOutCubic.transform(animation.value);
+        final enter = Curves.easeOutCubic.transform(
+          animation.value.clamp(0.0, 1.0),
+        );
+        final covered = Curves.easeInOutCubic.transform(
+          secondaryAnimation.value.clamp(0.0, 1.0),
+        );
         return FractionalTranslation(
-          translation: Offset((1 - t) * .045, 0),
+          translation: Offset((1 - enter) - covered, 0),
           child: child,
         );
       },

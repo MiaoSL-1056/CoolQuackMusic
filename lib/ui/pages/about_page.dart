@@ -5,6 +5,10 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../config/app_config.dart';
 import '../../core/utils/app_haptics.dart';
 import '../../services/music_api.dart';
+import '../../services/app_update_service.dart';
+import '../../models/app_version.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../cool/cool_sheet.dart';
 import '../widgets/toast.dart';
 import '../adaptive_layout.dart';
 import '../../controllers/theme_controller.dart';
@@ -60,6 +64,151 @@ class _AboutPageState extends State<AboutPage> {
     );
   }
 
+  static const _ignoredUpdateKey = 'app_update_ignored_version';
+
+  Future<void> _checkUpdate(BuildContext context) async {
+    if (!AppUpdateService.isSupportedPlatform) {
+      Toast.info('当前平台不支持在线更新');
+      return;
+    }
+    Toast.info('正在检测更新...');
+    try {
+      final service = AppUpdateService();
+      final version = await service.checkForUpdate(manual: true);
+      if (!mounted) return;
+      if (version == null) {
+        Toast.success('当前已是最新版本');
+        return;
+      }
+      final prefs = await SharedPreferences.getInstance();
+      final ignored = prefs.getString(_ignoredUpdateKey);
+      if (ignored == version.versionName) {
+        Toast.info('已忽略 v${version.versionName} 的更新');
+        return;
+      }
+      if (!context.mounted) return;
+      final choice = await _showUpdateFoundDialog(context, version);
+      if (choice == 'update') {
+        await service.downloadAndInstall(version);
+      } else if (choice == 'never') {
+        await prefs.setString(_ignoredUpdateKey, version.versionName);
+        Toast.success('以后不再提示 v${version.versionName} 的更新');
+      }
+    } catch (e) {
+      if (mounted) {
+        Toast.error('检测更新失败：${e is StateError ? e.message : e}');
+      }
+    }
+  }
+
+  Future<String?> _showUpdateFoundDialog(
+    BuildContext context,
+    AppVersionInfo version,
+  ) {
+    return showGeneralDialog<String>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'update',
+      barrierColor: Colors.black.withValues(alpha: .5),
+      transitionDuration: const Duration(milliseconds: 180),
+      pageBuilder: (ctx, _, __) {
+        final scheme = Theme.of(ctx).colorScheme;
+        return Center(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              22,
+              24,
+              22,
+              MediaQuery.viewInsetsOf(ctx).bottom + 24,
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: CoolAppleDialogPanel(
+                title: '发现新版本！',
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'v${version.versionName} 更新内容',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 300),
+                      child: Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: scheme.onSurface.withValues(alpha: .05),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: SingleChildScrollView(
+                          child: Text(
+                            version.updateContent.trim().isEmpty
+                                ? '新版本已发布，建议更新。'
+                                : version.updateContent.trim(),
+                            style: TextStyle(
+                              fontSize: 15,
+                              height: 1.55,
+                              color: scheme.onSurface,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: CoolAppleDialogButton(
+                            label: '不，我拒绝',
+                            onPressed: () => Navigator.of(ctx).pop('skip'),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: CoolAppleDialogButton(
+                            label: '更新',
+                            primary: true,
+                            onPressed: () => Navigator.of(ctx).pop('update'),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Tooltip(
+                          message: '以后不弹出',
+                          child: Material(
+                            color: scheme.onSurface.withValues(alpha: .10),
+                            shape: const CircleBorder(),
+                            clipBehavior: Clip.antiAlias,
+                            child: InkWell(
+                              onTap: () => Navigator.of(ctx).pop('never'),
+                              child: SizedBox(
+                                width: 50,
+                                height: 50,
+                                child: Icon(
+                                  Icons.check_rounded,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   void _openLicenses(BuildContext context) {
     AppHaptics.click(HapticCategory.navigation);
     Navigator.of(context).push(
@@ -76,6 +225,10 @@ class _AboutPageState extends State<AboutPage> {
             delegates: const [_LicenseMaterialLocalizationsDelegate()],
             child: Theme(
               data: theme.copyWith(
+                textTheme: theme.textTheme.copyWith(
+                  bodySmall: theme.textTheme.bodySmall?.copyWith(fontSize: 15),
+                  bodyMedium: theme.textTheme.bodyMedium?.copyWith(fontSize: 16),
+                ),
                 scaffoldBackgroundColor: scheme.surface,
                 canvasColor: scheme.surface,
                 cardColor: scheme.surface,
@@ -90,7 +243,7 @@ class _AboutPageState extends State<AboutPage> {
               child: LicensePage(
                 applicationName: AppConfig.appName,
                 applicationVersion: 'v${AppConfig.appVersion}',
-                applicationLegalese: '作者 MiaoSL · 第三方音乐客户端',
+                applicationLegalese: 'MiaoSL',
               ),
             ),
           );
@@ -131,6 +284,26 @@ class _AboutPageState extends State<AboutPage> {
                   ),
                   const SizedBox(height: 5),
                   const _AboutRepoLink(),
+                ],
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+              child: _AboutMenuCard(
+                children: [
+                  _AboutMenuRow(
+                    label: '检查更新',
+                    trailing: Text(
+                      'v${AppConfig.appVersion}',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    onTap: () => _checkUpdate(context),
+                  ),
                 ],
               ),
             ),
@@ -408,8 +581,17 @@ class ChangelogVersion {
 /// 与根目录 [update.md] 同步维护：发版时两处都要加上本版条目。
 const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
-    tag: 'v2.0',
+    tag: 'v2.0.1',
     expanded: true,
+    body: '修复：汉仪文黑 85W 仅用于标题、许可页作者 MiaoSL 并加大；侧栏“本地”与收藏页一致；'
+        '侧栏半露卡住与推荐页横排被拉偏；播放页收起改为展开动画完全倒放；胶囊跟手阻尼回弹与点击/快速上划进页；'
+        '切换页面旧页残影；设置选择框改底部弹出、底部弹层加高、提示 4 秒关闭；登录 20028 误报；移除导航震动。'
+        '优化：音乐源页与在线导入/选择下载位置弹窗改苹果大圆角高磨砂玻璃；降低玻璃质量档位减轻卡顿。'
+        '新增：关于页“检查更新”与更新提醒弹窗（支持以后不弹出）。',
+  ),
+  _ChangelogVersion(
+    tag: 'v2.0',
+    expanded: false,
     body: '以 v1.31 为基线的稳定版：应用字体可选思源黑体 / 汉仪文黑 85W（原神游戏内字体） / 系统字体；'
         '添加登录页“但我并不需要”免登录模式、侧栏“本地音乐”入口（列表与推荐页一致，免登录默认本地）、'
         '搜索按钮改普通放大镜与“显示热搜”开关（默认关闭）、其他音乐源默认开启且免登录默认网易云、登录页亮暗主题跟随；'

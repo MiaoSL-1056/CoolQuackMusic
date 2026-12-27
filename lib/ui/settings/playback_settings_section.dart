@@ -19,6 +19,7 @@ import '../widgets/audio_effects_sheet.dart';
 import '../widgets/toast.dart';
 import 'notification_buttons_settings.dart';
 import 'settings_widgets.dart';
+import '../cool/cool_sheet.dart';
 import 'startup_play_picker.dart';
 
 /// 「歌词样式」瓦片副标题：字重  对齐  行距（issue #42）。
@@ -101,34 +102,14 @@ class PlaybackSettingsSection extends StatelessWidget {
     BuildContext context,
     PlayerController player,
   ) async {
-    final selected = await showDialog<String>(
+    final selected = await showCoolChoiceSheet<String>(
       context: context,
-      builder: (dialogContext) {
-        SimpleDialogOption option(String value) {
-          final active = player.voiceSearchMode == value;
-          return SimpleDialogOption(
-            onPressed: () => Navigator.of(dialogContext).pop(value),
-            child: Row(
-              children: [
-                Icon(
-                  active ? Icons.radio_button_checked : Icons.radio_button_off,
-                  size: 20,
-                  color: active
-                      ? Theme.of(dialogContext).colorScheme.primary
-                      : Theme.of(dialogContext).colorScheme.outline,
-                ),
-                const SizedBox(width: 12),
-                Expanded(child: Text(_voiceSearchModeLabel(value))),
-              ],
-            ),
-          );
-        }
-
-        return SimpleDialog(
-          title: const Text('语音点歌'),
-          children: [option('all'), option('first')],
-        );
-      },
+      title: '语音点歌',
+      selectedOf: () => player.voiceSearchMode,
+      options: [
+        CoolChoiceOption(value: 'all', label: _voiceSearchModeLabel('all')),
+        CoolChoiceOption(value: 'first', label: _voiceSearchModeLabel('first')),
+      ],
     );
     if (selected != null) {
       await player.setVoiceSearchMode(selected);

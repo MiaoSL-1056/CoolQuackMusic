@@ -886,7 +886,8 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
         // 字体：默认思源黑体；可在设置里改选汉仪文黑 85W 或系统字体。
         final appFont = switch (_theme.appFont) {
           'system' => null,
-          'hanyi' => const (family: 'HanyiWenHei85W', fallback: <String>[]),
+          // 汉仪文黑 85W 本身很粗：只用于标题（见下方 textTheme 覆盖），正文仍用思源黑体。
+          'hanyi' => const (family: 'SourceHanSansSC', fallback: <String>[]),
           _ => const (family: 'SourceHanSansSC', fallback: <String>[]),
         };
         // CQ 文本主题作为两套外观的同一来源：MD3 直接把它传给构造器，
@@ -917,6 +918,10 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
                 fontFamily: appFont?.family,
                 fontFamilyFallback: appFont?.fallback,
               );
+        if (_theme.appFont == 'hanyi') {
+          lightTheme = _withHanyiHeadings(lightTheme);
+          darkTheme = _withHanyiHeadings(darkTheme);
+        }
         // MD3 也要全局背景：把背景图放进每个路由的转场包装里，并让
         // Scaffold 透明；CQ 继续由 CoolBackdrop 在透明页面上绘制。
         if (!_theme.isCoolQuack &&
@@ -1171,5 +1176,26 @@ ColorScheme _vividScheme(Color seed, Brightness brightness) {
     secondary: primary,
     onSecondary: fg,
     tertiary: primary,
+  );
+}
+
+
+/// 汉仪文黑 85W 只用于标题层级（display/headline/title），正文继续用思源黑体，
+/// 避免正文因 85W 过粗影响可读性。
+ThemeData _withHanyiHeadings(ThemeData theme) {
+  final t = theme.textTheme;
+  TextStyle? h(TextStyle? s) => s?.copyWith(fontFamily: 'HanyiWenHei85W');
+  return theme.copyWith(
+    textTheme: t.copyWith(
+      displayLarge: h(t.displayLarge),
+      displayMedium: h(t.displayMedium),
+      displaySmall: h(t.displaySmall),
+      headlineLarge: h(t.headlineLarge),
+      headlineMedium: h(t.headlineMedium),
+      headlineSmall: h(t.headlineSmall),
+      titleLarge: h(t.titleLarge),
+      titleMedium: h(t.titleMedium),
+      titleSmall: h(t.titleSmall),
+    ),
   );
 }

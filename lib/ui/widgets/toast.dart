@@ -31,7 +31,7 @@ class Toast {
   static void show(
     String message, {
     ToastType type = ToastType.info,
-    Duration duration = const Duration(seconds: 2),
+    Duration duration = const Duration(seconds: 4),
   }) {
     final overlay = navigatorKey.currentState?.overlay;
     if (overlay == null) return;
@@ -74,15 +74,15 @@ class Toast {
 
   /// 快捷方法：信息提示。
   static void info(String message, {Duration? duration}) =>
-      show(message, type: ToastType.info, duration: duration ?? const Duration(seconds: 2));
+      show(message, type: ToastType.info, duration: duration ?? const Duration(seconds: 4));
 
   /// 快捷方法：成功提示。
   static void success(String message, {Duration? duration}) =>
-      show(message, type: ToastType.success, duration: duration ?? const Duration(seconds: 2));
+      show(message, type: ToastType.success, duration: duration ?? const Duration(seconds: 4));
 
   /// 快捷方法：错误提示。
   static void error(String message, {Duration? duration}) =>
-      show(message, type: ToastType.error, duration: duration ?? const Duration(seconds: 3));
+      show(message, type: ToastType.error, duration: duration ?? const Duration(seconds: 4));
 }
 
 class _ToastView extends StatefulWidget {

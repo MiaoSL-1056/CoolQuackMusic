@@ -19,51 +19,82 @@ Future<void> showStartupPlayPicker(
   required MusicApi api,
 }) async {
   final current = player.startupPlaySelection;
-  final source = await showDialog<StartupPlaySource>(
+  final source = await showCoolBottomSheet<StartupPlaySource>(
     context: context,
-    builder: (dialogContext) {
-      final colorScheme = Theme.of(dialogContext).colorScheme;
-      return SimpleDialog(
-        title: const Text('启动播放内容'),
-        children: [
-          for (final option in StartupPlaySource.values)
-            SimpleDialogOption(
-              onPressed: () {
-                if (option.needsLogin && !auth.isLoggedIn) {
-                  Toast.info('登录后才能选择该来源');
-                  return;
-                }
-                Navigator.of(dialogContext).pop(option);
-              },
-              child: Row(
-                children: [
-                  Icon(
-                    option == current.source
-                        ? Icons.radio_button_checked
-                        : Icons.radio_button_off,
-                    size: 20,
-                    color: option == current.source
-                        ? colorScheme.primary
-                        : colorScheme.outline,
+    showDragHandle: true,
+    builder: (sheetContext) {
+      final colorScheme = Theme.of(sheetContext).colorScheme;
+      return SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
+                child: Text(
+                  '启动播放内容',
+                  style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                ),
+              ),
+              for (final option in StartupPlaySource.values)
+                InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () {
+                    if (option.needsLogin && !auth.isLoggedIn) {
+                      Toast.info('登录后才能选择该来源');
+                      return;
+                    }
+                    Navigator.of(sheetContext).pop(option);
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 12,
+                    ),
+                    child: Row(
                       children: [
-                        Text(option.label),
-                        Text(
-                          option.description,
-                          style: Theme.of(dialogContext).textTheme.bodySmall
-                              ?.copyWith(color: colorScheme.onSurfaceVariant),
+                        Icon(
+                          option == current.source
+                              ? Icons.radio_button_checked_rounded
+                              : Icons.radio_button_off_rounded,
+                          size: 22,
+                          color: option == current.source
+                              ? colorScheme.primary
+                              : colorScheme.outline,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                option.label,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              Text(
+                                option.description,
+                                style: Theme.of(sheetContext)
+                                    .textTheme
+                                    .bodySmall
+                                    ?.copyWith(color: colorScheme.onSurfaceVariant),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
                   ),
-                ],
-              ),
-            ),
-        ],
+                ),
+            ],
+          ),
+        ),
       );
     },
   );

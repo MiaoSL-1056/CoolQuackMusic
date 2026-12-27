@@ -23,10 +23,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('CoolQuackMusic'), findsOneWidget);
+    expect(find.text('检查更新'), findsOneWidget);
     expect(find.text('更新日志'), findsOneWidget);
     expect(find.text('开放源代码许可'), findsOneWidget);
-    // 列表不再展示前置图标，关于页直接进入二级页查看日志详情。
-    expect(find.text('v${AppConfig.appVersion}'), findsNothing);
+    // 检查更新行显示当前版本，关于页直接进入二级页查看日志详情。
+    expect(find.text('v${AppConfig.appVersion}'), findsOneWidget);
     expect(find.text('历史日志'), findsNothing);
     // 底部无容器区域显示邮箱与感谢名单。
     expect(find.text('sdrmzf@163.com'), findsOneWidget);

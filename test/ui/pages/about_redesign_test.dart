@@ -71,7 +71,7 @@ void main() {
     );
     expect(find.text(AppConfig.appName), findsWidgets);
     expect(find.text('v${AppConfig.appVersion}'), findsOneWidget);
-    expect(find.textContaining('作者 MiaoSL'), findsOneWidget);
+    expect(find.text('MiaoSL'), findsOneWidget);
 
     await tester.pageBack();
     await tester.pumpAndSettle();

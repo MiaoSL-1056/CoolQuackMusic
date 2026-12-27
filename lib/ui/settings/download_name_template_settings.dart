@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../services/download_service.dart';
 import '../widgets/toast.dart';
 import 'settings_widgets.dart';
+import '../cool/cool_sheet.dart';
 
 /// 「下载文件名」设置项（设置 → 存储与下载）。
 ///
@@ -42,51 +43,21 @@ class _DownloadNameTemplateSettingsState
 
   Future<void> _selectTemplate() async {
     if (_saving) return;
-    final selected = await showDialog<DownloadNameTemplate>(
+    final selected = await showCoolChoiceSheet<DownloadNameTemplate>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('下载文件名'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              RadioGroup<DownloadNameTemplate>(
-                groupValue: _template,
-                onChanged: (value) {
-                  if (value == null) return;
-                  Navigator.of(dialogContext).pop(value);
-                },
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final template in DownloadNameTemplate.values)
-                      RadioListTile<DownloadNameTemplate>(
-                        value: template,
-                        title: Text(template.label),
-                        subtitle: Text(
-                          '示例：${template.example}'
-                          '${template == DownloadNameTemplate.artistTitle ? '（默认）' : ''}',
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              // 生效范围对四个模板都一样：列在选项外提示一次，不在每条里重复。
-              const Padding(
-                padding: EdgeInsets.fromLTRB(24, 4, 24, 0),
-                child: Text('仅对新下载生效，已下载文件不改名'),
-              ),
-            ],
+      title: '下载文件名',
+      selectedOf: () => _template,
+      footer: '仅对新下载生效，已下载文件不改名',
+      options: [
+        for (final template in DownloadNameTemplate.values)
+          CoolChoiceOption(
+            value: template,
+            label: template.label,
+            subtitle:
+                '示例：${template.example}'
+                '${template == DownloadNameTemplate.artistTitle ? '（默认）' : ''}',
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('取消'),
-          ),
-        ],
-      ),
+      ],
     );
     if (selected == null || !mounted || selected == _template) return;
     setState(() => _saving = true);

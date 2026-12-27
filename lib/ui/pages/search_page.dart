@@ -55,6 +55,24 @@ Route<void> searchPageRoute({required WidgetBuilder builder}) {
     },
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
       if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return child;
+      if (ThemeController.instance.isCoolQuack) {
+        return AnimatedBuilder(
+          animation: Listenable.merge([animation, secondaryAnimation]),
+          child: child,
+          builder: (context, child) {
+            final enter = Curves.easeOutCubic.transform(
+              animation.value.clamp(0.0, 1.0),
+            );
+            final covered = Curves.easeInOutCubic.transform(
+              secondaryAnimation.value.clamp(0.0, 1.0),
+            );
+            return FractionalTranslation(
+              translation: Offset((1 - enter) - covered, 0),
+              child: child,
+            );
+          },
+        );
+      }
       return AnimatedBuilder(
         animation: animation,
         child: child,
