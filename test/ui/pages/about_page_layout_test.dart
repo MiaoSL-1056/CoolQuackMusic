@@ -44,7 +44,7 @@ void main() {
 
     await tester.tap(find.text('更新日志'));
     await tester.pumpAndSettle();
-    expect(find.text('v1.1.6'), findsOneWidget);
+    expect(find.text('v1.37'), findsOneWidget);
     expect(find.text('参考项目'), findsNothing);
   });
 }

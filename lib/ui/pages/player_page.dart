@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart' show ValueNotifier;
+import 'package:flutter/foundation.dart' show ValueNotifier, visibleForTesting;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/physics.dart';
@@ -15,7 +15,6 @@ import '../../controllers/theme_controller.dart';
 import '../../models/music_models.dart';
 import '../desktop/desktop_window_controls.dart';
 import '../m3/m3_tokens.dart';
-import '../widgets/background_crop_view.dart';
 import 'm3_player_bar.dart';
 import '../form_factor.dart';
 import '../player/bilibili_player_body.dart';
@@ -39,11 +38,28 @@ class PlayerPage extends StatefulWidget {
     required this.player,
     required this.auth,
     this.morph,
+    this.reveal,
+    this.onFirstFrame,
+    this.onMorphInterrupt,
   });
 
   final PlayerController player;
   final AuthController auth;
   final ValueNotifier<double>? morph;
+
+  /// CQ 胶囊展开时由壳层驱动的整页淡入进度：0 = 页面仍不可见。
+  /// 页面首帧就绪且壳层展开到位后，壳层才会把它从 0 推到 1。
+  final ValueNotifier<double>? reveal;
+
+  /// 页面首帧已完成（addPostFrameCallback），壳层用它来决定何时开始淡入。
+  final VoidCallback? onFirstFrame;
+
+  /// 播放页手势接管 morph 时通知壳层停掉自己的展开弹簧，避免双驱动。
+  final VoidCallback? onMorphInterrupt;
+
+  /// 测试用：模拟播放页首帧很慢，延迟 onFirstFrame 回调。
+  @visibleForTesting
+  static Duration debugFirstFrameDelay = Duration.zero;
 
   @override
   State<PlayerPage> createState() => _PlayerPageState();
@@ -183,6 +199,9 @@ class _PlayerPageState extends State<PlayerPage> {
           song: song,
           onClose: () => Navigator.of(context).pop(),
           morph: widget.morph,
+          reveal: widget.reveal,
+          onFirstFrame: widget.onFirstFrame,
+          onMorphInterrupt: widget.onMorphInterrupt,
           // 与底栏共用同一队列面板：点当前行只关面板不重播、删歌不重载
           onQueue: () => showQueueSheet(context, widget.player),
         );
@@ -212,6 +231,9 @@ class _PlayerBody extends StatefulWidget {
     required this.onClose,
     required this.onQueue,
     this.morph,
+    this.reveal,
+    this.onFirstFrame,
+    this.onMorphInterrupt,
   });
 
   final PlayerController player;
@@ -220,6 +242,9 @@ class _PlayerBody extends StatefulWidget {
   final VoidCallback onClose;
   final VoidCallback onQueue;
   final ValueNotifier<double>? morph;
+  final ValueNotifier<double>? reveal;
+  final VoidCallback? onFirstFrame;
+  final VoidCallback? onMorphInterrupt;
 
   @override
   State<_PlayerBody> createState() => _PlayerBodyState();
@@ -250,6 +275,17 @@ class _PlayerBodyState extends State<_PlayerBody>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final delay = PlayerPage.debugFirstFrameDelay;
+      if (delay <= Duration.zero) {
+        widget.onFirstFrame?.call();
+      } else {
+        Future<void>.delayed(delay, () {
+          if (mounted) widget.onFirstFrame?.call();
+        });
+      }
+    });
     _lastCarModeEnabled = ThemeController.instance.carModeEnabled;
     ThemeController.instance.addListener(_onThemeChanged);
     _dismissAnimation = const AlwaysStoppedAnimation(0.0);
@@ -261,7 +297,7 @@ class _PlayerBodyState extends State<_PlayerBody>
         ..addListener(() {
           final morph = widget.morph;
           if (morph != null) {
-            morph.value = _dismissAnimation.value.clamp(0.0, 1.0);
+            morph.value = _dismissController.value.clamp(0.0, 1.0).toDouble();
             return;
           }
           setState(() => _dragDistance = _dismissAnimation.value);
@@ -293,6 +329,7 @@ class _PlayerBodyState extends State<_PlayerBody>
   void _onVerticalDragStart(DragStartDetails details) {
     if (widget.morph != null) {
       _isDismissing = false;
+      widget.onMorphInterrupt?.call();
       if (_dismissController.isAnimating) _dismissController.stop();
       _morphDragStart = widget.morph!.value.clamp(0.0, 1.0);
       _morphDragOffset = 0;
@@ -410,6 +447,8 @@ class _PlayerBodyState extends State<_PlayerBody>
       return;
     }
     if (_isDismissing) return;
+    // 手势/系统返回真正触发收起前，先让壳层把页面显形到 1 并停掉展开弹簧。
+    widget.onMorphInterrupt?.call();
     _isDismissing = true;
     await _animateMorphTo(0, velocity: velocity);
     if (!mounted || !_isDismissing) return;
@@ -420,6 +459,7 @@ class _PlayerBodyState extends State<_PlayerBody>
     if (widget.morph == null) {
       widget.onClose();
     } else {
+      widget.onMorphInterrupt?.call();
       _collapseMorphAndPop();
     }
   }
@@ -489,36 +529,11 @@ class _PlayerBodyState extends State<_PlayerBody>
                 body: Stack(
                   children: [
                     _morphFadeLayer(
-                      child: ThemeController.instance.backgroundEnabled &&
-                              ThemeController.instance.backgroundImagePath !=
-                                  null
-                          ? Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                BackgroundCropView(
-                                  image: buildBackgroundImageProvider(
-                                    ThemeController
-                                        .instance
-                                        .backgroundImagePath!,
-                                  ),
-                                  crop: ThemeController.instance.backgroundCrop,
-                                ),
-                                ColoredBox(
-                                  color: Colors.black.withValues(
-                                    alpha:
-                                        1.0 -
-                                        ThemeController
-                                            .instance
-                                            .backgroundOpacity,
-                                  ),
-                                ),
-                              ],
-                            )
-                          : ArtworkBackground(
-                              song: widget.song,
-                              playing: widget.player.isPlaying,
-                              pageVisible: _page == 0 || _pageScrolling,
-                            ),
+                      child: PlayerBackdrop(
+                        song: widget.song,
+                        playing: widget.player.isPlaying,
+                        pageVisible: _page == 0 || _pageScrolling,
+                      ),
                     ),
                     SafeArea(
                       child: Padding(
@@ -690,13 +705,35 @@ class _PlayerBodyState extends State<_PlayerBody>
         ),
       ),
     );
-    if (widget.morph == null) return body;
+    final revealedBody = _revealLayer(child: body);
+    if (widget.morph == null) return revealedBody;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop) _collapseMorphAndPop();
       },
-      child: body,
+      child: revealedBody,
+    );
+  }
+
+  Widget _revealLayer({required Widget child}) {
+    final reveal = widget.reveal;
+    if (reveal == null) return child;
+    return ValueListenableBuilder<double>(
+      valueListenable: reveal,
+      child: child,
+      builder: (context, value, child) {
+        final opacity = value.clamp(0.0, 1.0).toDouble();
+        return IgnorePointer(
+          key: const ValueKey('player-reveal-ignore'),
+          ignoring: opacity < .01,
+          child: Opacity(
+            key: const ValueKey('player-reveal-opacity'),
+            opacity: opacity,
+            child: child,
+          ),
+        );
+      },
     );
   }
 

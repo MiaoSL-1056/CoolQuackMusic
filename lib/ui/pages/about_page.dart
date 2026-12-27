@@ -429,24 +429,13 @@ class ChangelogVersion {
   static bool isShownInAbout(String version) =>
       _compareVersions(version, oldestShownVersion) >= 0;
 
-  /// 版本号比较（`v1.2.3` / `v1.1.4(33)` 形态，段数不足按 0 补）：
+  /// 版本号比较（`v1.2.3` 形态，段数不足按 0 补）：
   /// a > b 返回正数、相等 0、a < b 返回负数。
-  ///
-  /// 括号内的旧版本号仅作展示映射，不参与段比较；1.1.x 重置代版本线
-  ///（含无括号的 1.1.5 起版本）视为高于旧版本线，避免 `v1.1.6` 被
-  /// `v1.31` 按数值比较误判为更旧而从关于页截掉。
   static int _compareVersions(String a, String b) {
-    // 1.1.4(33) 起的重置代版本线；更老的 v1.1 / v1.1.1 / v1.1.2 属于
-    // 历史旧线，不能按重置代抬到 v1.31 之上。
-    final resetLine = RegExp(
-      r'^[vV]?1\.1\.(?:4(?:\(\d+\))?|[5-9]|[1-9][0-9]+)\s*$',
-    );
-    bool isReset(String version) => resetLine.hasMatch(version.trim());
-    if (isReset(a) != isReset(b)) return isReset(a) ? 1 : -1;
     List<int> segments(String version) {
       final core = version
           .replaceFirst(RegExp(r'^[vV]'), '')
-          .replaceFirst(RegExp(r'\(\d+\)'), '');
+          .replaceFirst(RegExp(r'\(.*\)$'), '');
       return [
         for (final segment in core.split('.'))
           int.tryParse(RegExp(r'^\d+').stringMatch(segment) ?? '') ?? 0,
@@ -468,6 +457,14 @@ class ChangelogVersion {
 ///
 /// 与根目录 [update.md] 同步维护：发版时两处都要加上本版条目。
 const List<_ChangelogVersion> _aboutChangelog = [
+  _ChangelogVersion(
+    tag: 'v1.37',
+    expanded: true,
+    body:
+        '修复 CQ 胶囊展开全屏后出现黑屏的问题\n'
+        '修复 CQ 播放页下拉收起后整页变透明的问题\n'
+        '版本号恢复 1.37 旧式排序并调宽侧边栏',
+  ),
   _ChangelogVersion(
     tag: 'v1.1.6',
     expanded: true,

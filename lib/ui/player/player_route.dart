@@ -75,6 +75,9 @@ class PlayerPageRoute<T> extends PageRouteBuilder<T> {
     required AuthController auth,
     ValueNotifier<double>? morph,
     bool coolMorph = false,
+    ValueNotifier<double>? reveal,
+    VoidCallback? onFirstFrame,
+    VoidCallback? onMorphInterrupt,
   }) {
     final size = MediaQuery.sizeOf(context);
     final landscape = size.width > size.height;
@@ -96,7 +99,14 @@ class PlayerPageRoute<T> extends PageRouteBuilder<T> {
       PlayerPageRoute(
         morph: morph,
         coolMorph: coolMorph,
-        builder: (_) => PlayerPage(player: player, auth: auth, morph: morph),
+        builder: (_) => PlayerPage(
+          player: player,
+          auth: auth,
+          morph: morph,
+          reveal: reveal,
+          onFirstFrame: onFirstFrame,
+          onMorphInterrupt: onMorphInterrupt,
+        ),
       ),
     );
   }

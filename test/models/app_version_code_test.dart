@@ -61,13 +61,10 @@ void main() {
   });
 
   test('高版本 GitHub 仍判为更新', () {
-    final match = RegExp(
-      r'^(\d+)\.(\d+)\.(\d+)',
-    ).firstMatch(AppConfig.appVersion)!;
-    final suffix = AppConfig.appVersion.contains('(')
-        ? AppConfig.appVersion.substring(AppConfig.appVersion.indexOf('('))
-        : '';
-    final bumped = '${match[1]}.${match[2]}.${int.parse(match[3]!) + 1}$suffix';
+    final parts = AppConfig.appVersion.split('.');
+    final bumped = parts.length >= 3
+        ? '${parts[0]}.${parts[1]}.${int.parse(parts[2]) + 1}'
+        : '${parts[0]}.${int.parse(parts[1]) + 1}';
     final newer = AppVersionInfo.fromGitHubRelease({
       'tag_name': 'v$bumped',
       'body': '',
@@ -76,17 +73,15 @@ void main() {
     expect(newer.isNewerThanCurrent, isTrue);
   });
 
-  test('重置代版本码高于旧版本线，并保留括号展示号', () {
-    expect(semverToCode('1.1.4(33)'), 11001004);
-    expect(semverToCode('v1.1.4(33)'), 11001004);
-    expect(semverToCode('1.1.4(33)'), greaterThan(1034000));
-    expect(semverToCode('1.1.4(33)'), greaterThan(semverToCode('1.1.3(34)')));
-    expect(compareSemver('1.1.4(33)', '1.34'), greaterThan(0));
-    expect(compareSemver('1.1.4(33)', '1.1.4'), greaterThan(0));
-    expect(compareSemver('1.1.4(33)', '1.1.4(33)'), 0);
-    expect(compareSemver('1.1.4(33)', '1.1.3(34)'), greaterThan(0));
-    expect(isStableVersionTag('v1.1.4(33)'), isTrue);
-    expect(isStableVersionTag('v1.1.4(abc)'), isFalse);
-    expect(isStableVersionTag('v1.1.4(33)-beta'), isFalse);
+  test('旧式 1.35 版本线排序：1.37 高于 1.31 / 1.1.6', () {
+    expect(semverToCode('1.37'), 1037000);
+    expect(semverToCode('1.35'), 1035000);
+    expect(semverToCode('1.37'), greaterThan(semverToCode('1.31')));
+    expect(compareSemver('1.37', '1.31'), greaterThan(0));
+    expect(compareSemver('1.37', '1.36'), greaterThan(0));
+    expect(compareSemver('1.37', '1.1.6'), greaterThan(0));
+    expect(isStableVersionTag('v1.37'), isTrue);
+    expect(isStableVersionTag('v1.37-beta'), isFalse);
+    expect(isStableVersionTag('v1.1.4(33)'), isFalse);
   });
 }

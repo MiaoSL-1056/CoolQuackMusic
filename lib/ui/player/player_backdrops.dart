@@ -4,11 +4,62 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
+import '../../controllers/theme_controller.dart';
 import '../../models/music_models.dart';
 import '../../services/local_artwork_service.dart';
 import '../form_factor.dart';
 import '../widgets/artwork.dart';
+import '../widgets/background_crop_view.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
+
+/// 播放页与 CQ 胶囊展开共用同一套背景：
+/// - 开启了自定义背景图：按裁剪参数渲染 + 透明度压暗层；
+/// - 否则：跟随当前歌曲封面的模糊旋转背景。
+///
+/// 胶囊动画与播放页主体都走这里，避免背景逻辑重复以及两边视觉不一致。
+class PlayerBackdrop extends StatelessWidget {
+  const PlayerBackdrop({
+    super.key,
+    required this.song,
+    this.playing = true,
+    this.pageVisible = true,
+    this.staticPreview = false,
+    this.blurSigma = 24,
+  });
+
+  final Song song;
+  final bool playing;
+  final bool pageVisible;
+  final bool staticPreview;
+  final double blurSigma;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = ThemeController.instance;
+    final imagePath = theme.backgroundImagePath;
+    if (theme.backgroundEnabled && imagePath != null) {
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          BackgroundCropView(
+            image: buildBackgroundImageProvider(imagePath),
+            crop: theme.backgroundCrop,
+          ),
+          ColoredBox(
+            color: Colors.black.withValues(alpha: 1.0 - theme.backgroundOpacity),
+          ),
+        ],
+      );
+    }
+    return ArtworkBackground(
+      song: song,
+      playing: playing,
+      pageVisible: pageVisible,
+      staticPreview: staticPreview,
+      blurSigma: blurSigma,
+    );
+  }
+}
 
 class ArtworkBackground extends StatefulWidget {
   const ArtworkBackground({
@@ -16,6 +67,8 @@ class ArtworkBackground extends StatefulWidget {
     required this.song,
     this.playing = true,
     this.pageVisible = true,
+    this.staticPreview = false,
+    this.blurSigma = 24,
   });
 
   final Song song;
@@ -29,6 +82,11 @@ class ArtworkBackground extends StatefulWidget {
   /// `allowImplicitScrolling` 缓存在树上，若不门控，整屏旋转+模糊会
   /// 在被划走的页面里继续按显示刷新率空转。
   final bool pageVisible;
+
+  /// 胶囊过渡预览使用：不启动旋转，并用更低的模糊强度减少与播放页背景
+  /// 同时存在时的渲染开销。
+  final bool staticPreview;
+  final double blurSigma;
 
   @override
   State<ArtworkBackground> createState() => _ArtworkBackgroundState();
@@ -77,6 +135,7 @@ class _ArtworkBackgroundState extends State<ArtworkBackground>
   }
 
   void _syncRotation() {
+    if (widget.staticPreview) return;
     if (widget.playing && widget.pageVisible && !_appHidden) {
       if (!_rotationController.isAnimating) {
         _rotationController.repeat();
@@ -99,6 +158,18 @@ class _ArtworkBackgroundState extends State<ArtworkBackground>
     final size = MediaQuery.sizeOf(context);
     final maxDim = math.max(size.width, size.height);
     final squareSize = maxDim * 1.2;
+    final Widget? backdropImage = coverUrl == null
+        ? null
+        : LocalArtworkService.isArtworkUrl(coverUrl)
+        ? _LocalCoverBackdrop(url: coverUrl)
+        : RetryableNetworkImage(
+            url: coverUrl,
+            fit: BoxFit.cover,
+            cacheWidth: 100,
+            cacheHeight: 100,
+            errorBuilder: (context, error, stackTrace) =>
+                const SizedBox.shrink(),
+          );
 
     // 旋转动画背景是纯装饰性的，仅桌面 Windows 排除语义树（AXTree 竞态）。
     // 外层 RepaintBoundary 把整块装饰背景与上层 UI 的图层彻底隔离：
@@ -123,31 +194,30 @@ class _ArtworkBackgroundState extends State<ArtworkBackground>
                 // 图层里只栅格化一次，每帧只付一次廉价变换。
                 // 各向同性高斯对旋转可交换，且封面被 OverflowBox 放大到
                 // maxDim*1.2（旋转后仍完全覆盖视口），边缘采样差异不可见。
-                child: RotationTransition(
-                  turns: _rotationController,
-                  child: RepaintBoundary(
-                    child: ImageFiltered(
-                      imageFilter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-                      // 走磁盘缓存链路：重进播放页时背景从本地字节秒出，
-                      // 不再等网络往返（重模糊 + 渐变兜底下网络闪烁原本就不明显，
-                      // 磁盘命中后这一帧也不再有）。
-                      //
-                      // 本地歌的内嵌封面（localart://）不是网络图，走不了
-                      // RetryableNetworkImage/DiskCachedImageProvider，
-                      // 单独取字节后同样铺满+模糊。
-                      child: LocalArtworkService.isArtworkUrl(coverUrl)
-                          ? _LocalCoverBackdrop(url: coverUrl)
-                          : RetryableNetworkImage(
-                              url: coverUrl,
-                              fit: BoxFit.cover,
-                              cacheWidth: 100,
-                              cacheHeight: 100,
-                              errorBuilder: (context, error, stackTrace) =>
-                                  const SizedBox.shrink(),
+                child: widget.staticPreview
+                    ? RepaintBoundary(
+                        child: ImageFiltered(
+                          imageFilter: ImageFilter.blur(
+                            sigmaX: widget.blurSigma,
+                            sigmaY: widget.blurSigma,
+                          ),
+                          child: backdropImage,
+                        ),
+                      )
+                    : RotationTransition(
+                        turns: _rotationController,
+                        child: RepaintBoundary(
+                          child: ImageFiltered(
+                            imageFilter: ImageFilter.blur(
+                              sigmaX: widget.blurSigma,
+                              sigmaY: widget.blurSigma,
                             ),
-                    ),
-                  ),
-                ),
+                            // 走磁盘缓存链路：重进播放页时背景从本地字节秒出，
+                            // 不再等网络往返。本地歌的内嵌封面单独取字节。
+                            child: backdropImage,
+                          ),
+                        ),
+                      ),
               ),
             DecoratedBox(
               decoration: CqSquircleDecoration(

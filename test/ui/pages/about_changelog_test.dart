@@ -70,11 +70,11 @@ void main() {
       expect(versions.map((v) => v.version).toList(), ['v1.40.0', 'v1.31']);
     });
 
-    test('重置代括号后缀参与解析并视为新版本线', () {
-      const content = '## v1.1.4(33)\n- 新版本\n## v1.31\n- 旧版本\n## v1.30\n- 更早';
+    test('旧式版本线按数值排序，不再把括号后缀抬到新版本线', () {
+      const content = '## v1.1.4(33)\n- 旧版本线\n## v1.31\n- 新版本\n## v1.30\n- 更早';
       final versions = ChangelogVersion.parseForAbout(content);
 
-      expect(versions.map((v) => v.version).toList(), ['v1.1.4(33)', 'v1.31']);
+      expect(versions.map((v) => v.version).toList(), ['v1.31']);
     });
 
     test('全量解析不受影响（update.md 里仍保留全部历史）', () {

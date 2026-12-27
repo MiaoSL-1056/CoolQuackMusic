@@ -18,8 +18,8 @@ import 'package:shiyin_music/ui/m3/m3_floating_nav_bar.dart';
 import 'package:shiyin_music/ui/m3/m3_home_scaffold.dart';
 import 'package:shiyin_music/ui/pages/app_shell.dart';
 import 'package:shiyin_music/ui/pages/home_page.dart';
-import 'package:shiyin_music/ui/pages/library_page.dart';
-import 'package:shiyin_music/ui/pages/settings_page.dart';
+import 'package:shiyin_music/ui/pages/m3_player_bar.dart';
+import 'package:shiyin_music/ui/pages/player_page.dart';
 import 'package:shiyin_music/ui/widgets/home_collapsible_header.dart';
 
 class _FakeMusicApi implements MusicApi {
@@ -91,6 +91,21 @@ class _FakeMusicApi implements MusicApi {
 
 class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
+  CarPlayerLayout carPlayerLayout = CarPlayerLayout.immersive;
+
+  @override
+  LyricAppearance lyricAppearance = LyricAppearance.defaults;
+
+  @override
+  bool keepScreenOnEnabled = true;
+
+  @override
+  Future<void> setKeepScreenOnEnabled(bool enabled) async {
+    keepScreenOnEnabled = enabled;
+    notifyListeners();
+  }
+
+  @override
   bool isPersonalFmActive = false;
 
   @override
@@ -113,6 +128,80 @@ class _FakePlayerController extends ChangeNotifier implements PlayerController {
 
   @override
   Duration duration = Duration.zero;
+
+  @override
+  Duration get smoothPosition => position;
+
+  @override
+  bool lyricPageSkipButtonsEnabled = false;
+
+  @override
+  LyricMotionStyle get lyricMotionStyle => LyricMotionStyle.standard;
+
+  @override
+  bool isScrubbing = false;
+
+  @override
+  PlaybackMode playbackMode = PlaybackMode.playlistLoop;
+
+  @override
+  String get playbackModeLabel => '列表循环';
+
+  @override
+  AudioQuality audioQuality = AudioQuality.standard;
+
+  @override
+  String playbackSpeedLabel = '1.0x';
+
+  @override
+  bool isAudioEffectsSupported = true;
+
+  @override
+  String get audioEffectsLabel => '音效已开启';
+
+  @override
+  bool isDesktopLyricsSupported = false;
+
+  @override
+  bool desktopLyricsEnabled = false;
+
+  @override
+  List<LyricLine> lyrics = const [
+    LyricLine(time: Duration.zero, text: '故事的小黄花'),
+  ];
+
+  @override
+  int get activeLyricIndex => 0;
+
+  @override
+  Future<void> ensureLyricsLoaded() async {}
+
+  @override
+  Future<void> seekToAndPlay(Duration position) async {}
+
+  @override
+  SongClimax? climax;
+
+  @override
+  MusicApi get api => _FakeMusicApi();
+
+  @override
+  Duration get lyricPosition => smoothPosition;
+
+  @override
+  Duration lyricOffset = Duration.zero;
+
+  @override
+  bool get hasLyricOffset => false;
+
+  @override
+  String get lyricOffsetLabel => '无偏移';
+
+  @override
+  Future<void> adjustLyricOffset(Duration delta) async {}
+
+  @override
+  Future<void> resetLyricOffset() async {}
 
   @override
   String? errorMessage;
@@ -888,7 +977,7 @@ void main() {
     expect(find.byType(CoolLocalSongsPage), findsOneWidget);
   });
 
-  testWidgets('CQ 侧栏采用 220 宽无圆角面板与无框入口', (tester) async {
+  testWidgets('CQ 侧栏采用 180 宽无圆角面板与无框入口', (tester) async {
     await pumpCoolShell(tester);
     await tester.tap(find.byTooltip('菜单'));
     await tester.pumpAndSettle();
@@ -898,7 +987,7 @@ void main() {
       matching: find.byType(BackdropFilter),
     );
     expect(panel, findsOneWidget);
-    expect(tester.getSize(panel).width, 220);
+    expect(tester.getSize(panel).width, 180);
     expect(
       find.ancestor(
         of: find.text('CoolQuack'),
@@ -938,5 +1027,57 @@ void main() {
     player.notifyListeners();
     await tester.pumpAndSettle();
     expect(find.text('迷你测试歌'), findsOneWidget);
+  });
+  testWidgets('CQ 胶囊先推透明播放页；首帧慢时只出胶囊背景，ready 且壳到位后淡入', (tester) async {
+    PlayerPage.debugFirstFrameDelay = const Duration(seconds: 2);
+    addTearDown(() => PlayerPage.debugFirstFrameDelay = Duration.zero);
+    const song = Song(
+      id: 'first-frame-test',
+      title: '首帧测试歌',
+      artist: '测试',
+      hash: 'first-frame-hash',
+    );
+    final player = _FakePlayerController()
+      ..currentSong = song
+      ..queue = const [song];
+    await pumpCoolShell(tester, player: player);
+
+    await tester.tap(find.byKey(const ValueKey('cq-mini-present')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+
+    expect(find.byType(PlayerPage), findsOneWidget);
+    final route = ModalRoute.of(tester.element(find.byType(PlayerPage)));
+    expect(route, isNotNull);
+    expect(route!.opaque, isFalse);
+
+    // 页面已挂载但首帧 ready 被延迟：reveal 尚未启动，手势也被禁用。
+    final ignoreFinder = find.byKey(const ValueKey('player-reveal-ignore'));
+    final opacityFinder = find.byKey(const ValueKey('player-reveal-opacity'));
+    expect(tester.widget<IgnorePointer>(ignoreFinder).ignoring, isTrue);
+    expect(tester.widget<Opacity>(opacityFinder).opacity, 0.0);
+
+    // 壳动画已到最后，但首帧还没 ready：不能提前 reveal；下层有胶囊共享背景（不是黑色底）。
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(tester.widget<IgnorePointer>(ignoreFinder).ignoring, isTrue);
+    expect(tester.widget<Opacity>(opacityFinder).opacity, 0.0);
+    expect(find.byKey(const ValueKey('cq-capsule-backdrop')), findsOneWidget);
+
+    // 首帧 ready 后，壳动画已在 1（>=.85）：开始淡入，最终完全不透明且恢复手势。
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.widget<IgnorePointer>(ignoreFinder).ignoring, isFalse);
+    expect(tester.widget<Opacity>(opacityFinder).opacity, greaterThan(.99));
+
+    // 收起：下拉让 p<.999，胶囊共享背景恢复，播放页不会半透明。
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byType(M3PlayerTopBar)),
+    );
+    await gesture.moveBy(const Offset(0, 100));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('cq-capsule-backdrop')), findsOneWidget);
+    await gesture.up();
+    await tester.pumpAndSettle();
   });
 }

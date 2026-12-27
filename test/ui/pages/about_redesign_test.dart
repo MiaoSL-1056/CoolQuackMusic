@@ -53,7 +53,7 @@ void main() {
 
     // 最新版本默认展开且突出，历史版本各自独立折叠。
     expect(find.byType(ExpansionTile), findsNothing);
-    expect(find.text('v1.1.6'), findsOneWidget);
+    expect(find.text('v1.37'), findsOneWidget);
     expect(find.text('当前版本'), findsOneWidget);
     expect(find.textContaining('添加设置二级页液态玻璃顶栏'), findsOneWidget);
     expect(find.textContaining('登录/音源反复返工'), findsNothing);
@@ -77,7 +77,7 @@ void main() {
 
     expect(find.byType(AppBar), findsNothing);
     expect(find.byType(CoolFloatingTopBar), findsOneWidget);
-    expect(find.text('v1.1.6'), findsOneWidget);
+    expect(find.text('v1.37'), findsOneWidget);
   });
 
   testWidgets('许可页面在 CQ 主题下使用不透明表面，保留应用信息与返回键', (tester) async {
