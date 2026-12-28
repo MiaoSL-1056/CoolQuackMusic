@@ -599,99 +599,102 @@ class _CoolShellState extends State<CoolShell>
         builder: (context, _) {
           final song = widget.player.currentSong;
           if (song == null) return const SizedBox.shrink();
-          return ValueListenableBuilder<double>(
-            valueListenable: _miniLift,
-            builder: (context, lift, _) {
-              return AnimatedContainer(
-                duration: _miniDragging
-                    ? Duration.zero
-                    : const Duration(milliseconds: 420),
-                curve: Curves.elasticOut,
-                transform: Matrix4.translationValues(0, -lift, 0),
-                child: CoolGlassPanel(
-            height: 64,
-            radius: 32,
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () {
-                            _openPlayerFromMini();
-              },
-              onVerticalDragStart: _onMiniDragStart,
-              onVerticalDragUpdate: _onMiniDragUpdate,
-              onVerticalDragEnd: _onMiniDragEnd,
-              child: Row(
-                children: [
-                  Hero(
-                    tag: 'player_cover',
-                    child: ClipPath(
-                      clipper: ShapeBorderClipper(shape: const CircleBorder()),
-                      child: Artwork(
-                        url: song.coverUrl,
-                        size: 46,
-                        borderRadius: 23,
+          final panel = RepaintBoundary(
+            child: CoolGlassPanel(
+              height: 64,
+              radius: 32,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _openPlayerFromMini,
+                onVerticalDragStart: _onMiniDragStart,
+                onVerticalDragUpdate: _onMiniDragUpdate,
+                onVerticalDragEnd: _onMiniDragEnd,
+                child: Row(
+                  children: [
+                    Hero(
+                      tag: 'player_cover',
+                      child: ClipPath(
+                        clipper: ShapeBorderClipper(
+                          shape: const CircleBorder(),
+                        ),
+                        child: Artwork(
+                          url: song.coverUrl,
+                          size: 46,
+                          borderRadius: 23,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          song.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: scheme.onSurface,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            song.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: scheme.onSurface,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 1),
-                        Text(
-                          song.artist,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            color: scheme.onSurfaceVariant,
+                          const SizedBox(height: 1),
+                          Text(
+                            song.artist,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: scheme.onSurfaceVariant,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  IconButton(
-                    tooltip: widget.player.isPlaying ? '暂停' : '播放',
-                    iconSize: 22,
-                    color: scheme.onSurface,
-                    onPressed: widget.player.isPreparing
-                        ? null
-                        : widget.player.togglePlay,
-                    icon: Icon(
-                      widget.player.isPlaying
-                          ? Icons.pause_rounded
-                          : Icons.play_arrow_rounded,
+                    IconButton(
+                      tooltip: widget.player.isPlaying ? '暂停' : '播放',
+                      iconSize: 22,
+                      color: scheme.onSurface,
+                      onPressed: widget.player.isPreparing
+                          ? null
+                          : widget.player.togglePlay,
+                      icon: Icon(
+                        widget.player.isPlaying
+                            ? Icons.pause_rounded
+                            : Icons.play_arrow_rounded,
+                      ),
                     ),
-                  ),
-                  IconButton(
-                    tooltip: '播放列表',
-                    iconSize: 20,
-                    color: scheme.onSurfaceVariant,
-                    onPressed: () => showQueueSheet(context, widget.player),
-                    icon: const Icon(Icons.queue_music_rounded),
-                  ),
-                ],
+                    IconButton(
+                      tooltip: '播放列表',
+                      iconSize: 20,
+                      color: scheme.onSurfaceVariant,
+                      onPressed: () => showQueueSheet(context, widget.player),
+                      icon: const Icon(Icons.queue_music_rounded),
+                    ),
+                  ],
+                ),
               ),
             ),
+          );
+          return ValueListenableBuilder<double>(
+            valueListenable: _miniLift,
+            // 拖动/回弹只改位移，玻璃面板（child 缓存）不重建，动画更顺滑。
+            child: panel,
+            builder: (context, lift, child) => AnimatedContainer(
+              duration: _miniDragging
+                  ? Duration.zero
+                  : const Duration(milliseconds: 420),
+              curve: Curves.elasticOut,
+              transform: Matrix4.translationValues(0, -lift, 0),
+              child: child,
             ),
           );
         },
-      );
-    },
-    ),
-  );
+      ),
+    );
   }
 
   Widget _sidebar(BuildContext context) {

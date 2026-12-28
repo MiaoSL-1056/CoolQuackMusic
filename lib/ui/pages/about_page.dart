@@ -579,8 +579,14 @@ class ChangelogVersion {
 /// 与根目录 [update.md] 同步维护：发版时两处都要加上本版条目。
 const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
-    tag: 'v2.0.4',
+    tag: 'v2.0.5',
     expanded: true,
+    body: '修复：汉仪文黑 85W 减细后恢复可选；优化：转场固定背景只在动画期间绘制、静止只留根视口一层；'
+        '迷你播放胶囊拖动/回弹只改位移不重建玻璃面板，动画更顺滑。',
+  ),
+  _ChangelogVersion(
+    tag: 'v2.0.4',
+    expanded: false,
     body: '修复：页面转场时旧页面透过透明新页面露出的问题（路由加固定背景层，不随页面移动；旧页仍保持不动）。',
   ),
   _ChangelogVersion(

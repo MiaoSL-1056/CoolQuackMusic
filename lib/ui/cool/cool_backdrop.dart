@@ -59,32 +59,6 @@ class CoolBackdrop extends StatelessWidget {
                     ),
                   ),
                 ),
-              ] else ...[
-                // 用户要的白色背景光斑：不再用主题色染色，统一为白色。
-                Positioned(
-                  top: -120,
-                  right: -90,
-                  child: _CoolBlob(
-                    size: 300,
-                    color: Colors.white.withValues(alpha: dark ? .10 : .65),
-                  ),
-                ),
-                Positioned(
-                  top: 260,
-                  left: -140,
-                  child: _CoolBlob(
-                    size: 340,
-                    color: Colors.white.withValues(alpha: dark ? .08 : .55),
-                  ),
-                ),
-                Positioned(
-                  bottom: -160,
-                  right: -120,
-                  child: _CoolBlob(
-                    size: 380,
-                    color: Colors.white.withValues(alpha: dark ? .07 : .50),
-                  ),
-                ),
               ],
               child,
             ],
@@ -95,24 +69,3 @@ class CoolBackdrop extends StatelessWidget {
   }
 }
 
-class _CoolBlob extends StatelessWidget {
-  const _CoolBlob({required this.size, required this.color});
-
-  final double size;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: RadialGradient(
-            colors: [color, color.withValues(alpha: 0)],
-          ),
-        ),
-        child: SizedBox.square(dimension: size),
-      ),
-    );
-  }
-}

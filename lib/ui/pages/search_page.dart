@@ -57,29 +57,31 @@ Route<void> searchPageRoute({required WidgetBuilder builder}) {
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
       if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return child;
       if (ThemeController.instance.isCoolQuack) {
-        final slide = AnimatedBuilder(
-          animation: animation,
+        return AnimatedBuilder(
+          animation: Listenable.merge([animation, secondaryAnimation]),
           child: RepaintBoundary(child: child),
           builder: (context, child) {
             final enter = Curves.easeOutCubic.transform(
               animation.value.clamp(0.0, 1.0),
             );
-            return FractionalTranslation(
-              translation: Offset(1 - enter, 0),
-              child: child,
+            final transitioning =
+                animation.value < 0.999 || secondaryAnimation.value > 0.001;
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                if (transitioning)
+                  const Positioned.fill(
+                    child: IgnorePointer(
+                      child: CoolBackdrop(child: SizedBox.expand()),
+                    ),
+                  ),
+                FractionalTranslation(
+                  translation: Offset(1 - enter, 0),
+                  child: child,
+                ),
+              ],
             );
           },
-        );
-        return Stack(
-          fit: StackFit.expand,
-          children: [
-            const Positioned.fill(
-              child: IgnorePointer(
-                child: CoolBackdrop(child: SizedBox.expand()),
-              ),
-            ),
-            slide,
-          ],
         );
       }
       return AnimatedBuilder(

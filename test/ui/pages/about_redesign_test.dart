@@ -47,8 +47,8 @@ void main() {
     expect(find.byType(ExpansionTile), findsNothing);
     expect(find.text('历史日志'), findsOneWidget);
     expect(find.text('最新版本'), findsOneWidget);
-    expect(find.text('v2.0.4'), findsOneWidget);
-    expect(find.textContaining('旧页面透过透明新页面露出'), findsOneWidget);
+    expect(find.text('v2.0.5'), findsOneWidget);
+    expect(find.textContaining('汉仪文黑 85W 减细后恢复可选'), findsOneWidget);
     expect(find.text('v1.31'), findsOneWidget);
     expect(find.text('v1.9'), findsOneWidget);
   });

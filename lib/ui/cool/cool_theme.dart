@@ -167,30 +167,33 @@ class _CqPageTransitionsBuilder extends PageTransitionsBuilder {
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
       return child;
     }
-    final slide = AnimatedBuilder(
-      animation: animation,
+    return AnimatedBuilder(
+      animation: Listenable.merge([animation, secondaryAnimation]),
       child: RepaintBoundary(child: child),
       builder: (context, child) {
         final enter = Curves.easeOutCubic.transform(
           animation.value.clamp(0.0, 1.0),
         );
-        // 新页面从右滑入；旧页面保持不动，退出时新页面反向滑走。
-        return FractionalTranslation(
-          translation: Offset(1 - enter, 0),
-          child: child,
+        final transitioning =
+            animation.value < 0.999 || secondaryAnimation.value > 0.001;
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            // 只在转场期间垫固定背景盖住旧页；静止后只留根视口一层，
+            // 避免每页常驻重复绘制带来掉帧。
+            if (transitioning)
+              const Positioned.fill(
+                child: IgnorePointer(
+                  child: CoolBackdrop(child: SizedBox.expand()),
+                ),
+              ),
+            FractionalTranslation(
+              translation: Offset(1 - enter, 0),
+              child: child,
+            ),
+          ],
         );
       },
-    );
-    // 路由自带一层固定背景（与根视口背景同一套绘制、不随页面移动），
-    // 滑入时完全盖住旧页面，避免旧页内容透过透明页面。
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        const Positioned.fill(
-          child: IgnorePointer(child: CoolBackdrop(child: SizedBox.expand())),
-        ),
-        slide,
-      ],
     );
   }
 }
