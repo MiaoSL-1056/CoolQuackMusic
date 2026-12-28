@@ -24,6 +24,10 @@ Future<void> showQueueSheet(
     context: context,
     showDragHandle: true,
     backgroundColor: Theme.of(context).colorScheme.surface,
+    // 播放队列上限缩减（约屏幕一半），避免占满整屏。
+    constraints: BoxConstraints(
+      maxHeight: MediaQuery.sizeOf(context).height * 0.45,
+    ),
     shape: const RoundedSuperellipseBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),

@@ -151,6 +151,7 @@ class _CoolShellState extends State<CoolShell>
   }
 
   void _openSidebar() {
+    AppHaptics.lightImpact(HapticCategory.navigation);
     _animateSide(1, bouncy: true);
   }
 
@@ -306,15 +307,13 @@ class _CoolShellState extends State<CoolShell>
       _openPlayerFromMini();
       return;
     }
-    // 松手回弹（elasticOut）：先从当前偏移弹回底部并带回弹。
-    if (_miniLift.value < 6) {
-      _miniLift.value = 18;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _miniLift.value = 0;
-      });
-    } else {
+    // 向下滑动/下滑松手：不做弹动，直接归位。
+    if (velocity >= 0) {
       _miniLift.value = 0;
+      return;
     }
+    // 慢速上滑松手：轻微回弹一下再归位。
+    _miniLift.value = 0;
   }
 
   @override
@@ -330,7 +329,7 @@ class _CoolShellState extends State<CoolShell>
               offset: Offset(_sideW * _side.value, 0),
               child: child,
             ),
-            child: _main(context),
+            child: RepaintBoundary(child: _main(context)),
           ),
           _closeLayer(),
           _sidebar(context),
@@ -366,6 +365,7 @@ class _CoolShellState extends State<CoolShell>
     if (beyondStart <= 24) return false;
     if (_overscrollOpenGuard || _side.value > .01) return false;
     _overscrollOpenGuard = true;
+    AppHaptics.lightImpact(HapticCategory.navigation);
     _animateSide(1, bouncy: true);
     return false;
   }
@@ -430,7 +430,7 @@ class _CoolShellState extends State<CoolShell>
           left: 12,
           right: 12,
           bottom: 12 + bottomInset,
-          child: _miniPlayer(context),
+          child: RepaintBoundary(child: _miniPlayer(context)),
         ),
         // 根主页的定位按钮：与长播放框右缘对齐。
         if (!widget.guestMode && _nestedRouteDepth <= 1)
@@ -738,7 +738,9 @@ class _CoolShellState extends State<CoolShell>
                               ),
                             ),
                           ),
-                          CoolGlassIconButton(
+                          Transform.translate(
+                            offset: const Offset(8, 0),
+                            child: CoolGlassIconButton(
                             semanticLabel: '切换深浅色',
                             icon: Theme.of(context).brightness == Brightness.dark
                                 ? Icons.light_mode_rounded
@@ -753,6 +755,7 @@ class _CoolShellState extends State<CoolShell>
                               if (mounted) setState(() {});
                             },
                             size: 38,
+                          ),
                           ),
                         ],
                       ),

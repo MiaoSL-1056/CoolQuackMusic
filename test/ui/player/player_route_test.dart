@@ -80,7 +80,7 @@ void main() {
       expect(route.transitionDuration, const Duration(milliseconds: 300));
       expect(
         route.reverseTransitionDuration,
-        const Duration(milliseconds: 250),
+        const Duration(milliseconds: 300),
       );
     });
 

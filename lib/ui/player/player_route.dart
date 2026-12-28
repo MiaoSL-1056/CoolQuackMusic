@@ -65,9 +65,16 @@ class PlayerPageRoute<T> extends PageRouteBuilder<T> {
     final to = Offset.zero & screen;
     return AnimatedBuilder(
       animation: curved,
-      child: child,
+      child: RepaintBoundary(child: child),
       builder: (context, child) {
         final t = curved.value.clamp(0.0, 1.0);
+        // 收起直接沿用 MD3 的简洁下滑动画；展开保留胶囊展开效果。
+        if (animation.status == AnimationStatus.reverse) {
+          return FractionalTranslation(
+            translation: Offset(0, 1 - t),
+            child: child,
+          );
+        }
         final rect = Rect.lerp(from, to, t)!;
         final opacity = Curves.easeInOut.transform(t);
         return Opacity(

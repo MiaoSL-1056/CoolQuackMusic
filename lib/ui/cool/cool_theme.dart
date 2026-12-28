@@ -167,17 +167,15 @@ class _CqPageTransitionsBuilder extends PageTransitionsBuilder {
       return child;
     }
     return AnimatedBuilder(
-      animation: Listenable.merge([animation, secondaryAnimation]),
-      child: child,
+      animation: animation,
+      child: RepaintBoundary(child: child),
       builder: (context, child) {
         final enter = Curves.easeOutCubic.transform(
           animation.value.clamp(0.0, 1.0),
         );
-        final covered = Curves.easeInOutCubic.transform(
-          secondaryAnimation.value.clamp(0.0, 1.0),
-        );
+        // 新页面从右滑入；旧页面保持不动，退出时新页面反向滑走。
         return FractionalTranslation(
-          translation: Offset((1 - enter) - covered, 0),
+          translation: Offset(1 - enter, 0),
           child: child,
         );
       },

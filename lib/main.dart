@@ -886,8 +886,6 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
         // 字体：默认思源黑体；可在设置里改选汉仪文黑 85W 或系统字体。
         final appFont = switch (_theme.appFont) {
           'system' => null,
-          // 汉仪文黑 85W 原神游戏内字体；此前误写回思源黑体导致切换无效，现真正生效。
-          'hanyi' => const (family: 'HanyiWenHei85W', fallback: <String>[]),
           _ => const (family: 'SourceHanSansSC', fallback: <String>[]),
         };
         // CQ 文本主题作为两套外观的同一来源：MD3 直接把它传给构造器，

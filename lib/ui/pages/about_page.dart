@@ -579,8 +579,15 @@ class ChangelogVersion {
 /// 与根目录 [update.md] 同步维护：发版时两处都要加上本版条目。
 const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
-    tag: 'v2.0.2',
+    tag: 'v2.0.3',
     expanded: true,
+    body: '修复：页面转场新页从右滑入、旧页不动；移除过粗的汉仪文黑选项；播放队列弹层最高高度减半；'
+        '底部胶囊向下滑动不弹动；滑出侧边栏恢复震动；切换日夜按钮右移；'
+        '底部播放页收起改用 MD3 简洁下滑动画；转场与壳层滑动加重绘边界提升帧率。',
+  ),
+  _ChangelogVersion(
+    tag: 'v2.0.2',
+    expanded: false,
     body: '修复：液态玻璃恢复 premium 档；汉仪文黑 85W 真正生效；页面转场新页右滑入且旧页左滑出；'
         '收藏列表本地缓存秒开并后台刷新；播后音频缓存等待缩短到 5 秒；字体大小选择框改底部弹出；'
         '新增中击震动档并移除无关导航震动。',
