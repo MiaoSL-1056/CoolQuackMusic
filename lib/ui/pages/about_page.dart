@@ -579,8 +579,15 @@ class ChangelogVersion {
 /// 与根目录 [update.md] 同步维护：发版时两处都要加上本版条目。
 const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
-    tag: 'v2.0.5',
+    tag: 'v2.0.6',
     expanded: true,
+    body: '修复：自动更新与更新检测失效（历史 tag 被误判为空仓库、启动无自动检查、Android 更新只跳浏览器）；'
+        'Android 更新改为应用内下载并自动拉起安装器；兼容历史“版本号+构建号”tag；'
+        '新增启动后静默检查更新（24 小时一次，失败不打扰）。',
+  ),
+  _ChangelogVersion(
+    tag: 'v2.0.5',
+    expanded: false,
     body: '修复：汉仪文黑 85W 减细后恢复可选；优化：转场固定背景只在动画期间绘制、静止只留根视口一层；'
         '迷你播放胶囊拖动/回弹只改位移不重建玻璃面板，动画更顺滑。',
   ),
