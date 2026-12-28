@@ -1,8 +1,10 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../desktop/desktop_window.dart';
+import '../../config/app_config.dart';
 import '../../models/app_version.dart';
 import '../../services/app_update_service.dart';
 import 'toast.dart';
@@ -113,6 +115,61 @@ Future<void> checkAppUpdateManually({
     }
     Toast.error('检测更新失败：${error is StateError ? error.message : error}');
   }
+}
+
+/// 「以后不弹出」记住的版本号（与关于页共用同一个 key）。
+const String kIgnoredUpdateVersionKey = 'app_update_ignored_version';
+
+/// 启动时静默检查更新（自动更新通道）。
+///
+/// 与关于页手动检查的区别：
+/// - 受 [AppConfig.updateAutoCheckInterval] 节流（默认 24 小时一次）；
+/// - 任何错误（含 403 限流、断网）都静默吞掉，不打扰用户；
+/// - 已「以后不弹出」的版本不再提示。
+///
+/// 由 `main.dart` 在首帧后延时调用：启动阶段网络请求会和首屏资源抢带宽，
+/// 且用户此时往往还在等界面，弹窗会显得突兀。
+Future<void> autoCheckAppUpdate({
+  required GlobalKey<NavigatorState> navigatorKey,
+}) async {
+  if (!AppUpdateService.isSupportedPlatform) {
+    return;
+  }
+  if (!await AppUpdateService.isOfficialPackage()) {
+    return;
+  }
+
+  final AppVersionInfo? version;
+  try {
+    version = await AppUpdateService().checkForUpdate();
+  } catch (error) {
+    // 自动检查不打扰用户：限流/断网都只是这一轮不提示，下轮自愈。
+    debugPrint('[AppUpdate] 自动检查更新失败（静默）: $error');
+    return;
+  }
+  if (version == null) {
+    return;
+  }
+
+  final context = navigatorKey.currentContext;
+  if (context == null || !context.mounted) {
+    return;
+  }
+
+  final prefs = await SharedPreferences.getInstance();
+  if (prefs.getString(kIgnoredUpdateVersionKey) == version.versionName) {
+    debugPrint('[AppUpdate] v${version.versionName} 已被忽略，跳过自动提示');
+    return;
+  }
+  if (!context.mounted) {
+    return;
+  }
+  await showAppUpdateDialog(
+    context: context,
+    service: AppUpdateService(),
+    version: version,
+    force: version.forceUpdate,
+  );
 }
 
 Future<void> showAppUpdateDialog({

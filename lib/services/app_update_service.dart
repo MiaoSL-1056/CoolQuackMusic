@@ -356,12 +356,14 @@ class AppUpdateService {
       // 404：仓库没有任何正式版 Release，feed 里的条目全是预发布。
       return null;
     }
-    // 防御：/releases/latest 探测到非正式语法 tag 时无法作天花板，
+    // 防御：/releases/latest 探测到非版本语法 tag 时无法作天花板，
     // 抛错降级 L3（由它的「暂无正式发布版本」收口），不沿用语义不明的值。
-    if (!isStableVersionTag(ceilingTag)) {
+    // 用宽松解析：历史脏 tag（v1.1.5(33)）应正常作天花板，否则降级链
+    // 在真实仓库上永远以「暂无正式发布版本」收口。
+    final ceilingVersion = parseStableVersionFromTag(ceilingTag);
+    if (ceilingVersion == null) {
       throw StateError('暂无正式发布版本');
     }
-    final ceilingVersion = stripVersionTagPrefix(ceilingTag);
 
     final xml = await _getText(Uri.parse(AppConfig.githubReleasesAtomUrl));
     final entries = parseEntriesFromAtom(xml);
@@ -426,7 +428,7 @@ class AppUpdateService {
     }
     // /releases/latest 只指向最新正式版：探测到预发布 tag（仓库最新
     // Release 是 beta 时）对齐 L1 语义视为"暂无正式版本"，不推 beta。
-    if (!isStableVersionTag(tag)) {
+    if (parseStableVersionFromTag(tag) == null) {
       throw StateError('暂无正式发布版本');
     }
     return _assembleFromTag(tag: tag, updateContent: '更新说明获取失败，请前往发布页查看。');
@@ -469,7 +471,10 @@ class AppUpdateService {
     required String updateContent,
     String releasePageOverride = '',
   }) async {
-    final versionName = stripVersionTagPrefix(tag);
+    // 用宽松解析取干净版本号：历史脏 tag（v1.1.5(33)）不能把括号带进
+    // versionName（会进下载文件名、也参与 semver 比较）。认不出时退回
+    // stripVersionTagPrefix（调用方已保证 tag 可解析）。
+    final versionName = parseStableVersionFromTag(tag) ?? stripVersionTagPrefix(tag);
     final releasePage = releasePageOverride.isNotEmpty
         ? releasePageOverride
         : '${AppConfig.githubRepoUrl}/releases/tag/$tag';
@@ -536,9 +541,15 @@ class AppUpdateService {
     }
   }
 
-  /// 在外部浏览器打开更新包链接（直链附件，或回退的 Release 页面）。
+  /// 开始更新：Android 走应用内下载 + 安装器，其它平台跳浏览器。
   ///
-  /// Android / Windows 便携版的主路径，也是 Windows 安装版"浏览器下载"入口。
+  /// Android 此前只 `launchUrl` 跳浏览器，用户还得在浏览器里再点一次
+  /// 下载、再从通知栏点安装包——「更新按钮没反应」的一大半来自这里
+  /// （浏览器没接住 externalApplication 时什么都不会发生）。原生侧
+  /// `downloadAndInstallApk`（MainActivity.enqueueApkDownload）早就实现好了：
+  /// DownloadManager 后台下载 → 完成广播 → 自动拉起系统安装器，并处理
+  /// 「未知来源安装」授权跳转。这里优先用它，通道不可用（桌面/测试）时
+  /// 才回退浏览器。
   Future<void> downloadAndInstall(AppVersionInfo version) async {
     if (!version.hasDownloadUrl) {
       throw StateError('更新包下载地址为空');
@@ -549,9 +560,48 @@ class AppUpdateService {
       throw StateError('更新包下载地址无效');
     }
 
+    if (_isAndroid) {
+      final started = await _startNativeApkDownload(version, uri);
+      if (started) {
+        return;
+      }
+      // 通道缺失（非官方包/引擎异常）时回退浏览器，不让更新入口变成死路。
+    }
+
     final success = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!success) {
       throw StateError('无法在浏览器中打开下载链接');
+    }
+  }
+
+  /// 调原生 DownloadManager 下载 APK 并在完成后拉起安装器。
+  ///
+  /// 返回 true = 已交给系统下载队列；false = 通道不可用（调用方回退
+  /// 浏览器）。直链附件才走这里：拿到的若是 Release 页面地址（没选到
+  /// 匹配 ABI/渲染器的附件），交给浏览器更合适——下载回来一个 HTML 让
+  /// 安装器打开只会失败。
+  Future<bool> _startNativeApkDownload(AppVersionInfo version, Uri uri) async {
+    if (!uri.path.toLowerCase().endsWith('.apk')) {
+      return false;
+    }
+    // 文件名固定带版本号：DownloadManager 落到同一目录，不同版本不会
+    // 互相覆盖，用户也能从通知里看出是哪个版本。
+    final fileName =
+        'CoolQuackMusic-v${version.versionName.replaceAll(RegExp(r'[^0-9A-Za-z._-]'), '_')}.apk';
+    try {
+      await updateChannel.invokeMethod<void>('downloadAndInstallApk', {
+        'url': uri.toString(),
+        'fileName': fileName,
+      });
+      return true;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException catch (error) {
+      debugPrint('[AppUpdate] 原生下载启动失败，回退浏览器: ${error.message}');
+      return false;
+    } catch (error) {
+      debugPrint('[AppUpdate] 原生下载启动异常，回退浏览器: $error');
+      return false;
     }
   }
 
@@ -714,8 +764,11 @@ class ReleaseEntrySummary {
   final String body;
   const ReleaseEntrySummary({required this.tag, required this.body});
 
-  /// 版本名 = tag 去掉 `v` 前缀，与 AppVersionInfo 的口径一致。
-  String get versionName => stripVersionTagPrefix(tag);
+  /// 版本名 = tag 里的纯数字版本段（`v1.1.5(33)` → `1.1.5`），与
+  /// AppVersionInfo 的口径一致。认不出时退回原始 tag，交由 semver 比较
+  /// 走 0.0.0 兜底（不会误判为更新）。
+  String get versionName =>
+      parseStableVersionFromTag(tag) ?? stripVersionTagPrefix(tag);
 }
 
 /// 从 Releases 列表 API 响应筛出**正式版**条目（原始 JSON 供组装附件
@@ -735,7 +788,7 @@ List<(Map<String, dynamic>, ReleaseEntrySummary)> stableReleasesFromApi(
     if (item is! Map<String, dynamic>) continue;
     if (item['prerelease'] == true || item['draft'] == true) continue;
     final tag = item['tag_name']?.toString() ?? '';
-    if (tag.isEmpty || !isStableVersionTag(tag)) continue;
+    if (tag.isEmpty || parseStableVersionFromTag(tag) == null) continue;
     final body = item['body'];
     pairs.add((
       item,
@@ -874,14 +927,14 @@ List<(String, String, String)> parseEntriesFromAtom(String feedXml) {
         continue;
       }
       final title = (titleMatch.group(1)?.trim() ?? '');
-      // 标题回退仅在它本身就是合法正式版 tag 时采用，杜绝把发版者
-      // 自由填写的 Release 标题当版本号（非法字符进文件名/版本比较）。
-      if (!isStableVersionTag(title)) {
+      // 标题回退仅在它本身就是版本 tag 时采用，杜绝把发版者自由填写的
+      // Release 标题当版本号（非法字符进文件名/版本比较）。
+      if (parseStableVersionFromTag(title) == null) {
         continue;
       }
       tag = title;
     }
-    if (tag.isEmpty || !isStableVersionTag(tag)) {
+    if (tag.isEmpty || parseStableVersionFromTag(tag) == null) {
       continue;
     }
 

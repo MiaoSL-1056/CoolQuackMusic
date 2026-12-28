@@ -329,6 +329,29 @@ void main() {
     });
   });
 
+  group('parseStableVersionFromTag', () {
+    test('标准正式版 tag 取纯版本号', () {
+      expect(parseStableVersionFromTag('v2.5.2'), '2.5.2');
+      expect(parseStableVersionFromTag('V2.5'), '2.5');
+      expect(parseStableVersionFromTag('  2.5.2  '), '2.5.2');
+    });
+
+    test('历史脏 tag（版本号 + 构建号/尾随点号）可解析', () {
+      // 真实仓库里的历史 tag：v1.1.5(33)、v1.1.4.33.
+      expect(parseStableVersionFromTag('v1.1.5(33)'), '1.1.5');
+      expect(parseStableVersionFromTag('v1.1.4.33.'), '1.1.4.33');
+      expect(parseStableVersionFromTag('v1.31'), '1.31');
+    });
+
+    test('预发布与自由文本仍拒绝', () {
+      expect(parseStableVersionFromTag('v2.6.0-beta.1'), isNull);
+      expect(parseStableVersionFromTag('v2.6.0-rc1'), isNull);
+      expect(parseStableVersionFromTag('v2.5.2 发布'), isNull);
+      expect(parseStableVersionFromTag('CoolQuack v1.24'), isNull);
+      expect(parseStableVersionFromTag(''), isNull);
+    });
+  });
+
   group('unescapeHtml', () {
     test('常见命名与数字实体', () {
       expect(unescapeHtml('a &amp; b'), 'a & b');

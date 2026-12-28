@@ -55,6 +55,7 @@ import 'ui/keyboard_shortcuts.dart';
 import 'ui/pages/app_shell.dart';
 import 'ui/pages/login_page.dart';
 import 'ui/widgets/app_background_image.dart';
+import 'ui/widgets/app_update_widgets.dart';
 import 'ui/widgets/song_action_sheets.dart' show likeFailureMessage;
 import 'ui/widgets/toast.dart';
 
@@ -629,6 +630,11 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
       unawaited(ImageDiskCache.instance.prune());
       // 歌词缓存同理：全量扫目录 + 按容量淘汰推迟到首帧之后。
       unawaited(LyricCacheService.instance.prune());
+      // 自动检查更新：首帧后再延时几秒，避开首屏网络/解码高峰。内部
+      // 24 小时节流、非官方包跳过、失败静默，不会打扰正常启动。
+      Future<void>.delayed(const Duration(seconds: 5), () {
+        unawaited(autoCheckAppUpdate(navigatorKey: Toast.navigatorKey));
+      });
     });
     // Windows 桌面：托盘常驻（左键恒恢复并置前，右键菜单、退出）。
     if (isDesktopFormFactor) {

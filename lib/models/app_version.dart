@@ -99,7 +99,9 @@ class AppVersionInfo {
     bool linuxAsset = false,
   }) {
     final rawTag = asString(json['tag_name']) ?? '';
-    final versionName = stripVersionTagPrefix(rawTag);
+    // 宽松解析：历史脏 tag（v1.1.5(33)）取干净版本号，避免括号进入
+    // versionName 影响 semver 比较与下载文件名。
+    final versionName = parseStableVersionFromTag(rawTag) ?? stripVersionTagPrefix(rawTag);
 
     final assets = <(String, String)>[];
     final assetJson = json['assets'];
@@ -269,6 +271,30 @@ String stripReleaseDownloadSection(String body) {
 /// 更新推给用户，与 L1 的语义不一致。
 bool isStableVersionTag(String tag) {
   return RegExp(r'^[vV]?\d+(\.\d+)*$').hasMatch(tag.trim());
+}
+
+/// 从 tag 提取可比较的版本号；不是版本 tag 时返回 null。
+///
+/// 比 [isStableVersionTag] 宽松：除标准 `v2.4.0` 外还接受历史遗留的
+/// 「版本号 + 构建号」写法（本仓库真实 tag：`v1.1.5(33)`、`v1.1.4.33.`），
+/// 尾随的括号构建号/点号/空白一律忽略。
+///
+/// 为什么必须宽松：L1（Releases 列表）拿到的是仓库全部 Release。若历史
+/// tag 全被判非法，`stableReleasesFromApi` 会返回空、`_fetchViaApi` 把
+/// 「全是脏 tag」误判成「确定无更新」并短路，L2/L3 再也不执行——检测看
+/// 起来「永远是最新版」。预发布（`v2.6.0-beta.1`）仍然返回 null：尾随
+/// 内容不在允许集合内。
+String? parseStableVersionFromTag(String tag) {
+  final match = RegExp(r'^[vV]?(\d+(?:\.\d+)*)').firstMatch(tag.trim());
+  if (match == null) {
+    return null;
+  }
+  final rest = tag.trim().substring(match.end);
+  // 只放行构建号括号、点号、空白三类尾随字符（历史脏 tag 的全部形态）。
+  if (!RegExp(r'^(?:\s*\(\s*\d+\s*\))?[.\s]*$').hasMatch(rest)) {
+    return null;
+  }
+  return match.group(1);
 }
 
 /// 取语义化版本的前三段整数（不足补 0，忽略预发布/构建号）。
