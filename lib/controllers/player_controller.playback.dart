@@ -1113,13 +1113,13 @@ mixin _PlayerPlayback on _PlayerControllerBase {
     }
   }
 
-  /// 稳定播放 15s 后再后台缓存本次音频：快速切歌/跳过不会为每首歌都下载
+  /// 稳定播放 5s 后再后台缓存本次音频：快速切歌/跳过不会为每首歌都下载
   /// 一份缓存（移动端流量翻倍的主因）。定时器在 playSong 切歌与 dispose 时
   /// 取消；到点时若已切歌或已暂停则放弃缓存。
   @override
   void _schedulePlayCache(Song song, AudioQuality quality, String networkUrl) {
     _playCacheTimer?.cancel();
-    _playCacheTimer = Timer(const Duration(seconds: 15), () {
+    _playCacheTimer = Timer(const Duration(seconds: 5), () {
       if (_disposed || currentSong?.hash != song.hash || !isPlaying) {
         return;
       }

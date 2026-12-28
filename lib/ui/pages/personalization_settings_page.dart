@@ -552,7 +552,7 @@ class _PersonalizationSettingsPageState
     }
 
     final double? selected;
-    if (isDesktopFormFactor) {
+    if (false) {
       selected = await showDialog<double>(
         context: context,
         builder: (dialogContext) {

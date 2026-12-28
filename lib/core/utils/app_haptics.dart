@@ -41,6 +41,7 @@ enum HapticCategory {
 enum HapticType {
   click('click', '轻点'),
   tick('tick', '刻度'),
+  medium('medium', '中击'),
   heavy('heavy', '重击'),
   doubleTap('double', '双击'),
   longPress('longPress', '长按');
@@ -254,6 +255,13 @@ class AppHaptics {
     category,
     HapticType.tick.nativeName,
     fallback: HapticFeedback.selectionClick,
+  );
+
+  /// 中击：映射 EFFECT_POINT_TICK / 中强度，回退 mediumImpact
+  static void mediumHaptic(HapticCategory category) => _emit(
+    category,
+    HapticType.medium.nativeName,
+    fallback: HapticFeedback.mediumImpact,
   );
 
   /// 重击：映射 EFFECT_HEAVY_CLICK，回退 heavyImpact

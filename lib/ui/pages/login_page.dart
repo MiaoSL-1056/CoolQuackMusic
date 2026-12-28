@@ -809,12 +809,10 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
   }
 
   void _handleCqClose() {
-    AppHaptics.click(HapticCategory.navigation);
     Navigator.of(context).maybePop();
   }
 
   void _handleCqBack() {
-    AppHaptics.click(HapticCategory.navigation);
     final navigator = Navigator.of(context);
     if (navigator.canPop()) {
       navigator.pop();
@@ -825,7 +823,6 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
   }
 
   void _handleCqHelp() {
-    AppHaptics.click(HapticCategory.navigation);
     _showCqHelp();
   }
 
@@ -908,7 +905,6 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
   }
 
   void _handleCqModeToggle() {
-    AppHaptics.click(HapticCategory.navigation);
     final next = _tabIndex == 0 ? 1 : 0;
     setState(() => _tabIndex = next);
     if (next == 1) {

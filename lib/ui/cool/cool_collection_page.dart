@@ -1,4 +1,8 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../controllers/auth_controller.dart';
 import '../../controllers/player_controller.dart';
@@ -101,6 +105,70 @@ class CoolCollectionPageState extends State<CoolCollectionPage> {
     });
   }
 
+  static const _cacheKeyPrefix = 'cq_liked_songs_cache_';
+
+  static Map<String, dynamic> _songToCacheJson(Song s) => {
+    'id': s.id,
+    'title': s.title,
+    'rawTitle': s.rawTitle,
+    'artist': s.artist,
+    'hash': s.hash,
+    'albumId': s.albumId,
+    'albumAudioId': s.albumAudioId,
+    'albumName': s.albumName,
+    'coverUrl': s.coverUrl,
+    'durationMs': s.duration?.inMilliseconds,
+    'isCloudDrive': s.isCloudDrive,
+    'source': s.source.name,
+    'localContentUri': s.localContentUri,
+    'artists': [
+      for (final a in s.artists) {'id': a.id, 'name': a.name, 'avatarUrl': a.avatarUrl},
+    ],
+  };
+
+  static Song _songFromCacheJson(Map<String, dynamic> j) {
+    final sourceName = j['source'];
+    final source = SongSource.values.firstWhere(
+      (v) => v.name == sourceName,
+      orElse: () => SongSource.kugou,
+    );
+    final dur = j['durationMs'];
+    final artistsRaw = j['artists'];
+    final artists = <ArtistRef>[];
+    if (artistsRaw is List) {
+      for (final item in artistsRaw) {
+        if (item is Map) {
+          final id = item['id']?.toString() ?? '';
+          final name = item['name']?.toString() ?? '';
+          if (name.isNotEmpty) {
+            artists.add(ArtistRef(
+              id: id,
+              name: name,
+              avatarUrl: item['avatarUrl']?.toString(),
+            ));
+          }
+        }
+      }
+    }
+    return Song(
+      id: j['id']?.toString() ?? '',
+      title: j['title']?.toString() ?? '',
+      rawTitle: j['rawTitle']?.toString(),
+      artist: j['artist']?.toString() ?? '',
+      hash: j['hash']?.toString() ?? '',
+      albumId: j['albumId']?.toString(),
+      albumAudioId: j['albumAudioId']?.toString(),
+      albumName: j['albumName']?.toString(),
+      coverUrl: j['coverUrl']?.toString(),
+      duration: dur is int ? Duration(milliseconds: dur) : null,
+      isCloudDrive: j['isCloudDrive'] == true,
+      source: source,
+      localContentUri: j['localContentUri']?.toString(),
+      artists: artists,
+    );
+  }
+
+  /// 先读本地缓存秒开，再后台刷新远端并回写缓存；离线时仍可看收藏列表。
   Future<List<Song>> _load() async {
     final generation = ++_loadGeneration;
     final liked = widget.auth.likedPlaylist;
@@ -108,11 +176,57 @@ class CoolCollectionPageState extends State<CoolCollectionPage> {
       if (mounted && generation == _loadGeneration) _songs = const [];
       return const [];
     }
-    final songs = await widget.api.playlistSongs(liked.id, fetchAll: true);
-    // A slow response from the previous account/mutation must not overwrite
-    // the list used by locateCurrentSong or the next FutureBuilder request.
-    if (mounted && generation == _loadGeneration) _songs = songs;
-    return songs;
+    final cacheKey = '$_cacheKeyPrefix${liked.id}';
+    List<Song>? cached;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(cacheKey);
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) {
+          cached = [
+            for (final item in decoded)
+              if (item is Map<String, dynamic>) _songFromCacheJson(item)
+              else if (item is Map) _songFromCacheJson(Map<String, dynamic>.from(item)),
+          ];
+        }
+      }
+    } catch (_) {}
+
+    if (cached != null && cached.isNotEmpty) {
+      if (mounted && generation == _loadGeneration) _songs = cached;
+      // 后台刷新，不阻塞展示。
+      unawaited(_refreshFromNetwork(liked.id, generation).then((songs) {
+        if (mounted && generation == _loadGeneration) {
+          setState(() => _future = Future.value(songs));
+        }
+      }).catchError((_) {}));
+      return cached;
+    }
+    return _refreshFromNetwork(liked.id, generation);
+  }
+
+  Future<List<Song>> _refreshFromNetwork(String playlistId, int generation) async {
+    try {
+      final songs = await widget.api.playlistSongs(playlistId, fetchAll: true);
+      if (mounted && generation == _loadGeneration) {
+        _songs = songs;
+        if (songs.isNotEmpty) {
+          try {
+            final prefs = await SharedPreferences.getInstance();
+            await prefs.setString(
+              '$_cacheKeyPrefix$playlistId',
+              jsonEncode(songs.map(_songToCacheJson).toList()),
+            );
+          } catch (_) {}
+        }
+      }
+      return songs;
+    } catch (_) {
+      // 远端失败：已有缓存时保持缓存内容，不再抛错打断页面。
+      if (_songs.isNotEmpty) return _songs;
+      rethrow;
+    }
   }
 
   Future<void> _refresh() async {

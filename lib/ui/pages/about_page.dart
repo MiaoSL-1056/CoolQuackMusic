@@ -56,7 +56,6 @@ class AboutPage extends StatefulWidget {
 
 class _AboutPageState extends State<AboutPage> {
   void _openChangelog(BuildContext context) {
-    AppHaptics.click(HapticCategory.navigation);
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => const _AboutChangelogPage(),
@@ -210,7 +209,6 @@ class _AboutPageState extends State<AboutPage> {
   }
 
   void _openLicenses(BuildContext context) {
-    AppHaptics.click(HapticCategory.navigation);
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (pageContext) {
@@ -581,8 +579,15 @@ class ChangelogVersion {
 /// 与根目录 [update.md] 同步维护：发版时两处都要加上本版条目。
 const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
-    tag: 'v2.0.1',
+    tag: 'v2.0.2',
     expanded: true,
+    body: '修复：液态玻璃恢复 premium 档；汉仪文黑 85W 真正生效；页面转场新页右滑入且旧页左滑出；'
+        '收藏列表本地缓存秒开并后台刷新；播后音频缓存等待缩短到 5 秒；字体大小选择框改底部弹出；'
+        '新增中击震动档并移除无关导航震动。',
+  ),
+  _ChangelogVersion(
+    tag: 'v2.0.1',
+    expanded: false,
     body: '修复：汉仪文黑 85W 仅用于标题、许可页作者 MiaoSL 并加大；侧栏“本地”与收藏页一致；'
         '侧栏半露卡住与推荐页横排被拉偏；播放页收起改为展开动画完全倒放；胶囊跟手阻尼回弹与点击/快速上划进页；'
         '切换页面旧页残影；设置选择框改底部弹出、底部弹层加高、提示 4 秒关闭；登录 20028 误报；移除导航震动。'

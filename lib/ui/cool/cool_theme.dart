@@ -20,10 +20,10 @@ abstract final class CoolPalette {
 /// CQ 玻璃统一走完整折射档位（Impeller 下为真实折射；Skia 会自动回退到
 /// 轻量着色器）。此前为了消除灰边把大面积改成 minimal，导致折射完全消失；
 /// 现在保留折射，通过降低 frost 云团厚度来消除文字灰边。
-const GlassQuality coolGlassQuality = GlassQuality.standard;
+const GlassQuality coolGlassQuality = GlassQuality.premium;
 
 /// 小型交互玻璃（图标按钮/定位按钮）同样保留折射。
-const GlassQuality coolGlassButtonQuality = GlassQuality.standard;
+const GlassQuality coolGlassButtonQuality = GlassQuality.premium;
 
 /// CQ 玻璃全局主题：去掉白色边缘高光 / 灰色暗边，保留高饱和折射与
 /// 一点磨砂。交互控件（GlassIconButton 等）也统一走这套参数。
