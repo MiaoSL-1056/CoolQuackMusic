@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import 'cool_backdrop.dart';
 
 /// CoolQuack 全新配色：暖纸底 + 墨色文字 + 琥珀强调色。
 /// 与默认主题（Material 蓝灰）完全不同，也不复用旧 CoolQuack 的 M3 色板。
@@ -166,7 +167,7 @@ class _CqPageTransitionsBuilder extends PageTransitionsBuilder {
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
       return child;
     }
-    return AnimatedBuilder(
+    final slide = AnimatedBuilder(
       animation: animation,
       child: RepaintBoundary(child: child),
       builder: (context, child) {
@@ -179,6 +180,17 @@ class _CqPageTransitionsBuilder extends PageTransitionsBuilder {
           child: child,
         );
       },
+    );
+    // 路由自带一层固定背景（与根视口背景同一套绘制、不随页面移动），
+    // 滑入时完全盖住旧页面，避免旧页内容透过透明页面。
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        const Positioned.fill(
+          child: IgnorePointer(child: CoolBackdrop(child: SizedBox.expand())),
+        ),
+        slide,
+      ],
     );
   }
 }

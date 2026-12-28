@@ -34,6 +34,7 @@ import 'search_song_results.dart';
 import '../theme/coolquack_ui.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
+import '../cool/cool_backdrop.dart';
 import '../widgets/app_background_image.dart';
 import '../cool/cool_sheet.dart';
 /// 搜索页统一过渡：轻量横向滑入，退出时短暂停顿后消失；
@@ -56,7 +57,7 @@ Route<void> searchPageRoute({required WidgetBuilder builder}) {
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
       if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return child;
       if (ThemeController.instance.isCoolQuack) {
-        return AnimatedBuilder(
+        final slide = AnimatedBuilder(
           animation: animation,
           child: RepaintBoundary(child: child),
           builder: (context, child) {
@@ -68,6 +69,17 @@ Route<void> searchPageRoute({required WidgetBuilder builder}) {
               child: child,
             );
           },
+        );
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            const Positioned.fill(
+              child: IgnorePointer(
+                child: CoolBackdrop(child: SizedBox.expand()),
+              ),
+            ),
+            slide,
+          ],
         );
       }
       return AnimatedBuilder(

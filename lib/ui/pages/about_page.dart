@@ -579,8 +579,13 @@ class ChangelogVersion {
 /// 与根目录 [update.md] 同步维护：发版时两处都要加上本版条目。
 const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
-    tag: 'v2.0.3',
+    tag: 'v2.0.4',
     expanded: true,
+    body: '修复：页面转场时旧页面透过透明新页面露出的问题（路由加固定背景层，不随页面移动；旧页仍保持不动）。',
+  ),
+  _ChangelogVersion(
+    tag: 'v2.0.3',
+    expanded: false,
     body: '修复：页面转场新页从右滑入、旧页不动；移除过粗的汉仪文黑选项；播放队列弹层最高高度减半；'
         '底部胶囊向下滑动不弹动；滑出侧边栏恢复震动；切换日夜按钮右移；'
         '底部播放页收起改用 MD3 简洁下滑动画；转场与壳层滑动加重绘边界提升帧率。',
