@@ -201,6 +201,15 @@ class _LyricPlayerPageState extends State<LyricPlayerPage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    // 本页直接读取 player 的歌词 / 动效样式 / 活动行索引 / 切歌键等字段。
+    // 播放页不再随 player 任意通知整页重建后，由这里自行订阅（仅重建歌词页）。
+    return ListenableBuilder(
+      listenable: widget.player,
+      builder: (context, _) => _buildPage(context),
+    );
+  }
+
+  Widget _buildPage(BuildContext context) {
     final lyrics = widget.player.lyrics;
     final hasTranslation = lyrics.any(
       (l) => l.translation != null && l.translation!.isNotEmpty,

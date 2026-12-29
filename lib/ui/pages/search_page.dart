@@ -69,15 +69,15 @@ Route<void> searchPageRoute({required WidgetBuilder builder}) {
                 animation.status == AnimationStatus.reverse ||
                 secondaryAnimation.status == AnimationStatus.forward ||
                 secondaryAnimation.status == AnimationStatus.reverse;
+            // 与 _CqPageTransitionsBuilder 同一结构约定：背景层固定存在，
+            // 用 Offstage 控制显隐，避免转场起止帧结构变化导致重挂载闪烁。
             return Stack(
               fit: StackFit.expand,
               children: [
-                if (transitioning)
-                  const Positioned.fill(
-                    child: IgnorePointer(
-                      child: CoolBackdrop(child: SizedBox.expand()),
-                    ),
-                  ),
+                Offstage(
+                  offstage: !transitioning,
+                  child: const CoolBackdrop(child: SizedBox.expand()),
+                ),
                 FractionalTranslation(
                   translation: Offset(1 - enter, 0),
                   child: child,

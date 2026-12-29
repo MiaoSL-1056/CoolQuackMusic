@@ -178,7 +178,28 @@ class MusicAudioHandler extends BaseAudioHandler
   /// 自行 `play()`，绕过用户主动暂停与「蓝牙断开停止播放」，表现就是
   /// 「暂停后接个电话，挂断自己开始播」。关掉它之后 pause/resume/duck
   /// 全部由控制器按显式意图决定，这也是 `play({userInitiated})` 存在的前提。
-  final AudioPlayer audioPlayer = AudioPlayer(handleInterruptions: false);
+  final AudioPlayer audioPlayer = AudioPlayer(
+    handleInterruptions: false,
+    // 缓冲策略按「点播 + 本地代理」场景调优（默认值面向长视频流）：
+    // - 起播只需 1s 缓冲（默认 2.5s）：点歌/切歌更快出声；
+    // - 断流后恢复阈值 3s（默认 5s）：弱网卡顿恢复更快；
+    // - 缓冲上限 30s / 最小 15s（默认都是 50s）：内存占用更低；
+    // - 保留 10s 回退缓冲（默认 0）：进度条往回拖/歌词回跳不用重新请求，
+    //   直接降低反向 seek 的延迟。
+    audioLoadConfiguration: const AudioLoadConfiguration(
+      androidLoadControl: AndroidLoadControl(
+        minBufferDuration: Duration(seconds: 15),
+        maxBufferDuration: Duration(seconds: 30),
+        bufferForPlaybackDuration: Duration(milliseconds: 1000),
+        bufferForPlaybackAfterRebufferDuration: Duration(seconds: 3),
+        backBufferDuration: Duration(seconds: 10),
+      ),
+      darwinLoadControl: DarwinLoadControl(
+        automaticallyWaitsToMinimizeStalling: true,
+        preferredForwardBufferDuration: Duration(seconds: 15),
+      ),
+    ),
+  );
 
   bool _notificationActionsEnabled = false;
   NotificationActionBridge? _notificationActions;

@@ -254,6 +254,14 @@ class AppUpdateService {
       errors.add('$error');
     }
 
+    // DNS 解析失败说明整个 GitHub 域名不可达（api.github.com / github.com
+    // 同域）：后续 L2/L3 只会各自再等一轮超时，直接快速失败，避免用户断网
+    // 时「正在检测更新」挂 30+ 秒。
+    if (isDnsFailureError(errors.join(' '))) {
+      debugPrint('[AppUpdate] 检查更新失败（DNS 不可达）：${errors.join(' | ')}');
+      throw StateError(friendlyUpdateError(errors.join(' ')));
+    }
+
     try {
       return await _fetchViaAtomFeed();
     } catch (error) {
@@ -266,10 +274,13 @@ class AppUpdateService {
       errors.add('$error');
     }
 
+    // 原始错误只写日志（可能是整段 ClientException/SocketException + URL，
+    // 直接塞进 Toast 会糊一屏且用户看不懂）；抛给 UI 的是简短可行动的文案。
+    debugPrint('[AppUpdate] 检查更新失败：${errors.join(' | ')}');
     if (sawRateLimit) {
       throw StateError('检查频繁触发 GitHub 限流，请稍后再试');
     }
-    throw StateError('请求 GitHub 失败（${errors.join('；')}）');
+    throw StateError(friendlyUpdateError(errors.join(' ')));
   }
 
   /// L1：GitHub REST API 列表接口（信息最全，但受 60 次/时/IP 限制）。
@@ -755,6 +766,45 @@ class AppUpdateService {
     }
     await Process.start(setupPath, [], mode: ProcessStartMode.detached);
   }
+}
+
+/// 是否属于 DNS 解析失败（域名不可达）：三个容灾通道都打同一组 GitHub
+/// 域名，命中后应立即结束而不是逐层等超时。
+bool isDnsFailureError(String rawError) {
+  final lower = rawError.toLowerCase();
+  return lower.contains('failed host lookup') ||
+      lower.contains('no address associated') ||
+      lower.contains('name or service not known') ||
+      lower.contains('nodename nor servname');
+}
+
+/// 把更新检查的底层异常归类成一句用户看得懂的提示。
+///
+/// 设备侧常见情况：DNS 解析失败（`Failed host lookup: 'api.github.com'`）、
+/// 连接被重置、超时。这些都不该把原始 SocketException / URL 直接展示给
+/// 用户——只提示网络不可达或超时即可。
+String friendlyUpdateError(String rawError) {
+  final lower = rawError.toLowerCase();
+  if (lower.contains('限流') || lower.contains('403') || lower.contains('429')) {
+    return '检查频繁触发 GitHub 限流，请稍后再试';
+  }
+  if (lower.contains('timeout') || lower.contains('timed out') || lower.contains('超时')) {
+    return '检查更新超时，请稍后重试';
+  }
+  if (lower.contains('failed host lookup') ||
+      lower.contains('no address associated') ||
+      lower.contains('socketexception') ||
+      lower.contains('connection') ||
+      lower.contains('network is unreachable') ||
+      lower.contains('failed to connect') ||
+      lower.contains('handshake') ||
+      lower.contains('clientexception')) {
+    return '无法连接更新服务器（GitHub），请检查网络后重试';
+  }
+  if (lower.contains('格式异常')) {
+    return '更新服务器返回数据异常，请稍后重试';
+  }
+  return '检查更新失败，请稍后重试';
 }
 
 /// 一个 Release 的选版摘要（tag、版本名、可读正文）。

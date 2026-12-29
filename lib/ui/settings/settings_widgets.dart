@@ -339,7 +339,7 @@ class SettingsSwitchTile extends StatelessWidget {
                   onChanged!(!value);
                 },
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+            padding: const EdgeInsets.fromLTRB(16, 0, 10, 0),
             child: Row(
               children: [
                 Expanded(
@@ -352,14 +352,20 @@ class SettingsSwitchTile extends StatelessWidget {
                     ),
                   ),
                 ),
-                Switch(
-                  value: value,
-                  onChanged: onChanged == null
-                      ? null
-                      : (next) {
-                          AppHaptics.lightImpact(HapticCategory.control);
-                          onChanged!(next);
-                        },
+                // 缩小开关：默认 M3 Switch 带 48dp 触摸靶，整行显得又大又高；
+                // shrinkWrap 把行高压到 32dp，再缩放 0.86 更紧凑。
+                Transform.scale(
+                  scale: .86,
+                  child: Switch(
+                    value: value,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    onChanged: onChanged == null
+                        ? null
+                        : (next) {
+                            AppHaptics.lightImpact(HapticCategory.control);
+                            onChanged!(next);
+                          },
+                  ),
                 ),
               ],
             ),
@@ -438,10 +444,14 @@ class SettingsSwitchTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Switch(
-                value: value,
-                onChanged: onChanged,
-                activeTrackColor: colorScheme.primary,
+              Transform.scale(
+                scale: .86,
+                child: Switch(
+                  value: value,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  onChanged: onChanged,
+                  activeTrackColor: colorScheme.primary,
+                ),
               ),
             ],
           ),

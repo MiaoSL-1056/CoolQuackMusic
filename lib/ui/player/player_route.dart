@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../controllers/auth_controller.dart';
@@ -18,10 +20,10 @@ class PlayerPageRoute<T> extends PageRouteBuilder<T> {
           pageBuilder: (context, animation, secondaryAnimation) =>
               builder(context),
           transitionDuration: const Duration(milliseconds: 300),
-          reverseTransitionDuration: const Duration(milliseconds: 300),
+          reverseTransitionDuration: const Duration(milliseconds: 220),
         );
 
-  /// CQ 下胶囊所在屏幕矩形；打开/关闭时整页从这个矩形展开/收回。
+  /// CQ 下胶囊所在屏幕矩形；打开时整页从这个矩形展开。
   final Rect? origin;
 
   @override
@@ -34,26 +36,7 @@ class PlayerPageRoute<T> extends PageRouteBuilder<T> {
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
       return child;
     }
-    final curved = CurvedAnimation(
-      parent: animation,
-      curve: Curves.easeOutCubic,
-    );
-    // 转场期间整页包 RepaintBoundary：口播/歌词/进度等高频重建不连带整页。
-    final boundary = RepaintBoundary(child: child);
-    final slide = SlideTransition(
-      key: const ValueKey('player-route-slide'),
-      position: Tween<Offset>(
-        begin: const Offset(0, 1),
-        end: Offset.zero,
-      ).animate(curved),
-      child: boundary,
-    );
-    if (!ThemeController.instance.isCoolQuack) return slide;
-
-    // CQ 展开：底栏整框「展开」成播放页。不缩放整页内容（避免压缩/变形），
-    // 而是让可视窗口（圆角框）从底部胶囊矩形连续长大到全屏，页面内容按
-    // 全尺寸从底部逐渐露出；同时用透明度让底栏与新页面交叉过渡，封面再由
-    // Hero 穿插飞到播放页封面。
+    final isCq = ThemeController.instance.isCoolQuack;
     final screen = MediaQuery.sizeOf(context);
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     final from =
@@ -65,25 +48,37 @@ class PlayerPageRoute<T> extends PageRouteBuilder<T> {
           64,
         );
     final to = Offset.zero & screen;
+    final position = PlayerSlidePosition(
+      animation,
+      // CQ 展开走裁剪揭示（不位移）；收起与 MD3 双向都走整页位移。
+      revealOnForward: isCq,
+    );
+
+    // 固定层级 ClipPath → SlideTransition → RepaintBoundary → 页面。
+    // 旧实现在「展开(ClipPath/Opacity)」与「收起(SlideTransition)」之间
+    // 切换 widget 类型：切换帧整棵子树被卸载重建（State 丢失 + 首帧重绘），
+    // 观感就是收起时闪好几次。现在无论哪个阶段都只改参数、不换结构。
     return AnimatedBuilder(
-      animation: curved,
-      child: boundary,
+      animation: animation,
+      child: RepaintBoundary(child: child),
       builder: (context, child) {
-        // CQ 收起：直接照搬 MD3 的整页下滑（同一个 SlideTransition /
-        // Tween / 曲线 / 时长），不再走 FractionalTranslation 或 ClipPath。
-        if (animation.status == AnimationStatus.reverse) {
-          return slide;
+        final t = animation.value.clamp(0.0, 1.0);
+        final reveal =
+            isCq && animation.status != AnimationStatus.reverse && t < 0.999;
+        CustomClipper<Path>? clipper;
+        if (reveal) {
+          final eased = Curves.easeOutCubic.transform(t);
+          final rect = Rect.lerp(from, to, eased)!;
+          clipper = _CqCapsuleRevealClipper(
+            rect: rect,
+            radius: 32 * (1 - eased),
+          );
         }
-        final t = curved.value.clamp(0.0, 1.0);
-        final rect = Rect.lerp(from, to, t)!;
-        final opacity = Curves.easeInOut.transform(t);
-        return Opacity(
-          opacity: opacity,
-          child: ClipPath(
-            clipper: _CqCapsuleRevealClipper(
-              rect: rect,
-              radius: 32 * (1 - t),
-            ),
+        return ClipPath(
+          clipper: clipper,
+          child: SlideTransition(
+            key: const ValueKey('player-route-slide'),
+            position: position,
             child: child,
           ),
         );
@@ -92,14 +87,14 @@ class PlayerPageRoute<T> extends PageRouteBuilder<T> {
   }
 
   /// 手势下拉关闭时把当前拖动比例写入路由动画，让反向收起来接续拖动
-  /// 位置：动画值 1 = 页面在原位、0 = 完全滑出屏幕。
+  /// 位置：动画值 1 = 页面在原位、0 = 完全滑出屏幕（位移按收起曲线反解）。
   ///
   /// 不接续的话，往下拖了半屏松手时页面会先瞬移回原位再重新滑出（视觉
   /// 上就是「收起时抽搐一下」）。拖拽关闭路径在 [_PlayerBodyState]。
   void primeDismissFromDrag(double progress) {
     final c = controller;
     if (c == null) return;
-    final value = 1.0 - progress.clamp(0.0, 1.0);
+    final value = PlayerSlidePosition.valueForDismissProgress(progress);
     // 不能直接写 0：动画会瞬间结束，没有任何收尾过渡。
     c.value = value <= 0.0 ? 0.001 : value;
   }
@@ -133,6 +128,53 @@ class PlayerPageRoute<T> extends PageRouteBuilder<T> {
         builder: (_) => PlayerPage(player: player, auth: auth),
       ),
     );
+  }
+}
+
+/// 播放页转场位移：按方向使用不同曲线。
+///
+/// - 展开（MD3）：`1 - easeOutCubic(t)`（减速落位，滑入感自然）；
+/// - CQ 展开：不位移（外层用裁剪窗口从胶囊矩形揭示整页）；
+/// - 收起：`easeOutCubic(1 - t)`，即位移进度一开始就快速推进、末端收住。
+///   此前收起用 `1 - easeOutCubic(t)`（easeOut 反放）：前 90% 时间只走
+///   27%、最后一瞬才滑走，看起来就是「拖沓 → 突然闪走」。
+class PlayerSlidePosition extends Animation<Offset>
+    with AnimationWithParentMixin<double> {
+  PlayerSlidePosition(this.parent, {this.revealOnForward = false});
+
+  @override
+  final Animation<double> parent;
+
+  /// CQ：正向（展开）阶段不位移，由外层 ClipPath 做胶囊揭示。
+  final bool revealOnForward;
+
+  /// 收起位移（t 从 1 → 0 时 dy 从 0 → 1）：二次 easeOut。
+  ///
+  /// 用 `1 - t²`（easeOutQuad）而不是 easeOutCubic：两者观感都是「快速离开、
+  /// 平滑收住」，但二次曲线有解析反函数，拖拽松手接续时能把位移比例精确
+  /// 换算回动画值（零跳变）。贝塞尔型曲线只能数值反解，端点附近还受浮点
+  /// 精度影响。
+  static double dismissOffsetForValue(double t) {
+    final clamped = t.clamp(0.0, 1.0);
+    return 1.0 - clamped * clamped;
+  }
+
+  /// 收起位移的反函数：给定位移比例求对应路由动画值（供拖拽松手接续）。
+  static double valueForDismissProgress(double progress) {
+    final target = progress.clamp(0.0, 1.0);
+    // 1 - t² = target → t = sqrt(1 - target)
+    return math.sqrt((1.0 - target).clamp(0.0, 1.0));
+  }
+
+  @override
+  Offset get value {
+    final t = parent.value.clamp(0.0, 1.0);
+    final reverse = parent.status == AnimationStatus.reverse;
+    if (revealOnForward && !reverse) return Offset.zero;
+    final dy = reverse
+        ? dismissOffsetForValue(t)
+        : 1.0 - Curves.easeOutCubic.transform(t);
+    return Offset(0, dy);
   }
 }
 

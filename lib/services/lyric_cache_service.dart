@@ -102,7 +102,18 @@ class LyricCacheService {
         'savedAt': DateTime.now().millisecondsSinceEpoch,
         'lines': lines.map((line) => line.toCache()).toList(),
       };
-      await file.writeAsString(jsonEncode(payload), flush: true);
+      // 原子写：先写 .tmp 再 rename 覆盖。中途被杀进程/断电时旧缓存仍完整，
+      // 不会留下半截 JSON（读取端虽然容错为 null，但会白掉一次缓存）。
+      final tmp = File('${file.path}.tmp');
+      try {
+        await tmp.writeAsString(jsonEncode(payload), flush: true);
+        await tmp.rename(file.path);
+      } catch (_) {
+        try {
+          if (await tmp.exists()) await tmp.delete();
+        } catch (_) {}
+        rethrow;
+      }
     } catch (error) {
       debugPrint('[KGGM][lyric-cache] 写入失败（忽略）hash=$hash: $error');
     }

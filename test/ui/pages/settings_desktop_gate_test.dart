@@ -316,26 +316,20 @@ Switch _autoStartSwitch(WidgetTester tester) =>
 Finder _autoStartSwitchFinder(WidgetTester tester) =>
     _switchFinderForText(tester, '登录时自动启动');
 
-/// 从指定文案向上找到所在瓦片行的 [Switch]（确定性定位，
-/// 避免页面内多个 Switch 的歧义）。
+/// 从指定文案向上找到所在瓦片行内的 [Switch]（确定性定位，避免页面内
+/// 多个 Switch 的歧义）。用 descendant 而非「直接子节点」：开关外面可能
+/// 包了缩放/布局组件（SettingsSwitchTile 的 Transform.scale）。
 Finder _switchFinderForText(WidgetTester tester, String text) {
-  final textElement = tester.element(find.text(text));
-  Element? switchElement;
-  // 沿祖先链由近及远查找第一个含 Switch 子节点的多子节点（瓦片行 Row）。
-  textElement.visitAncestorElements((ancestor) {
-    ancestor.visitChildren((child) {
-      if (child.widget is Switch) {
-        switchElement ??= child;
-      }
-    });
-    return switchElement == null; // 找到后停止遍历
-  });
-  if (switchElement != null) {
-    return find.byElementPredicate(
-      (element) => identical(element, switchElement),
-    );
-  }
-  fail('未找到「$text」所在瓦片的开关');
+  final row = find.ancestor(
+    of: find.text(text),
+    matching: find.byType(Row),
+  );
+  final switches = find.descendant(
+    of: row.first,
+    matching: find.byType(Switch),
+  );
+  expect(switches, findsOneWidget, reason: '未找到「$text」所在瓦片的开关');
+  return switches;
 }
 
 /// 打开「播放设置」二级页。

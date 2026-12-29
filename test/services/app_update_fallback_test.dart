@@ -467,4 +467,33 @@ void main() {
       debugDefaultTargetPlatformOverride = null;
     });
   });
+
+  group('friendlyUpdateError / isDnsFailureError', () {
+    test('DNS 解析失败识别与友好提示', () {
+      const raw =
+          "ClientException with SocketException: Failed host lookup: 'api.github.com' "
+          '(OS Error: No address associated with hostname, errno = 7)';
+      expect(isDnsFailureError(raw), isTrue);
+      expect(friendlyUpdateError(raw), '无法连接更新服务器（GitHub），请检查网络后重试');
+      expect(isDnsFailureError('TimeoutException: 连接超时'), isFalse);
+    });
+
+    test('超时 / 限流 / 未知错误分别归类', () {
+      expect(friendlyUpdateError('TimeoutException: 请求超时'), '检查更新超时，请稍后重试');
+      expect(
+        friendlyUpdateError('GitHub 接口限流（403）'),
+        '检查频繁触发 GitHub 限流，请稍后再试',
+      );
+      expect(friendlyUpdateError('something weird'), '检查更新失败，请稍后重试');
+    });
+
+    test('超长原始错误不会原样进提示', () {
+      final msg = friendlyUpdateError(
+        'ClientException with SocketException: Connection reset by peer, '
+        'uri=https://api.github.com/repos/MiaoSL-1056/CoolQuackMusic/releases' * 3,
+      );
+      expect(msg.length, lessThan(40));
+      expect(msg, isNot(contains('uri=')));
+    });
+  });
 }

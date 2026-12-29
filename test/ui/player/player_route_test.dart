@@ -78,9 +78,10 @@ void main() {
       expect(route.barrierColor, Colors.black45);
       expect(route.barrierDismissible, isFalse);
       expect(route.transitionDuration, const Duration(milliseconds: 300));
+      // v2.0.8 起收起时长缩短到 220ms（更快离开，不拖沓）。
       expect(
         route.reverseTransitionDuration,
-        const Duration(milliseconds: 300),
+        const Duration(milliseconds: 220),
       );
     });
 
@@ -488,6 +489,32 @@ void main() {
       expect(popPlayerRouteIfTop(homeContext), isFalse);
       await tester.pumpAndSettle();
       expect(find.text('Other Page'), findsOneWidget);
+    });
+  });
+
+  group('PlayerSlidePosition', () {
+    test('收起位移曲线：起点 0，终点 1，单调递增', () {
+      expect(PlayerSlidePosition.dismissOffsetForValue(1.0), closeTo(0.0, 1e-9));
+      expect(PlayerSlidePosition.dismissOffsetForValue(0.0), closeTo(1.0, 1e-6));
+      var prev = 2.0;
+      for (final t in [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]) {
+        final dy = PlayerSlidePosition.dismissOffsetForValue(t);
+        // 动画值 t 越大、位移越小（t=1 在原位、t=0 完全滑出）。
+        expect(dy, lessThanOrEqualTo(prev));
+        prev = dy;
+      }
+    });
+
+    test('拖拽接续：给定进度反解出的动画值映射回同一位移', () {
+      for (final p in [0.0, 0.1, 0.3, 0.5, 0.75, 1.0]) {
+        final t = PlayerSlidePosition.valueForDismissProgress(p);
+        expect(PlayerSlidePosition.dismissOffsetForValue(t), closeTo(p, 1e-3));
+      }
+    });
+
+    test('收起曲线比 easeOut 反放更早离开（不拖沓）', () {
+      // t=0.5 时收起位移应已过半（0.75）；旧实现（1 - easeOutCubic(0.5)）只有 0.125。
+      expect(PlayerSlidePosition.dismissOffsetForValue(0.5), greaterThan(0.7));
     });
   });
 }

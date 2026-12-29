@@ -48,9 +48,21 @@ class _PlayerPageState extends State<PlayerPage> {
   /// notifyListeners，不去重会往平台通道打大量无谓调用。
   bool _isScreenOn = false;
 
+  /// 当前歌曲快照：只在歌曲身份变化时重建 _PlayerBody。
+  ///
+  /// 旧实现用 AnimatedBuilder 监听整个 PlayerController：播放/暂停、进度、
+  /// 歌词索引等任意通知都会重建整页（PageView、背景、控件、歌词一起重建）。
+  /// 播放页内部各子组件本来就各自监听 player，整页重建纯属浪费，也是
+  /// 转场期间掉帧的原因之一。
+  Song? _song;
+  String _songKey = '';
+
   @override
   void initState() {
     super.initState();
+    _song = widget.player.currentSong;
+    _songKey = _songKeyOf(_song);
+    widget.player.addListener(_syncSongSnapshot);
     widget.player.addListener(_syncKeepScreenOn);
     // B站播放样式开关（更多弹层 / 音源管理页）切换后要立即重排本页：
     // 视频样式 <-> 传统音乐样式。SourceManager 是 ChangeNotifier。
@@ -66,9 +78,25 @@ class _PlayerPageState extends State<PlayerPage> {
     if (mounted) setState(() {});
   }
 
+  static String _songKeyOf(Song? song) => song == null
+      ? ''
+      : '${song.source.name}|${song.id}|${song.hash}|${song.title}|'
+            '${song.artist}|${song.coverUrl ?? ''}';
+
+  /// 只在歌曲身份变化时更新快照并 setState（避免任意 player 通知重建整页）。
+  void _syncSongSnapshot() {
+    final next = widget.player.currentSong;
+    final nextKey = _songKeyOf(next);
+    if (nextKey == _songKey) return;
+    _songKey = nextKey;
+    _song = next;
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
     SourceManager.instance.removeListener(_onSourceManagerChanged);
+    widget.player.removeListener(_syncSongSnapshot);
     widget.player.removeListener(_syncKeepScreenOn);
     if (_isScreenOn) {
       _isScreenOn = false;
@@ -102,13 +130,12 @@ class _PlayerPageState extends State<PlayerPage> {
 
   @override
   Widget build(BuildContext context) {
-    // 整页排除语义树：仅桌面 Windows 需要——pop 动画期间 AnimatedBuilder
-    // 仍会响应 player notifyListeners 重建子树，导致 AXTree 竞态原生崩溃。
+    // 整页排除语义树：仅桌面 Windows 需要——pop 动画期间 iframe 仍会响应
+    // player notifyListeners 重建子树，导致 AXTree 竞态原生崩溃。
     // 移动端/车机必须保留语义（TalkBack），故按平台门控。
-    Widget body = AnimatedBuilder(
-      animation: widget.player,
-      builder: (context, _) {
-        final song = widget.player.currentSong;
+    Widget body = Builder(
+      builder: (context) {
+        final song = _song;
         if (song == null) {
           // 防御性空态：正常情况下底栏无歌时不会进播放页，
           // 万一被外部路由直接打开，也不展示纯空白页。
@@ -230,7 +257,10 @@ class _PlayerBodyState extends State<_PlayerBody>
   /// 把每帧 GPU 预算留给页面位移本身（CQ 下下层壳层玻璃仍在合成，背景
   /// 旋转叠加会让收起动画掉帧、看起来「拖泥带水」）。
   Animation<double>? _routeAnimation;
-  bool _routeTransitioning = false;
+
+  /// 路由转场进行中。用 ValueNotifier 而不是 setState：只需要通知封面
+  /// 背景暂停/恢复旋转，没必要每次转场都重建整页（整页重建会闪）。
+  final ValueNotifier<bool> _routeTransitioning = ValueNotifier<bool>(false);
 
   bool get _lyricPageVisible => _page == 1 || _pageScrolling;
 
@@ -239,10 +269,14 @@ class _PlayerBodyState extends State<_PlayerBody>
   /// 版式上等下一次偶然重建。
   bool? _lastCarModeEnabled;
 
+  CarPlayerLayout? _lastCarPlayerLayout;
+
   @override
   void initState() {
     super.initState();
     _lastCarModeEnabled = ThemeController.instance.carModeEnabled;
+    _lastCarPlayerLayout = widget.player.carPlayerLayout;
+    widget.player.addListener(_onPlayerLayoutChanged);
     ThemeController.instance.addListener(_onThemeChanged);
     _dismissAnimation = const AlwaysStoppedAnimation(0.0);
     _dismissController =
@@ -264,6 +298,14 @@ class _PlayerBodyState extends State<_PlayerBody>
     if (mounted) setState(() {});
   }
 
+  /// 播放页只在车机版式（沉浸/分栏）切换时需要重排；其它 player 通知不重建。
+  void _onPlayerLayoutChanged() {
+    final next = widget.player.carPlayerLayout;
+    if (next == _lastCarPlayerLayout) return;
+    _lastCarPlayerLayout = next;
+    if (mounted) setState(() {});
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -272,21 +314,21 @@ class _PlayerBodyState extends State<_PlayerBody>
     _routeAnimation?.removeStatusListener(_onRouteAnimationStatus);
     _routeAnimation = animation;
     _routeAnimation?.addStatusListener(_onRouteAnimationStatus);
-    _routeTransitioning = _isAnimatingStatus(animation?.status);
+    _routeTransitioning.value = _isAnimatingStatus(animation?.status);
   }
 
   static bool _isAnimatingStatus(AnimationStatus? status) =>
       status == AnimationStatus.forward || status == AnimationStatus.reverse;
 
   void _onRouteAnimationStatus(AnimationStatus status) {
-    final transitioning = _isAnimatingStatus(status);
-    if (transitioning == _routeTransitioning) return;
-    if (mounted) setState(() => _routeTransitioning = transitioning);
+    _routeTransitioning.value = _isAnimatingStatus(status);
   }
 
   @override
   void dispose() {
     _routeAnimation?.removeStatusListener(_onRouteAnimationStatus);
+    _routeTransitioning.dispose();
+    widget.player.removeListener(_onPlayerLayoutChanged);
     ThemeController.instance.removeListener(_onThemeChanged);
     _dismissController.dispose();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
@@ -454,12 +496,20 @@ class _PlayerBodyState extends State<_PlayerBody>
                         ),
                       )
                     else
-                      ArtworkBackground(
-                        song: widget.song,
-                        // 转场期间暂停背景旋转/模糊再变换：整页正在滑动，
-                        // 每帧再多一次全屏旋转合成会拖垮收起动画的帧率。
-                        playing: widget.player.isPlaying && !_routeTransitioning,
-                        pageVisible: _page == 0 || _pageScrolling,
+                      ListenableBuilder(
+                        listenable: Listenable.merge([
+                          widget.player,
+                          _routeTransitioning,
+                        ]),
+                        builder: (context, _) => ArtworkBackground(
+                          song: widget.song,
+                          // 转场期间暂停背景旋转/模糊再变换：整页正在滑动，
+                          // 每帧再多一次全屏旋转合成会拖垮收起动画的帧率。
+                          playing:
+                              widget.player.isPlaying &&
+                              !_routeTransitioning.value,
+                          pageVisible: _page == 0 || _pageScrolling,
+                        ),
                       ),
                     SafeArea(
                       child: Padding(

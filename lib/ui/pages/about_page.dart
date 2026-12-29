@@ -95,7 +95,9 @@ class _AboutPageState extends State<AboutPage> {
       }
     } catch (e) {
       if (mounted) {
-        Toast.error('检测更新失败：${e is StateError ? e.message : e}');
+        Toast.error(
+          '检测更新失败：${e is StateError ? e.message : friendlyUpdateError('$e')}',
+        );
       }
     }
   }
@@ -579,8 +581,14 @@ class ChangelogVersion {
 /// 与根目录 [update.md] 同步维护：发版时两处都要加上本版条目。
 const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
-    tag: 'v2.0.7',
+    tag: 'v2.0.8',
     expanded: true,
+    body: '修复：更新检测断网提示、播放页收起拖沓与闪烁、转场背景闪下方页面、汉仪文黑字形缺陷、'
+        '设置开关过高；优化音频缓冲（起播更快、seek 回退缓冲）、歌词缓存原子写，清理死代码。',
+  ),
+  _ChangelogVersion(
+    tag: 'v2.0.7',
+    expanded: false,
     body: '修复：CQ 播放页收起动画沿用 MD3 整页下滑；下拉关闭、转场闪下方页面与旋转背景掉帧；'
         'bilibili 音源直连 B 站官方接口恢复可用；桌面侧栏排行榜/电台错位一档；车机大字号布局溢出；'
         'B 站搜索恢复排序/时长筛选；清理死代码与静态告警，全量测试全部通过。',

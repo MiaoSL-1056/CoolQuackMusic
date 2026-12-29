@@ -182,17 +182,17 @@ class _CqPageTransitionsBuilder extends PageTransitionsBuilder {
             animation.status == AnimationStatus.reverse ||
             secondaryAnimation.status == AnimationStatus.forward ||
             secondaryAnimation.status == AnimationStatus.reverse;
+        // 固定结构：背景层始终在树上，只用 Offstage 控制显隐。旧版
+        // `if (transitioning)` 增删子节点，转场起止帧子树结构变化会触发
+        // 重挂载，表现就是退出页面时闪一下下方页面。
+        // 静止后 Offstage 不 layout / 不 paint，不增加常驻开销。
         return Stack(
           fit: StackFit.expand,
           children: [
-            // 只在转场期间垫固定背景盖住旧页；静止后只留根视口一层，
-            // 避免每页常驻重复绘制带来掉帧。
-            if (transitioning)
-              const Positioned.fill(
-                child: IgnorePointer(
-                  child: CoolBackdrop(child: SizedBox.expand()),
-                ),
-              ),
+            Offstage(
+              offstage: !transitioning,
+              child: const CoolBackdrop(child: SizedBox.expand()),
+            ),
             FractionalTranslation(
               translation: Offset(1 - enter, 0),
               child: child,

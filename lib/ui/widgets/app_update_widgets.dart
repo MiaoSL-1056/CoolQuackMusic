@@ -113,7 +113,10 @@ Future<void> checkAppUpdateManually({
     if (!context.mounted) {
       return;
     }
-    Toast.error('检测更新失败：${error is StateError ? error.message : error}');
+    Toast.error(
+      '检测更新失败：'
+      '${error is StateError ? error.message : friendlyUpdateError('$error')}',
+    );
   }
 }
 
