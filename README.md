@@ -7,7 +7,7 @@
 <p align="center">
   <strong>一个第三方音乐客户端</strong>
   <br />
-  Material 3、液态玻璃界面 多端适配 本地 Rust 引擎 低内存占用
+  Material 3 / 液态玻璃（CoolQuack）双主题 · 多端适配 · 本地 Rust 引擎 · 低内存占用
 </p>
 
 ---
@@ -26,19 +26,23 @@
 
 当前版本：**v2.0.9**
 
-- 修复：显示热搜开关回退原尺寸；改为加大「搜索」与「外观与个性化」分区间距
-- 优化：汉仪文黑 85W 改为真实双字重（Regular 适度减细 / Bold 轻微减细），不再过细或过粗
 - 新增：播放页「下载」改为底部上滑弹层选择下载音质（标准 / 高品 / 无损，标注当前播放与已下载）
 - 新增：B 站播放器下载弹层一屏全部展示（视频当前清晰度 + 全部音频音质选项）
-- 新增：A-B 复读——打 A/B 两点循环播放当前歌曲片段（学歌、循环副歌），切歌自动失效
-- 新增：睡眠定时最后 30 秒音量线性渐弱，到点自然安静
-
+- 新增：**A-B 复读**——打 A/B 两点循环播放当前歌曲片段（学歌、循环副歌），切歌自动失效
+- 新增：**睡眠定时末尾渐弱**——最后 30 秒音量线性渐弱，到点自然安静
+- 优化：汉仪文黑 85W 改为真实双字重（Regular 适度减细 / Bold 轻微减细）
+- 修复：显示热搜开关还原原尺寸，改为加大「搜索」与「外观与个性化」分区间距
 
 更早版本的完整更新内容见 [update.md](update.md)。
 
 <details>
 <summary>历史版本摘要</summary>
 
+- **v2.0.8**：更新检测断网/超时/限流错误友好化（DNS 失败快速结束）；播放页转场重写（固定结构、快速离场曲线、拖拽精确接续、仅歌曲/版式变化时重建整页）；页面转场背景层固定结构防闪；音频缓冲调优（起播 1s、断流 3s、回退缓冲 10s）；歌词缓存原子写盘。
+- **v2.0.7**：CQ 播放页收起沿用 MD3 整页下滑；bilibili 音源改直连 B 站官方接口（旧解析服务已停服）；修复桌面侧栏「排行榜 / 电台」错位一档；车机大字号/窄窗布局溢出修复；B 站搜索恢复排序/时长筛选；全量测试归零、analyze 0 warning。
+- **v2.0.6**：修复自动更新与更新检测（历史“版本号+构建号”tag 解析、启动后 24h 静默检查、Android 应用内下载并拉起安装器）。
+- **v2.0.1 – v2.0.5**：关于页「检查更新」；液态玻璃恢复 premium 折射；收藏列表本地缓存；页面转场“新页右滑入、旧页不动”；播放页收起胶囊动画与阻尼；设置选择框/弹层统一底部弹出；权限页作者 MiaoSL。
+- **v2.0**：以 v1.31 为基线的稳定版（应用字体可选：思源黑体 / 汉仪文黑 85W / 系统字体）；登录页「但我并不需要」免登录模式；侧栏「本地」入口；搜索放大镜与「显示热搜」开关（默认关闭）；其他音乐源默认开启；登录页亮暗跟随；关于页仓库简写。
 - **v1.13**：应用名 CoolQuack、包名 coolquack.miaosl.cxy；无黑框卡通主题；进度条/首页回退；封面裁剪与毛玻璃。
 - **v1.12**：CoolQuackMusic 更名与仓库更名；封面存相册、音乐存公共目录；B站源标记与专用播放器；历史日志与主题；后续在 v1.13 回退了进度条/首页等改动。
 - **v1.11**：移除 CoolQuack 主题；长按封面下载；自绘小圆头进度条；B站选集 cid 修复；唱片与底栏动画。
@@ -58,44 +62,51 @@
 
 ## 主要特性
 
-- **Material 3 设计**：层级化圆角（24 / 16 / 8 / 4）、统一 8dp 间距基准、深浅色自适应
-- **悬浮胶囊底栏**：跟手拖动、弹性落位、唱片随播放旋转、外圈显示播放进度
-- **统一搜索体验**：全局胶囊搜索框，点击上移过渡后淡入搜索页
-- **整页平移切换**：首页与「我的」左右联动，弹簧曲线
-- **播放界面**：按钮分级统一、亮暗双段进度条、歌词点击定位
-- **B站播放页**：视频 / 传统音乐样式切换、清晰度、弹幕、选集、评论、视频与音频下载、进度同步、全屏
-- **歌词**：内嵌歌词 + 外部音源歌词源（网易云直取，B站经网易云检索匹配）
-- **主题系统**：默认蓝 `#6399FC` + 多种纯色预设（可切换 Material You 动态取色）；CoolQuack 卡通主题固定日间与默认色
-- **多端适配**：手机 / 车机 / 平板 / 桌面
-- **自定义音源**：内置 bilibili源（搜索 / 音频 / 视频 / 弹幕 / 选集 / 评论）与 网易云（搜索 / 播放 / 歌词 / 封面）；脚本音源导入为实验性功能
+- **双主题**：Material 3（悬浮胶囊底栏、整页平移切换）与 CoolQuack 液态玻璃主题（暖纸/夜间底、超椭圆大圆角、折射玻璃）；深浅色自适应
+- **播放界面**：海报封面 + 歌词双页横滑、亮暗双段进度条、歌词点击定位 / 长按调偏移、播放页下拉收起手势
+- **A-B 复读**：在歌曲上打 A/B 两个时间点循环播放片段（练歌 / 循环副歌 / 语言学习），切歌自动失效
+- **睡眠定时**：倒计时最后 30 秒音量渐弱，到点自然安静；支持「播完当前曲再停」
+- **下载与缓存**：播放页底部上滑选择下载音质（标准 / 高品 / 无损）、断点续传、收藏/歌词/封面本地缓存
+- **B站支持**：视频 / 传统音乐样式切换、清晰度、弹幕、选集、评论、视频与音频下载（下载弹层一屏全部展示），全部直连 B 站官方接口
+- **歌词**：内嵌歌词 + 外部音源歌词源、逐字时间戳卡拉 OK、Apple Music 灵动样式、翻译/音译
+- **主题与字体**：默认蓝 + 纯色预设（可切换 Material You 动态取色）、自定义背景图与裁剪、全局字体大小；字体可选思源黑体 / 汉仪文黑 85W（双字重 Regular/Bold）/ 系统字体
+- **更新检测**：启动后静默检查 GitHub Release（24 小时一次，失败不打扰）；关于页可手动检查、展示更新日志并支持「以后不弹出」；Android 应用内下载并自动拉起安装器
+- **音效**：均衡器（16 项预设）/ 低音增强 / 响度增强 / 虚拟环绕
+- **多端适配**：手机 / 车机（沉浸与分栏版式、方向盘媒体键、车机显示缩放与留白）/ 平板 / 桌面（托盘、全局快捷键、桌面歌词悬浮窗）
+- **自定义音源**：内置 bilibili（直连：搜索 / 音频 / 视频 / 弹幕 / 选集 / 评论）与网易云（搜索 / 播放 / 歌词 / 封面）；脚本音源导入为实验性功能
 - **多源聚合**：并行搜索已启用音源，跨源去重，播放失败自动换源
+- **本地音乐**：本地媒体库扫描与索引、内嵌封面与歌词
 
 ## 下载
 
-最新版本：**v1.31**
+最新版本：**v2.0.9**
 
 | 架构 | 文件 | 说明 |
 |---|---|---|
-| arm64 | [CoolQuackMusic-v1.31-skia-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v1.31/CoolQuackMusic-v1.31-skia-arm64.apk) | 推荐，Skia 渲染，兼容性优先 |
-| arm64 | [CoolQuackMusic-v1.31-impeller-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v1.31/CoolQuackMusic-v1.31-impeller-arm64.apk) | Impeller 渲染，新设备可选 |
-| arm32 | [CoolQuackMusic-v1.31-skia-arm32.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v1.31/CoolQuackMusic-v1.31-skia-arm32.apk) | 32 位老设备/车机可选 |
+| arm64 | [shiyin-v2.0.9-impeller-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v2.0.9/shiyin-v2.0.9-impeller-arm64.apk) | **推荐**，Impeller 渲染（新设备） |
+| arm64 | [shiyin-v2.0.9-skia-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v2.0.9/shiyin-v2.0.9-skia-arm64.apk) | Skia 渲染（Impeller 闪屏 / 花屏的老 GPU 机型） |
+| arm32 | [shiyin-v2.0.9-skia-arm32.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v2.0.9/shiyin-v2.0.9-skia-arm32.apk) | 32 位老设备 / 车机 |
 
-历史版本与 Windows / Linux / iOS 产物见 [Releases](https://github.com/MiaoSL-1056/CoolQuackMusic/releases)。
+Windows（便携 zip / 安装版 exe）、Linux（deb / 便携 tar.gz）、iOS（未签名侧载 IPA）产物与历史版本见 [Releases](https://github.com/MiaoSL-1056/CoolQuackMusic/releases)。
 
-> 安装包文件名沿用 `CoolQuackMusic-v…`；应用内展示名为 CoolQuack。
+> 安装包文件名沿用 `shiyin-v…`；应用内展示名为 CoolQuack。
 
 安装说明：
 
-1. 下载 APK 后直接安装（新包名 `coolquack.miaosl.cxy`，不会覆盖旧 KGGM 包，可与旧版并存）；
-2. 首次启动需要登录（手机号或扫码）；
+1. 下载 APK 后直接安装（包名 `coolquack.miaosl.cxy`，不会覆盖旧 KGGM 包，可与旧版并存）；
+2. 首次启动可点登录页的「但我并不需要」免登录使用（默认网易云音源，可搜索 / 播放 / 本地音乐）；需要账号歌单、收藏与同步时再登录（手机号或扫码）；
 3. 若系统提示「未知来源」，需在设置中允许当前文件管理器安装应用。
 
 ## 构建
 
 ```bash
 flutter pub get
-flutter build apk --release --flavor skia --target-platform android-arm64
+# Android：默认 Impeller arm64（skia / arm32 等变体见 .github/workflows/build-android.yml）
+flutter build apk --release --flavor impeller --target-platform android-arm64 \
+  --dart-define=APP_RENDERER=impeller --dart-define=APP_ABI=arm64
 ```
+
+> 发版流程（版本号两处同步、update.md、推 tag 触发四平台构建、草稿 Release 转正等）见 [RELEASE.md](RELEASE.md) 与 [docs/release-process.md](docs/release-process.md)。
 
 ## 致谢与上游关系
 
