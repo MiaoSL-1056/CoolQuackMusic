@@ -371,27 +371,6 @@ class _PersonalizationSettingsPageState
   }
 
 
-  /// 选择首页识曲入口图标：波形（默认，与搜索页统一）或品牌 Logo。
-  Future<void> _selectIdentifyIconStyle(BuildContext context) async {
-    final tc = widget.themeController;
-    final selected = await showCoolChoiceSheet<HomeIdentifyIconStyle>(
-      context: context,
-      title: '首页识曲图标',
-      selectedOf: () => tc.homeIdentifyIconStyle,
-      options: [
-        for (final style in HomeIdentifyIconStyle.values)
-          CoolChoiceOption(
-            value: style,
-            label: style.label,
-            subtitle: style.description,
-          ),
-      ],
-    );
-    if (selected != null) {
-      await tc.setHomeIdentifyIconStyle(selected);
-    }
-  }
-
   Future<void> _selectStartupPage(BuildContext context) async {
     final tc = widget.themeController;
     final selected = await showCoolChoiceSheet<StartupPage>(
@@ -410,7 +389,7 @@ class _PersonalizationSettingsPageState
     }
   }
 
-  /// 选择字体大小：桌面端居中 Dialog，移动端 BottomSheet。
+  /// 选择字体大小：统一底部弹层（桌面/移动一致）。
   Future<void> _selectAppFont(BuildContext context) async {
     final tc = widget.themeController;
     await showCoolBottomSheet<void>(
@@ -551,75 +530,31 @@ class _PersonalizationSettingsPageState
       );
     }
 
-    final double? selected;
-    if (false) {
-      selected = await showDialog<double>(
-        context: context,
-        builder: (dialogContext) {
-          return Dialog(
-            backgroundColor: Theme.of(dialogContext).colorScheme.surface,
-            shape: RoundedSuperellipseBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 380),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          '字体大小',
-                          style: Theme.of(dialogContext).textTheme.titleLarge
-                              ?.copyWith(fontWeight: FontWeight.w900),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.close_rounded),
-                          tooltip: '关闭',
-                          onPressed: () => Navigator.of(dialogContext).pop(),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    buildOptions(dialogContext),
-                  ],
+    final selected = await showCoolBottomSheet<double>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '字体大小',
+                  style: Theme.of(sheetContext).textTheme.titleLarge
+                      ?.copyWith(fontWeight: FontWeight.w900),
                 ),
-              ),
+                const SizedBox(height: 12),
+                buildOptions(sheetContext),
+              ],
             ),
-          );
-        },
-      );
-    } else {
-      selected = await showCoolBottomSheet<double>(
-        context: context,
-        showDragHandle: true,
-        backgroundColor: Theme.of(context).colorScheme.surface,
-        builder: (sheetContext) {
-          return SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(18, 0, 18, 20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '字体大小',
-                    style: Theme.of(sheetContext).textTheme.titleLarge
-                        ?.copyWith(fontWeight: FontWeight.w900),
-                  ),
-                  const SizedBox(height: 12),
-                  buildOptions(sheetContext),
-                ],
-              ),
-            ),
-          );
-        },
-      );
-    }
+          ),
+        );
+      },
+    );
 
     if (selected != null) {
       await tc.setFontScale(selected);

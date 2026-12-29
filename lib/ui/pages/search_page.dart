@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../audio_source/adapter/audio_source_adapter.dart';
 import '../../audio_source/bilibili/bilibili_source.dart';
 import '../../audio_source/manager/source_manager.dart';
 import '../../audio_source/models.dart';
@@ -36,7 +35,6 @@ import 'package:shiyin_music/ui/theme/squircle.dart';
 
 import '../cool/cool_backdrop.dart';
 import '../widgets/app_background_image.dart';
-import '../cool/cool_sheet.dart';
 /// 搜索页统一过渡：轻量横向滑入，退出时短暂停顿后消失；
 /// CQ 背景由根视口提供，这里不再重复包裹。
 Route<void> searchPageRoute({required WidgetBuilder builder}) {
@@ -64,8 +62,13 @@ Route<void> searchPageRoute({required WidgetBuilder builder}) {
             final enter = Curves.easeOutCubic.transform(
               animation.value.clamp(0.0, 1.0),
             );
+            // 以动画状态判定转场（同 _CqPageTransitionsBuilder）：pop 起始帧
+            // 的 animation.value 仍是 1.0，按值判断会漏画背景层、闪出下方页面。
             final transitioning =
-                animation.value < 0.999 || secondaryAnimation.value > 0.001;
+                animation.status == AnimationStatus.forward ||
+                animation.status == AnimationStatus.reverse ||
+                secondaryAnimation.status == AnimationStatus.forward ||
+                secondaryAnimation.status == AnimationStatus.reverse;
             return Stack(
               fit: StackFit.expand,
               children: [
@@ -497,25 +500,6 @@ class _SearchPageState extends State<SearchPage> {
     _search(text);
   }
 
-  /// 提交动作发生时输入法是否仍在组词。
-  ///
-  /// framework 在没有自定义 `onEditingComplete` 时会先 `clearComposing()` +
-  /// `unfocus()` 再调 `onSubmitted`，所以「在 onSubmitted 里读 composing」
-  /// 恒为空（死守卫）。组词态只能在 `onEditingComplete` 取样。
-
-  void _handleEditingComplete() {
-    final composing = isImeComposingActive(_controller.value);
-    // 自定义 onEditingComplete 会跳过 framework 默认的 clearComposing +
-    // unfocus：非组词时补回失焦（收起键盘），组词中保留焦点继续选字。
-    if (!composing) {
-      // 顺带补回 framework 的 clearComposing：合法但折叠的 composing（(0,0)/
-      // (n,n)）不算组词，可如果不清理就会永久留在 controller 上（framework
-      // 以前会清），下次聚焦时把这段陈旧区间重新发给输入法。
-      _controller.clearComposing();
-      _focusNode.unfocus();
-    }
-  }
-
   /// 键盘提交（Enter）入口：IME 组词期间忽略提交。
   ///
   /// 组词中的 Enter 是"选词"而非"确认"，照常提交会误发搜索
@@ -659,7 +643,6 @@ class _SearchPageState extends State<SearchPage> {
   }
 
   Widget _buildCarSearchHeader(BuildContext context, ColorScheme colorScheme) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Row(
       children: [
         IconButton(
@@ -835,10 +818,6 @@ class _SearchPageState extends State<SearchPage> {
                 // 关闭时不显示这一行（要去设置里打开）。
                 if (!enabled) return const SizedBox.shrink();
                 final current = _searchSourceId ?? SourceId.primary;
-                final scheme = Theme.of(context).colorScheme;
-                final currentName = current == SourceId.primary
-                    ? '默认音源'
-                    : (manager.registry.byId(current)?.displayName ?? '选择音源');
                 return Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
                   child: Row(
@@ -937,42 +916,11 @@ class _SearchPageState extends State<SearchPage> {
     return _buildContent(context, text);
   }
 
-  /// 弹出音源列表供选择。
-  Future<void> _pickSearchSource(List<AudioSourceAdapter> others) async {
-    final picked = await showCoolBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.music_note),
-              title: const Text('默认音源'),
-              trailing: _searchSourceId == null
-                  ? const Icon(Icons.check)
-                  : null,
-              onTap: () => Navigator.of(context).pop(SourceId.primary),
-            ),
-            for (final src in others)
-              ListTile(
-                leading: const Icon(Icons.hub_outlined),
-                title: Text(src.displayName),
-                subtitle: Text(
-                  src.health == SourceHealth.ready ? '可用' : '未就绪',
-                ),
-                trailing: _searchSourceId == src.sourceId
-                    ? const Icon(Icons.check)
-                    : null,
-                onTap: () => Navigator.of(context).pop(src.sourceId),
-              ),
-          ],
-        ),
-      ),
-    );
-    if (picked == null || !mounted) return;
+  /// B站搜索筛选（排序/时长）：更新后按当前关键词重搜。
+  void _applyBiliFilter({String? order, String? duration}) {
     setState(() {
-      _searchSourceId = picked == SourceId.primary ? null : picked;
+      if (order != null) _biliOrder = order;
+      if (duration != null) _biliDuration = duration;
     });
     final kw = _controller.text.trim();
     if (kw.isNotEmpty) _search(kw);
@@ -980,8 +928,22 @@ class _SearchPageState extends State<SearchPage> {
 
   /// 外部音源（B站 / 脚本源）的结果列表。
   Widget _buildExternalResults(BuildContext context) {
+    // B站：排序 + 时长筛选条（其余外部源没有这两个筛选维度）。
+    final biliBar = _searchSourceId == SourceId.bilibili
+        ? _BiliFilterBar(
+            order: _biliOrder,
+            duration: _biliDuration,
+            onOrder: (v) => _applyBiliFilter(order: v),
+            onDuration: (v) => _applyBiliFilter(duration: v),
+          )
+        : null;
     if (_externalGroups.isEmpty) {
-      return const Center(child: Text('该源无结果'));
+      return Column(
+        children: [
+          if (biliBar != null) biliBar,
+          const Expanded(child: Center(child: Text('该源无结果'))),
+        ],
+      );
     }
     final scheme = Theme.of(context).colorScheme;
     final items = <(String, SongResult)>[];
@@ -992,10 +954,30 @@ class _SearchPageState extends State<SearchPage> {
     }
     if (items.isEmpty) {
       final g = _externalGroups.first;
-      return Center(
-        child: Text(g.failed ? '源不可用' : (g.timedOut ? '未响应' : '该源无结果')),
+      return Column(
+        children: [
+          if (biliBar != null) biliBar,
+          Expanded(
+            child: Center(
+              child: Text(g.failed ? '源不可用' : (g.timedOut ? '未响应' : '该源无结果')),
+            ),
+          ),
+        ],
       );
     }
+    return Column(
+      children: [
+        if (biliBar != null) biliBar,
+        Expanded(child: _buildExternalResultList(context, scheme, items)),
+      ],
+    );
+  }
+
+  Widget _buildExternalResultList(
+    BuildContext context,
+    ColorScheme scheme,
+    List<(String, SongResult)> items,
+  ) {
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 160),
       itemCount: items.length,
@@ -1039,7 +1021,7 @@ class _SearchPageState extends State<SearchPage> {
                       const SizedBox(height: 2),
                       Text(
                         item.isVideo
-                            ? '${item.upName ?? item.artist}'
+                            ? item.upName ?? item.artist
                             : item.artist,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

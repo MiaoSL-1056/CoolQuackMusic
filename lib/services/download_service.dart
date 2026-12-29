@@ -289,7 +289,7 @@ class DownloadService {
       // 未授权时回退应用专属目录，避免下载直接失败。
       try {
         if (await AndroidStorageAccess.hasSharedStorageAccess()) {
-          return _ensureDir(
+          return await _ensureDir(
             Directory('/storage/emulated/0/${AppConfig.publicMusicDirName}'),
           );
         }
@@ -300,7 +300,7 @@ class DownloadService {
       try {
         final external = await getExternalStorageDirectory();
         if (external != null) {
-          return _ensureDir(
+          return await _ensureDir(
             Directory('${external.path}/${AppConfig.downloadDirName}'),
           );
         }
@@ -308,7 +308,7 @@ class DownloadService {
         // 取外部目录失败（如外置存储未挂载）则落到文档目录兜底
       }
       final base = await getApplicationDocumentsDirectory();
-      return _ensureDir(
+      return await _ensureDir(
         Directory('${base.path}/${AppConfig.downloadDirName}'),
       );
     }
@@ -318,21 +318,21 @@ class DownloadService {
       // 用户可读提示；对账侧已有「下载根不可用时保留全部条目」兜底。
       final custom = await customDownloadDirOverride();
       if (custom != null) {
-        return _ensureDir(Directory(custom));
+        return await _ensureDir(Directory(custom));
       }
       final downloadsDir = await getDownloadsDirectory();
       if (downloadsDir != null) {
         final dir =
             Directory('${downloadsDir.path}/${AppConfig.downloadDirName}');
-        return _ensureDir(dir);
+        return await _ensureDir(dir);
       }
       final base = await getApplicationDocumentsDirectory();
-      return _ensureDir(
+      return await _ensureDir(
         Directory('${base.path}/${AppConfig.downloadDirName}'),
       );
     }
     final base = await getApplicationDocumentsDirectory();
-    return _ensureDir(
+    return await _ensureDir(
       Directory('${base.path}/${AppConfig.downloadDirName}'),
     );
   }

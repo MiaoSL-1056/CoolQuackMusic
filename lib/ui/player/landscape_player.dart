@@ -805,15 +805,27 @@ class LandscapeRightPanel extends StatelessWidget {
     final currentSong = song;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final veryTight = constraints.maxHeight < 250;
+        // 系统大字号下，歌名/歌手等固定块成倍增高：只按绝对高度判断，
+        // 1280x340 / 640x360 @ 字体 2.0 会把右栏 Column 顶出 14dp 溢出。
+        // 按文字缩放折算「有效高度」，大字号在矮窗口里同样进最紧凑档
+        // （dense 控制键 + 更紧的间距），歌词区仍按剩余高度自适应。
+        final textScaler = MediaQuery.textScalerOf(context);
+        final textScale = textScaler.scale(1.0);
+        final veryTight =
+            constraints.maxHeight < 250 ||
+            (textScale > 1.4 && constraints.maxHeight < 250 * textScale);
+        // 大字号下车名/歌手行会随系统缩放成倍增高，矮车机窗口直接顶出
+        // 溢出（640x360 @ 2.0 实测 15dp）。歌名行限制最大 1.4 倍，其余
+        // 文本（歌词）仍遵循系统字号；极紧档隐藏歌手行，把高度让给歌词。
+        final headlineScaler = textScaler.clamp(maxScaleFactor: 1.4);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (currentSong != null)
               Padding(
                 padding: EdgeInsets.only(
-                  bottom: veryTight ? 6.0 : 12.0,
-                  top: veryTight ? 2.0 : 6.0,
+                  bottom: veryTight ? 4.0 : 12.0,
+                  top: veryTight ? 0.0 : 6.0,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.center,
@@ -823,6 +835,7 @@ class LandscapeRightPanel extends StatelessWidget {
                       currentSong.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
+                      textScaler: headlineScaler,
                       // issue #42：歌词上方的歌名/歌手比左侧顶部那块还小，
                       // 整页「头轻脚重」；同步抬到 20/26dp 并收紧间距。
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
@@ -832,17 +845,20 @@ class LandscapeRightPanel extends StatelessWidget {
                         letterSpacing: -0.2,
                       ),
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      currentSong.artist,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Colors.white.withValues(alpha: .66),
-                        fontSize: compact ? 13.5 : 15.5,
-                        fontWeight: FontWeight.w600,
+                    if (!veryTight) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        currentSong.artist,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textScaler: headlineScaler,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: Colors.white.withValues(alpha: .66),
+                          fontSize: compact ? 13.5 : 15.5,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),

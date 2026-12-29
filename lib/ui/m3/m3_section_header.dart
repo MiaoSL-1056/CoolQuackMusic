@@ -54,7 +54,7 @@ class M3SectionHeader extends StatelessWidget {
               color: scheme.onSurfaceVariant,
             ),
           ),
-        if (trailing != null) trailing!,
+        ?trailing,
       ],
     );
   }

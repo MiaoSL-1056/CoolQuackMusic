@@ -6,6 +6,9 @@ import 'package:shiyin_music/ui/player/lyric_line_motion.dart';
 import 'package:shiyin_music/ui/player/mobile_lyric_list.dart';
 
 class _FakePlayerController extends ChangeNotifier implements PlayerController {
+
+  @override
+  Song? currentSong;
   /// 歌词样式设置（issue #42）：本文件用例不验证样式，用默认值即可。
   @override
   LyricAppearance lyricAppearance = LyricAppearance.defaults;
@@ -228,7 +231,9 @@ void main() {
     expect(player.lastSeekPosition, const Duration(seconds: 5));
   });
 
-  testWidgets('Scrolling lyric list shows seek pointer button', (tester) async {
+  testWidgets('Drag scrolling does not crash or show legacy seek pointer', (
+    tester,
+  ) async {
     final player = _FakePlayerController();
     player.lyrics = testLyrics;
 
@@ -257,15 +262,15 @@ void main() {
     await tester.drag(find.text('First line of lyric'), const Offset(0, -60));
     await tester.pump();
 
-    final seekPointer = find.byKey(
-      const ValueKey('mobile_lyric_seek_pointer_button'),
+    // 旧版拖动时出现的 seek 时间胶囊已移除（改为点按歌词行直接 seek）。
+    expect(
+      find.byKey(const ValueKey('mobile_lyric_seek_pointer_button')),
+      findsNothing,
     );
-    expect(seekPointer, findsOneWidget);
-
-    // Tapping seek pointer triggers seek
-    await tester.tap(seekPointer);
+    expect(tester.takeException(), isNull);
+    // 拖动后点歌词行仍会 seek。
+    await tester.tap(find.text('First line of lyric'));
     await tester.pump();
-
     expect(player.seekCalls, 1);
   });
 

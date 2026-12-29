@@ -11,7 +11,6 @@ import 'package:shiyin_music/services/cache_service.dart';
 import 'package:shiyin_music/services/music_api.dart';
 import 'package:shiyin_music/ui/form_factor.dart';
 import 'package:shiyin_music/ui/pages/home_page.dart';
-import 'package:shiyin_music/ui/widgets/home_song_row.dart';
 import 'package:shiyin_music/ui/widgets/horizontal_wheel_scroll.dart';
 
 /// 桌面形态必须屏蔽移动端残留的车机开关（v3.0.6 回归）：
@@ -35,7 +34,7 @@ class _FakeMusicApi implements MusicApi {
 
   @override
   Future<List<Song>> topSongs({int type = 21608, int page = 1}) async =>
-      const [];
+      dailySongs;
 
   @override
   Future<List<RecommendedSongCard>> recommendedSongCards() async => const [];
@@ -164,7 +163,9 @@ void main() {
     addTearDown(() => debugDesktopFormFactorOverride = null);
 
     // PC 常见几何：横屏（宽>高在桌面恒成立），残留开关若当真即走车机分支。
-    tester.view.physicalSize = const Size(1280, 800);
+    // 桌面歌曲网格已改懒构建 SliverGrid：视口矮时下方行未构建，这里放大
+    // 视口让网格行真正进入渲染范围（宽度仍是 PC 常见 1280）。
+    tester.view.physicalSize = const Size(1280, 2400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -189,12 +190,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // 桌面宽壳：歌曲以纵向多列网格直出（HomeSongRow 可见），不出现
-    // 车机/移动口径的横向分页 PageView。
+    // 桌面宽壳：歌曲以「新歌速递」桌面网格卡片渲染，不出现车机/移动
+    // 口径的横向分页 PageView（HomeSongRow 网格已被 _TopSongCard 桌面网格替代）。
     expect(find.byType(HorizontalWheelPageScroll), findsNothing,
         reason: '车机分支会把「大家都在听」渲染成横向分页（移动端观感）');
-    expect(find.byType(HomeSongRow), findsWidgets);
-    // 猜你喜欢卡片与网格行都会带上首曲标题，断言存在即可。
+    expect(find.text('新歌速递'), findsWidgets);
+    // 卡片带上首曲标题，断言存在即可。
     expect(find.text('歌曲_0'), findsWidgets);
   });
 }

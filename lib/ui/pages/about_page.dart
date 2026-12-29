@@ -579,8 +579,15 @@ class ChangelogVersion {
 /// 与根目录 [update.md] 同步维护：发版时两处都要加上本版条目。
 const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
-    tag: 'v2.0.6',
+    tag: 'v2.0.7',
     expanded: true,
+    body: '修复：CQ 播放页收起动画沿用 MD3 整页下滑；下拉关闭、转场闪下方页面与旋转背景掉帧；'
+        'bilibili 音源直连 B 站官方接口恢复可用；桌面侧栏排行榜/电台错位一档；车机大字号布局溢出；'
+        'B 站搜索恢复排序/时长筛选；清理死代码与静态告警，全量测试全部通过。',
+  ),
+  _ChangelogVersion(
+    tag: 'v2.0.6',
+    expanded: false,
     body: '修复：自动更新与更新检测失效（历史 tag 被误判为空仓库、启动无自动检查、Android 更新只跳浏览器）；'
         'Android 更新改为应用内下载并自动拉起安装器；兼容历史“版本号+构建号”tag；'
         '新增启动后静默检查更新（24 小时一次，失败不打扰）。',

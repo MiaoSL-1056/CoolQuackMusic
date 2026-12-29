@@ -16,8 +16,6 @@ import 'package:shiyin_music/ui/m3/m3_floating_nav_bar.dart';
 import 'package:shiyin_music/ui/m3/m3_home_scaffold.dart';
 import 'package:shiyin_music/ui/pages/app_shell.dart';
 import 'package:shiyin_music/ui/pages/home_page.dart';
-import 'package:shiyin_music/ui/pages/library_page.dart';
-import 'package:shiyin_music/ui/pages/settings_page.dart';
 import 'package:shiyin_music/ui/widgets/home_collapsible_header.dart';
 
 

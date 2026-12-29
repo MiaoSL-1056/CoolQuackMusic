@@ -288,7 +288,7 @@ void main() {
     expect(await File('$path.old').exists(), isTrue);
 
     final text = await service.exportLogsText();
-    expect(text, contains('时音诊断日志'));
+    expect(text, contains('CoolQuack诊断日志'));
     expect(text, contains('App Version'));
     expect(text, contains('alpha-marker-第一代'), reason: '归档内容也要包含');
     expect(text, contains('beta-marker-第二代'));
@@ -335,7 +335,7 @@ void main() {
     expect(await file.exists(), isTrue);
     final content = await file.readAsString();
     expect(content, contains('file-export-marker'));
-    expect(content, contains('时音诊断日志'));
+    expect(content, contains('CoolQuack诊断日志'));
   });
 
   test('exportLogsToFile：筛选结果（customContent）单独导出且脱敏', () async {
@@ -377,7 +377,7 @@ void main() {
 
     expect(await service.copyLogsToClipboard(), isTrue);
     expect(copied, contains('clipboard-marker'));
-    expect(copied, contains('时音诊断日志'));
+    expect(copied, contains('CoolQuack诊断日志'));
 
     expect(await service.copyLogsToClipboard(customContent: '只有筛选结果'), isTrue);
     expect(copied, '只有筛选结果');
@@ -401,7 +401,7 @@ void main() {
     expect(stats.fileCount, 1);
     expect(stats.totalBytes, greaterThan(0));
     final content = await File(path).readAsString();
-    expect(content, contains('时音诊断日志'));
+    expect(content, contains('CoolQuack诊断日志'));
     expect(content, contains('日志已清空'));
   });
 

@@ -11,7 +11,7 @@ void main() {
         .setMockMethodCallHandler(const MethodChannel('window_manager'), null);
   });
 
-  testWidgets('renders logo and title 时音', (tester) async {
+  testWidgets('renders logo and title CoolQuack', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
@@ -20,13 +20,13 @@ void main() {
       ),
     );
 
-    expect(find.text('KGGGB'), findsOneWidget);
+    expect(find.text('CoolQuack'), findsOneWidget);
     expect(
       find.byWidgetPredicate(
         (w) =>
             w is Image &&
             w.image is AssetImage &&
-            (w.image as AssetImage).assetName == 'lib/assets/logo.png',
+            (w.image as AssetImage).assetName == 'lib/assets/logo_light.png',
       ),
       findsOneWidget,
     );

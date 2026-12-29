@@ -63,9 +63,10 @@ void main() {
       // 文本未被截断：跑马灯里能看到完整文本。
       // 注意不能直接 find.text —— TextField 自身的 EditableText 也在树上
       // （只是被置成了透明），会一起命中。限定在 MarqueeText 子树内断言。
+      // 无缝循环实现把文本复制了两份并排铺轨道，允许命中多份。
       expect(
         find.descendant(of: marquee, matching: find.text(longText)),
-        findsOneWidget,
+        findsWidgets,
       );
 
       final clearIcon = find.byIcon(Icons.close_rounded);

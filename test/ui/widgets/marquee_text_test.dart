@@ -45,7 +45,7 @@ void main() {
     );
 
     testWidgets(
-      'When text width > constraint maxWidth, renders with clipping and scrolling behavior',
+      'When text width > constraint maxWidth, scrolls seamlessly with clipping',
       (tester) async {
         const longText =
             'This is a very long text span that will definitely overflow the maxWidth constraint';
@@ -66,39 +66,37 @@ void main() {
         await tester.pump();
 
         final marquee = find.byType(MarqueeText);
-        final innerClipRect = find.descendant(
-          of: marquee,
-          matching: find.byType(ClipRect),
+        expect(
+          find.descendant(of: marquee, matching: find.byType(ClipRect)),
+          findsOneWidget,
         );
         final innerTransform = find.descendant(
           of: marquee,
           matching: find.byType(Transform),
         );
-
-        // Renders ClipRect and Transform for scrolling
-        expect(innerClipRect, findsOneWidget);
         expect(innerTransform, findsOneWidget);
 
-        // Initially (t = 0), offset is 0
-        Transform transform = tester.widget<Transform>(innerTransform);
-        expect(transform.transform.getTranslation().x, 0.0);
+        // 无缝循环实现：动画一启动就向左匀速滚动（没有起始停顿，
+        // pauseDuration 仅保留参数兼容），偏移持续朝负方向推进。
+        var transform = tester.widget<Transform>(innerTransform);
+        final startX = transform.transform.getTranslation().x;
+        expect(startX, lessThanOrEqualTo(0.0));
 
-        // During initial pause (t = 1s < 2s), offset remains 0
-        await tester.pump(const Duration(seconds: 1));
-        transform = tester.widget<Transform>(innerTransform);
-        expect(transform.transform.getTranslation().x, 0.0);
-
-        // After pause ends, begins scrolling left (negative x translation)。
-        // 暂停由 Timer 承载：跨过暂停边界的 pump 先启动滚动（首帧 elapsed 为
-        // 0），需再泵一帧才能读到非零位移。
-        await tester.pump(const Duration(seconds: 2));
         await tester.pump(const Duration(milliseconds: 100));
         transform = tester.widget<Transform>(innerTransform);
-        expect(transform.transform.getTranslation().x, lessThan(0.0));
+        final movedX = transform.transform.getTranslation().x;
+        expect(movedX, lessThan(0.0));
+        expect(movedX, lessThanOrEqualTo(startX));
+
+        await tester.pump(const Duration(milliseconds: 100));
+        transform = tester.widget<Transform>(innerTransform);
+        expect(transform.transform.getTranslation().x, lessThan(movedX));
       },
     );
 
-    testWidgets('Performs ping-pong scrolling cycle with pauses at ends', (tester) async {
+    testWidgets('Loops seamlessly within one cycle instead of ping-ponging', (
+      tester,
+    ) async {
       const longText =
           'This is a very long text span that will definitely overflow the maxWidth constraint';
       await tester.pumpWidget(
@@ -123,34 +121,24 @@ void main() {
         matching: find.byType(Transform),
       );
 
-      // At start: offset = 0
-      var transform = tester.widget<Transform>(innerTransform);
-      expect(transform.transform.getTranslation().x, 0.0);
-
-      // Still in start pause at 1s
-      await tester.pump(const Duration(seconds: 1));
-      transform = tester.widget<Transform>(innerTransform);
-      expect(transform.transform.getTranslation().x, 0.0);
-
-      // Advance into scroll: offset becomes negative（Timer 驱动的暂停结束后
-      // 首帧 elapsed 为 0，需再泵一帧读取位移）。
-      await tester.pump(const Duration(seconds: 2));
-      await tester.pump(const Duration(milliseconds: 100));
-      transform = tester.widget<Transform>(innerTransform);
-      final midOffset = transform.transform.getTranslation().x;
-      expect(midOffset, lessThan(0.0));
-
-      // Advance sufficiently to reach the end and enter end pause
-      await tester.pump(const Duration(seconds: 15));
-      transform = tester.widget<Transform>(innerTransform);
-      final minOffset = transform.transform.getTranslation().x;
-      expect(minOffset, lessThan(midOffset));
-
-      // Advance back towards start
-      await tester.pump(const Duration(seconds: 10));
-      transform = tester.widget<Transform>(innerTransform);
-      // Should have scrolled back towards 0 or completed a cycle
-      expect(transform.transform.getTranslation().x, greaterThanOrEqualTo(minOffset));
+      // 周期 = (文本宽 + 56 间隔) / velocity，clamp 到 [2s, 20s]；
+      // 偏移始终在 [-cycle, 0] 内，走完一圈后回绕到 0 重新开始。
+      final offsets = <double>[];
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(milliseconds: 500));
+        final t = tester.widget<Transform>(innerTransform);
+        offsets.add(t.transform.getTranslation().x);
+      }
+      expect(offsets.every((x) => x <= 0.0), isTrue);
+      expect(offsets.any((x) => x < 0.0), isTrue);
+      var wrapped = false;
+      for (var i = 1; i < offsets.length; i++) {
+        if (offsets[i] > offsets[i - 1]) {
+          wrapped = true;
+          break;
+        }
+      }
+      expect(wrapped, isTrue, reason: '一个周期后应回绕到 0 重新开始（无缝循环）');
     });
 
     testWidgets('Accepts rich InlineSpan hierarchy', (tester) async {

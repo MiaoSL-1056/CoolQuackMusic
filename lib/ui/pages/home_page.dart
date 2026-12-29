@@ -24,7 +24,6 @@ import 'search_page.dart';
 import '../form_factor.dart';
 import '../widgets/artwork.dart';
 import '../widgets/cover_play_overlay.dart';
-import '../widgets/home_collapsible_header.dart';
 import '../widgets/home_song_row.dart';
 import '../widgets/horizontal_wheel_scroll.dart';
 import '../widgets/refresh_equalizer.dart';
@@ -1763,27 +1762,6 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
               : const AlwaysScrollableScrollPhysics(
                   parent: ClampingScrollPhysics(),
                 );
-          final headerDelegate = HomeCollapsibleHeaderDelegate(
-            api: widget.api,
-            auth: widget.auth,
-            player: widget.player,
-            sectionIndex: _sectionIndex,
-            // 胶囊指示器直接监听 PageController：滑动过程中只重建头部内
-            // 的小胶囊条，不再每像素 setState 整棵首页子树。
-            pageTracker: _pageController,
-            vsync: this,
-            onSectionChanged: (value) {
-              if (value == -1) {
-                widget.onTabSwitch?.call(0);
-              } else {
-                _handleSectionTap(value, animatePage: true);
-              }
-            },
-            onRefresh: isDesktop ? _refreshCurrentSection : null,
-            identifyIconStyle: widget.theme.homeIdentifyIconStyle,
-            topPadding: topPadding,
-          );
-          final headerMaxExtent = headerDelegate.maxExtent;
 
           Widget tabScrollView({
             required ScrollController controller,
@@ -2755,7 +2733,6 @@ class _FeatureCard extends StatelessWidget {
 
 class _SongSection extends StatefulWidget {
   const _SongSection({
-    super.key,
     required this.title,
     required this.songs,
     required this.onPlay,
@@ -2764,8 +2741,7 @@ class _SongSection extends StatefulWidget {
     required this.auth,
     required this.player,
     required this.onViewArtist,
-    this.asSlivers = false,
-  });
+  }) : asSlivers = false;
 
   /// 桌面宽窗下由 tab 级 CustomScrollView 直接承接：本体输出懒构建 sliver
   /// 组（见 _buildDesktopSlivers），非桌面形态则包 SliverToBoxAdapter 挂入。
@@ -3480,7 +3456,6 @@ class _RecommendedSongCardTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     final radius = isDesktopFormFactor ? 8.0 : 14.0;
     return InkWell(
       onTap: onTap,

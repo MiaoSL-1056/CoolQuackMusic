@@ -218,7 +218,7 @@ void main() {
 
       // 歌手名与统计信息
       expect(find.text('周杰伦'), findsWidgets);
-      expect(find.text('共 2 首热门单曲 · 1 张专辑'), findsOneWidget);
+      expect(find.text('共 2 首热门单曲  1 张专辑'), findsOneWidget);
       expect(find.text('播放热门单曲'), findsOneWidget);
 
       // 【播放热门单曲】按钮光标为 pointer，且在 PC 上使用 w700 规范字体权重（避免 DirectWrite 字体回退导致“门”字形变）

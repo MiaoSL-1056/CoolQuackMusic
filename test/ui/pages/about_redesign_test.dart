@@ -47,8 +47,8 @@ void main() {
     expect(find.byType(ExpansionTile), findsNothing);
     expect(find.text('历史日志'), findsOneWidget);
     expect(find.text('最新版本'), findsOneWidget);
-    expect(find.text('v2.0.6'), findsOneWidget);
-    expect(find.textContaining('自动更新与更新检测失效'), findsOneWidget);
+    expect(find.text('v2.0.7'), findsOneWidget);
+    expect(find.textContaining('CQ 播放页收起动画沿用 MD3 整页下滑'), findsOneWidget);
     expect(find.text('v1.31'), findsOneWidget);
     expect(find.text('v1.9'), findsOneWidget);
   });

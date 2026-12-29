@@ -12,10 +12,10 @@ import '../../services/cache_service.dart';
 import '../../services/music_api.dart';
 import '../pages/about_page.dart';
 import '../pages/home_page.dart';
-import '../pages/local_songs_page.dart';
 import 'cool_local_page.dart';
 import '../pages/search_page.dart';
 import '../pages/settings_page.dart';
+import '../player/player_cover_hero.dart';
 import '../player/player_route.dart';
 import '../widgets/locate_current_song_button.dart';
 import '../widgets/artwork.dart';
@@ -88,7 +88,6 @@ class _CoolShellState extends State<CoolShell>
   bool _miniDragging = false;
 
   static const double _sideW = 182;
-  static const double _peek = .085;
 
   /// 侧边栏进度：0 关闭，~0.085 轻量露出（peek），1 展开。
   late final AnimationController _side = AnimationController.unbounded(
@@ -98,45 +97,6 @@ class _CoolShellState extends State<CoolShell>
   double _dragStartValue = 0;
   double _dragAccum = 0;
   bool _overscrollOpenGuard = false;
-
-  /// 根页签的原始指针右滑跟踪（不参与 gesture arena）。
-  int? _rootSwipePointer;
-  double _rootSwipeDx = 0;
-  double _rootSwipeDy = 0;
-  bool _rootSwipeClaimed = false;
-
-  void _onRootPointerDown(PointerDownEvent event) {
-    if (_side.value > .01 || _nestedRouteDepth > 1) return;
-    _rootSwipePointer = event.pointer;
-    _rootSwipeDx = 0;
-    _rootSwipeDy = 0;
-    _rootSwipeClaimed = false;
-  }
-
-  void _onRootPointerMove(PointerMoveEvent event) {
-    if (_rootSwipeClaimed || event.pointer != _rootSwipePointer) return;
-    _rootSwipeDx += event.delta.dx;
-    _rootSwipeDy += event.delta.dy;
-    if (_rootSwipeDx > 12 &&
-        _rootSwipeDx > _rootSwipeDy.abs() * 1.2) {
-      _rootSwipeClaimed = true;
-      // 取消歌单/PageView 已经开始的横拖，避免侧栏和内容同时移动。
-      GestureBinding.instance.cancelPointer(event.pointer);
-        _animateSide(1, bouncy: true);
-    }
-  }
-
-  void _onRootPointerUp(PointerUpEvent event) {
-    if (event.pointer == _rootSwipePointer) {
-      _rootSwipePointer = null;
-    }
-  }
-
-  void _onRootPointerCancel(PointerCancelEvent event) {
-    if (event.pointer == _rootSwipePointer) {
-      _rootSwipePointer = null;
-    }
-  }
 
   void _animateSide(double target, {bool bouncy = false}) {
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
@@ -613,7 +573,17 @@ class _CoolShellState extends State<CoolShell>
                 child: Row(
                   children: [
                     Hero(
-                      tag: 'player_cover',
+                      tag: kPlayerCoverHeroTag,
+                      flightShuttleBuilder:
+                          (flightContext, animation, direction, fromContext, toContext) =>
+                              buildPlayerCoverFlightShuttle(
+                                flightContext,
+                                animation,
+                                direction,
+                                fromContext,
+                                toContext,
+                                song.coverUrl,
+                              ),
                       child: ClipPath(
                         clipper: ShapeBorderClipper(
                           shape: const CircleBorder(),

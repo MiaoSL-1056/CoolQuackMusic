@@ -26,7 +26,6 @@ import '../../controllers/local_music_controller.dart';
 import '../../core/pinyin_utils.dart';
 import '../theme/coolquack_ui.dart';
 import '../theme/squircle.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
 
 import '../cool/cool_sheet.dart';
 /// 歌单排序模式。
@@ -727,7 +726,6 @@ class _UserProfileHeader extends StatelessWidget {
     final profile = auth.profile;
     final vipInfo = auth.vipInfo;
     final hasVip = vipInfo?.hasVip ?? false;
-    final vipLabel = vipInfo?.activeVip?.typeLabel ?? 'VIP';
     final expiry = vipInfo?.expiryDisplay;
 
     return Padding(
@@ -846,58 +844,6 @@ class _UserProfileHeader extends StatelessWidget {
                   ],
                 ),
               ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _VipBadge extends StatelessWidget {
-  const _VipBadge({required this.label, required this.isDark});
-
-  final String label;
-  final bool isDark;
-
-  @override
-  Widget build(BuildContext context) {
-    // 清新淡雅的香槟金配色，避免土黄/亮金
-    final bgGradient = isDark
-        ? null
-        : const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFFFFF9E8), Color(0xFFFFECB8)],
-          );
-    final bgColor = isDark ? const Color(0xFF3E3522) : null;
-    final borderColor = isDark
-        ? const Color(0xFFFFE2A6).withValues(alpha: .32)
-        : const Color(0xFFEAD9AE);
-    final textColor = isDark ? const Color(0xFFFFE2A6) : const Color(0xFF7A5D2E);
-    final iconColor = isDark ? const Color(0xFFFFD68A) : const Color(0xFFC2984A);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-      decoration: CqSquircleDecoration(
-        gradient: bgGradient,
-        color: bgColor,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: borderColor, width: 1),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.diamond_rounded, size: 11, color: iconColor),
-          const SizedBox(width: 3.5),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.4,
-              color: textColor,
-              height: 1,
             ),
           ),
         ],
@@ -1372,7 +1318,6 @@ class _CloudDriveSectionItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
 
     return LiquidGlassCard(
       borderRadius: AppRadius.lg,

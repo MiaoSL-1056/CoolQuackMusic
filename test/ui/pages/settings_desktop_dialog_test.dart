@@ -9,6 +9,7 @@ import 'package:shiyin_music/services/music_api.dart';
 import 'package:shiyin_music/services/status_bar_lyrics_service.dart';
 import 'package:shiyin_music/services/vip_background_task.dart';
 import 'package:shiyin_music/ui/form_factor.dart';
+import 'package:shiyin_music/ui/background_crop.dart';
 import 'package:shiyin_music/ui/pages/settings_page.dart';
 import 'package:shiyin_music/ui/widgets/toast.dart';
 
@@ -48,7 +49,7 @@ void main() {
       expect(find.byType(Dialog), findsNothing);
     });
 
-    testWidgets('字体大小弹窗使用居中 Dialog，非移动端 BottomSheet', (tester) async {
+    testWidgets('字体大小选择统一为底部弹层（v2.0.2 起桌面端也一致）', (tester) async {
       final theme = _FakeTheme();
       await _pump(tester, theme: theme);
       await _openAppearanceSettings(tester);
@@ -56,8 +57,8 @@ void main() {
       await tester.tap(find.text('字体大小'));
       await tester.pumpAndSettle();
 
-      expect(find.byType(Dialog), findsOneWidget);
-      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(find.byType(Dialog), findsNothing);
       expect(find.text('特大'), findsOneWidget);
       expect(find.text('超大'), findsOneWidget, reason: '字号共四档');
 
@@ -66,7 +67,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(theme.fontScaleCalls, [1.2]);
-      expect(find.byType(Dialog), findsNothing);
+      expect(find.byType(BottomSheet), findsNothing);
     });
 
     testWidgets('车机模式下四档依旧齐全（不做补档、不隐藏标准）', (tester) async {
@@ -80,11 +81,11 @@ void main() {
 
       await tester.tap(find.text('字体大小'));
       await tester.pumpAndSettle();
-      // 弹窗内四档齐全（页面背景里还有一处「标准」摘要，所以按 Dialog 限定）
-      final inDialog = find.byType(Dialog);
+      // 弹层内四档齐全（页面背景里还有一处「标准」摘要，所以按 BottomSheet 限定）
+      final inSheet = find.byType(BottomSheet);
       for (final label in const ['标准', '大', '特大', '超大']) {
         expect(
-          find.descendant(of: inDialog, matching: find.text(label)),
+          find.descendant(of: inSheet, matching: find.text(label)),
           findsOneWidget,
           reason: '车机模式下也应列出「$label」',
         );
@@ -353,6 +354,52 @@ class _FakePlayer extends ChangeNotifier implements PlayerController {
 }
 
 class _FakeTheme extends ChangeNotifier implements ThemeController {
+
+
+  // CQ 主题开关读取该 getter（设置页描边/布局用它切分支）。
+  @override
+  bool get isCoolQuack => false;
+
+  @override
+  UiStyle get uiStyle => UiStyle.material;
+
+  @override
+  Future<void> setUiStyle(UiStyle style) async {}
+
+  @override
+  bool get googlePalette => false;
+
+  @override
+  Future<void> setGooglePalette(bool enabled) async {}
+
+  @override
+  bool get useSystemFont => false;
+
+  @override
+  String get appFont => 'sourceHan';
+
+  @override
+  bool get glassEnabled => true;
+
+  @override
+  BackgroundCrop get backgroundCrop => BackgroundCrop.center;
+
+  @override
+  bool get hasExplicitCarModeChoice => false;
+
+  @override
+  bool get automotiveDetectionPending => false;
+
+  // 设置页「显示热搜」开关（v2.0 新增 getter/setter，fake 需跟上）。
+  @override
+  bool showHotSearch = false;
+
+  @override
+  Future<void> setShowHotSearch(bool show) async {
+    showHotSearch = show;
+    notifyListeners();
+  }
+
   final List<double> fontScaleCalls = [];
   double _fontScale = 1.0;
 

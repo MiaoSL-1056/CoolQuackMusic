@@ -807,94 +807,6 @@ class _FailedRow extends StatelessWidget {
   }
 }
 
-/// 播放缓存列表。
-class _PlayCacheList extends StatelessWidget {
-  const _PlayCacheList({required this.downloads});
-
-  final DownloadController downloads;
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: downloads,
-      builder: (context, _) {
-        final entries = downloads.playCacheEntries;
-        if (entries.isEmpty) {
-          return _emptyState(context, '还没有播放缓存', '播放歌曲后会自动缓存');
-        }
-
-        final totalBytes = entries.fold<int>(0, (sum, e) => sum + e.size);
-
-        return ListView(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 12, 18, 4),
-              child: Row(
-                children: [
-                  Text(
-                    '缓存 ${entries.length} 首  ${_formatBytes(totalBytes)}',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const Spacer(),
-                  TextButton(
-                    onPressed: () => _confirmClearCache(context),
-                    child: const Text('清空缓存'),
-                  ),
-                ],
-              ),
-            ),
-            ...entries.map(
-              (entry) => ListTile(
-                leading: Artwork(
-                  url: entry.song.coverUrl,
-                  size: 48,
-                  borderRadius: 8,
-                ),
-                title: Text(
-                  entry.song.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                subtitle: Text(
-                  '${entry.song.artist}  ${_formatBytes(entry.size)}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                trailing: IconButton(
-                  icon: const Icon(Icons.delete_outline_rounded),
-                  onPressed: () =>
-                      downloads.deletePlayCache(entry.song, entry.quality),
-                ),
-              ),
-            ),
-            // 悬浮播放条占位：滑到底时末行不被盖住。
-            const SizedBox(height: 84),
-          ],
-        );
-      },
-    );
-  }
-
-  void _confirmClearCache(BuildContext context) {
-    unawaited(
-      () async {
-        final confirmed = await showAppConfirmDialog(
-          context,
-          title: '清空播放缓存',
-          message: '确定要清空所有播放缓存吗？下次播放需要重新加载。',
-          confirmText: '清空',
-        );
-        if (confirmed) {
-          await downloads.clearPlayCache();
-        }
-      }(),
-    );
-  }
-}
-
 Widget _emptyState(BuildContext context, String title, String subtitle) {
   final colorScheme = Theme.of(context).colorScheme;
   return Center(
@@ -921,12 +833,6 @@ Widget _emptyState(BuildContext context, String title, String subtitle) {
       ),
     ),
   );
-}
-
-String _formatBytes(int bytes) {
-  if (bytes < 1024) return '$bytes B';
-  if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
-  return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
 }
 
 /// 「视频」页签：B站下载的视频列表（替换原播放缓存栏）。

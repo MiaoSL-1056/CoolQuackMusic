@@ -166,7 +166,7 @@ void main() {
     expect(find.text('已恢复默认车机显示'), findsOneWidget);
 
     // 等 Toast 自动消失，避免测试结束仍挂 Timer。
-    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
   });
 }

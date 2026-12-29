@@ -226,6 +226,18 @@ void main() {
     fakeAudioPlayer.disposeStreams();
   }
 
+  /// 点播放/暂停并推进测试时钟：暂停路径的 `_fadeEngineTo` 有 6×25ms 的
+  /// Future.delayed 淡出，testWidgets 的 FakeAsync 只靠 await 不会推进
+  /// 定时器（会永久挂起），这里边 pump 边等它完成。
+  Future<void> togglePlayAndSettle(WidgetTester tester) async {
+    var done = false;
+    final future = controller.togglePlay().whenComplete(() => done = true);
+    for (var i = 0; i < 60 && !done; i++) {
+      await tester.pump(const Duration(milliseconds: 25));
+    }
+    await future;
+  }
+
   /// 让 controller 进入「真的有歌在播」的状态。
   Future<void> startPlaying(WidgetTester tester) async {
     controller.queue = [_song(1), _song(2)];
@@ -267,7 +279,7 @@ void main() {
       await tester.pump();
       expect(controller.isPlaying, isFalse);
 
-      await controller.togglePlay();
+      await togglePlayAndSettle(tester);
       await tester.pump();
       expect(controller.isPlaying, isTrue, reason: '用户点播放应能正常起播');
 
@@ -298,7 +310,7 @@ void main() {
       expect(controller.errorMessage, isNull);
 
       // 用户随后显式点播放仍能正常起播（保护出口不受影响）。
-      await controller.togglePlay();
+      await togglePlayAndSettle(tester);
       await tester.pump();
       expect(controller.isPlaying, isTrue, reason: '显式播放应解除保护正常起播');
 
@@ -397,7 +409,7 @@ void main() {
       expect(controller.isLoadingPersonalFm, isTrue);
 
       // 用户暂停：推进企图代次。
-      await controller.togglePlay();
+      await togglePlayAndSettle(tester);
       await tester.pump();
       expect(controller.isPlaying, isFalse);
 
@@ -416,7 +428,7 @@ void main() {
       // 队列与音源仍装载：用户按播放能直接从这一首继续。
       expect(controller.currentSong?.hash, 'hash_9');
 
-      await controller.togglePlay();
+      await togglePlayAndSettle(tester);
       await tester.pump();
       expect(controller.isPlaying, isTrue, reason: '显式播放应能续上已预载的 FM 队列');
       expect(handler.playCallCount, 1);
@@ -431,10 +443,10 @@ void main() {
       final started = controller.startPersonalFm();
       await tester.pump();
 
-      await controller.togglePlay(); // 暂停
+      await togglePlayAndSettle(tester); // 暂停
       await tester.pump();
       // 恢复播放：比点按 FM 更晚的用户意图。
-      await controller.togglePlay();
+      await togglePlayAndSettle(tester);
       await tester.pump();
       expect(controller.isPlaying, isTrue);
       expect(handler.playCallCount, 1);
@@ -552,7 +564,7 @@ void main() {
       await controller.setAutoResumeAfterInterruption(true);
 
       // 用户自己暂停。
-      await controller.togglePlay();
+      await togglePlayAndSettle(tester);
       await tester.pump();
       expect(controller.isPlaying, isFalse);
 
@@ -633,7 +645,7 @@ void main() {
       expect(controller.isPlaying, isFalse);
 
       handler.playCallCount = 0;
-      await controller.togglePlay();
+      await togglePlayAndSettle(tester);
       await tester.pump();
 
       expect(
@@ -696,7 +708,7 @@ void main() {
         reloadCurrent: true,
       );
       await tester.pump();
-      await controller.togglePlay();
+      await togglePlayAndSettle(tester);
       await tester.pump();
       handler.playCallCount = 0;
 

@@ -219,6 +219,10 @@ class _FakePlayerController extends ChangeNotifier implements PlayerController {
 }
 
 class _FakeAuthController extends ChangeNotifier implements AuthController {
+
+  @override
+  int get likedRevision => 0;
+
   bool liked = false;
   int toggleLikeCalls = 0;
 
@@ -993,9 +997,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 150));
       await tester.pump();
 
-      // 与移动端/车机共用 song_share.dart 的统一文案（含「来自 时音」品牌行）。
+      // 与移动端/车机共用 song_share.dart 的统一文案（不含旧版「来自 时音」品牌行）。
       expect(copiedText, buildSongShareText(_song));
-      expect(copiedText, contains('来自 时音'));
+      expect(copiedText, contains('歌曲：《'));
     });
   });
 

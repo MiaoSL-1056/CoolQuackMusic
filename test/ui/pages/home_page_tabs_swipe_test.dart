@@ -205,36 +205,28 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('在非横向滑轨区域左右滑动可切换「推荐 / 排行榜 / 电台」页面', (tester) async {
+  testWidgets('PageView 禁用横向手势：拖动不切换分区（左右滑留给首页↔我的）', (
+    tester,
+  ) async {
     await pumpHomePage(tester);
 
     // Initial state: 推荐 is displayed
     expect(find.text('推荐歌单'), findsOneWidget);
 
-    // Find PageView
     final pageViewFinder = find.byKey(const Key('home_tabs_page_view'));
     expect(pageViewFinder, findsOneWidget);
     final pageView = tester.widget<PageView>(pageViewFinder);
     expect(pageView.controller?.page, 0.0);
+    // 产品已改为分区只走页签点击（横向手势留给整页「首页↔我的」切换）。
+    expect(pageView.physics, isA<NeverScrollableScrollPhysics>());
 
-    // Swipe left on non-horizontal area (e.g. the section title '推荐歌单')
-    await tester.drag(find.text('推荐歌单'), const Offset(-300, 0));
+    await tester.drag(pageViewFinder, const Offset(-300, 0));
     await tester.pumpAndSettle();
+    expect(pageView.controller?.page, 0.0);
 
-    // Now PageView has transitioned to page 1: 排行榜
-    expect(pageView.controller?.page, 1.0);
-    expect(find.byType(RankPage), findsOneWidget);
-
-    // Swipe left again to switch to page 2: 电台
-    await tester.drag(find.byType(RankPage), const Offset(-300, 0));
+    // 切分区走页签点击
+    await tester.tap(find.byKey(const ValueKey('section_tab_1')));
     await tester.pumpAndSettle();
-
-    expect(pageView.controller?.page, 2.0);
-
-    // Swipe right to switch back to page 1: 排行榜
-    await tester.drag(pageViewFinder, const Offset(300, 0));
-    await tester.pumpAndSettle();
-
     expect(pageView.controller?.page, 1.0);
     expect(find.byType(RankPage), findsOneWidget);
   });

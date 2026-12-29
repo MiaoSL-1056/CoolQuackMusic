@@ -3,11 +3,8 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../adapter/audio_source_adapter.dart';
-import '../bilibili/bilibili_source.dart';
 import '../hoilai/hoilai_source.dart';
 import '../ui/hoilai_login_page.dart';
 import '../manager/source_manager.dart';
@@ -25,7 +22,6 @@ class SourceManagerPage extends StatefulWidget {
 
 class _SourceManagerPageState extends State<SourceManagerPage> {
   final _manager = SourceManager.instance;
-  bool _importing = false;
 
   @override
   void initState() {
@@ -83,7 +79,7 @@ class _SourceManagerPageState extends State<SourceManagerPage> {
               enabled: _manager.isEnabled(adapter.sourceId),
               onToggle: (v) => _manager.setEnabled(adapter.sourceId, v),
               onDelete: () => _manager.remove(adapter.sourceId),
-              onEditKey: _editBiliKey,
+              onRetry: () => _reinitialize(adapter.sourceId),
               onLoginHoilai: _loginHoilai,
             ),
           const SizedBox(height: 12),
@@ -128,17 +124,14 @@ class _SourceManagerPageState extends State<SourceManagerPage> {
     );
     final resolvedUrl = url == '#confirm#' ? controller.text.trim() : url;
     if (resolvedUrl == null || resolvedUrl.isEmpty) return;
-    if (resolvedUrl == null || resolvedUrl.isEmpty) return;
-    setState(() => _importing = true);
+    if (resolvedUrl.isEmpty) return;
     try {
       final script = await _downloadScript(resolvedUrl);
       final error = await _manager.registerScript(script: script);
       if (!mounted) return;
-      setState(() => _importing = false);
       _toast(error ?? '导入成功');
     } catch (e) {
       if (!mounted) return;
-      setState(() => _importing = false);
       _toast('下载失败：$e');
     }
   }
@@ -209,56 +202,13 @@ class _SourceManagerPageState extends State<SourceManagerPage> {
     }
   }
 
-  /// B 站访问密钥：输入框 + 「获取密钥」跳转。
-  Future<void> _editBiliKey() async {
-    final controller = TextEditingController(text: BilibiliSource.accessKey);
-    final result = await showCoolRoundedDialog<String>(
-      context: context,
-      title: 'B站访问密钥',
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          TextField(
-            controller: controller,
-            autofocus: true,
-            decoration: const InputDecoration(
-              hintText: 'wisp-xxxxxxxxxxxxxxxx',
-            ),
-          ),
-          const SizedBox(height: 12),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: () async {
-                final uri = Uri.parse(
-                  'https://miaosl-1056.github.io/pw/blm.html',
-                );
-                await launchUrl(uri, mode: LaunchMode.externalApplication);
-              },
-              icon: const Icon(Icons.open_in_new, size: 18),
-              label: const Text('获取密钥'),
-            ),
-          ),
-        ],
-      ),
-      actions: const [
-        CoolDialogActionSpec<String>(label: '取消', value: null),
-        CoolDialogActionSpec<String>(
-          label: '保存',
-          value: '#confirm#',
-          primary: true,
-        ),
-      ],
-    );
-    final resolvedKey = result == '#confirm#' ? controller.text.trim() : result;
-    if (resolvedKey == null) return;
-    await BilibiliSource.saveAccessKey(resolvedKey);
-    // 重新初始化以带上新密钥。
-    await _manager.reinitialize(SourceId.bilibili);
-    if (mounted) {
-      _toast(resolvedKey.isEmpty ? '已清除密钥' : '密钥已保存');
-    }
+  Future<void> _reinitialize(String sourceId) async {
+    _toast('正在重新检测音源…');
+    await _manager.reinitialize(sourceId);
+    if (!mounted) return;
+    final adapter = _manager.registry.byId(sourceId);
+    final ok = adapter?.health == SourceHealth.ready;
+    _toast(ok ? '音源已恢复可用' : '音源仍不可用，请检查网络后重试');
   }
 
   Future<void> _loginHoilai() async {
@@ -283,7 +233,7 @@ class _SourceTile extends StatelessWidget {
     required this.enabled,
     required this.onToggle,
     required this.onDelete,
-    required this.onEditKey,
+    required this.onRetry,
     required this.onLoginHoilai,
   });
 
@@ -292,8 +242,8 @@ class _SourceTile extends StatelessWidget {
   final ValueChanged<bool> onToggle;
   final VoidCallback onDelete;
 
-  /// 设置访问密钥（仅 B 站源使用）。
-  final VoidCallback onEditKey;
+  /// 重新初始化/检测该音源。
+  final VoidCallback onRetry;
 
   /// 花濑音乐登录。
   final VoidCallback onLoginHoilai;
@@ -392,22 +342,20 @@ class _SourceTile extends StatelessWidget {
               ],
             ),
           ],
-          // B站源需要访问密钥。
+          // B站源直连官方接口，无需密钥；初始化失败时可手动重新检测。
           if (adapter.sourceId == SourceId.bilibili) ...[
             const SizedBox(height: 10),
             Row(
               children: [
                 Expanded(
                   child: Text(
-                    BilibiliSource.accessKey.isEmpty ? '未设置访问密钥' : '密钥已设置',
+                    '直连 B站官方接口（无需访问密钥）',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: BilibiliSource.accessKey.isEmpty
-                          ? scheme.error
-                          : scheme.onSurfaceVariant,
+                      color: scheme.onSurfaceVariant,
                     ),
                   ),
                 ),
-                TextButton(onPressed: onEditKey, child: const Text('设置密钥')),
+                TextButton(onPressed: onRetry, child: const Text('重新检测')),
               ],
             ),
           ],

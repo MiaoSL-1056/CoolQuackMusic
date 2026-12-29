@@ -726,7 +726,10 @@ class _DesktopContent extends StatelessWidget {
               theme: theme,
               downloads: downloads,
               localMusic: localMusic,
-              sectionIndex: homeTabProvider(),
+              // homeTab 是 0 基（0=推荐/1=排行榜/2=电台），而 HomePage 的
+              // sectionIndex 约定是 shellIndex（0=我的，1/2/3=分区+1）。
+              // 此前直接传 0 基值：侧栏点「电台」实际落到排行榜（错位一档）。
+              sectionIndex: homeTabProvider() + 1,
               onTabSwitch: onHomeTabSwitch,
             ),
             LibraryPage(

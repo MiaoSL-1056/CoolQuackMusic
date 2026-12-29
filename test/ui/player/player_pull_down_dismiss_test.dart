@@ -9,7 +9,7 @@ import 'package:shiyin_music/models/music_models.dart';
 import 'package:shiyin_music/services/music_api.dart';
 import 'package:shiyin_music/ui/form_factor.dart';
 import 'package:shiyin_music/ui/pages/player_page.dart';
-import 'package:shiyin_music/ui/player/player_top_bar.dart';
+import 'package:shiyin_music/ui/theme/squircle.dart';
 import 'package:shiyin_music/ui/widgets/artwork.dart';
 
 class _FakeApi implements MusicApi {
@@ -218,7 +218,7 @@ void main() {
 
       final clipFinder = find.byKey(const Key('player_body_dismiss_clip'));
       expect(clipFinder, findsOneWidget);
-      final ClipRRect clip = tester.widget(clipFinder);
+      final CqClipRRect clip = tester.widget(clipFinder);
       final borderRadius = clip.borderRadius as BorderRadius;
       expect(borderRadius.topLeft, equals(Radius.zero));
       expect(borderRadius.topRight, equals(Radius.zero));
@@ -242,7 +242,7 @@ void main() {
       expect(transform.transform.getTranslation().y, closeTo(50.0, 1.0));
 
       final clipFinder = find.byKey(const Key('player_body_dismiss_clip'));
-      final ClipRRect clip = tester.widget(clipFinder);
+      final CqClipRRect clip = tester.widget(clipFinder);
       final borderRadius = clip.borderRadius as BorderRadius;
       expect(borderRadius.topLeft, equals(const Radius.circular(28.0)));
       expect(borderRadius.topRight, equals(const Radius.circular(28.0)));
@@ -278,7 +278,7 @@ void main() {
       expect(transform.transform.getTranslation().y, equals(0.0));
 
       final clipFinder = find.byKey(const Key('player_body_dismiss_clip'));
-      final ClipRRect clip = tester.widget(clipFinder);
+      final CqClipRRect clip = tester.widget(clipFinder);
       final borderRadius = clip.borderRadius as BorderRadius;
       expect(borderRadius.topLeft, equals(Radius.zero));
       expect(borderRadius.topRight, equals(Radius.zero));
@@ -303,7 +303,7 @@ void main() {
       expect(transform.transform.getTranslation().y, closeTo(50.0, 1.0));
 
       final clipFinder = find.byKey(const Key('player_body_dismiss_clip'));
-      final ClipRRect clip = tester.widget(clipFinder);
+      final CqClipRRect clip = tester.widget(clipFinder);
       final borderRadius = clip.borderRadius as BorderRadius;
       expect(borderRadius.topLeft, equals(const Radius.circular(28.0)));
       expect(borderRadius.topRight, equals(const Radius.circular(28.0)));
@@ -428,7 +428,7 @@ void main() {
 
       // 顶部圆角也保持为 0
       final clipFinder = find.byKey(const Key('player_body_dismiss_clip'));
-      final ClipRRect clip = tester.widget(clipFinder);
+      final CqClipRRect clip = tester.widget(clipFinder);
       final borderRadius = clip.borderRadius as BorderRadius;
       expect(borderRadius.topLeft, equals(Radius.zero));
       expect(borderRadius.topRight, equals(Radius.zero));

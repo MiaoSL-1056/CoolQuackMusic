@@ -8,8 +8,8 @@ void main() {
     test('亮色与暗色主题均注入 10px (AppRadius.sheet) 优雅圆角，替代 M3 默认 28px', () {
       for (final theme in [AppTheme.light(), AppTheme.dark()]) {
         final sheetTheme = theme.bottomSheetTheme;
-        expect(sheetTheme.shape, isA<RoundedRectangleBorder>());
-        final shape = sheetTheme.shape! as RoundedRectangleBorder;
+        expect(sheetTheme.shape, isA<RoundedSuperellipseBorder>());
+        final shape = sheetTheme.shape! as RoundedSuperellipseBorder;
         final borderRadius = shape.borderRadius as BorderRadius;
         expect(borderRadius.topLeft, const Radius.circular(AppRadius.sheet));
         expect(borderRadius.topRight, const Radius.circular(AppRadius.sheet));
@@ -51,7 +51,7 @@ void main() {
       );
       expect(materialFinder, findsWidgets);
       final material = tester.widget<Material>(materialFinder.first);
-      final shape = material.shape as RoundedRectangleBorder;
+      final shape = material.shape as RoundedSuperellipseBorder;
       final borderRadius = shape.borderRadius as BorderRadius;
       expect(borderRadius.topLeft, const Radius.circular(AppRadius.sheet));
       expect(borderRadius.topRight, const Radius.circular(AppRadius.sheet));

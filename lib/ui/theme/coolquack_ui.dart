@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../controllers/theme_controller.dart';
 
 
 /// CoolQuack 主题可用的鸭子图标（文件名见 lib/assets/coolquack/）。
@@ -30,13 +29,6 @@ enum CqIconKind {
   btnDownload,
   queue,
 }
-
-String _assetOf(CqIconKind kind) => switch (kind) {
-      CqIconKind.addPlaylist => 'add_playlist',
-      CqIconKind.btnLike => 'btn_like',
-      CqIconKind.btnDownload => 'btn_download',
-      _ => kind.name,
-    };
 
 /// 默认唱片/封面图（图二）。
 const cqDefaultCoverAsset = 'lib/assets/default_cover.jpg';

@@ -289,22 +289,31 @@ class Controls extends StatelessWidget {
         // 不设下限：分栏版式在 480x320 这类极窄车机窗口里右栏只有 ~230dp，
         // 原先的 .5 下限会把这一排锁在 264dp，反而制造 34dp 溢出。宁可极端
         // 窄屏上按钮更小，也不能溢出。
+        //
+        // 公式必须与实际按钮尺寸用同一组基数：此前用写死的 56/72/96 估算，
+        // 而真实边缘键是 64、切歌 80、播放 104，且居中布局两侧各只有一半
+        // 剩余宽度 → 800x480 @ 字体 1.3 时右侧「喜欢+队列」溢出 19dp。
+        final edgeBase =
+            (dense ? 34.0 : (isCar ? 64.0 : 48.0)) * sideScale;
+        final skipBase = dense ? 42.0 : (isCar ? 80.0 : 64.0);
+        final playBase = dense ? 58.0 : (isCar ? 104.0 : 80.0);
+        final gapBase = dense
+            ? 3.0
+            : (isCar ? 24.0 : (compact ? 5.0 : 9.0));
         final carNeededWidth = centeredTransport
             // 中间：上一首 + 间隙 + 播放 + 间隙 + 下一首。
-            ? (72.0 + 24.0 + 96.0 + 24.0 + 72.0) +
+            ? (skipBase * 2 + playBase + gapBase * 2) +
                   // 两侧各分一半剩余宽度，取更宽的一侧（右侧多了收藏）。
                   2.0 *
-                      ((showLike ? 56.0 * sideScale + 24.0 : 0.0) +
-                          56.0 * sideScale)
-            : (showLike ? 56.0 : 0.0) +
-                  56.0 +
-                  72.0 +
-                  96.0 +
-                  72.0 +
-                  56.0 +
-                  24.0 * (showLike ? 5 : 4);
-        final carFit = !isCar ||
-                !constraints.maxWidth.isFinite ||
+                      ((showLike ? edgeBase + gapBase + edgeBase : edgeBase))
+            : edgeBase * 2 +
+                  skipBase * 2 +
+                  playBase +
+                  gapBase * (showLike ? 5 : 4) +
+                  (showLike ? edgeBase : 0.0);
+        // 非车机也同样按可用宽度等比缩：360dp 宽的小屏（海报页 short 模式）
+        // 控制行本来就会差 4dp 溢出，等比微缩一档塞下，比挤断换行好。
+        final carFit = !constraints.maxWidth.isFinite ||
                 constraints.maxWidth >= carNeededWidth
             ? 1.0
             : (constraints.maxWidth / carNeededWidth).clamp(0.0, 1.0);

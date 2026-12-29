@@ -166,6 +166,11 @@ void main() {
     expect(find.text('3 首'), findsOneWidget);
     expect(find.text('测试歌曲2'), findsOneWidget);
     expect(find.byIcon(Icons.equalizer_rounded), findsOneWidget);
-    expect(_sheetPosition(tester).pixels, 0.0);
+    // 播放队列弹层最高 45% 屏高：3 行列表刚好多出十几 dp 滚动量，
+    // 定位后只需保证当前行完整可见（旧版弹层更高时不发生滚动）。
+    final rowRect = tester.getRect(find.text('测试歌曲2'));
+    final listRect = tester.getRect(find.byType(ListView));
+    expect(rowRect.top, greaterThanOrEqualTo(listRect.top - 1));
+    expect(rowRect.bottom, lessThanOrEqualTo(listRect.bottom + 1));
   });
 }

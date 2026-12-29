@@ -133,7 +133,7 @@ void main() {
     test('瓦片副标题拼出当前三项', () {
       expect(
         lyricAppearanceSummary(LyricAppearance.defaults),
-        '标准 · 向左 · 行距标准',
+        '标准  向左  行距标准',
       );
       expect(
         lyricAppearanceSummary(
@@ -143,7 +143,7 @@ void main() {
             lineSpacing: LyricLineSpacing.loose,
           ),
         ),
-        '更细 · 居中 · 行距宽松',
+        '更细  居中  行距宽松',
       );
     });
 

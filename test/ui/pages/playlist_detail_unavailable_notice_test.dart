@@ -185,8 +185,8 @@ void main() {
       find.text('16 首歌曲已下架或暂无版权，未在列表中显示'),
       findsOneWidget,
     );
-    // 顶部元信息仍显示服务端总数 530（与「我的」页收藏卡片一致）。
-    expect(find.textContaining('530 首'), findsWidgets);
+    // 列表只展示可播放曲目：头部数量显示可播放条数（514），不再显示 530。
+    expect(find.textContaining('530 首'), findsNothing);
   });
 
   testWidgets('count 与可播放条数相等时不出现多余提示', (tester) async {

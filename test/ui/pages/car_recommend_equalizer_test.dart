@@ -214,6 +214,7 @@ void main() {
 
     // M3 重构后车机走统一顶栏布局，均衡器不再单独挂在车机头部；
     // 这里验证「刷新在途」这一状态契约（可见性由桌面/移动分支覆盖）。
+    // ignore: invalid_use_of_protected_member
     expect(st.showRefreshEqualizer, isTrue);
   });
 }

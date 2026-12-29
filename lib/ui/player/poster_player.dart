@@ -21,6 +21,7 @@ import '../widgets/toast.dart';
 import 'lyric_views.dart';
 import 'player_comment_button.dart';
 import 'player_controls.dart';
+import 'player_cover_hero.dart';
 import '../widgets/cover_download.dart';
 
 class PosterPlayerPage extends StatefulWidget {
@@ -133,9 +134,21 @@ class _PosterPlayerPageState extends State<PosterPlayerPage>
               title: widget.song.title,
             ),
             child: showVideo
-                ? BilibiliVideoBox(song: biliSong!)
+                ? BilibiliVideoBox(song: biliSong)
                 : Hero(
-                    tag: 'player_cover',
+                    tag: kPlayerCoverHeroTag,
+                    // 飞行期间始终按当前尺寸渲染高清封面，圆角在底栏圆形
+                    // 与播放页圆角之间连续插值（避免低清放大/形状突变）。
+                    flightShuttleBuilder:
+                        (flightContext, animation, direction, fromContext, toContext) =>
+                            buildPlayerCoverFlightShuttle(
+                              flightContext,
+                              animation,
+                              direction,
+                              fromContext,
+                              toContext,
+                              widget.song.coverUrl,
+                            ),
                     child: Artwork(
                       url: widget.song.coverUrl,
                       size: double.infinity,

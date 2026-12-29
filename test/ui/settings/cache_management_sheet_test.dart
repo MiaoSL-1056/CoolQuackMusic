@@ -257,7 +257,7 @@ void main() {
 
       // 错误 Toast 3 秒后自动消失：pump 完计时器与退场动画，
       // 避免测试结束时留下 pending timer。
-      await tester.pump(const Duration(seconds: 3));
+      await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
       expect(find.text('复制失败，请稍后重试'), findsNothing);
     });
@@ -436,7 +436,7 @@ void main() {
       expect(find.textContaining('1 个扩展名已纠正'), findsOneWidget);
 
       // 收尾：pump 掉 Toast 计时器与退场动画，避免留下 pending timer。
-      await tester.pump(const Duration(seconds: 3));
+      await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
     });
   });

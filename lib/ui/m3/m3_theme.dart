@@ -5,7 +5,6 @@ import '../theme/salt_tokens.dart';
 import '../theme/squircle.dart';
 
 import 'm3_tokens.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
 
 /// 仓库统一 M3 主题构造入口。
 ///

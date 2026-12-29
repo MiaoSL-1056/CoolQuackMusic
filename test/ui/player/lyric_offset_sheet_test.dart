@@ -148,7 +148,7 @@ const _resetIcon = Icons.restart_alt_rounded;
 
 /// 状态行：仅在已调偏移时出现，短读数 + 记忆提示。
 String _status(Duration offset) =>
-    '${PlayerLyricOffsetLogic.formatSigned(offset)} · 已为本首歌记忆';
+    '${PlayerLyricOffsetLogic.formatSigned(offset)}  已为本首歌记忆';
 
 void main() {
   group('LyricOffsetControl', () {
@@ -359,7 +359,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('调整歌词进度'), findsOneWidget);
-      expect(find.text('林志炫 · 单身情歌'), findsOneWidget);
+      expect(find.text('林志炫  单身情歌'), findsOneWidget);
       expect(find.byIcon(_minusIcon), findsOneWidget);
       expect(find.byIcon(_resetIcon), findsOneWidget);
       expect(find.byIcon(_addIcon), findsOneWidget);

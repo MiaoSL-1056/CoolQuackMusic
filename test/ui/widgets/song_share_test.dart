@@ -195,7 +195,7 @@ void main() {
       expect(find.text('已复制歌曲分享信息到剪贴板'), findsOneWidget);
 
       // 走完 2 秒自动消失动画，避免测试结束时留下未触发的 Timer。
-      await tester.pump(const Duration(seconds: 2));
+      await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
       expect(find.text('已复制歌曲分享信息到剪贴板'), findsNothing);
     });
@@ -232,7 +232,7 @@ void main() {
 
       // 错误 Toast 3 秒后自动消失：pump 完计时器与退场动画，
       // 避免测试结束时留下 pending timer。
-      await tester.pump(const Duration(seconds: 3));
+      await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
       expect(find.text('复制失败，请稍后重试'), findsNothing);
     });

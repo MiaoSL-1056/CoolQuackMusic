@@ -995,7 +995,7 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
                       // 必须使用包装后的 child（输入方式 + CoolQuack 背景 +
                       // 玻璃开关 scope）；此前误传 routeChild 导致这些包装
                       // 全部失效，背景回退成系统窗口的纯黑色。
-                      child: child!,
+                      child: child,
                     ),
                   ),
                 ),

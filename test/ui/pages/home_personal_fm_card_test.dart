@@ -254,7 +254,9 @@ void main() {
 
     // 不应该出现「正在开启私人 FM…」的转圈态文案。
     expect(find.text('正在开启私人 FM…'), findsNothing);
-    expect(find.text('私人 FM 播放中 · 点击暂停'), findsOneWidget);
+    // 新卡片：标题固定，副标题显示当前 FM 歌曲名（旧「播放中 · 点击暂停」提示条已随重构移除）。
+    expect(find.text('今日份的音乐推荐！'), findsOneWidget);
+    expect(find.text('歌曲_0'), findsWidgets);
 
     await tester.tap(cardPlayButton());
     await tester.pump();

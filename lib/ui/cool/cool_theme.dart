@@ -174,8 +174,14 @@ class _CqPageTransitionsBuilder extends PageTransitionsBuilder {
         final enter = Curves.easeOutCubic.transform(
           animation.value.clamp(0.0, 1.0),
         );
+        // 用动画状态而不是「值接近 1/0」判定转场：pop 刚启动的第一帧
+        // animation.value 仍是 1.0（还没 tick），旧判定会以为已静止而
+        // 撤掉背景层——透明页面这一刻会把下方页面透出来闪一下。
         final transitioning =
-            animation.value < 0.999 || secondaryAnimation.value > 0.001;
+            animation.status == AnimationStatus.forward ||
+            animation.status == AnimationStatus.reverse ||
+            secondaryAnimation.status == AnimationStatus.forward ||
+            secondaryAnimation.status == AnimationStatus.reverse;
         return Stack(
           fit: StackFit.expand,
           children: [

@@ -78,13 +78,11 @@ class _M3GlobalSearchBarState extends State<M3GlobalSearchBar>
     reverseCurve: Curves.easeInOutCubic,
   );
 
-  bool _ownsController = false;
   bool _hasText = false;
 
   @override
   void initState() {
     super.initState();
-    _ownsController = widget._input && widget.controller == null;
     widget.controller?.addListener(_syncText);
     _hasText = widget.controller?.text.isNotEmpty ?? false;
   }
@@ -157,20 +155,24 @@ class _M3GlobalSearchBarState extends State<M3GlobalSearchBar>
                 if (widget.onIdentify != null) ...[
                   const SizedBox(width: 5),
                   // 圆形主题色底 + 内部音符与弯声波（听歌识曲，非搜索按钮）。
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: widget.onIdentify,
-                    child: Container(
-                      width: 38,
-                      height: 38,
-                      decoration: CqSquircleDecoration(
-                        color: scheme.primary,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.music_note,
-                        size: 22,
-                        color: scheme.onPrimary,
+                  // 包一层 Tooltip：长按提示 + 读屏语义（按钮本身无文字）。
+                  Tooltip(
+                    message: '听歌识曲',
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: widget.onIdentify,
+                      child: Container(
+                        width: 38,
+                        height: 38,
+                        decoration: CqSquircleDecoration(
+                          color: scheme.primary,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.music_note,
+                          size: 22,
+                          color: scheme.onPrimary,
+                        ),
                       ),
                     ),
                   ),

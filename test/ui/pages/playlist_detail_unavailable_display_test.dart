@@ -281,7 +281,7 @@ void main() {
     );
 
     // 等 Toast 自动消失，避免测试结束时留下未完成 Timer。
-    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
   });
 

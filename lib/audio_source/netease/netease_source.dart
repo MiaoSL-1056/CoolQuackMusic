@@ -25,7 +25,6 @@ class NeteaseSource implements AudioSourceAdapter {
 
   final _client = HttpClient();
   SourceHealth _health = SourceHealth.unknown;
-  String? _lastError;
 
   @override
   SourceHealth get health => _health;
@@ -58,7 +57,6 @@ class NeteaseSource implements AudioSourceAdapter {
       final songs = (data is Map ? data['result'] : null)?['songs'];
       _health = songs is List ? SourceHealth.ready : SourceHealth.failed;
     } catch (e) {
-      _lastError = '$e';
       _health = SourceHealth.failed;
     }
   }
@@ -93,7 +91,7 @@ class NeteaseSource implements AudioSourceAdapter {
         album: albumMap?['name']?.toString() ?? '',
         sourceId: sourceId,
         coverUrl:
-            albumMap?['picUrl']?.toString()?.replaceFirst('http://', 'https://') ??
+            albumMap?['picUrl']?.toString().replaceFirst('http://', 'https://') ??
             covers['${e['id']}'],
         duration: e['duration'] is int
             ? Duration(milliseconds: e['duration'])

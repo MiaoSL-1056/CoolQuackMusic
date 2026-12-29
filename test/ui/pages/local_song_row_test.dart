@@ -124,8 +124,8 @@ void main() {
       expect(player.addedToQueue, [_song]);
       expect(find.text('已设为下一首播放'), findsOneWidget);
 
-      // 等全局 Toast 的 2s 消失计时器走完，否则测试结束时留有 pending timer。
-      await tester.pump(const Duration(seconds: 3));
+      // 等全局 Toast 的 4s 消失计时器走完，否则测试结束时留有 pending timer。
+      await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
     });
 

@@ -102,7 +102,7 @@ void main() {
       final cards = await api.recommendedSongCards();
 
       expect(cards.first.description, '第1组推荐语');
-      expect(cards.first.songSummary, '歌曲1 · 歌手1');
+      expect(cards.first.songSummary, '歌曲1  歌手1');
     });
 
     test('某组抛错：其余组正常返回，不向上抛出', () async {

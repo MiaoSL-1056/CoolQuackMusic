@@ -8,8 +8,6 @@ import 'package:shiyin_music/models/music_models.dart';
 import 'package:shiyin_music/ui/form_factor.dart';
 import 'package:shiyin_music/ui/pages/player_page.dart';
 import 'package:shiyin_music/ui/player/lyric_views.dart';
-import 'package:shiyin_music/ui/player/player_controls.dart';
-import 'package:shiyin_music/ui/player/player_top_bar.dart';
 import 'package:shiyin_music/ui/player/immersive_car_player.dart';
 import 'package:shiyin_music/ui/player/poster_player.dart';
 
@@ -188,11 +186,17 @@ void main() {
       // ArtworkBackground 有一个无限循环的动画，单步 pump 推进
       await tester.pump(const Duration(milliseconds: 100));
 
-      // M3：页签在底部 SegmentedButton，选中项 = 封面页（0）。
-      final indicatorFinder = find.byType(SegmentedButton<int>);
-      expect(indicatorFinder, findsOneWidget);
-      final indicator = tester.widget<SegmentedButton<int>>(indicatorFinder);
-      expect(indicator.selected, {0});
+      // 底部页签指示器：一长一短两个点（当前页宽 18，另一页宽 6）。
+      double dotWidth(int i) =>
+          (tester
+                  .widget<AnimatedContainer>(
+                    find.byKey(ValueKey('player_page_indicator_$i')),
+                  )
+                  .constraints
+                  ?.maxWidth ??
+              0);
+      expect(dotWidth(0), 18);
+      expect(dotWidth(1), 6);
 
       // 验证默认处于封面页 (PosterPlayerPage)，且位于可见区域
       expect(find.byType(PosterPlayerPage), findsOneWidget);
@@ -200,8 +204,6 @@ void main() {
       // carPlayerLayout 设成沉浸，也仍走原来的海报/歌词翻页。
       expect(find.byType(ImmersiveCarPlayerContent), findsNothing);
 
-      // 旧的顶部圆点指示器已由底部 M3 SegmentedButton 替代
-      expect(find.byType(SegmentedButton<int>), findsOneWidget);
 
       // 向左滑动（手指从右滑向左 Offset(-300, 0)，进入右侧 Page 1 歌词页）
       await tester.drag(find.byType(PageView), const Offset(-300, 0));
@@ -210,9 +212,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
 
       // 验证指示器更新为 currentPage = 1（左短右长：代表歌词页）
-      final updatedIndicator =
-          tester.widget<SegmentedButton<int>>(find.byType(SegmentedButton<int>));
-      expect(updatedIndicator.selected, {1});
+      expect(dotWidth(0), 6);
+      expect(dotWidth(1), 18);
 
       // 验证当前显示为歌词页 (LyricPlayerPage)
       expect(find.byType(LyricPlayerPage), findsOneWidget);
@@ -248,10 +249,15 @@ void main() {
         await tester.pump(const Duration(milliseconds: 25));
       }
 
-      // 指示器应更新为 1
-      final updatedIndicator =
-          tester.widget<SegmentedButton<int>>(find.byType(SegmentedButton<int>));
-      expect(updatedIndicator.selected, {1});
+      // 指示器应更新为 1（第一个点变短、第二个点变长）
+      final firstDot = tester.widget<AnimatedContainer>(
+        find.byKey(const ValueKey('player_page_indicator_0')),
+      );
+      final secondDot = tester.widget<AnimatedContainer>(
+        find.byKey(const ValueKey('player_page_indicator_1')),
+      );
+      expect(firstDot.constraints?.maxWidth ?? 0, 6);
+      expect(secondDot.constraints?.maxWidth ?? 0, 18);
       expect(find.byType(LyricPlayerPage), findsOneWidget);
     });
   });

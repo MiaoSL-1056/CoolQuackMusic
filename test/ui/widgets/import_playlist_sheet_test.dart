@@ -186,7 +186,7 @@ void main() {
     await _parse(tester, 'https://y.qq.com/n/ryqq/playlist/123');
 
     // 已解析：平台/歌单名/曲目数 + 默认选中「新建歌单」并带出名称。
-    expect(find.text('2 首曲目 · QQ 音乐'), findsOneWidget);
+    expect(find.text('2 首曲目  QQ 音乐'), findsOneWidget);
     expect(find.text('新建歌单'), findsOneWidget);
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, '测试歌单');
 
@@ -202,7 +202,7 @@ void main() {
     expect(auth.refreshes, 1);
     expect(find.text('导入完成'), findsOneWidget);
     expect(find.text('已处理 2/2 首'), findsOneWidget);
-    expect(find.text('新增 2 · 已存在 0 · 未匹配 0 · 失败 0'), findsOneWidget);
+    expect(find.text('新增 2  已存在 0  未匹配 0  失败 0'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -231,7 +231,7 @@ void main() {
     expect(api.playlistSongsIds, ['global-old']);
     expect(api.requestedListIds, ['local-old']);
     expect(api.added.map((song) => song.hash), ['HASH2']);
-    expect(find.text('新增 1 · 已存在 1 · 未匹配 0 · 失败 0'), findsOneWidget);
+    expect(find.text('新增 1  已存在 1  未匹配 0  失败 0'), findsOneWidget);
   });
 
   testWidgets('未登录时提示先登录，且开始导入被禁用（不执行写操作）', (tester) async {
@@ -287,7 +287,7 @@ void main() {
     await tester.tap(find.text('开始导入'));
     await tester.pumpAndSettle();
 
-    expect(find.text('新增 1 · 已存在 0 · 未匹配 1 · 失败 0'), findsOneWidget);
+    expect(find.text('新增 1  已存在 0  未匹配 1  失败 0'), findsOneWidget);
     expect(find.text('未匹配的歌曲（1）'), findsOneWidget);
     // 折叠时不渲染清单内容。
     expect(find.textContaining('无名氏 - 找不到的歌'), findsNothing);
@@ -314,7 +314,7 @@ void main() {
     search.complete(const [_firstCandidate]);
     await tester.pumpAndSettle();
     expect(find.text('已停止导入'), findsOneWidget);
-    expect(find.text('新增 0 · 已存在 0 · 未匹配 0 · 失败 0'), findsOneWidget);
+    expect(find.text('新增 0  已存在 0  未匹配 0  失败 0'), findsOneWidget);
     expect(api.added, isEmpty);
   });
 
@@ -326,7 +326,7 @@ void main() {
 
     await tester.tap(find.text('开始导入'));
     await tester.pumpAndSettle();
-    expect(find.text('新增 0 · 已存在 0 · 未匹配 0 · 失败 2'), findsOneWidget);
+    expect(find.text('新增 0  已存在 0  未匹配 0  失败 2'), findsOneWidget);
     expect(find.text('重新导入（跳过已有歌曲）'), findsOneWidget);
 
     // 修复写入后重新导入：已成功的部分不会重复（本次全部失败，两首重新写入）。
@@ -334,6 +334,6 @@ void main() {
     await tester.tap(find.text('重新导入（跳过已有歌曲）'));
     await tester.pumpAndSettle();
     expect(api.added.map((song) => song.hash), ['HASH', 'HASH2']);
-    expect(find.text('新增 2 · 已存在 0 · 未匹配 0 · 失败 0'), findsOneWidget);
+    expect(find.text('新增 2  已存在 0  未匹配 0  失败 0'), findsOneWidget);
   });
 }

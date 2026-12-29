@@ -119,10 +119,6 @@ void main() {
     expect(hintFinder, findsOneWidget);
     final hintRect = tester.getRect(hintFinder);
 
-    // 全局搜索框本体即输入框容器。
-    // 垂直居中基准：组件内 TextField 的外框（整条胶囊含按钮，不能用它）。
-    final containerRect = tester.getRect(find.byType(M3GlobalSearchBar));
-
     final inputDecoratorFinder = find.byType(InputDecorator);
     expect(inputDecoratorFinder, findsOneWidget);
 
@@ -315,7 +311,6 @@ void main() {
     final api = _RecordingMusicApi();
     await pumpSearchPage(tester, api);
 
-    final field = tester.widget<TextField>(find.byType(TextField));
     await tester.tap(find.byType(TextField));
     await tester.pump();
 

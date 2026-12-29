@@ -250,7 +250,7 @@ void main() {
       // 1280x800 下菜单行会落到首屏外（真机用户上滑后再点），先滚出来。
       await tester.ensureVisible(find.text('歌词翻译'));
       await tester.pumpAndSettle();
-      expect(find.text('翻译已开启 · 点击关闭'), findsOneWidget);
+      expect(find.text('翻译已开启  点击关闭'), findsOneWidget);
 
       await tester.tap(find.text('歌词翻译'));
       await tester.pumpAndSettle();
@@ -261,9 +261,9 @@ void main() {
       // 再开一次菜单：状态文案随开关翻转，证明设置回流到了页面状态。
       await tester.tap(find.byTooltip('更多'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('翻译已关闭 · 点击开启'));
+      await tester.ensureVisible(find.text('翻译已关闭  点击开启'));
       await tester.pumpAndSettle();
-      expect(find.text('翻译已关闭 · 点击开启'), findsOneWidget);
+      expect(find.text('翻译已关闭  点击开启'), findsOneWidget);
     });
 
     testWidgets('车机横屏：菜单里可开「音」并落盘', (tester) async {
@@ -283,7 +283,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('歌词音译'));
       await tester.pumpAndSettle();
-      expect(find.text('音译已开启 · 点击关闭'), findsOneWidget);
+      expect(find.text('音译已开启  点击关闭'), findsOneWidget);
     });
 
     testWidgets('车机模式（左侧滑入面板）：译/音行同样落在面板里', (tester) async {

@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_qjs_next/flutter_qjs.dart';
 
 /// 单个音源的 JS 运行时封装。

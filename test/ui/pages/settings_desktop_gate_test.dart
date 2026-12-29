@@ -11,6 +11,7 @@ import 'package:shiyin_music/services/music_api.dart';
 import 'package:shiyin_music/services/status_bar_lyrics_service.dart';
 import 'package:shiyin_music/services/vip_background_task.dart';
 import 'package:shiyin_music/ui/form_factor.dart';
+import 'package:shiyin_music/ui/background_crop.dart';
 import 'package:shiyin_music/ui/pages/settings_page.dart';
 import 'package:shiyin_music/ui/widgets/toast.dart';
 
@@ -116,8 +117,8 @@ void main() {
       expect(_autoStartSwitch(tester).value, isFalse);
       expect(find.text('设置开机自启失败'), findsOneWidget);
 
-      // 等 Toast 自动消失，避免测试结束仍挂 Timer。
-      await tester.pump(const Duration(seconds: 3));
+      // 等 Toast 自动消失（默认 4 秒），避免测试结束仍挂 Timer。
+      await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
     });
 
@@ -133,7 +134,7 @@ void main() {
       expect(_autoStartSwitch(tester).value, isFalse);
       expect(find.text('设置开机自启失败'), findsOneWidget);
 
-      await tester.pump(const Duration(seconds: 3));
+      await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
     });
   });
@@ -593,6 +594,52 @@ class _FakePlayer extends ChangeNotifier implements PlayerController {
 }
 
 class _FakeTheme extends ChangeNotifier implements ThemeController {
+
+
+  // CQ 主题开关读取该 getter（设置页描边/布局用它切分支）。
+  @override
+  bool get isCoolQuack => false;
+
+  @override
+  UiStyle get uiStyle => UiStyle.material;
+
+  @override
+  Future<void> setUiStyle(UiStyle style) async {}
+
+  @override
+  bool get googlePalette => false;
+
+  @override
+  Future<void> setGooglePalette(bool enabled) async {}
+
+  @override
+  bool get useSystemFont => false;
+
+  @override
+  String get appFont => 'sourceHan';
+
+  @override
+  bool get glassEnabled => true;
+
+  @override
+  BackgroundCrop get backgroundCrop => BackgroundCrop.center;
+
+  @override
+  bool get hasExplicitCarModeChoice => false;
+
+  @override
+  bool get automotiveDetectionPending => false;
+
+  // 设置页「显示热搜」开关（v2.0 新增 getter/setter，fake 需跟上）。
+  @override
+  bool showHotSearch = false;
+
+  @override
+  Future<void> setShowHotSearch(bool show) async {
+    showHotSearch = show;
+    notifyListeners();
+  }
+
   _FakeTheme({this.carModeEnabled = false, this.isAutomotiveDevice = false});
 
   // 外观模式/字数等 getter：页面与入口副标题读取。

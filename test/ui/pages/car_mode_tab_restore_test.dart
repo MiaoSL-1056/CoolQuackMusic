@@ -11,7 +11,6 @@ import 'package:shiyin_music/services/cache_service.dart';
 import 'package:shiyin_music/services/music_api.dart';
 import 'package:shiyin_music/ui/form_factor.dart';
 import 'package:shiyin_music/ui/pages/app_shell.dart';
-import 'package:shiyin_music/ui/pages/home_page.dart';
 import 'package:shiyin_music/ui/pages/library_page.dart';
 
 class _FakeMusicApi implements MusicApi {
@@ -284,9 +283,6 @@ void main() {
     final api = await _pumpCarShell(tester, theme);
     expect(carChip('推荐'), findsOneWidget);
 
-    HomePageState homeState() =>
-        tester.state<HomePageState>(find.byType(HomePage));
-
     // 下滑推荐页后点中当前推荐：回到顶部并刷新推荐流（含均衡器动画）
     // 车机分支首屏内容不足以滚动时跳过下滑步骤，直接验证「点中当前 tab 回顶刷新」。
     // 只取首页分区内的滚动视图（「我的」页并排常驻，byType 会命中它）。
@@ -388,8 +384,12 @@ void main() {
     LibraryPageState libState() =>
         tester.state<LibraryPageState>(find.byType(LibraryPage));
 
-    // 下滑我的页面
-    await tester.drag(find.text('我创建的歌单'), const Offset(0, -500));
+    // 下滑我的页面（分组 sliver 位于首屏之外，直接拖内部滚动视图）
+    final libScroll = find.descendant(
+      of: find.byType(LibraryPage),
+      matching: find.byType(CustomScrollView),
+    );
+    await tester.drag(libScroll.first, const Offset(0, -500));
     await tester.pumpAndSettle();
     expect(libState().isScrolled, isTrue);
 

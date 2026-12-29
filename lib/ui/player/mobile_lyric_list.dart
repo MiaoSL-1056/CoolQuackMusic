@@ -7,7 +7,6 @@ import 'package:flutter/scheduler.dart';
 import '../../controllers/player_controller.dart';
 import '../../models/music_models.dart';
 import 'lyric_line_motion.dart';
-import 'lyric_seek_pointer_button.dart';
 import 'lyric_views.dart';
 
 /// 移动端 QQ 音乐风格歌词列表组件：
@@ -478,14 +477,6 @@ class _MobileLyricListState extends State<MobileLyricList>
       builder: (context, constraints) {
         final viewportHeight = constraints.maxHeight;
         final targetY = viewportHeight * _focusFraction;
-        final defaultIdx = _activeLyricIndex.clamp(0, widget.lyrics.length - 1);
-        final currentFocusIdx = _focusedIndex ?? defaultIdx;
-        final focusedLine =
-            (_userHolding &&
-                currentFocusIdx >= 0 &&
-                currentFocusIdx < widget.lyrics.length)
-            ? widget.lyrics[currentFocusIdx]
-            : null;
 
         final content = Stack(
           children: [

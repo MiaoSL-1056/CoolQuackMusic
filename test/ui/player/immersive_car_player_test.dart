@@ -218,7 +218,7 @@ void main() {
       final title = tester.getRect(find.text('眼泪为你唱歌'));
       expect(title.top, greaterThan(cover.bottom - 1));
       // 副标题是「歌手 · 专辑」。
-      expect(find.text('Tank · Fighting!生存之道'), findsOneWidget);
+      expect(find.text('Tank  Fighting!生存之道'), findsOneWidget);
     });
 
     testWidgets('封面是方形大图，进度与控制压在封面下方（左栏）', (tester) async {
@@ -268,7 +268,8 @@ void main() {
       expect(queue.center.dx, greaterThan(like.center.dx));
 
       // 侧键比主控键小一档（不是和播放键同尺寸）。
-      expect(like.width, lessThan(50));
+      // 边缘键 = 64 × sideScale(0.8) = 51.2dp，小于主控键即可。
+      expect(like.width, lessThan(54));
       expect(like.width, lessThan(next.width));
     });
 
@@ -407,7 +408,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('歌词翻译'));
       await tester.pumpAndSettle();
-      expect(find.text('翻译已关闭 · 点击开启'), findsOneWidget);
+      expect(find.text('翻译已关闭  点击开启'), findsOneWidget);
     });
   });
 

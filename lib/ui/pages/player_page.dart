@@ -25,6 +25,7 @@ import '../player/player_top_bar.dart';
 import '../player/poster_player.dart';
 import '../widgets/horizontal_wheel_scroll.dart';
 import '../widgets/queue_sheet.dart';
+import '../player/player_route.dart';
 import '../widgets/toast.dart';
 import 'artist_detail_page.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
@@ -225,6 +226,12 @@ class _PlayerBodyState extends State<_PlayerBody>
   late final AnimationController _dismissController;
   late Animation<double> _dismissAnimation;
 
+  /// 路由转场（展开/收起）正在进行：期间暂停全屏旋转模糊背景与歌词动画，
+  /// 把每帧 GPU 预算留给页面位移本身（CQ 下下层壳层玻璃仍在合成，背景
+  /// 旋转叠加会让收起动画掉帧、看起来「拖泥带水」）。
+  Animation<double>? _routeAnimation;
+  bool _routeTransitioning = false;
+
   bool get _lyricPageVisible => _page == 1 || _pageScrolling;
 
   /// 车机模式的自动判定可能晚于本页构建（原生通道晚于 Dart 入口就绪时会发生）。
@@ -258,7 +265,28 @@ class _PlayerBodyState extends State<_PlayerBody>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final animation = ModalRoute.of(context)?.animation;
+    if (animation == _routeAnimation) return;
+    _routeAnimation?.removeStatusListener(_onRouteAnimationStatus);
+    _routeAnimation = animation;
+    _routeAnimation?.addStatusListener(_onRouteAnimationStatus);
+    _routeTransitioning = _isAnimatingStatus(animation?.status);
+  }
+
+  static bool _isAnimatingStatus(AnimationStatus? status) =>
+      status == AnimationStatus.forward || status == AnimationStatus.reverse;
+
+  void _onRouteAnimationStatus(AnimationStatus status) {
+    final transitioning = _isAnimatingStatus(status);
+    if (transitioning == _routeTransitioning) return;
+    if (mounted) setState(() => _routeTransitioning = transitioning);
+  }
+
+  @override
   void dispose() {
+    _routeAnimation?.removeStatusListener(_onRouteAnimationStatus);
     ThemeController.instance.removeListener(_onThemeChanged);
     _dismissController.dispose();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
@@ -302,7 +330,20 @@ class _PlayerBodyState extends State<_PlayerBody>
     final velocity = details.primaryVelocity ?? 0.0;
     if (_dragDistance > 80.0 || velocity > 800.0) {
       _isDismissing = true;
+      final drag = _dragDistance;
+      final screenHeight = MediaQuery.sizeOf(context).height;
       if (mounted) setState(() => _dragDistance = 0.0);
+      // 把拖动进度交给路由反向动画接续：页面从松手处继续滑出，而不是
+      // 先瞬移回原位再重新滑出（「收起时抽搐一下」的根因）。
+      final route = ModalRoute.of(context);
+      final progress = screenHeight <= 0
+          ? 0.0
+          : (drag / screenHeight).clamp(0.0, 1.0);
+      if (route is PlayerPageRoute) {
+        route.primeDismissFromDrag(progress);
+      } else if (route is DesktopPlayerPageRoute) {
+        route.primeDismissFromDrag(progress);
+      }
       widget.onClose();
     } else {
       _animateReset();
@@ -415,7 +456,9 @@ class _PlayerBodyState extends State<_PlayerBody>
                     else
                       ArtworkBackground(
                         song: widget.song,
-                        playing: widget.player.isPlaying,
+                        // 转场期间暂停背景旋转/模糊再变换：整页正在滑动，
+                        // 每帧再多一次全屏旋转合成会拖垮收起动画的帧率。
+                        playing: widget.player.isPlaying && !_routeTransitioning,
                         pageVisible: _page == 0 || _pageScrolling,
                       ),
                     SafeArea(
@@ -519,6 +562,7 @@ class _PlayerBodyState extends State<_PlayerBody>
                                   children: [
                                     for (var i = 0; i < 2; i++)
                                       AnimatedContainer(
+                                        key: ValueKey('player_page_indicator_$i'),
                                         duration:
                                             (MediaQuery.maybeDisableAnimationsOf(
                                                       context,

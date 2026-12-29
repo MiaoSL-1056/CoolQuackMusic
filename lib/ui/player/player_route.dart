@@ -38,20 +38,22 @@ class PlayerPageRoute<T> extends PageRouteBuilder<T> {
       parent: animation,
       curve: Curves.easeOutCubic,
     );
+    // 转场期间整页包 RepaintBoundary：口播/歌词/进度等高频重建不连带整页。
+    final boundary = RepaintBoundary(child: child);
     final slide = SlideTransition(
       key: const ValueKey('player-route-slide'),
       position: Tween<Offset>(
         begin: const Offset(0, 1),
         end: Offset.zero,
       ).animate(curved),
-      child: child,
+      child: boundary,
     );
     if (!ThemeController.instance.isCoolQuack) return slide;
 
-    // CQ：底栏整框「展开」成播放页，返回时原路收拢。这里不缩放整页
-    // 内容（避免压缩/变形），而是让可视窗口（圆角框）从底部胶囊矩形
-    // 连续长大到全屏，页面内容按全尺寸从底部逐渐露出；同时用透明度
-    // 让底栏内容与新页面交叉过渡，封面再由 Hero 穿插飞到播放页封面。
+    // CQ 展开：底栏整框「展开」成播放页。不缩放整页内容（避免压缩/变形），
+    // 而是让可视窗口（圆角框）从底部胶囊矩形连续长大到全屏，页面内容按
+    // 全尺寸从底部逐渐露出；同时用透明度让底栏与新页面交叉过渡，封面再由
+    // Hero 穿插飞到播放页封面。
     final screen = MediaQuery.sizeOf(context);
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     final from =
@@ -65,16 +67,14 @@ class PlayerPageRoute<T> extends PageRouteBuilder<T> {
     final to = Offset.zero & screen;
     return AnimatedBuilder(
       animation: curved,
-      child: RepaintBoundary(child: child),
+      child: boundary,
       builder: (context, child) {
-        final t = curved.value.clamp(0.0, 1.0);
-        // 收起直接沿用 MD3 的简洁下滑动画；展开保留胶囊展开效果。
+        // CQ 收起：直接照搬 MD3 的整页下滑（同一个 SlideTransition /
+        // Tween / 曲线 / 时长），不再走 FractionalTranslation 或 ClipPath。
         if (animation.status == AnimationStatus.reverse) {
-          return FractionalTranslation(
-            translation: Offset(0, 1 - t),
-            child: child,
-          );
+          return slide;
         }
+        final t = curved.value.clamp(0.0, 1.0);
         final rect = Rect.lerp(from, to, t)!;
         final opacity = Curves.easeInOut.transform(t);
         return Opacity(
@@ -89,6 +89,19 @@ class PlayerPageRoute<T> extends PageRouteBuilder<T> {
         );
       },
     );
+  }
+
+  /// 手势下拉关闭时把当前拖动比例写入路由动画，让反向收起来接续拖动
+  /// 位置：动画值 1 = 页面在原位、0 = 完全滑出屏幕。
+  ///
+  /// 不接续的话，往下拖了半屏松手时页面会先瞬移回原位再重新滑出（视觉
+  /// 上就是「收起时抽搐一下」）。拖拽关闭路径在 [_PlayerBodyState]。
+  void primeDismissFromDrag(double progress) {
+    final c = controller;
+    if (c == null) return;
+    final value = 1.0 - progress.clamp(0.0, 1.0);
+    // 不能直接写 0：动画会瞬间结束，没有任何收尾过渡。
+    c.value = value <= 0.0 ? 0.001 : value;
   }
 
   /// 跨平台自适应打开播放页：PC 桌面端或车机横屏双拼模式走普通 MaterialPageRoute，移动端竖屏走 PlayerPageRoute
@@ -153,6 +166,14 @@ class _CqCapsuleRevealClipper extends CustomClipper<Path> {
 /// 播放页，设置页才不会被整屏播放页盖住）。
 class DesktopPlayerPageRoute<T> extends MaterialPageRoute<T> {
   DesktopPlayerPageRoute({required super.builder});
+
+  /// 手势下拉关闭时把拖动比例写入路由动画（含义同 [PlayerPageRoute.primeDismissFromDrag]）。
+  void primeDismissFromDrag(double progress) {
+    final c = controller;
+    if (c == null) return;
+    final value = 1.0 - progress.clamp(0.0, 1.0);
+    c.value = value <= 0.0 ? 0.001 : value;
+  }
 }
 
 /// 根导航顶层若为播放页路由则将其退出。

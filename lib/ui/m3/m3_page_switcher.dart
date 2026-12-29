@@ -31,20 +31,7 @@ class M3PageSwitcher extends StatefulWidget {
   State<M3PageSwitcher> createState() => _M3PageSwitcherState();
 }
 
-class _M3PageSwitcherState extends State<M3PageSwitcher>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 380),
-    value: 1,
-  );
-
-  late final Animation<double> _pos = CurvedAnimation(
-    parent: _controller,
-    // M3 的 emphasized 曲线：起步缓、中段加速、收尾缓。
-    curve: const Cubic(0.2, 0.0, 0.0, 1.0),
-  );
-
+class _M3PageSwitcherState extends State<M3PageSwitcher> {
   @override
   Widget build(BuildContext context) {
     // 用 Stack + AnimatedSlide：每页各自平移 ±1 屏宽。

@@ -249,7 +249,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
 
         // 第 1 页完成后：hasMore 为 true，显示“已加载 30 首热门单曲”
-        expect(find.text('已加载 30 首热门单曲 · 2 张专辑'), findsOneWidget);
+        expect(find.text('已加载 30 首热门单曲  2 张专辑'), findsOneWidget);
         expect(find.text('30'), findsOneWidget); // Tab 上的歌曲计数 badge
 
         // 前进时间触发渐进式预加载 (250ms 后请求第 2 页)
@@ -257,7 +257,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // 渐进式加载完成：全部 40 首加载完毕，hasMore 变为 false，显示“共 40 首热门单曲”
-        expect(find.text('共 40 首热门单曲 · 2 张专辑'), findsOneWidget);
+        expect(find.text('共 40 首热门单曲  2 张专辑'), findsOneWidget);
         expect(find.text('40'), findsOneWidget); // Tab 上的歌曲计数 badge 更新为 40
         expect(api.audiosCallCount, greaterThanOrEqualTo(2));
       },

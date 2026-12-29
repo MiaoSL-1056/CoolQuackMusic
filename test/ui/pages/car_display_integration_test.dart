@@ -7,6 +7,7 @@ import 'package:shiyin_music/controllers/local_music_controller.dart';
 import 'package:shiyin_music/controllers/player_controller.dart';
 import 'package:shiyin_music/controllers/theme_controller.dart';
 import 'package:shiyin_music/models/music_models.dart';
+import 'package:shiyin_music/models/user_vip.dart';
 import 'package:shiyin_music/services/cache_service.dart';
 import 'package:shiyin_music/services/music_api.dart';
 import 'package:shiyin_music/ui/car_display_viewport.dart';
@@ -114,6 +115,13 @@ class _FakePlayerController extends ChangeNotifier
 }
 
 class _FakeAuthController extends ChangeNotifier implements AuthController {
+
+  @override
+  int get likedRevision => 0;
+
+  @override
+  LoginSession? session;
+
   @override
   bool isRestoring = false;
   @override

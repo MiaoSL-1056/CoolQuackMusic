@@ -226,8 +226,11 @@ class _LyricPlayerPageState extends State<LyricPlayerPage>
                   Text(
                     widget.player.isPreparing
                         ? '正在准备音乐...'
-                        : (widget.player.currentSong?.source ==
-                                  SongSource.kugou
+                        // 没有在播歌曲时（播放页空态/恢复中）同样显示「暂无歌词」，
+                        // 不能只是因为 currentSong 为 null 就宣称「该源不提供歌词」。
+                        : (widget.player.currentSong == null ||
+                                  widget.player.currentSong!.source ==
+                                      SongSource.kugou
                               ? '暂无歌词'
                               : '该源不提供歌词'),
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(

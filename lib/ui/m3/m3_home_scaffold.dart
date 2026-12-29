@@ -107,7 +107,7 @@ class M3HomeScaffold extends StatelessWidget {
                 selectedIndex: sectionIndex,
                 onSelected: onSectionSelected,
               ),
-              if (pinnedUnderTabs != null) pinnedUnderTabs!,
+              ?pinnedUnderTabs,
             ];
             final content = Padding(
               // 不再给内容区留底部空白：内容要延伸到悬浮底栏之下，

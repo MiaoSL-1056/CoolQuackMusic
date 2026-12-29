@@ -142,7 +142,7 @@ void main() {
       expect(card.songs.map((song) => song.hash), ['HASH_101', 'HASH_102']);
       // 卡片不发封面，取组内第一首有效歌曲的封面。
       expect(card.coverUrl, 'http://img.kugou.com/480/a.jpg');
-      expect(card.songSummary, '晴天 · 未知艺人');
+      expect(card.songSummary, '晴天  未知艺人');
     });
 
     test('空 song_list：歌曲为空、封面为空、songSummary 兜底', () {

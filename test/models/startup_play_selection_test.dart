@@ -28,7 +28,7 @@ void main() {
     expect(restored.source, StartupPlaySource.playlist);
     expect(restored.targetId, 'pl_123');
     expect(restored.targetName, '夜间歌单');
-    expect(restored.summary, '歌单 · 夜间歌单');
+    expect(restored.summary, '歌单  夜间歌单');
   });
 
   test('未知来源回退上次播放', () {
@@ -67,7 +67,7 @@ void main() {
     final restored = StartupPlaySelection.fromJson(selection.toJson());
 
     expect(restored, selection);
-    expect(restored.summary, '排行榜 · 飙升榜');
+    expect(restored.summary, '排行榜  飙升榜');
   });
 
   test('非目标来源忽略残留目标字段', () {

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shiyin_music/controllers/auth_controller.dart';
@@ -175,7 +174,16 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.byType(SvgPicture), findsOneWidget);
+      // 品牌 Logo 已由线稿 SVG 换成应用图标位图（logo_light.png）。
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is Image &&
+              w.image is AssetImage &&
+              (w.image as AssetImage).assetName == 'lib/assets/logo_light.png',
+        ),
+        findsOneWidget,
+      );
       expect(find.byIcon(Icons.graphic_eq_rounded), findsNothing);
     });
   });

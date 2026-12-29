@@ -178,7 +178,7 @@ void main() {
 
       // 排行榜标题与统计信息
       expect(find.text('酷狗飙升榜'), findsWidgets);
-      expect(find.text('2 首歌曲 · 每天更新'), findsOneWidget);
+      expect(find.text('2 首歌曲  每天更新'), findsOneWidget);
       expect(find.text('播放全部'), findsOneWidget);
 
       // 表格表头存在

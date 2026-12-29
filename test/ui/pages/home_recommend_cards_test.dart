@@ -201,8 +201,9 @@ void main() {
     expect(find.text('推荐歌曲'), findsOneWidget);
     expect(find.text('私人专属好歌'), findsOneWidget);
     // 有 rec_desc 用描述；无描述回退首曲 songSummary。
-    expect(find.text('根据你的口味精选'), findsOneWidget);
-    expect(find.text('歌曲2 · 歌手2'), findsOneWidget);
+    // 产品已按设计去掉卡片副标题（描述与 songSummary 都不再展示），只留标题。
+    expect(find.text('根据你的口味精选'), findsNothing);
+    expect(find.text('歌曲2 · 歌手2'), findsNothing);
   });
 
   testWidgets('推荐卡片为空时不渲染该横轨', (tester) async {
