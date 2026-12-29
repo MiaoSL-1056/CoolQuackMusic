@@ -81,53 +81,77 @@ class BilibiliDownload {
     required BuildContext context,
     required SongResult song,
   }) async {
+    Toast.info('正在获取音频列表…');
+    final source = BilibiliSource();
+    List<Map<String, dynamic>> options;
+    try {
+      options = await source.audioOptions(song);
+    } catch (e) {
+      Toast.error('音频列表获取失败：${_friendly(e)}');
+      return;
+    } finally {
+      await source.dispose();
+    }
+    if (!context.mounted) return;
+    if (options.isEmpty) {
+      Toast.info('该视频没有可下载的音频');
+      return;
+    }
+    final picked = await showCoolBottomSheet<Map<String, dynamic>>(
+      context: context,
+      showDragHandle: true,
+      builder: (_) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Padding(
+              padding: EdgeInsets.all(12),
+              child: Text(
+                '选择下载音质',
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+              ),
+            ),
+            for (final o in options)
+              ListTile(
+                leading: const Icon(Icons.music_note),
+                title: Text(optionLabel(o)),
+                subtitle: Text(optionBandwidthText(o)),
+                onTap: () => Navigator.of(context).pop(o),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (picked == null) return;
+    await downloadAudioOption(context: context, song: song, option: picked);
+  }
+
+  /// 音频音质选项的展示文案（B 站下载弹层共用）。
+  static String optionLabel(Map<String, dynamic> o) =>
+      '${o['label'] ?? o['id'] ?? '音频'}';
+
+  /// 音频码率展示（如 `132 kbps`）。
+  static String optionBandwidthText(Map<String, dynamic> o) =>
+      '${((int.tryParse('${o['bandwidth'] ?? 0}') ?? 0) / 1000).toStringAsFixed(0)} kbps';
+
+  /// 下载已选定的音频轨道（B 站下载弹层里点具体音质时直接调用）。
+  static Future<void> downloadAudioOption({
+    required BuildContext context,
+    required SongResult song,
+    required Map<String, dynamic> option,
+  }) async {
     final source = BilibiliSource();
     try {
-      Toast.info('正在获取音频列表…');
-      final options = await source.audioOptions(song);
-      if (!context.mounted) return;
-      if (options.isEmpty) {
-        Toast.info('该视频没有可下载的音频');
-        return;
-      }
-      final picked = await showCoolBottomSheet<Map<String, dynamic>>(
-        context: context,
-        showDragHandle: true,
-        builder: (_) => SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Padding(
-                padding: EdgeInsets.all(12),
-                child: Text(
-                  '选择下载音质',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
-                ),
-              ),
-              for (final o in options)
-                ListTile(
-                  leading: const Icon(Icons.music_note),
-                  title: Text('${o['label'] ?? o['id'] ?? '音频'}'),
-                  subtitle: Text(
-                    '${((int.tryParse('${o['bandwidth'] ?? 0}') ?? 0) / 1000).toStringAsFixed(0)} kbps',
-                  ),
-                  onTap: () => Navigator.of(context).pop(o),
-                ),
-              const SizedBox(height: 8),
-            ],
-          ),
-        ),
-      );
-      if (picked == null) return;
       final dir = await _dir();
-      final mime = (picked['mime'] ?? '').toString();
+      final mime = (option['mime'] ?? '').toString();
       final ext = mime.contains('flac')
           ? 'flac'
           : (mime.contains('mpeg') ? 'mp3' : 'm4a');
       final name = _safe(song.name);
       final target = '$dir/${name.isEmpty ? song.id : name}.$ext';
       Toast.info('开始下载音频：${_baseName(target)}');
-      await source.downloadAudio(song, picked, target);
+      await source.downloadAudio(song, option, target);
       Toast.success('音频已保存：${_baseName(target)}');
     } catch (e) {
       Toast.error('音频下载失败：${_friendly(e)}');

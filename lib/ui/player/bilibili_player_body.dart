@@ -972,51 +972,131 @@ class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody> {
     }
   }
 
+  Future<List<Map<String, dynamic>>> _loadDownloadAudioOptions() async {
+    final source = BilibiliSource();
+    try {
+      return await source.audioOptions(widget.bili);
+    } catch (_) {
+      return const [];
+    } finally {
+      await source.dispose();
+    }
+  }
+
   Future<void> _downloadMenu() async {
-    final choice = await showCoolBottomSheet<String>(
+    // B 站播放界面：下载选项全部展示——视频（当前清晰度）与所有音频音质
+    // 在同一个底部弹层里直接列出，不再「先选视频/音频 → 再选音质」两级。
+    final audioFuture = _loadDownloadAudioOptions();
+    final choice = await showCoolBottomSheet<_BiliDownloadChoice>(
       context: context,
       showDragHandle: true,
       backgroundColor: Theme.of(context).colorScheme.surfaceContainerHigh,
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 4, 20, 8),
-              child: Text(
-                '下载',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-              ),
+      builder: (sheetContext) {
+        final scheme = Theme.of(sheetContext).colorScheme;
+        return SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(10, 4, 10, 8),
+                  child: Text(
+                    '下载',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                  ),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.video_file_outlined),
+                  title: const Text('视频'),
+                  subtitle: Text('当前清晰度：${_shownQualityLabel ?? '默认'}'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(
+                    sheetContext,
+                  ).pop(const _BiliDownloadChoice.video()),
+                ),
+                Divider(
+                  height: 10,
+                  color: scheme.outlineVariant.withValues(alpha: .3),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 2, 16, 4),
+                  child: Text(
+                    '音频',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                FutureBuilder<List<Map<String, dynamic>>>(
+                  future: audioFuture,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState != ConnectionState.done) {
+                      return const ListTile(
+                        dense: true,
+                        leading: SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2.4),
+                        ),
+                        title: Text('正在加载音频音质…'),
+                      );
+                    }
+                    final options = snapshot.data ?? const [];
+                    if (options.isEmpty) {
+                      return const ListTile(
+                        dense: true,
+                        leading: Icon(Icons.music_off_outlined),
+                        title: Text('该视频没有可下载的音频'),
+                      );
+                    }
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final option in options)
+                          ListTile(
+                            leading: const Icon(Icons.music_note_outlined),
+                            title: Text(BilibiliDownload.optionLabel(option)),
+                            subtitle: Text(
+                              BilibiliDownload.optionBandwidthText(option),
+                            ),
+                            trailing: const Icon(Icons.chevron_right_rounded),
+                            onTap: () => Navigator.of(
+                              sheetContext,
+                            ).pop(_BiliDownloadChoice.audio(option)),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+                const SizedBox(height: 4),
+              ],
             ),
-            ListTile(
-              leading: const Icon(Icons.video_file_outlined),
-              title: const Text('下载视频'),
-              subtitle: Text('当前清晰度：${_shownQualityLabel ?? '默认'}'),
-              onTap: () => Navigator.of(sheetContext).pop('video'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.music_note_outlined),
-              title: const Text('下载音频'),
-              subtitle: const Text('可选音质，保存到下载目录'),
-              onTap: () => Navigator.of(sheetContext).pop('audio'),
-            ),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
     if (choice == null || !mounted) return;
-    if (choice == 'video') {
+    if (choice.video) {
       await BilibiliDownload.downloadVideo(
         context: context,
         song: widget.bili,
         quality: _quality,
         cid: _cid,
       );
-    } else {
-      await BilibiliDownload.downloadAudio(context: context, song: widget.bili);
+    } else if (choice.option != null) {
+      await BilibiliDownload.downloadAudioOption(
+        context: context,
+        song: widget.bili,
+        option: choice.option!,
+      );
     }
   }
+
 
   void _toggleVideoPlay() {
     final video = _video;
@@ -1788,4 +1868,15 @@ class _BiliMusicProgressState extends State<_BiliMusicProgress> {
       ],
     );
   }
+}
+
+
+/// B 站下载弹层的选中结果：视频（当前清晰度）或某个具体音频轨道。
+class _BiliDownloadChoice {
+  const _BiliDownloadChoice.video() : video = true, option = null;
+
+  const _BiliDownloadChoice.audio(this.option) : video = false;
+
+  final bool video;
+  final Map<String, dynamic>? option;
 }

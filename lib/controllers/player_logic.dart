@@ -335,3 +335,31 @@ abstract final class PlayerEqualizerLogic {
     return List<int>.of(defaultLevels);
   }
 }
+
+/// A-B 复读判定（无状态纯逻辑）。
+abstract final class PlayerAbLoopLogic {
+  /// 当前进度是否已到 B 点、应回跳到 A 点。
+  ///
+  /// 两端都设置、B 严格晚于 A、且进度到达/越过 B 才成立。
+  static bool shouldLoopBack({
+    required Duration position,
+    Duration? start,
+    Duration? end,
+  }) {
+    if (start == null || end == null) return false;
+    if (end <= start) return false;
+    return position >= end;
+  }
+
+  /// 设置 A 点后保留原 B 点的条件：B 必须严格晚于新 A。
+  static Duration? keepEndForStart({
+    required Duration start,
+    required Duration? end,
+  }) => end != null && end > start ? end : null;
+
+  /// 设置 B 点的合法值：A 未设置或 B 不晚于 A 时返回 null（视为无效）。
+  static Duration? normalizeEnd({
+    required Duration? start,
+    required Duration end,
+  }) => start != null && end > start ? end : null;
+}

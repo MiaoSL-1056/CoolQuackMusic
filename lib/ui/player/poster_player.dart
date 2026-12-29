@@ -21,6 +21,7 @@ import '../widgets/toast.dart';
 import 'lyric_views.dart';
 import 'player_comment_button.dart';
 import 'player_controls.dart';
+import 'download_sheet.dart';
 import 'player_cover_hero.dart';
 import '../widgets/cover_download.dart';
 
@@ -415,10 +416,11 @@ class PosterActionRail extends StatelessWidget {
             tooltip: '下载',
             icon: const Icon(Icons.download_rounded),
             color: Colors.white.withValues(alpha: .85),
-            onPressed: () {
-              ctrl.download(song, player.audioQuality);
-              Toast.success('已加入下载队列');
-            },
+            onPressed: () => showPlaybackDownloadSheet(
+              context: context,
+              song: song,
+              player: player,
+            ),
           );
         },
       );
@@ -429,9 +431,11 @@ class PosterActionRail extends StatelessWidget {
       tooltip: '下载',
       icon: const Icon(Icons.download_rounded),
       color: Colors.white.withValues(alpha: .85),
-      onPressed: () {
-        Toast.info('下载功能未就绪');
-      },
+      onPressed: () => showPlaybackDownloadSheet(
+        context: context,
+        song: song,
+        player: player,
+      ),
     );
   }
 

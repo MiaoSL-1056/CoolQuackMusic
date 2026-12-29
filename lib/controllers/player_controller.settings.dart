@@ -358,8 +358,23 @@ mixin _PlayerSettings on _PlayerControllerBase {
   bool get isSleepFinishCurrentSong => _sleepFinishCurrentSong;
   bool get sleepFinishCurrentSongOption => _sleepFinishCurrentSongOption;
 
+  /// 睡前定时最后 [sleepFadeWindow] 内音量线性渐弱的窗口。
+  static const sleepFadeWindow = Duration(seconds: 30);
+
+  /// 渐弱开始前的基准音量（null = 尚未进入渐弱）；恢复后置空。
+  double? _sleepFadeBaseVolume;
+
+  void _restoreSleepFadeVolume() {
+    final base = _sleepFadeBaseVolume;
+    if (base == null) return;
+    _sleepFadeBaseVolume = null;
+    unawaited(audioPlayer.setVolume(base));
+  }
+
   /// Set a sleep timer that pauses playback immediately or after current song finishes when it expires.
   void setSleepTimer(Duration duration, {bool finishCurrentSong = false}) {
+    // 重新设定会作废旧的渐弱（否则会按上次的比例把音量锁在很小）。
+    _restoreSleepFadeVolume();
     _sleepFinishCurrentSongOption = finishCurrentSong;
     _sleepFinishCurrentSong = false;
     _sleepTimer?.cancel();
@@ -372,6 +387,7 @@ mixin _PlayerSettings on _PlayerControllerBase {
       if (end == null) return;
       final remaining = end.difference(DateTime.now());
       if (remaining <= Duration.zero) {
+        _restoreSleepFadeVolume();
         if (_sleepFinishCurrentSongOption) {
           _sleepTimer?.cancel();
           _sleepTimer = null;
@@ -389,6 +405,16 @@ mixin _PlayerSettings on _PlayerControllerBase {
         }
       } else {
         sleepTimerRemaining = remaining;
+        // 最后 30 秒音量线性渐弱（到点前不突然静音，入睡更自然）。
+        // 「播完当前曲再停」模式不淡出：到点后还要再撑完一整首歌。
+        if (!_sleepFinishCurrentSongOption &&
+            remaining <= sleepFadeWindow) {
+          _sleepFadeBaseVolume ??= audioPlayer.volume;
+          final factor =
+              (remaining.inMilliseconds / sleepFadeWindow.inMilliseconds)
+                  .clamp(0.06, 1.0);
+          unawaited(audioPlayer.setVolume(_sleepFadeBaseVolume! * factor));
+        }
         notifyListeners();
       }
     });
@@ -404,6 +430,7 @@ mixin _PlayerSettings on _PlayerControllerBase {
   /// 无定时器运行时也要记住该偏好——用户常先打开开关再选时长；
   /// 旧实现仅在定时器已激活时写入，导致菜单里点了仍显示「关」。
   void updateSleepTimerOption(bool finishCurrentSong) {
+    if (finishCurrentSong) _restoreSleepFadeVolume();
     _sleepFinishCurrentSongOption = finishCurrentSong;
     // 定时已到期且在等播完时，关掉开关应立即休眠。
     if (!finishCurrentSong && _sleepFinishCurrentSong) {
@@ -414,6 +441,7 @@ mixin _PlayerSettings on _PlayerControllerBase {
   }
 
   void cancelSleepTimer() {
+    _restoreSleepFadeVolume();
     _sleepTimer?.cancel();
     _sleepTimer = null;
     _sleepTimerEnd = null;
@@ -424,6 +452,7 @@ mixin _PlayerSettings on _PlayerControllerBase {
   }
 
   void _executeSleepTimer() {
+    _restoreSleepFadeVolume();
     _sleepTimer?.cancel();
     _sleepTimer = null;
     _sleepTimerEnd = null;

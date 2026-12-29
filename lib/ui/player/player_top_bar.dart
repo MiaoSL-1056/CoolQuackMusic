@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'ab_loop_sheet.dart';
+import 'download_sheet.dart';
+
 import '../../controllers/auth_controller.dart';
 import '../../controllers/player_controller.dart';
 import '../../controllers/player_logic.dart';
@@ -213,6 +216,16 @@ void showPlayerMoreSheet({
   required Song song,
   Offset? anchor,
 }) {
+  // 菜单点击后要等弹层退场（约 120ms）才执行回调，那时的 context 可能已
+  // 失活；提前取根 Overlay 的 context，后续弹层（如选择下载音质）用它。
+  final rootContext =
+      Navigator.of(context, rootNavigator: true).overlay?.context ?? context;
+  // 轻量测试 fake 可能未实现新成员（noSuchMethod）：读取失败按未激活处理，
+  // 不让菜单整体崩溃。
+  bool abLoopActive = false;
+  try {
+    abLoopActive = player.isAbLoopActive;
+  } catch (_) {}
   showSongActionSheet(
     context: context,
     song: song,
@@ -269,6 +282,25 @@ void showPlayerMoreSheet({
           title: '音效',
           onTap: () => showAudioEffectsSheet(context: context, player: player),
         ),
+      // 下载：底部上滑弹层选音质（B 站在其播放器内有独立的全部选项弹层）。
+      SongSheetAction(
+        icon: Icons.download_rounded,
+        title: '下载',
+        subtitle: '选择下载音质',
+        onTap: () => showPlaybackDownloadSheet(
+          context: rootContext,
+          song: song,
+          player: player,
+        ),
+      ),
+      // A-B 复读：打两个时间点循环播放片段（学歌/循环副歌/语言学习）。
+      SongSheetAction(
+        icon: Icons.loop_rounded,
+        title: 'A-B 复读',
+        subtitle: abLoopActive ? '复读中' : '循环片段',
+        active: abLoopActive,
+        onTap: () => showAbLoopSheet(context: rootContext, player: player),
+      ),
       // 定时是低频操作：下沉到平铺列表，不占宫格位。
       SongSheetAction(
         icon: Icons.bedtime_rounded,

@@ -207,6 +207,9 @@ class SettingsPage extends StatelessWidget {
                     ),
                   ],
                 ),
+                // 加大与「搜索」分组的间距（显示热搜开关行自带较大触摸靶，
+                // 与下一分区紧挨着会显得拥挤）。
+                const SizedBox(height: 14),
                 // 外观与个性化（二级页）
                 const SectionHeader(title: '外观与个性化'),
                 const SizedBox(height: 8),

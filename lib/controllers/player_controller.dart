@@ -468,6 +468,7 @@ class PlayerController extends _PlayerControllerBase
       _maybeCompleteFromPosition(value);
       _maybeStopClimaxPreview(value);
       _maybePrecacheNext(value);
+      _maybeAbLoop(value);
       _maybeSyncDesktopLyricFromPosition();
       _syncSuperLyricFromPosition();
       _syncBluetoothLyricsFromPosition();
@@ -803,6 +804,89 @@ abstract class _PlayerControllerBase extends ChangeNotifier {
 
   /// 下载控制器（由 main.dart 在创建后注入，供 UI 访问下载功能）。
   DownloadController? downloadController;
+
+  // ---- A-B 复读（片段循环）----
+  //
+  // 用户在当前歌曲上打 A、B 两个时间点后，播放到 B 自动跳回 A，循环该片段。
+  // 切歌（歌曲身份变化）时静默失效：旧片段时间点对新歌没有意义。
+  Duration? _abLoopStart;
+  Duration? _abLoopEnd;
+  String? _abLoopSongIdentity;
+  bool _abLoopSeekInFlight = false;
+
+  Duration? get abLoopStart => _abLoopStart;
+  Duration? get abLoopEnd => _abLoopEnd;
+
+  /// 是否处于「片段循环生效」状态（A、B 都已设置且 B 晚于 A）。
+  bool get isAbLoopActive => PlayerAbLoopLogic.shouldLoopBack(
+    position: _abLoopEnd ?? Duration.zero,
+    start: _abLoopStart,
+    end: _abLoopEnd,
+  );
+
+  /// 设 A 点（片段起点）。旧 B 点若不晚于新 A 会被丢弃。
+  void setAbLoopStart(Duration position) {
+    final pos = _clampPosition(position);
+    _abLoopStart = pos;
+    _abLoopEnd = PlayerAbLoopLogic.keepEndForStart(
+      start: pos,
+      end: _abLoopEnd,
+    );
+    final song = currentSong;
+    _abLoopSongIdentity = song == null ? null : _songIdentity(song);
+    notifyListeners();
+  }
+
+  /// 设 B 点（片段终点）。尚未设 A 或 B 不晚于 A 时，把这次点击当作 A 点。
+  void setAbLoopEnd(Duration position) {
+    final pos = _clampPosition(position);
+    final start = _abLoopStart;
+    final end = PlayerAbLoopLogic.normalizeEnd(start: start, end: pos);
+    if (start == null || end == null) {
+      _abLoopStart = pos;
+      _abLoopEnd = null;
+    } else {
+      _abLoopEnd = end;
+    }
+    final song = currentSong;
+    _abLoopSongIdentity = song == null ? null : _songIdentity(song);
+    notifyListeners();
+  }
+
+  /// 取消 A-B 复读。
+  void clearAbLoop() {
+    if (_abLoopStart == null && _abLoopEnd == null) return;
+    _abLoopStart = null;
+    _abLoopEnd = null;
+    _abLoopSongIdentity = null;
+    _abLoopSeekInFlight = false;
+    notifyListeners();
+  }
+
+  /// 位置回调：到达 B 点则跳回 A 点（复读）。切歌后静默失效。
+  void _maybeAbLoop(Duration value) {
+    if (_abLoopSeekInFlight) return;
+    final song = currentSong;
+    final identity = song == null ? null : _songIdentity(song);
+    if (_abLoopSongIdentity != identity) {
+      if (_abLoopStart != null || _abLoopEnd != null) {
+        _abLoopStart = null;
+        _abLoopEnd = null;
+        _abLoopSongIdentity = null;
+      }
+      return;
+    }
+    if (!PlayerAbLoopLogic.shouldLoopBack(
+      position: value,
+      start: _abLoopStart,
+      end: _abLoopEnd,
+    )) {
+      return;
+    }
+    final target = _abLoopStart!;
+    _abLoopSeekInFlight = true;
+    unawaited(seek(target).whenComplete(() => _abLoopSeekInFlight = false));
+  }
 
   /// B站播放页接管曲末处理（选集列表/单曲/停止）；返回 true 表示已处理，
   /// 播放器不再自动切歌/重新解析（避免 B站音乐播完报无可用播放源）。

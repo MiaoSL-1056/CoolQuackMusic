@@ -581,8 +581,14 @@ class ChangelogVersion {
 /// 与根目录 [update.md] 同步维护：发版时两处都要加上本版条目。
 const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
-    tag: 'v2.0.8',
+    tag: 'v2.0.9',
     expanded: true,
+    body: '下载改为底部上滑选音质（B 站下载弹层一屏全部展示）；新增 A-B 复读与睡眠定时渐弱；'
+        '汉仪文黑改双字重（Regular/Bold）；显示热搜开关还原并加大分区间距。',
+  ),
+  _ChangelogVersion(
+    tag: 'v2.0.8',
+    expanded: false,
     body: '修复：更新检测断网提示、播放页收起拖沓与闪烁、转场背景闪下方页面、汉仪文黑字形缺陷、'
         '设置开关过高；优化音频缓冲（起播更快、seek 回退缓冲）、歌词缓存原子写，清理死代码。',
   ),

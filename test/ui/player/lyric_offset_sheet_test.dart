@@ -286,16 +286,18 @@ void main() {
       await tester.tap(find.text('more'));
       await tester.pumpAndSettle();
 
-      // 9 个入口全部可见：宫格 4 个（添加到歌单/倍速/音质/歌曲信息）+
-      // 平铺 5 行（高潮/音效/定时/歌词进度/桌面歌词）。
+      // 11 个入口全部可见：宫格 4 个（添加到歌单/倍速/音质/歌曲信息）+
+      // 平铺 7 行（高潮/音效/下载/A-B 复读/定时/歌词进度/桌面歌词）。
       expect(find.text('添加到歌单'), findsOneWidget);
       expect(find.text('歌曲信息'), findsOneWidget);
       expect(find.text('高潮'), findsOneWidget);
       expect(find.text('音效'), findsOneWidget);
+      expect(find.text('下载'), findsOneWidget);
+      expect(find.text('A-B 复读'), findsOneWidget);
       expect(find.text('定时'), findsOneWidget);
       expect(find.text('歌词进度'), findsOneWidget);
       expect(find.text('桌面歌词'), findsOneWidget);
-      expect(find.byType(ListTile), findsNWidgets(5));
+      expect(find.byType(ListTile), findsNWidgets(7));
     });
 
     testWidgets('无音效时宫格仍为固定 4 位，高潮/定时下沉到列表', (tester) async {
@@ -303,7 +305,7 @@ void main() {
       addTearDown(() => debugDesktopFormFactorOverride = null);
 
       // 无音效无桌面歌词：宫格仍是添加到歌单/倍速/音质/歌曲信息，
-      // 高潮/定时/歌词进度平铺 3 行。
+      // 高潮/下载/A-B 复读/定时/歌词进度平铺 5 行。
       final player = _FakePlayerController();
       final auth = _FakeAuthController();
 
@@ -328,12 +330,14 @@ void main() {
 
       expect(find.text('添加到歌单'), findsOneWidget);
       expect(find.text('高潮'), findsOneWidget);
+      expect(find.text('下载'), findsOneWidget);
+      expect(find.text('A-B 复读'), findsOneWidget);
       expect(find.text('定时'), findsOneWidget);
       expect(find.text('歌词进度'), findsOneWidget);
       expect(find.text('歌曲信息'), findsOneWidget);
       // 添加到歌单与歌曲信息进了宫格而非列表：
-      // 列表只剩高潮/定时/歌词进度 3 行。
-      expect(find.byType(ListTile), findsNWidgets(3));
+      // 列表只剩高潮/下载/A-B 复读/定时/歌词进度 5 行。
+      expect(find.byType(ListTile), findsNWidgets(5));
     });
   });
 
