@@ -47,8 +47,8 @@ void main() {
     expect(find.byType(ExpansionTile), findsNothing);
     expect(find.text('历史日志'), findsOneWidget);
     expect(find.text('最新版本'), findsOneWidget);
-    expect(find.text('v2.0.9'), findsOneWidget);
-    expect(find.textContaining('下载改为底部上滑选音质'), findsOneWidget);
+    expect(find.text('v2.1.0'), findsOneWidget);
+    expect(find.textContaining('更新内容未按 Markdown 渲染'), findsOneWidget);
     expect(find.text('v1.31'), findsOneWidget);
     expect(find.text('v1.9'), findsOneWidget);
   });

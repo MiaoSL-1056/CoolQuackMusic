@@ -6,9 +6,8 @@ import '../../config/app_config.dart';
 import '../../core/utils/app_haptics.dart';
 import '../../services/music_api.dart';
 import '../../services/app_update_service.dart';
-import '../../models/app_version.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../cool/cool_sheet.dart';
+import '../widgets/app_update_widgets.dart';
 import '../widgets/toast.dart';
 import '../adaptive_layout.dart';
 import '../../controllers/theme_controller.dart';
@@ -86,12 +85,14 @@ class _AboutPageState extends State<AboutPage> {
         return;
       }
       if (!context.mounted) return;
-      final choice = await _showUpdateFoundDialog(context, version);
+      final choice = await showAppUpdateFoundPanel(
+        context: context,
+        version: version,
+      );
       if (choice == 'update') {
         await service.downloadAndInstall(version);
-      } else if (choice == 'never') {
-        await prefs.setString(_ignoredUpdateKey, version.versionName);
-        Toast.success('以后不再提示 v${version.versionName} 的更新');
+      } else if (choice == 'web') {
+        await openAppReleaseWebPage(version);
       }
     } catch (e) {
       if (mounted) {
@@ -102,113 +103,6 @@ class _AboutPageState extends State<AboutPage> {
     }
   }
 
-  Future<String?> _showUpdateFoundDialog(
-    BuildContext context,
-    AppVersionInfo version,
-  ) {
-    return showGeneralDialog<String>(
-      context: context,
-      barrierDismissible: true,
-      barrierLabel: 'update',
-      barrierColor: Colors.black.withValues(alpha: .5),
-      transitionDuration: const Duration(milliseconds: 180),
-      pageBuilder: (ctx, _, __) {
-        final scheme = Theme.of(ctx).colorScheme;
-        return Center(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              22,
-              24,
-              22,
-              MediaQuery.viewInsetsOf(ctx).bottom + 24,
-            ),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
-              child: CoolAppleDialogPanel(
-                title: '发现新版本！',
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      'v${version.versionName} 更新内容',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: scheme.onSurface,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxHeight: 300),
-                      child: Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: scheme.onSurface.withValues(alpha: .05),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: SingleChildScrollView(
-                          child: Text(
-                            version.updateContent.trim().isEmpty
-                                ? '新版本已发布，建议更新。'
-                                : version.updateContent.trim(),
-                            style: TextStyle(
-                              fontSize: 15,
-                              height: 1.55,
-                              color: scheme.onSurface,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: CoolAppleDialogButton(
-                            label: '不，我拒绝',
-                            onPressed: () => Navigator.of(ctx).pop('skip'),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: CoolAppleDialogButton(
-                            label: '更新',
-                            primary: true,
-                            onPressed: () => Navigator.of(ctx).pop('update'),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Tooltip(
-                          message: '以后不弹出',
-                          child: Material(
-                            color: scheme.onSurface.withValues(alpha: .10),
-                            shape: const CircleBorder(),
-                            clipBehavior: Clip.antiAlias,
-                            child: InkWell(
-                              onTap: () => Navigator.of(ctx).pop('never'),
-                              child: SizedBox(
-                                width: 50,
-                                height: 50,
-                                child: Icon(
-                                  Icons.check_rounded,
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
 
   void _openLicenses(BuildContext context) {
     Navigator.of(context).push(
@@ -581,8 +475,15 @@ class ChangelogVersion {
 /// 与根目录 [update.md] 同步维护：发版时两处都要加上本版条目。
 const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
-    tag: 'v2.0.9',
+    tag: 'v2.1.0',
     expanded: true,
+    body: '修复播放/暂停按钮不随状态刷新、更新内容未按 Markdown 渲染；更新弹窗内容框上下淡出、'
+        '外链箭头跳网页；取消启动自动弹更新（仅关于页手动检查）；下载弹窗改简洁列表、'
+        'B 站改「视频下载」；更新日志与 README 去 emoji。',
+  ),
+  _ChangelogVersion(
+    tag: 'v2.0.9',
+    expanded: false,
     body: '下载改为底部上滑选音质（B 站下载弹层一屏全部展示）；新增 A-B 复读与睡眠定时渐弱；'
         '汉仪文黑改双字重（Regular/Bold）；显示热搜开关还原并加大分区间距。',
   ),

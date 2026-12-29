@@ -262,13 +262,19 @@ class Controls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = bright
-        ? Colors.white
-        : Theme.of(context).colorScheme.onSurface;
-    final size = MediaQuery.sizeOf(context);
-    final isLandscape = size.width > size.height;
+    // 播放/暂停图标、播放模式、音质等状态来自 PlayerController：播放页外层
+    // 不再随任意 player 通知整页重建（性能优化），控件必须自己监听——否则
+    // 点暂停后音乐停了，按钮图标仍停在播放态。
+    return ListenableBuilder(
+      listenable: player,
+      builder: (context, _) {
+        final color = bright
+            ? Colors.white
+            : Theme.of(context).colorScheme.onSurface;
+        final size = MediaQuery.sizeOf(context);
+        final isLandscape = size.width > size.height;
 
-    return LayoutBuilder(
+        return LayoutBuilder(
       builder: (context, constraints) {
         final compact = compactOverride || constraints.maxWidth < 360;
         final dense = denseOverride;
@@ -536,6 +542,8 @@ class Controls extends StatelessWidget {
             SizedBox(width: gap),
             queueButton,
           ],
+        );
+      },
         );
       },
     );

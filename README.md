@@ -24,20 +24,21 @@
 
 ## 更新日志
 
-当前版本：**v2.0.9**
+当前版本：**v2.1.0**
 
-- 新增：播放页「下载」改为底部上滑弹层选择下载音质（标准 / 高品 / 无损，标注当前播放与已下载）
-- 新增：B 站播放器下载弹层一屏全部展示（视频当前清晰度 + 全部音频音质选项）
-- 新增：**A-B 复读**——打 A/B 两点循环播放当前歌曲片段（学歌、循环副歌），切歌自动失效
-- 新增：**睡眠定时末尾渐弱**——最后 30 秒音量线性渐弱，到点自然安静
-- 优化：汉仪文黑 85W 改为真实双字重（Regular 适度减细 / Bold 轻微减细）
-- 修复：显示热搜开关还原原尺寸，改为加大「搜索」与「外观与个性化」分区间距
+- 修复：播放页开始/暂停按钮点击后不随状态变化
+- 修复：更新弹窗更新内容未按 Markdown 渲染（现支持标题/列表/粗体/链接/表格/HTML 片段）
+- 修复：更新提示不再启动后自动弹出，只在「关于 → 检查更新」手动触发
+- 优化：更新弹窗更新内容框上下边缘淡出；外链按钮保留圆底、图标改为细箭头，点击打开网页版更新说明
+- 优化：播放页下载弹窗改为简洁列表样式；B 站下载弹层「视频」改为「视频下载」
+- 优化：更新日志与 README 不使用 emoji
 
 更早版本的完整更新内容见 [update.md](update.md)。
 
 <details>
 <summary>历史版本摘要</summary>
 
+- **v2.0.9**：播放页下载改底部上滑选音质、B 站下载弹层一屏全部展示；新增 A-B 复读与睡眠定时末尾渐弱；汉仪文黑改双字重（Regular/Bold）；显示热搜开关还原并加大分区间距。
 - **v2.0.8**：更新检测断网/超时/限流错误友好化（DNS 失败快速结束）；播放页转场重写（固定结构、快速离场曲线、拖拽精确接续、仅歌曲/版式变化时重建整页）；页面转场背景层固定结构防闪；音频缓冲调优（起播 1s、断流 3s、回退缓冲 10s）；歌词缓存原子写盘。
 - **v2.0.7**：CQ 播放页收起沿用 MD3 整页下滑；bilibili 音源改直连 B 站官方接口（旧解析服务已停服）；修复桌面侧栏「排行榜 / 电台」错位一档；车机大字号/窄窗布局溢出修复；B 站搜索恢复排序/时长筛选；全量测试归零、analyze 0 warning。
 - **v2.0.6**：修复自动更新与更新检测（历史“版本号+构建号”tag 解析、启动后 24h 静默检查、Android 应用内下载并拉起安装器）。
@@ -79,13 +80,13 @@
 
 ## 下载
 
-最新版本：**v2.0.9**
+最新版本：**v2.1.0**
 
 | 架构 | 文件 | 说明 |
 |---|---|---|
-| arm64 | [shiyin-v2.0.9-impeller-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v2.0.9/shiyin-v2.0.9-impeller-arm64.apk) | **推荐**，Impeller 渲染（新设备） |
-| arm64 | [shiyin-v2.0.9-skia-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v2.0.9/shiyin-v2.0.9-skia-arm64.apk) | Skia 渲染（Impeller 闪屏 / 花屏的老 GPU 机型） |
-| arm32 | [shiyin-v2.0.9-skia-arm32.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v2.0.9/shiyin-v2.0.9-skia-arm32.apk) | 32 位老设备 / 车机 |
+| arm64 | [shiyin-v2.1.0-impeller-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v2.1.0/shiyin-v2.1.0-impeller-arm64.apk) | **推荐**，Impeller 渲染（新设备） |
+| arm64 | [shiyin-v2.1.0-skia-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v2.1.0/shiyin-v2.1.0-skia-arm64.apk) | Skia 渲染（Impeller 闪屏 / 花屏的老 GPU 机型） |
+| arm32 | [shiyin-v2.1.0-skia-arm32.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v2.1.0/shiyin-v2.1.0-skia-arm32.apk) | 32 位老设备 / 车机 |
 
 Windows（便携 zip / 安装版 exe）、Linux（deb / 便携 tar.gz）、iOS（未签名侧载 IPA）产物与历史版本见 [Releases](https://github.com/MiaoSL-1056/CoolQuackMusic/releases)。
 

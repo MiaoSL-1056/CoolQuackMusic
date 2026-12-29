@@ -1010,7 +1010,7 @@ class _BilibiliPlayerBodyState extends State<BilibiliPlayerBody> {
                 ),
                 ListTile(
                   leading: const Icon(Icons.video_file_outlined),
-                  title: const Text('视频'),
+                  title: const Text('视频下载'),
                   subtitle: Text('当前清晰度：${_shownQualityLabel ?? '默认'}'),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => Navigator.of(

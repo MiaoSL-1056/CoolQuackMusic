@@ -2,11 +2,13 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../desktop/desktop_window.dart';
 import '../../config/app_config.dart';
 import '../../models/app_version.dart';
 import '../../services/app_update_service.dart';
+import '../cool/cool_sheet.dart';
 import 'toast.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
@@ -194,55 +196,176 @@ Future<void> showAppUpdateDialog({
     );
   }
 
-  return showDialog<void>(
+  return () async {
+    final choice = await showAppUpdateFoundPanel(
+      context: context,
+      version: version,
+      force: force,
+    );
+    if (choice == 'web') {
+      await openAppReleaseWebPage(version);
+      return;
+    }
+    if (choice != 'update' || !context.mounted) return;
+    try {
+      await service.downloadAndInstall(version);
+      if (context.mounted) {
+        Toast.info('正在跳转至浏览器下载更新包');
+      }
+    } catch (error) {
+      if (context.mounted) {
+        Toast.error('开始更新失败：$error');
+      }
+    }
+  }();
+}
+
+/// 打开网页版更新说明（发现新版本弹窗右上角的外链箭头）。
+Future<void> openAppReleaseWebPage(AppVersionInfo version) async {
+  final tag = version.versionName.trim();
+  final url = tag.isEmpty
+      ? '${AppConfig.githubRepoUrl}/releases'
+      : '${AppConfig.githubRepoUrl}/releases/tag/v$tag';
+  var opened = false;
+  try {
+    opened = await launchUrl(
+      Uri.parse(url),
+      mode: LaunchMode.externalApplication,
+    );
+  } catch (_) {
+    opened = false;
+  }
+  if (!opened) {
+    Toast.error('无法打开链接，请检查浏览器或网络后重试');
+  }
+}
+
+/// 发现新版本弹窗（苹果大圆角面板，关于页手动检查与启动静默检查共用）。
+///
+/// - 更新内容区上下边缘渐隐（ShaderMask）：长文本滚动时上下不硬切；
+/// - 右下角外链按钮：保留圆形浅底，只把图标换成细箭头 ↗，点击打开网页版
+///   更新说明；
+/// - 返回 `'update'` / `'skip'` / `'web'`，点遮罩返回 null。
+Future<String?> showAppUpdateFoundPanel({
+  required BuildContext context,
+  required AppVersionInfo version,
+  bool force = false,
+}) {
+  return showGeneralDialog<String>(
     context: context,
     barrierDismissible: !force,
-    builder: (dialogContext) {
-      Future<void> startUpdate() async {
-        try {
-          await service.downloadAndInstall(version);
-          if (!dialogContext.mounted) {
-            return;
-          }
-          Toast.info('正在跳转至浏览器下载更新包');
-          if (!force) {
-            Navigator.of(dialogContext).pop();
-          }
-        } catch (error) {
-          if (!dialogContext.mounted) {
-            return;
-          }
-          Toast.error('开始更新失败：$error');
-        }
-      }
-
-      return PopScope(
-        canPop: !force,
-        child: AlertDialog(
-          icon: const Icon(Icons.system_update_alt_rounded),
-          title: Text(force ? '发现重要更新' : '发现新版本 ${version.versionName}'),
-          content: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420, maxHeight: 360),
-            child: SingleChildScrollView(
-              child: _MarkdownContent(
-                data: version.updateContent.trim().isEmpty
-                    ? '暂无更新说明'
-                    : version.updateContent,
+    barrierLabel: 'update',
+    barrierColor: Colors.black.withValues(alpha: .5),
+    transitionDuration: const Duration(milliseconds: 180),
+    pageBuilder: (ctx, _, __) {
+      final scheme = Theme.of(ctx).colorScheme;
+      return Center(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            22,
+            24,
+            22,
+            MediaQuery.viewInsetsOf(ctx).bottom + 24,
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: CoolAppleDialogPanel(
+              title: force ? '发现重要更新' : '发现新版本！',
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'v${version.versionName} 更新内容',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 300),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: scheme.onSurface.withValues(alpha: .05),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: ShaderMask(
+                        // 上下边缘淡出：内容滚动到框边时柔和收边，不硬切。
+                        shaderCallback: (rect) => LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: const [
+                            Color(0x00FFFFFF),
+                            Color(0xFFFFFFFF),
+                            Color(0xFFFFFFFF),
+                            Color(0x00FFFFFF),
+                          ],
+                          stops: const [0.0, 0.07, 0.92, 1.0],
+                        ).createShader(rect),
+                        blendMode: BlendMode.dstIn,
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                          // 用 Markdown 渲染器（标题/列表/粗体/链接/表格/HTML
+                          // 片段），不再把 `###`、`- **` 等原始符号直接显示出来。
+                          child: _MarkdownContent(
+                            data: version.updateContent.trim().isEmpty
+                                ? '新版本已发布，建议更新。'
+                                : version.updateContent.trim(),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      if (!force) ...[
+                        Expanded(
+                          child: CoolAppleDialogButton(
+                            label: '不，我拒绝',
+                            onPressed: () => Navigator.of(ctx).pop('skip'),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                      ],
+                      Expanded(
+                        child: CoolAppleDialogButton(
+                          label: '更新',
+                          primary: true,
+                          onPressed: () => Navigator.of(ctx).pop('update'),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      // 只换箭头，保留圆形浅底（轻量平面外链入口）。
+                      Tooltip(
+                        message: '在浏览器中查看',
+                        child: Material(
+                          color: scheme.onSurface.withValues(alpha: .10),
+                          shape: const CircleBorder(),
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            onTap: () => Navigator.of(ctx).pop('web'),
+                            child: SizedBox(
+                              width: 50,
+                              height: 50,
+                              child: Icon(
+                                Icons.north_east_rounded,
+                                size: 22,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ),
-          actions: [
-            if (!force)
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(),
-                child: const Text('以后再说'),
-              ),
-            FilledButton.icon(
-              onPressed: startUpdate,
-              icon: const Icon(Icons.download_rounded),
-              label: const Text('立即更新'),
-            ),
-          ],
         ),
       );
     },
@@ -582,6 +705,37 @@ class _WindowsUpdateDialogState extends State<_WindowsUpdateDialog> {
   String _mb(int bytes) => (bytes / (1024 * 1024)).toStringAsFixed(1);
 }
 
+/// 把 GitHub Release 正文里可能混入的 HTML 片段规范成 markdown 行文本，
+/// 交给 [_MarkdownContent] 渲染——否则 `<h3>`、`<li>`、`<br>` 等标签会原样
+/// 显示成一堆符号。
+String _normalizeReleaseMarkdown(String raw) {
+  var text = raw.replaceAll('\r\n', '\n');
+  text = text.replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n');
+  text = text.replaceAllMapped(
+    RegExp(r'<h([1-6])[^>]*>', caseSensitive: false),
+    (m) => '\n${'#' * int.parse(m.group(1)!)} ',
+  );
+  text = text.replaceAll(RegExp(r'</h[1-6]>', caseSensitive: false), '\n');
+  text = text.replaceAll(
+    RegExp(r'<li[^>]*>', caseSensitive: false),
+    '\n- ',
+  );
+  text = text.replaceAll(
+    RegExp(r'</(p|div|ul|ol|table|tr)>', caseSensitive: false),
+    '\n',
+  );
+  // 其余标签直接剥掉（保留标签之间的文字）。
+  text = text.replaceAll(RegExp(r'<[^>]+>'), '');
+  text = text
+      .replaceAll('&nbsp;', ' ')
+      .replaceAll('&amp;', '&')
+      .replaceAll('&lt;', '<')
+      .replaceAll('&gt;', '>')
+      .replaceAll('&quot;', '"')
+      .replaceAll('&#39;', "'");
+  return text;
+}
+
 class _MarkdownContent extends StatelessWidget {
   const _MarkdownContent({required this.data});
 
@@ -589,7 +743,7 @@ class _MarkdownContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final lines = data.replaceAll('\r\n', '\n').split('\n');
+    final lines = _normalizeReleaseMarkdown(data).split('\n');
     final children = <Widget>[];
     var inCodeBlock = false;
     final codeLines = <String>[];
@@ -613,6 +767,24 @@ class _MarkdownContent extends StatelessWidget {
       final trimmed = line.trim();
       if (trimmed.isEmpty) {
         children.add(const SizedBox(height: 8));
+      } else if (trimmed.startsWith('|') &&
+          trimmed.endsWith('|') &&
+          trimmed.length > 2) {
+        // GitHub Release 里常见的 Markdown 表格：分隔行跳过，数据行把单元格
+        // 用 ` · ` 串成一行（不渲染成难读的 `|a|b|` 符号串）。
+        final cells = trimmed
+            .substring(1, trimmed.length - 1)
+            .split('|')
+            .map((c) => c.trim())
+            .where((c) => c.isNotEmpty)
+            .toList();
+        if (cells.isNotEmpty &&
+            cells.every((c) => RegExp(r'^:?-{2,}:?$').hasMatch(c))) {
+          continue;
+        }
+        if (cells.isNotEmpty) {
+          children.add(_Paragraph(text: cells.join('  ·  ')));
+        }
       } else if (trimmed.startsWith('#')) {
         children.add(_Heading(line: trimmed));
       } else if (RegExp(r'^[-*+]\s+').hasMatch(trimmed)) {
@@ -752,7 +924,7 @@ class _CodeBlock extends StatelessWidget {
 TextSpan _inlineSpan(BuildContext context, String text, TextStyle? baseStyle) {
   final colorScheme = Theme.of(context).colorScheme;
   final spans = <TextSpan>[];
-  final pattern = RegExp(r'(\*\*[^*]+\*\*|`[^`]+`)');
+  final pattern = RegExp(r'(\[[^\]]+\]\([^)]*\)|\*\*[^*]+\*\*|`[^`]+`)');
   var cursor = 0;
 
   for (final match in pattern.allMatches(text)) {
@@ -761,7 +933,18 @@ TextSpan _inlineSpan(BuildContext context, String text, TextStyle? baseStyle) {
     }
 
     final token = match.group(0) ?? '';
-    if (token.startsWith('**')) {
+    if (token.startsWith('[')) {
+      final label = RegExp(r'^\[([^\]]+)\]').firstMatch(token)?.group(1);
+      spans.add(
+        TextSpan(
+          text: label ?? token,
+          style: TextStyle(
+            color: colorScheme.primary,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      );
+    } else if (token.startsWith('**')) {
       spans.add(
         TextSpan(
           text: token.substring(2, token.length - 2),
