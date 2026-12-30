@@ -91,6 +91,8 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
 
   void _playTabSwitch() {
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
+    // 二级页退回（设置→主页面）时已有路由转场，再叠一层页签淡入会显得抽搐。
+    if (_nestedRouteDepth > 1) return;
     _tabSwitch.forward(from: 0);
   }
 

@@ -83,7 +83,9 @@ class _ExpandableIntroState extends State<ExpandableIntro> {
                 const SizedBox(height: 8),
               ],
               AnimatedSize(
-                duration: const Duration(milliseconds: 180),
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                clipBehavior: Clip.hardEdge,
                 alignment: Alignment.topCenter,
                 child: Text(
                   text,

@@ -16,10 +16,10 @@ Widget buildPlayerCoverFlightShuttle(
 ) {
   const capsuleRadius = 23.0;
   const posterRadius = 8.0;
+  final curved = Curves.easeOutCubic.transform(animation.value);
   final radius = direction == HeroFlightDirection.push
-      ? lerpDouble(capsuleRadius, posterRadius, animation.value) ?? posterRadius
-      : lerpDouble(posterRadius, capsuleRadius, animation.value) ??
-            capsuleRadius;
+      ? lerpDouble(capsuleRadius, posterRadius, curved) ?? posterRadius
+      : lerpDouble(posterRadius, capsuleRadius, curved) ?? capsuleRadius;
   return ClipRRect(
     borderRadius: BorderRadius.circular(radius),
     child: Artwork(

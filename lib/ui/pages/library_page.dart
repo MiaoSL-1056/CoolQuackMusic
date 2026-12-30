@@ -209,10 +209,24 @@ class LibraryPageState extends State<LibraryPage> {
                           children: trailingActions,
                         ),
                 ),
-                if (expanded) ...[
-                  const Divider(height: 1),
-                  Padding(padding: const EdgeInsets.all(12), child: child),
-                ],
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  alignment: Alignment.topCenter,
+                  clipBehavior: Clip.hardEdge,
+                  child: expanded
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const Divider(height: 1),
+                            Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: child,
+                            ),
+                          ],
+                        )
+                      : const SizedBox(width: double.infinity),
+                ),
               ],
             ),
           ),
