@@ -2,9 +2,9 @@ class AppConfig {
   const AppConfig._();
 
   static const appName = 'CoolQuack';
-  static const appVersion = '2.2.0';
+  static const appVersion = '2.2.1';
 
-  static const appVersionCode = '20011';
+  static const appVersionCode = '20012';
 
   static const kugouUserAgent =
       'Android15-1070-11083-46-0-DiscoveryDRADProtocol-wifi';

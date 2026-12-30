@@ -59,7 +59,7 @@ class PlayerPageRoute<T> extends PageRouteBuilder<T> {
           final rect = Rect.lerp(from, to, eased)!;
           clipper = _CqCapsuleRevealClipper(
             rect: rect,
-            radius: 32 * (1 - eased),
+            radius: 32 * (1 - t),
           );
         }
         return ClipPath(

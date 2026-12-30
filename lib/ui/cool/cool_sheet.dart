@@ -391,7 +391,7 @@ Future<T?> showCoolRoundedDialog<T>({
                             icon: actions[i].icon,
                             primary: actions[i].primary,
                             destructive: actions[i].destructive,
-                            radius: radius,
+                            radius: (radius - 20).clamp(12.0, radius),
                             onPressed: () => Navigator.of(
                               dialogContext,
                             ).pop(actions[i].value),

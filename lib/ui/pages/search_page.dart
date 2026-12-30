@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../cool/cool_widgets.dart';
+
 import '../../audio_source/bilibili/bilibili_source.dart';
 import '../../audio_source/manager/source_manager.dart';
 import '../../audio_source/models.dart';
@@ -1944,12 +1946,17 @@ class _SuggestionList extends StatelessWidget {
                       ),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: CqIcon(
-                      CqIconKind.search,
-                      icon: Icons.search_rounded,
-                      size: 16,
-                      color: colorScheme.primary,
-                    ),
+                    child: ThemeController.instance.isCoolQuack
+                        ? CqSearchGlyph(
+                            size: 16,
+                            color: colorScheme.primary,
+                          )
+                        : CqIcon(
+                            CqIconKind.search,
+                            icon: Icons.search_rounded,
+                            size: 16,
+                            color: colorScheme.primary,
+                          ),
                   ),
                   title: Text.rich(
                     TextSpan(
@@ -1989,12 +1996,14 @@ class _SuggestionList extends StatelessWidget {
                     ),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: CqIcon(
-                    CqIconKind.search,
-                    icon: Icons.search_rounded,
-                    size: 16,
-                    color: colorScheme.primary,
-                  ),
+                  child: ThemeController.instance.isCoolQuack
+                      ? CqSearchGlyph(size: 16, color: colorScheme.primary)
+                      : CqIcon(
+                          CqIconKind.search,
+                          icon: Icons.search_rounded,
+                          size: 16,
+                          color: colorScheme.primary,
+                        ),
                 ),
                 title: _highlighted(context, suggestion, query),
                 onTap: () => onTap(suggestion),

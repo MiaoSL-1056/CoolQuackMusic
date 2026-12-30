@@ -53,10 +53,20 @@ mixin _PlayerDesktop on _PlayerControllerBase {
             event.type != AudioInterruptionType.pause)) {
       _cancelAutomaticResume();
     }
-    if (event.type == AudioInterruptionType.pause &&
+    // 短暂性打断（通知音、其他应用短促提示音等）：Android 上 lossTransient
+    // 对应 pause 类型，这类打断结束后若此前在播就自动续播；永久失焦才看
+    // 自动恢复设置。否则任何提示音都会让音乐像「莫名其妙暂停」一样不恢复。
+    final transient =
+        event.type == AudioInterruptionType.pause &&
+        audioInterruptionEnabled &&
         shouldResume &&
-        (autoResumeAfterInterruption || (!audioInterruptionEnabled)) &&
-        currentSong != null) {
+        currentSong != null &&
+        !_resumeBlockedByDisconnect;
+    if (transient ||
+        (event.type == AudioInterruptionType.pause &&
+            shouldResume &&
+            autoResumeAfterInterruption &&
+            currentSong != null)) {
       _scheduleAutomaticResume(const Duration(milliseconds: 500));
     }
   }

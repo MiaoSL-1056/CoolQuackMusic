@@ -24,13 +24,12 @@
 
 ## 更新日志
 
-当前版本：**v2.2.0**
+当前版本：**v2.2.1**
 
-- 字体：默认字体改为 Poppins 负责拉丁与数字，中文由思源黑体兜底；汉仪文黑调整为更温和的双字重并修复字母 i 的点
-- 优化：底部弹层圆角跟随手机屏幕圆角自动匹配；弹窗按钮与面板圆角一致
-- 优化：播放页封面、标题与歌词上移；右划到歌词页时背景继续旋转；B 站播放页支持下滑收起与全屏隐藏状态栏
-- 优化：页面切换时底层显示真实页面；根页签切换加入非线性淡入上移动效
-- 调整：移除 A-B 复读；播放页更多菜单移除音效、下载入口；播放列表长按菜单移除分享入口
+- 修复：播放中偶发暂停（短暂打断结束后自动续播）
+- 修复：B 站源搜索常无结果，重新接入 wisp 镜像并在启动时探测、不可用时自动切回官方接口
+- 修复：在线导入脚本镜像失效、弹窗按钮与面板圆角对齐、默认封面展开闪烁、封面圆角过渡
+- 优化：推荐歌单播放数改用简洁播放图标；CQ 搜索按钮统一为简洁放大镜；设置页重新分组并可在外观与个性化内切换旧版分组
 
 更早版本的完整更新内容见 [update.md](update.md)。
 
@@ -78,13 +77,13 @@
 
 ## 下载
 
-最新版本：**v2.2.0**
+最新版本：**v2.2.1**
 
 | 架构 | 文件 | 说明 |
 |---|---|---|
-| arm64 | [shiyin-v2.2.0-impeller-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v2.2.0/shiyin-v2.2.0-impeller-arm64.apk) | **推荐**，Impeller 渲染（新设备） |
-| arm64 | [shiyin-v2.2.0-skia-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v2.2.0/shiyin-v2.2.0-skia-arm64.apk) | Skia 渲染（Impeller 闪屏 / 花屏的老 GPU 机型） |
-| arm32 | [shiyin-v2.2.0-skia-arm32.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v2.2.0/shiyin-v2.2.0-skia-arm32.apk) | 32 位老设备 / 车机 |
+| arm64 | [shiyin-v2.2.1-impeller-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v2.2.1/shiyin-v2.2.1-impeller-arm64.apk) | **推荐**，Impeller 渲染（新设备） |
+| arm64 | [shiyin-v2.2.1-skia-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v2.2.1/shiyin-v2.2.1-skia-arm64.apk) | Skia 渲染（Impeller 闪屏 / 花屏的老 GPU 机型） |
+| arm32 | [shiyin-v2.2.1-skia-arm32.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v2.2.1/shiyin-v2.2.1-skia-arm32.apk) | 32 位老设备 / 车机 |
 
 Windows（便携 zip / 安装版 exe）、Linux（deb / 便携 tar.gz）、iOS（未签名侧载 IPA）产物与历史版本见 [Releases](https://github.com/MiaoSL-1056/CoolQuackMusic/releases)。
 

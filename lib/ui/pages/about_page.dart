@@ -458,8 +458,15 @@ class ChangelogVersion {
 
 const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
-    tag: 'v2.2.0',
+    tag: 'v2.2.1',
     expanded: true,
+    body: '修复播放中随机暂停并在短暂打断后自动续播；B 站源重新接入镜像并自动回退官方接口，'
+        '修复搜索无结果；修复在线导入镜像失效、弹窗按钮圆角、默认封面闪烁与封面圆角过渡；'
+        'B 站全屏隐藏状态栏；设置页按使用频率重新分组并支持切换回旧版分组。',
+  ),
+  _ChangelogVersion(
+    tag: 'v2.2.0',
+    expanded: false,
     body: '默认字体改为 Poppins 并保留思源黑体中文兜底；汉仪文黑调整为更温和的双字重并修复字母 i 的点；'
         '底部弹层圆角跟随屏幕圆角；播放页布局上移、歌词页背景继续旋转；B 站下滑收起与全屏隐藏状态栏；'
         '页面切换底层显示真实页面并优化动效；移除 A-B 复读与更多菜单音效、下载入口；清理大量注释。',
@@ -1218,7 +1225,7 @@ class _AboutFooter extends StatelessWidget {
           ),
         const SizedBox(height: 18),
         Text(
-          '作者 MiaoSL  v${AppConfig.appVersion}版本',
+          '作者 MiaoSL  v${AppConfig.appVersion}',
           style: textTheme.labelSmall?.copyWith(
             color: scheme.onSurfaceVariant,
             fontSize: 12,

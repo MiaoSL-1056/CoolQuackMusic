@@ -60,6 +60,10 @@ class _PersonalizationSettingsPageState
         animation: widget.themeController,
         builder: (context, _) {
           final tc = widget.themeController;
+          var legacyGrouping = false;
+          try {
+            legacyGrouping = tc.legacySettingsGrouping;
+          } catch (_) {}
           return ListView(
             padding: EdgeInsets.fromLTRB(16, 8, 16, tc.isCoolQuack ? 140 : 32),
             children: [
@@ -225,7 +229,7 @@ class _PersonalizationSettingsPageState
                         children: [
                           Expanded(
                             child: _UiStyleChoice(
-                              label: 'MD3主题',
+                              label: 'MD3',
                               selected: tc.uiStyle == UiStyle.material,
                               onTap: () => _applyUiStyle(UiStyle.material),
                             ),
@@ -254,6 +258,25 @@ class _PersonalizationSettingsPageState
                 ),
                 const SizedBox(height: 24),
               ],
+
+              SectionHeader(title: '设置分组'),
+              const SizedBox(height: 8),
+              SettingsCard(
+                children: [
+                  SettingsSwitchTile(
+                    icon: Icons.view_list_rounded,
+                    title: '旧版设置分组',
+                    subtitle: '恢复上一版设置项排布',
+                    value: legacyGrouping,
+                    onChanged: (v) {
+                      try {
+                        tc.setLegacySettingsGrouping(v);
+                      } catch (_) {}
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
 
               SectionHeader(title: '字体与布局'),
               const SizedBox(height: 8),

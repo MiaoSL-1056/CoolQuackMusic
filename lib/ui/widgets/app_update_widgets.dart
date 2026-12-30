@@ -299,6 +299,7 @@ Future<String?> showAppUpdateFoundPanel({
                       if (!force) ...[
                         Expanded(
                           child: CoolAppleDialogButton(
+                            radius: 14,
                             label: '不，我拒绝',
                             onPressed: () => Navigator.of(ctx).pop('skip'),
                           ),
@@ -307,6 +308,7 @@ Future<String?> showAppUpdateFoundPanel({
                       ],
                       Expanded(
                         child: CoolAppleDialogButton(
+                          radius: 14,
                           label: '更新',
                           primary: true,
                           onPressed: () => Navigator.of(ctx).pop('update'),

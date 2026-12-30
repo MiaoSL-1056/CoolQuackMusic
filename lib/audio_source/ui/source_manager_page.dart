@@ -131,7 +131,12 @@ class _SourceManagerPageState extends State<SourceManagerPage> {
       _toast(error ?? '导入成功');
     } catch (e) {
       if (!mounted) return;
-      _toast('下载失败：$e');
+      final text = e.toString();
+      final friendly = text.contains('Failed host lookup') ||
+              text.contains('SocketException')
+          ? '网络不可用或无法解析域名，请检查网络后重试'
+          : text;
+      _toast('下载失败：$friendly');
     }
   }
 
@@ -141,16 +146,16 @@ class _SourceManagerPageState extends State<SourceManagerPage> {
     final candidates = <String>[url];
     if (uri.host == 'raw.githubusercontent.com') {
       final rest = url.replaceFirst('https://raw.githubusercontent.com/', '');
-
       final parts = rest.split('/');
       if (parts.length >= 4) {
         final repo = parts[0];
         final name = parts[1];
         final branch = parts[2];
         final path = parts.sublist(3).join('/');
+        candidates.add('https://fastly.jsdelivr.net/gh/$repo/$name@$branch/$path');
         candidates.add('https://cdn.jsdelivr.net/gh/$repo/$name@$branch/$path');
+        candidates.add('https://ghfast.top/https://raw.githubusercontent.com/$rest');
       }
-      candidates.add('https://raw.gitmirror.com/$rest');
     }
     Object? lastError;
     for (final u in candidates) {

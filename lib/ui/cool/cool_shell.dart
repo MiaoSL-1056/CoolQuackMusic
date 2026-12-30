@@ -548,7 +548,7 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
               width: 46,
               height: 46,
               child: Center(
-                child: _CqSearchGlyph(size: 25, color: scheme.onSurface),
+                child: CqSearchGlyph(size: 25, color: scheme.onSurface),
               ),
             ),
           ),
@@ -945,47 +945,3 @@ class _CoolNavigatorObserver extends NavigatorObserver {
   }
 }
 
-class _CqSearchGlyph extends StatelessWidget {
-  const _CqSearchGlyph({required this.size, required this.color});
-
-  final double size;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(
-      size: Size.square(size),
-      painter: _CqSearchPainter(color),
-    );
-  }
-}
-
-class _CqSearchPainter extends CustomPainter {
-  _CqSearchPainter(this.color);
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final stroke = size.width * 0.088;
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    final radius = size.width * 0.29;
-    final center = Offset(size.width * 0.425, size.height * 0.425);
-    canvas.drawCircle(center, radius, paint);
-    final start = center + Offset(radius * .70, radius * .70);
-    canvas.drawLine(
-      start,
-      Offset(size.width * .865, size.height * .865),
-      paint,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_CqSearchPainter oldDelegate) =>
-      oldDelegate.color != color;
-}

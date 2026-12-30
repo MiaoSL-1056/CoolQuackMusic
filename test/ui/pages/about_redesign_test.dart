@@ -32,7 +32,7 @@ void main() {
     expect(find.text('一个第三方音乐客户端 v${AppConfig.appVersion}'), findsNothing);
     expect(find.text('CoolQuackMusic'), findsOneWidget);
     expect(find.text('CoolQuackMusic 仓库'), findsNothing);
-    expect(find.text('作者 MiaoSL  v${AppConfig.appVersion}版本'), findsOneWidget);
+    expect(find.text('作者 MiaoSL  v${AppConfig.appVersion}'), findsOneWidget);
     expect(find.text('历史日志'), findsNothing);
 
     await tester.tap(find.text('更新日志'));
@@ -41,8 +41,8 @@ void main() {
     expect(find.byType(ExpansionTile), findsNothing);
     expect(find.text('历史日志'), findsOneWidget);
     expect(find.text('最新版本'), findsOneWidget);
-    expect(find.text('v2.2.0'), findsOneWidget);
-    expect(find.textContaining('默认字体改为 Poppins'), findsOneWidget);
+    expect(find.text('v2.2.1'), findsOneWidget);
+    expect(find.textContaining('修复播放中随机暂停'), findsOneWidget);
     expect(find.text('v1.31'), findsOneWidget);
     expect(find.text('v1.9'), findsOneWidget);
   });

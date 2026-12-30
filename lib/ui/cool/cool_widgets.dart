@@ -636,3 +636,48 @@ class CoolEmpty extends StatelessWidget {
     );
   }
 }
+
+class CqSearchGlyph extends StatelessWidget {
+  const CqSearchGlyph({super.key, required this.size, required this.color});
+
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: Size.square(size),
+      painter: _CqSearchPainter(color),
+    );
+  }
+}
+
+class _CqSearchPainter extends CustomPainter {
+  _CqSearchPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final stroke = size.width * 0.088;
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final radius = size.width * 0.29;
+    final center = Offset(size.width * 0.425, size.height * 0.425);
+    canvas.drawCircle(center, radius, paint);
+    final start = center + Offset(radius * .70, radius * .70);
+    canvas.drawLine(
+      start,
+      Offset(size.width * .865, size.height * .865),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_CqSearchPainter oldDelegate) =>
+      oldDelegate.color != color;
+}

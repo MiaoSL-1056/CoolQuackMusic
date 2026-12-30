@@ -386,9 +386,95 @@ class BilibiliSource implements AudioSourceAdapter {
   bool _isBiliError(Map<String, dynamic> json) =>
       (_asInt(json['code']) ?? 0) != 0;
 
+  bool _wispAvailable = false;
+  Future<bool>? _wispProbeInflight;
+
+  Map<String, String> get _wispHeaders => {
+    'User-Agent': _ua,
+    'Accept': 'application/json',
+    if (accessKey.isNotEmpty) 'X-Access-Key': accessKey,
+  };
+
+  Future<Map<String, dynamic>> _getWispJson(String path) async {
+    final req = await _client
+        .getUrl(Uri.parse('$primaryBase$path'))
+        .timeout(const Duration(seconds: 6));
+    _wispHeaders.forEach(req.headers.set);
+    final resp = await req.close().timeout(const Duration(seconds: 8));
+    final body = await _readResponseText(resp);
+    final decoded = jsonDecode(body);
+    if (decoded is! Map<String, dynamic>) {
+      throw SourceException(sourceId, '镜像返回格式异常');
+    }
+    if (decoded['ok'] == false) {
+      throw SourceException(
+        sourceId,
+        decoded['msg']?.toString() ?? '镜像请求被拒绝',
+      );
+    }
+    return decoded;
+  }
+
+  Future<bool> _probeWisp() {
+    final inflight = _wispProbeInflight;
+    if (inflight != null) return inflight;
+    final future = () async {
+      try {
+        final health = await _getWispJson('/api/health');
+        final data = health['data'];
+        final ok = data is Map && data['service'] != null;
+        _wispAvailable = ok;
+        return ok;
+      } catch (_) {
+        _wispAvailable = false;
+        return false;
+      } finally {
+        _wispProbeInflight = null;
+      }
+    }();
+    _wispProbeInflight = future;
+    return future;
+  }
+
+  Future<List<SongResult>> _wispSearch(String keyword, int page) async {
+    final extra =
+        '${searchOrder.isEmpty ? '' : '&order=$searchOrder'}'
+        '${searchDuration.isEmpty ? '' : '&duration=$searchDuration'}';
+    final json = await _getWispJson(
+      '/api/bili/search?keyword=${Uri.encodeQueryComponent(keyword)}'
+      '&page=$page$extra',
+    );
+    final data = json['data'];
+    if (data is! List) return const [];
+    return data
+        .whereType<Map>()
+        .map((e) {
+          return SongResult(
+            id: (e['bvid'] ?? '').toString(),
+            name: _stripHtml((e['title'] ?? '').toString()).trim(),
+            artist: (e['author'] ?? '').toString(),
+            album: '',
+            sourceId: sourceId,
+            coverUrl: _asUrl(e['cover']),
+            duration: _parseDuration(e['duration']),
+            isVideo: true,
+            upName: (e['author'] ?? '').toString(),
+            playCount: _asInt(e['play']),
+            raw: e,
+          );
+        })
+        .where((s) => s.id.isNotEmpty)
+        .toList();
+  }
+
   @override
   Future<void> initialize() async {
     _health = SourceHealth.initializing;
+    final wispOk = await _probeWisp();
+    if (wispOk) {
+      _health = SourceHealth.ready;
+      return;
+    }
     try {
       await _ensureSession(force: true);
       _health = SourceHealth.ready;
@@ -440,8 +526,7 @@ class BilibiliSource implements AudioSourceAdapter {
         .replaceAll('&nbsp;', ' ');
   }
 
-  @override
-  Future<List<SongResult>> search(String keyword, {int page = 1}) async {
+  Future<List<SongResult>> _officialSearch(String keyword, int page) async {
     final json = await _getWbiJson(
       'https://api.bilibili.com/x/web-interface/wbi/search/type',
       {
@@ -490,6 +575,37 @@ class BilibiliSource implements AudioSourceAdapter {
   }
 
   @override
+  Future<List<SongResult>> search(String keyword, {int page = 1}) async {
+    Object? officialError;
+    if (_wispAvailable) {
+      try {
+        final list = await _wispSearch(keyword, page);
+        if (list.isNotEmpty) return list;
+      } catch (_) {
+        _wispAvailable = false;
+      }
+    }
+    try {
+      final list = await _officialSearch(keyword, page);
+      if (list.isNotEmpty) return list;
+    } catch (e) {
+      officialError = e;
+    }
+    // 官方接口失败或无结果时再试一次镜像（启动时未探测到也可临时恢复）。
+    try {
+      if (!_wispAvailable) await _probeWisp();
+      if (_wispAvailable) {
+        final list = await _wispSearch(keyword, page);
+        if (list.isNotEmpty) return list;
+      }
+    } catch (_) {
+      _wispAvailable = false;
+    }
+    if (officialError != null && !_wispAvailable) throw officialError;
+    return const [];
+  }
+
+  @override
   Future<MediaUrl> resolveMediaUrl(
     SongResult song, {
     String? quality,
@@ -499,10 +615,59 @@ class BilibiliSource implements AudioSourceAdapter {
     final cacheKey = '${song.id}|${realCid ?? ''}';
     final cached = _streamCache.get(cacheKey);
     if (cached != null) return cached;
-    final resolvedCid = await _resolveCid(song, cid: realCid);
-    final result = await _resolveAudioByCid(song, resolvedCid);
-    _streamCache.set(cacheKey, result);
-    return result;
+    try {
+      final resolvedCid = await _resolveCid(song, cid: realCid);
+      final result = await _resolveAudioByCid(song, resolvedCid);
+      _streamCache.set(cacheKey, result);
+      return result;
+    } catch (e) {
+      if (_wispAvailable || await _probeWisp()) {
+        try {
+          final result = await _resolveViaWisp(song);
+          _streamCache.set(cacheKey, result);
+          return result;
+        } catch (_) {}
+      }
+      rethrow;
+    }
+  }
+
+  Future<MediaUrl> _resolveViaWisp(SongResult song) async {
+    final json = await _getWispJson(
+      '/api/bili/stream?bvid=${Uri.encodeQueryComponent(song.id)}',
+    );
+    final audios = json['audios'];
+    String? rawUrl;
+    var kind = 'audio';
+    if (audios is List && audios.isNotEmpty) {
+      final sorted = audios.whereType<Map>().toList()
+        ..sort(
+          (a, b) => (_asInt(b['bandwidth']) ?? 0).compareTo(
+            _asInt(a['bandwidth']) ?? 0,
+          ),
+        );
+      final best = sorted.first;
+      rawUrl = best['url']?.toString();
+      if (best['kind']?.toString() == 'flac') kind = 'flac';
+    }
+    rawUrl ??= json['url']?.toString();
+    if (rawUrl == null || rawUrl.isEmpty) {
+      throw SourceException(sourceId, '该视频没有可用的音频流');
+    }
+    final keyPart = accessKey.isEmpty
+        ? ''
+        : '&key=${Uri.encodeComponent(accessKey)}';
+    return MediaUrl(
+      url:
+          '$primaryBase/api/bili/proxy?url=${Uri.encodeComponent(rawUrl)}'
+          '&type=$kind$keyPart',
+      userAgent: _ua,
+      headers: {
+        if (accessKey.isNotEmpty) 'X-Access-Key': accessKey,
+        'User-Agent': _ua,
+        'Accept-Encoding': 'identity',
+      },
+    );
   }
 
   Future<MediaUrl> _resolveAudioByCid(SongResult song, int cid) async {

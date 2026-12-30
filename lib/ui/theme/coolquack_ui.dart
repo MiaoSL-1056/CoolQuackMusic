@@ -190,6 +190,7 @@ class CqFallbackCover extends StatelessWidget {
           fit: BoxFit.cover,
           width: double.infinity,
           height: double.infinity,
+          gaplessPlayback: true,
           errorBuilder: (_, _, _) => ColoredBox(
             color: scheme.primaryContainer,
             child: Center(

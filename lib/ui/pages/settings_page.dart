@@ -102,6 +102,10 @@ class SettingsPage extends StatelessWidget {
             auth.vipClaim,
           ]),
           builder: (context, _) {
+            var legacyGrouping = false;
+            try {
+              legacyGrouping = theme.legacySettingsGrouping;
+            } catch (_) {}
             return Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 800),
@@ -115,103 +119,57 @@ class SettingsPage extends StatelessWidget {
                       onLogout: () => _confirmLogout(context),
                     ),
 
-                    const SectionHeader(title: '播放'),
-                    const SizedBox(height: 8),
-                    SettingsCard(
-                      children: [
-                        SettingsTile(
-                          icon: Icons.play_circle_outline_rounded,
-                          title: '播放设置',
-                          subtitle:
-                              '${player.audioQuality.label}  '
-                              '智能音质${player.smartQualityEnabled ? '开' : '关'}',
-                          onTap: () => _openPlaybackSettings(context),
-                        ),
-                        const SettingsDivider(),
-
-                        AnimatedBuilder(
-                          animation: SourceManager.instance,
-                          builder: (context, _) {
-                            final active = SourceManager.instance.activeSources;
-                            final label = active.isEmpty
-                                ? '未启用任何音源'
-                                : active.map((a) => a.displayName).join('  ');
-                            return Column(
-                              children: [
-                                SettingsSwitchTile(
-                                  icon: Icons.hub_rounded,
-                                  title: '其他音乐源',
-                                  subtitle:
-                                      SourceManager.instance.otherSourcesEnabled
-                                      ? '已开启：搜索可用 bilibili源与自定义源'
-                                      : '关闭时只使用默认音源',
-                                  value: SourceManager
-                                      .instance
-                                      .otherSourcesEnabled,
-                                  onChanged: (v) => SourceManager.instance
-                                      .setOtherSourcesEnabled(v),
-                                ),
-                                if (SourceManager
-                                    .instance
-                                    .otherSourcesEnabled) ...[
-                                  const SettingsDivider(),
-                                  SettingsTile(
-                                    icon: Icons.tune_rounded,
-                                    title: '音乐源管理',
-                                    subtitle: label,
-                                    onTap: () => Navigator.of(context).push(
-                                      MaterialPageRoute(
-                                        builder: (_) =>
-                                            const SourceManagerPage(),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            );
-                          },
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-
-                    StorageSettingsSection(
-                      downloads: downloads,
-                      player: player,
-                      onOpenManager: () => _showCacheManagement(context),
-                    ),
-                    const SizedBox(height: 20),
-
-                    const SectionHeader(title: '搜索'),
-                    const SizedBox(height: 8),
-                    SettingsCard(
-                      children: [
-                        SettingsSwitchTile(
-                          icon: Icons.local_fire_department_rounded,
-                          title: '显示热搜',
-                          subtitle: '在搜索页展示热搜榜单（默认关闭）',
-                          value: theme.showHotSearch,
-                          onChanged: theme.setShowHotSearch,
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 14),
-
-                    const SectionHeader(title: '外观与个性化'),
-                    const SizedBox(height: 8),
-                    SettingsCard(
-                      children: [
-                        SettingsTile(
-                          icon: Icons.palette_rounded,
-                          title: '主题与显示',
-                          subtitle:
-                              '${theme.themeModeLabel}  ${_fontLabel(theme.appFont)}',
-                          onTap: () => _openPersonalizationSettings(context),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
+                    if (legacyGrouping) ...[
+                      const SectionHeader(title: '播放'),
+                      const SizedBox(height: 8),
+                      SettingsCard(
+                        children: [
+                          SettingsTile(
+                            icon: Icons.play_circle_outline_rounded,
+                            title: '播放设置',
+                            subtitle:
+                                '${player.audioQuality.label}  '
+                                '智能音质${player.smartQualityEnabled ? '开' : '关'}',
+                            onTap: () => _openPlaybackSettings(context),
+                          ),
+                          const SettingsDivider(),
+                          _buildSourceControls(context),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+                      _buildStorageSection(context),
+                      const SizedBox(height: 20),
+                      _buildSearchSection(),
+                      const SizedBox(height: 14),
+                      _buildAppearanceSection(context),
+                      const SizedBox(height: 20),
+                    ] else ...[
+                      const SectionHeader(title: '播放'),
+                      const SizedBox(height: 8),
+                      SettingsCard(
+                        children: [
+                          SettingsTile(
+                            icon: Icons.play_circle_outline_rounded,
+                            title: '播放设置',
+                            subtitle:
+                                '${player.audioQuality.label}  '
+                                '智能音质${player.smartQualityEnabled ? '开' : '关'}',
+                            onTap: () => _openPlaybackSettings(context),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+                      const SectionHeader(title: '音乐源'),
+                      const SizedBox(height: 8),
+                      SettingsCard(children: [_buildSourceControls(context)]),
+                      const SizedBox(height: 20),
+                      _buildStorageSection(context),
+                      const SizedBox(height: 20),
+                      _buildSearchSection(),
+                      const SizedBox(height: 14),
+                      _buildAppearanceSection(context),
+                      const SizedBox(height: 20),
+                    ],
 
                     if (isDesktopFormFactor) const DesktopSettingsSection(),
 
@@ -223,6 +181,91 @@ class SettingsPage extends StatelessWidget {
           },
         ),
       ),
+    );
+  }
+
+  Widget _buildSourceControls(BuildContext context) {
+    return AnimatedBuilder(
+      animation: SourceManager.instance,
+      builder: (context, _) {
+        final active = SourceManager.instance.activeSources;
+        final label = active.isEmpty
+            ? '未启用任何音源'
+            : active.map((a) => a.displayName).join('  ');
+        return Column(
+          children: [
+            SettingsSwitchTile(
+              icon: Icons.hub_rounded,
+              title: '其他音乐源',
+              subtitle: SourceManager.instance.otherSourcesEnabled
+                  ? '已开启：搜索可用 bilibili源与自定义源'
+                  : '关闭时只使用默认音源',
+              value: SourceManager.instance.otherSourcesEnabled,
+              onChanged: (v) => SourceManager.instance.setOtherSourcesEnabled(v),
+            ),
+            if (SourceManager.instance.otherSourcesEnabled) ...[
+              const SettingsDivider(),
+              SettingsTile(
+                icon: Icons.tune_rounded,
+                title: '音乐源管理',
+                subtitle: label,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const SourceManagerPage()),
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildStorageSection(BuildContext context) {
+    return StorageSettingsSection(
+      downloads: downloads,
+      player: player,
+      onOpenManager: () => _showCacheManagement(context),
+    );
+  }
+
+  Widget _buildSearchSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHeader(title: '搜索'),
+        const SizedBox(height: 8),
+        SettingsCard(
+          children: [
+            SettingsSwitchTile(
+              icon: Icons.local_fire_department_rounded,
+              title: '显示热搜',
+              subtitle: '在搜索页展示热搜榜单（默认关闭）',
+              value: theme.showHotSearch,
+              onChanged: theme.setShowHotSearch,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAppearanceSection(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHeader(title: '外观与个性化'),
+        const SizedBox(height: 8),
+        SettingsCard(
+          children: [
+            SettingsTile(
+              icon: Icons.palette_rounded,
+              title: '主题与显示',
+              subtitle: '${theme.themeModeLabel}  ${_fontLabel(theme.appFont)}',
+              onTap: () => _openPersonalizationSettings(context),
+            ),
+          ],
+        ),
+      ],
     );
   }
 

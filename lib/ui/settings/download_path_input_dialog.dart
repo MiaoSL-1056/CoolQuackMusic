@@ -119,6 +119,7 @@ class _DownloadPathInputDialogState extends State<DownloadPathInputDialog> {
                     if (widget.onBrowse != null) ...[
                       Expanded(
                         child: CoolAppleDialogButton(
+                          radius: 14,
                           label: _browsing ? '浏览中…' : '浏览',
                           icon: Icons.folder_open_rounded,
                           onPressed: _browsing ? null : _browse,
@@ -128,6 +129,7 @@ class _DownloadPathInputDialogState extends State<DownloadPathInputDialog> {
                     ],
                     Expanded(
                       child: CoolAppleDialogButton(
+                        radius: 14,
                         label: '取消',
                         onPressed: () => Navigator.of(context).pop(),
                       ),
@@ -135,6 +137,7 @@ class _DownloadPathInputDialogState extends State<DownloadPathInputDialog> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: CoolAppleDialogButton(
+                        radius: 14,
                         label: '确定',
                         primary: true,
                         onPressed: _submit,

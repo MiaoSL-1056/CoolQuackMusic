@@ -81,6 +81,10 @@ class CoolGuestPage extends StatelessWidget {
         _GuestActionButton(
           primary: true,
           icon: Icons.search_rounded,
+          iconWidget: CqSearchGlyph(
+            size: 20,
+            color: Theme.of(context).colorScheme.onPrimary,
+          ),
           label: '搜索歌曲',
           onTap: () => _openSearch(context),
         ),
@@ -103,9 +107,11 @@ class _GuestActionButton extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.primary = false,
+    this.iconWidget,
   });
 
   final IconData icon;
+  final Widget? iconWidget;
   final String label;
   final VoidCallback onTap;
   final bool primary;
@@ -123,11 +129,12 @@ class _GuestActionButton extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              icon,
-              size: 20,
-              color: primary ? scheme.onPrimary : scheme.onSurface,
-            ),
+            iconWidget ??
+                Icon(
+                  icon,
+                  size: 20,
+                  color: primary ? scheme.onPrimary : scheme.onSurface,
+                ),
             const SizedBox(width: 9),
             Text(
               label,

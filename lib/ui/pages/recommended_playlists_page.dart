@@ -159,12 +159,12 @@ class _RecommendedPlaylistsPageState extends State<RecommendedPlaylistsPage> {
   String _formatPlayCount(int? count) {
     if (count == null || count <= 0) return '';
     if (count >= 100000000) {
-      return '▶ ${(count / 100000000).toStringAsFixed(1)}亿';
+      return '${(count / 100000000).toStringAsFixed(1)}亿';
     }
     if (count >= 10000) {
-      return '▶ ${(count / 10000).toStringAsFixed(1)}万';
+      return '${(count / 10000).toStringAsFixed(1)}万';
     }
-    return '▶ $count';
+    return '$count';
   }
 
   int _resolveCrossAxisCount(double gridWidth, bool isCarMode) {
@@ -454,13 +454,24 @@ class _RecommendedPlaylistsPageState extends State<RecommendedPlaylistsPage> {
                         color: Colors.black54,
                         borderRadius: BorderRadius.circular(99),
                       ),
-                      child: Text(
-                        playCountText,
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: badgeFontSize,
-                          fontWeight: FontWeight.w500,
-                        ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.play_arrow_rounded,
+                            size: badgeFontSize + 3,
+                            color: Colors.white,
+                          ),
+                          const SizedBox(width: 1),
+                          Text(
+                            playCountText,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: badgeFontSize,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),

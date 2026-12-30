@@ -98,6 +98,7 @@ class ThemeController extends ChangeNotifier {
   static const _glassEnabledKey = 'theme.liquid_glass_enabled';
 
   static const _showHotSearchKey = 'theme.show_hot_search';
+  static const _legacySettingsGroupingKey = 'theme.legacy_settings_grouping';
   static const _carDisplayScaleKey = 'theme.car_display_scale';
   static const _carMarginTopKey = 'theme.car_margin_top';
   static const _carMarginBottomKey = 'theme.car_margin_bottom';
@@ -131,6 +132,7 @@ class ThemeController extends ChangeNotifier {
   ThemeMode _themeMode = ThemeMode.system;
   bool _glassEnabled = true;
   bool _showHotSearch = false;
+  bool _legacySettingsGrouping = false;
 
   UiStyle _uiStyle = UiStyle.material;
   String _appFont = 'sourceHan';
@@ -205,6 +207,8 @@ class ThemeController extends ChangeNotifier {
   bool get glassEnabled => _glassEnabled;
 
   bool get showHotSearch => _showHotSearch;
+
+  bool get legacySettingsGrouping => _legacySettingsGrouping;
 
   String get themeModeLabel => switch (_themeMode) {
     ThemeMode.system => '跟随系统',
@@ -464,6 +468,12 @@ class ThemeController extends ChangeNotifier {
     } catch (_) {
       _showHotSearch = false;
     }
+    try {
+      _legacySettingsGrouping =
+          prefs.getBool(_legacySettingsGroupingKey) ?? false;
+    } catch (_) {
+      _legacySettingsGrouping = false;
+    }
     _uiStyle = loadedUiStyle;
     try {
       final storedFont = prefs.getString(_appFontKey);
@@ -601,6 +611,16 @@ class ThemeController extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_showHotSearchKey, show);
+    } catch (_) {}
+  }
+
+  Future<void> setLegacySettingsGrouping(bool value) async {
+    if (_legacySettingsGrouping == value) return;
+    _legacySettingsGrouping = value;
+    notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_legacySettingsGroupingKey, value);
     } catch (_) {}
   }
 

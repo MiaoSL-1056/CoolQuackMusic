@@ -57,6 +57,7 @@ import 'ui/pages/app_shell.dart';
 import 'ui/pages/login_page.dart';
 import 'ui/widgets/app_background_image.dart';
 import 'ui/widgets/song_action_sheets.dart' show likeFailureMessage;
+import 'licenses/font_licenses.dart';
 import 'ui/widgets/toast.dart';
 
 Future<void> main(List<String> args) async {
@@ -65,6 +66,7 @@ Future<void> main(List<String> args) async {
     return;
   }
   WidgetsFlutterBinding.ensureInitialized();
+  registerFontLicenses();
   try {
     await LiquidGlassWidgets.initialize();
   } catch (_) {}
