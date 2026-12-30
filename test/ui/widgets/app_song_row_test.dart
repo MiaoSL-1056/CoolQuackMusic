@@ -7,8 +7,6 @@ import 'package:shiyin_music/models/music_models.dart';
 import 'package:shiyin_music/ui/widgets/app_song_row.dart';
 import 'package:shiyin_music/ui/widgets/now_playing_badge.dart';
 
-/// 只覆写行内角标实际调用的成员：下载判定 + ChangeNotifier 通知。
-/// 避免构造真实 DownloadService（会触发 prefs / 网络 / path_provider）。
 class _FakeDownloads extends ChangeNotifier implements DownloadController {
   _FakeDownloads({this.downloaded = false});
 
@@ -73,7 +71,7 @@ void main() {
 
       expect(find.byIcon(Icons.check_rounded), findsOneWidget);
       expect(find.byTooltip('已下载'), findsOneWidget);
-      // 角标不抢歌名/歌手等行内信息。
+
       expect(find.text('海阔天空'), findsOneWidget);
     });
 
@@ -96,22 +94,18 @@ void main() {
       expect(find.byIcon(Icons.check_rounded), findsNothing);
     });
 
-    testWidgets('downloads.notifyListeners 后角标随之出现/消失', (
-      tester,
-    ) async {
+    testWidgets('downloads.notifyListeners 后角标随之出现/消失', (tester) async {
       final downloads = _FakeDownloads();
       final player = _FakePlayerController()..downloadController = downloads;
 
       await tester.pumpWidget(wrap(buildRow(player: player)));
       expect(find.byIcon(Icons.check_rounded), findsNothing);
 
-      // 下载完成：控制器通知后角标出现。
       downloads.downloaded = true;
       downloads.notifyListeners();
       await tester.pump();
       expect(find.byIcon(Icons.check_rounded), findsOneWidget);
 
-      // 删除下载：通知后角标消失。
       downloads.downloaded = false;
       downloads.notifyListeners();
       await tester.pump();
@@ -129,7 +123,7 @@ void main() {
       );
 
       expect(find.byIcon(Icons.check_rounded), findsNothing);
-      // 行本身正常渲染。
+
       expect(find.text('海阔天空'), findsOneWidget);
     });
 
@@ -141,7 +135,7 @@ void main() {
         ..isPlaying = true;
 
       await tester.pumpWidget(wrap(buildRow(player: player)));
-      // NowPlayingBadge 有持续动画，不能 pumpAndSettle。
+
       await tester.pump(const Duration(milliseconds: 200));
 
       expect(find.byIcon(Icons.check_rounded), findsOneWidget);
@@ -150,7 +144,7 @@ void main() {
       final badgeRect = tester.getRect(find.byIcon(Icons.check_rounded));
       final playingRect = tester.getRect(find.byType(NowPlayingBadge));
       expect(badgeRect.overlaps(playingRect), isFalse);
-      // 已下载角标在左、播中标在右。
+
       expect(badgeRect.center.dx, lessThan(playingRect.center.dx));
     });
 

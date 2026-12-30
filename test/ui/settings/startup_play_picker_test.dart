@@ -1,7 +1,3 @@
-// 启动播放来源选择器（issue #43）：
-//   1. 选「每日推荐」直接落盘；
-//   2. 选「指定歌单」走二级列表，落盘歌单 id + 展示名；
-//   3. 未登录点需要登录的来源：只提示，不落盘、弹层不关闭。
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/controllers/auth_controller.dart';
@@ -122,7 +118,7 @@ void main() {
 
     await _openPicker(tester, player: player, auth: auth);
     await tester.tap(find.text('我喜欢的音乐'));
-    // Toast 自带自动消失的定时器，不能 pumpAndSettle；推一帧看弹层仍在。
+
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 

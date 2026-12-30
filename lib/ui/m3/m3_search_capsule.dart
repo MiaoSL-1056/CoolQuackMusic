@@ -5,16 +5,6 @@ import '../cool/cool_glass_scope.dart';
 import '../cool/cool_theme.dart';
 import '../cool/cool_widgets.dart';
 
-/// 设计稿的搜索胶囊（自带输入能力）。
-///
-/// 设计稿参数（390×844 画板）：
-/// - 胶囊 304×48，`surface` 底、`primary` 3px 描边、圆角 full；
-/// - 占位文案「你所寻找的……」20px / w400 / `primary`，左内边距 18；
-/// - 左侧 38×38 圆形「♫」入口（在胶囊内部左端）；
-/// - 右侧 61×38 实心「搜索」胶囊，`primary` 底 / `onPrimary` 字，16px/w600。
-///
-/// 行为：未聚焦时整条胶囊是一个「输入框外观」——点任意位置即聚焦并弹出键盘；
-/// 输入后左侧出现清除键。回车与「搜索」按钮都提交。
 class M3SearchCapsule extends StatefulWidget {
   const M3SearchCapsule({
     super.key,
@@ -206,7 +196,7 @@ class M3SearchCapsuleState extends State<M3SearchCapsule> {
             ),
           ),
         ),
-        // CoolQuack：普通放大镜，不带圆框与图案。
+
         if (ThemeController.instance.isCoolQuack)
           IconButton(
             tooltip: '搜索',
@@ -241,7 +231,6 @@ class M3SearchCapsuleState extends State<M3SearchCapsule> {
   }
 }
 
-/// 3px 主色胶囊描边（随主题重绘）。
 class _CapsuleBorderPainter extends CustomPainter {
   _CapsuleBorderPainter({required this.color, required this.width});
 

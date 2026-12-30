@@ -4,8 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/ui/settings/download_location_settings.dart';
 import 'package:shiyin_music/ui/settings/download_path_input_dialog.dart';
 
-/// 「下载位置」的确定性部分：路径规范化、file_picker 失败时的
-/// PowerShell WinForms 兜底脚本构造与 -EncodedCommand 编码。
 void main() {
   group('normalizeDirectoryInput', () {
     test('去首尾空白', () {
@@ -15,7 +13,7 @@ void main() {
     test('去掉「复制为路径」带的成对引号', () {
       expect(normalizeDirectoryInput(r'"D:\Music\dl"'), r'D:\Music\dl');
       expect(normalizeDirectoryInput("'D:\\Music\\dl'"), r'D:\Music\dl');
-      // 引号内外的空白一起清掉。
+
       expect(normalizeDirectoryInput(r'  "D:\Music\dl"  '), r'D:\Music\dl');
     });
 
@@ -77,9 +75,9 @@ void main() {
         script,
         contains(r"$text.Text = 'D:\SyncUp\Downloads\shiyin_downloads'"),
       );
-      // 仍保留目录树浏览器，供不熟悉路径的用户点选。
+
       expect(script, contains('FolderBrowserDialog'));
-      // 只有点「确定」才输出；取消时 stdout 为空即 null。
+
       expect(script, contains('DialogResult]::OK'));
       expect(script, contains(r'Write-Output $text.Text'));
     });
@@ -100,7 +98,6 @@ void main() {
       const script = "Write-Output '/select,\"D:\\a b\\周杰伦.mp3\"'";
       final encoded = encodePowerShellScript(script);
 
-      // Base64 还原出 UTF-16LE 字节，再按 UTF-16LE 解回原字符串。
       final bytes = base64Decode(encoded);
       final units = <int>[];
       for (var i = 0; i + 1 < bytes.length; i += 2) {

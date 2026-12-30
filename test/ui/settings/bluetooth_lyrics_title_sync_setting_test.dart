@@ -1,10 +1,3 @@
-// 设置页「播放」分节里手环/AVRCP 歌词标题同步开关的可见性门控：
-//   1. 车载蓝牙歌词关闭 → 开关隐藏（避免「看得到但无效」）；
-//   2. 车载蓝牙歌词开启 → 开关显示，文案与实时值来自控制器；
-//   3. 点击开关调用控制器 setter（落盘/下发由 controller 单测覆盖）。
-//
-// 用 Fake PlayerController 隔离播放器依赖：本节只消费只读 getter 与回调，
-// 不创建 AudioPlayer（仓库单测禁止真实音频引擎）。
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/controllers/auth_controller.dart';
@@ -21,7 +14,6 @@ class _FakeAuthController extends Fake implements AuthController {}
 class _FakeMusicApi extends Fake implements MusicApi {}
 
 class _FakePlayerController extends Fake implements PlayerController {
-  /// 歌词样式设置（issue #42）：本文件用例不验证样式，用默认值即可。
   @override
   LyricAppearance lyricAppearance = LyricAppearance.defaults;
   bool bluetoothLyricsEnabledValue = false;
@@ -46,7 +38,6 @@ class _FakePlayerController extends Fake implements PlayerController {
     bluetoothLyricsEnabledValue = enabled;
   }
 
-  // ---- 本节 build 读取的其余只读状态（默认值即可，避免触发 UnimplementedError）----
   @override
   bool get isBluetoothLyricsSupported => true;
 
@@ -68,7 +59,6 @@ class _FakePlayerController extends Fake implements PlayerController {
   @override
   bool get searchPlayReplaceQueue => false;
 
-  // 语音点歌策略：Android 手机形态下分节会读它渲染副标题。
   @override
   String get voiceSearchMode => 'all';
 
@@ -182,7 +172,7 @@ void main() {
     final player = _FakePlayerController()..bluetoothLyricsEnabledValue = true;
 
     await _pumpSection(tester, player);
-    // 分节内容超出一屏，先滚到开关再点。
+
     await tester.ensureVisible(find.text('手环 / AVRCP 歌词同步'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('手环 / AVRCP 歌词同步'));

@@ -3,10 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shiyin_music/controllers/theme_controller.dart';
 
-/// 外观模式（跟随系统 / 浅色 / 深色）单测。
-///
-/// 用真实 [ThemeController] + mock SharedPreferences 验证默认值、持久化、
-/// 重启后恢复与非法值回落，不跨用例复用实例。
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -30,7 +26,6 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('theme.mode'), 'dark');
 
-    // 新建实例重新加载，模拟应用重启后恢复上次选择。
     final second = ThemeController();
     await second.load();
     expect(second.themeMode, ThemeMode.dark);
@@ -46,7 +41,6 @@ void main() {
     expect(third.themeMode, ThemeMode.light);
     expect(third.themeModeLabel, '浅色模式');
 
-    // 还能切回跟随系统，且持久化为 system。
     await third.setThemeMode(ThemeMode.system);
     expect(third.themeMode, ThemeMode.system);
     expect(third.themeModeLabel, '跟随系统');
@@ -60,7 +54,7 @@ void main() {
 
     expect(theme.themeMode, ThemeMode.system);
     expect(theme.themeModeLabel, '跟随系统');
-    // 空串同样视为非法值。
+
     SharedPreferences.setMockInitialValues({'theme.mode': ''});
     final empty = ThemeController();
     await empty.load();
@@ -74,7 +68,6 @@ void main() {
     var notified = 0;
     theme.addListener(() => notified++);
 
-    // 默认已是 system，重复设置应直接返回。
     await theme.setThemeMode(ThemeMode.system);
     expect(notified, 0);
     expect(theme.themeMode, ThemeMode.system);
@@ -82,7 +75,6 @@ void main() {
     await theme.setThemeMode(ThemeMode.dark);
     expect(notified, 1);
 
-    // 再设一次相同值不重复通知。
     await theme.setThemeMode(ThemeMode.dark);
     expect(notified, 1);
     expect(theme.themeMode, ThemeMode.dark);

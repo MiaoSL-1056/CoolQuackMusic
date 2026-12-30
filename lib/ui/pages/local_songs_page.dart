@@ -34,11 +34,8 @@ class LocalSongsPage extends StatefulWidget {
   final AuthController auth;
   final LocalMusicController localMusic;
 
-  /// 嵌进 CoolQuack 壳层（侧栏「本地音乐」/免登录默认页）时隐藏自己的
-  /// AppBar，由壳层顶栏承担标题与菜单；扫描操作保留在内容顶部右侧。
   final bool embedded;
 
-  /// 嵌入时给壳层浮动顶栏让出的顶部高度。
   final double topPadding;
 
   @override
@@ -77,11 +74,8 @@ class _LocalSongsPageState extends State<LocalSongsPage> {
     }
   }
 
-  // ---- 桌面（Windows/Linux）：目录添加 / 管理 ----
-
   bool get _isDesktop => LocalMusicController.isDesktopScanSupported;
 
-  /// file_picker 选择目录加入扫描根（选择器打开较慢，先给 loading 提示）。
   Future<void> _pickAndAddDesktopRoot() async {
     Toast.info('请选择音乐文件夹...');
     final directory = await FilePicker.getDirectoryPath(
@@ -93,7 +87,6 @@ class _LocalSongsPageState extends State<LocalSongsPage> {
     Toast.success('已添加目录，正在扫描本地音乐');
   }
 
-  /// 桌面目录管理：列出扫描根，可删除/继续添加。
   void _showDesktopRootsDialog() {
     showDialog<void>(
       context: context,
@@ -181,7 +174,6 @@ class _LocalSongsPageState extends State<LocalSongsPage> {
     );
   }
 
-  /// 打开「扫描目录设置」：勾选/取消勾选文件夹以排除录音等目录。
   void _showFolderFilterSheet() {
     showCoolBottomSheet<void>(
       context: context,
@@ -339,7 +331,6 @@ class _LocalSongsPageState extends State<LocalSongsPage> {
         AnimatedBuilder(
           animation: Listenable.merge([widget.localMusic, widget.player]),
           builder: (context, _) {
-            // 桌面（Windows/Linux）：无目录时引导添加；有目录走通用列表。
             if (_isDesktop) {
               if (widget.localMusic.desktopRoots.isEmpty) {
                 return _buildEmptyState(
@@ -356,7 +347,6 @@ class _LocalSongsPageState extends State<LocalSongsPage> {
                 );
               }
             } else if (defaultTargetPlatform != TargetPlatform.android) {
-              // macOS：Rust 引擎未接入（见 form_factor.dart 的 macOS 适配清单）。
               return _buildEmptyState(
                 context,
                 colorScheme,
@@ -366,7 +356,6 @@ class _LocalSongsPageState extends State<LocalSongsPage> {
               );
             }
 
-            // Android 未授权状态（桌面跳过）
             if (!_isDesktop && !widget.localMusic.hasPermission) {
               return _buildEmptyState(
                 context,
@@ -395,7 +384,6 @@ class _LocalSongsPageState extends State<LocalSongsPage> {
 
             return Column(
               children: [
-                // 歌曲数显示
                 if (allSongs.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.symmetric(
@@ -441,7 +429,7 @@ class _LocalSongsPageState extends State<LocalSongsPage> {
                       ),
                     ),
                   ),
-                // 搜索栏：与首页/搜索页/歌单内搜索同款胶囊（36 高整圆角）。
+
                 if (allSongs.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 4),
@@ -451,7 +439,7 @@ class _LocalSongsPageState extends State<LocalSongsPage> {
                       onSubmitted: (_) => FocusScope.of(context).unfocus(),
                     ),
                   ),
-                // 歌曲列表
+
                 Expanded(
                   child: widget.localMusic.isScanning
                       ? const Center(child: CircularProgressIndicator())
@@ -646,11 +634,6 @@ class _LocalSongsPageState extends State<LocalSongsPage> {
   }
 }
 
-/// 本地歌曲行：点行播放；长按（触屏）/右键（桌面）弹操作菜单。
-///
-/// 从 [LocalSongsPage] 的 itemBuilder 抽成独立 widget：页面在桌面平台必须
-/// 先有扫描根才渲染列表，widget 测试没法直接铺出歌曲；「长按 → 菜单 →
-/// 下一首播放」这条链路放在这里才能被钉住。
 class LocalSongRow extends StatelessWidget {
   const LocalSongRow({
     super.key,
@@ -663,7 +646,6 @@ class LocalSongRow extends StatelessWidget {
 
   final Song song;
 
-  /// 点行播放时接管的整份列表（与页面当前展示的筛选结果一致）。
   final List<Song> queue;
   final PlayerController player;
   final AuthController auth;
@@ -671,8 +653,6 @@ class LocalSongRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 行视觉与歌单/搜索/歌手页统一见 AppSongRow。
-    // 本页歌全部来自本机文件，不显示「已下载」角标。
     return AppSongRow(
       song: song,
       player: player,
@@ -690,18 +670,13 @@ class LocalSongRow extends StatelessWidget {
         player.playSong(song, queue: queue);
       },
       onLongPress: () => _showActions(context),
-      // 桌面形态的「长按」是右键：菜单锚定到指针位置（与桌面歌曲行一致）。
+
       onSecondaryTapDown: isDesktopFormFactor
           ? (position) => _showActions(context, anchor: position)
           : null,
     );
   }
 
-  /// 本地歌曲的操作菜单。
-  ///
-  /// 本地文件不是在线曲库条目（hash 即文件路径）：加不进云端歌单，也没有
-  /// 可跳转的歌手页；有意义的只有排进播放队列——issue #34「长按本地文件
-  /// 可以添加进播放列表」。文案沿用全应用统一的「下一首播放」。
   void _showActions(BuildContext context, {Offset? anchor}) {
     showSongActionSheet(
       context: context,
@@ -722,7 +697,6 @@ class LocalSongRow extends StatelessWidget {
   }
 }
 
-/// 取文件夹显示名：优先末级目录名，顶层存储目录（末级为 `0`）显示完整路径。
 String _folderDisplayName(String folder) {
   final separator = folder.contains('\\') ? '\\' : '/';
   final segments = folder.split(separator).where((s) => s.isNotEmpty).toList();

@@ -1,7 +1,3 @@
-// 响度均衡放大路径的平台矩阵：Windows 迁移 media_kit(mpv) 后获得与
-// Linux 一致的数字放大能力（引擎音量 >1.0，钳制 +6dB ≈ 2.0）。
-// 迁移前 Windows 落 AMPLIFY_SKIP（保持用户音量 1.0），本文件锁定迁移后
-// 行为，同时锁定 macOS 等无放大能力平台仍走 SKIP。
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart';
@@ -41,12 +37,12 @@ void main() {
   });
 
   Future<void> apply(double gainDb) => service.applyGain(
-        audioPlayer: player,
-        audioSessionId: null,
-        gainDb: gainDb,
-        userVolume: 1.0,
-        instant: true,
-      );
+    audioPlayer: player,
+    audioSessionId: null,
+    gainDb: gainDb,
+    userVolume: 1.0,
+    instant: true,
+  );
 
   for (final platform in [TargetPlatform.windows, TargetPlatform.linux]) {
     test('$platform 轻歌走 mpv 数字放大（+4dB → ×1.585）', () async {

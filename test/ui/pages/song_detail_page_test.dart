@@ -1,4 +1,3 @@
-// PC 歌曲详情页：头部 + 评论/详情双 tab。
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/controllers/auth_controller.dart';
@@ -39,7 +38,8 @@ class _FakeDetailClient implements ApiClientInterface {
         return {'id': '1', 'accesskey': 'k'};
       case '/lyric':
         return {
-          'decodedContent': '[00:00.00]作词：Graham Stiefel\n[00:05.00]作曲：Graham Stiefel',
+          'decodedContent':
+              '[00:00.00]作词：Graham Stiefel\n[00:05.00]作曲：Graham Stiefel',
         };
       case '/comment/music':
         return {
@@ -59,13 +59,13 @@ class _FakeDetailClient implements ApiClientInterface {
         throw ArgumentError('Unexpected path: $path');
     }
   }
+
   @override
   Future<dynamic> post(
     String path, {
     Map<String, Object?> query = const {},
     Map<String, Object?>? body,
-  }) async =>
-      throw UnimplementedError();
+  }) async => throw UnimplementedError();
 
   @override
   void close() {}

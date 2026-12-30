@@ -1,6 +1,3 @@
-// 诊断日志页：筛选纯函数单测 + 页面骨架 widget 冒烟测试。
-// 页面数据源是 AppLogService 单例（内存缓存 + 广播流），此处不注入假实现，
-// 只验证筛选逻辑与静态骨架，避免与落盘/剪贴板等 IO 用例耦合。
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/services/app_log_service.dart';
@@ -90,7 +87,7 @@ void main() {
 
     expect(find.text('运行日志与诊断'), findsOneWidget);
     expect(find.textContaining('日志可能包含歌名'), findsOneWidget);
-    // 测试环境 path_provider 不可用 → 路径降级文案；同时覆盖空态。
+
     expect(find.textContaining('日志落盘未启用'), findsOneWidget);
     expect(find.text('暂无匹配的日志记录'), findsOneWidget);
     expect(find.text('复制全部'), findsOneWidget);

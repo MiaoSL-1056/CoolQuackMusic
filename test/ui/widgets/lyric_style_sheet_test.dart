@@ -1,5 +1,3 @@
-// 「歌词样式」弹层（issue #42）：字重 / 对齐 / 行距三项预设，点「完成」
-// 才把整份外观随 pop 返回；设置页瓦片副标题同步显示当前三项。
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/models/music_models.dart';
@@ -10,10 +8,8 @@ import 'package:shiyin_music/ui/widgets/lyric_style_sheet.dart';
 
 Widget _host(Widget child) => MaterialApp(home: Scaffold(body: child));
 
-/// 最近一次弹层 pop 回来的外观（关闭/取消时为 null）。
 LyricAppearance? _lastResult;
 
-/// 点按钮打开弹层；「完成」后结果落在 [_lastResult]。
 Future<void> openSheet(
   WidgetTester tester, {
   LyricAppearance selected = LyricAppearance.defaults,
@@ -56,7 +52,7 @@ void main() {
       expect(find.text('字重'), findsOneWidget);
       expect(find.text('对齐'), findsOneWidget);
       expect(find.text('行距'), findsOneWidget);
-      // 三档字重 + 三个方向 + 三档行距。
+
       for (final label in const [
         '标准',
         '偏细',
@@ -88,7 +84,6 @@ void main() {
       await tester.tap(find.text('完成'));
       await tester.pumpAndSettle();
 
-      // 弹层已关闭，只剩触发按钮；返回的正是选中的那三项。
       expect(find.text('完成'), findsNothing);
       expect(find.text('打开'), findsOneWidget);
       expect(
@@ -131,10 +126,7 @@ void main() {
 
   group('设置页瓦片与样式映射', () {
     test('瓦片副标题拼出当前三项', () {
-      expect(
-        lyricAppearanceSummary(LyricAppearance.defaults),
-        '标准  向左  行距标准',
-      );
+      expect(lyricAppearanceSummary(LyricAppearance.defaults), '标准  向左  行距标准');
       expect(
         lyricAppearanceSummary(
           const LyricAppearance(

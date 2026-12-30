@@ -1,8 +1,3 @@
-// 首页「推荐歌曲」（/top/card）单曲解析：
-// - 字段形态来自上游 3.2.0 f230444（songname / author_name / hash /
-//   time_length / album_id / songid / mixsongid / sizable_cover）；
-// - time_length 是带小数的秒数（上游 62ae541 修复），需按毫秒解析；
-// - 本 fork 无 releaseDate 字段，故不解析该字段。
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/models/music_models.dart';
 
@@ -24,7 +19,6 @@ void main() {
         ],
       });
 
-      // id 取 mixsongid 优先，albumAudioId 同源（播放兜底）。
       expect(song.id, '2002');
       expect(song.albumAudioId, '2002');
       expect(song.title, '晴天');
@@ -33,7 +27,7 @@ void main() {
       expect(song.hash, 'HASH_001');
       expect(song.albumId, 'ALB_1');
       expect(song.albumName, '叶惠美');
-      // 259.16 秒 → 259160 毫秒（小数秒不能被截成整数分钟）。
+
       expect(song.duration, const Duration(milliseconds: 259160));
       expect(song.coverUrl, 'http://img.kugou.com/480/cover.jpg');
       expect(song.artists.single.id, '9001');
@@ -75,7 +69,7 @@ void main() {
         'hash': 'HASH_003',
       });
       expect(stripped.title, '晴天');
-      // 原始标题保留，避免二次清洗时信息丢失。
+
       expect(stripped.rawTitle, '周杰伦 - 晴天');
 
       final kept = Song.fromTopCard({
@@ -140,7 +134,7 @@ void main() {
       expect(card.title, '热门好歌精选');
       expect(card.description, '根据你的口味精选');
       expect(card.songs.map((song) => song.hash), ['HASH_101', 'HASH_102']);
-      // 卡片不发封面，取组内第一首有效歌曲的封面。
+
       expect(card.coverUrl, 'http://img.kugou.com/480/a.jpg');
       expect(card.songSummary, '晴天  未知艺人');
     });
@@ -193,7 +187,6 @@ void main() {
     });
   });
 
-  // 上游 3.3.0 #156 附带：album_audio_id 优先 + 时长回退链（本 fork backport）。
   group('Song.fromTopCard album_audio_id / 时长回退（3.3.0）', () {
     test('album_audio_id 优先于 mixsongid/songid；id 语义不变', () {
       final song = Song.fromTopCard({
@@ -204,7 +197,6 @@ void main() {
         'album_audio_id': 'AAID_9',
       });
 
-      // 播放地址参数用 album_audio_id；歌曲身份 id 仍保持 mixsongid 优先。
       expect(song.albumAudioId, 'AAID_9');
       expect(song.id, '2002');
     });
@@ -225,7 +217,6 @@ void main() {
       });
       expect(bySong.albumAudioId, '3003');
 
-      // 三个字段全缺失时保持 null（不得写成空串，music_api 依赖 null 省略参数）。
       final none = Song.fromTopCard({'songname': '晴天', 'hash': 'HASH_001'});
       expect(none.albumAudioId, isNull);
     });
@@ -243,7 +234,6 @@ void main() {
     });
 
     test('时长回退：time_length 优先，其次 timelen 毫秒', () {
-      // 两者都有时 time_length（小数秒）优先。
       final both = Song.fromTopCard({
         'songname': '晴天',
         'hash': 'HASH_001',
@@ -252,7 +242,6 @@ void main() {
       });
       expect(both.duration, const Duration(milliseconds: 259160));
 
-      // time_length 缺失时用 timelen（毫秒，不是秒）。
       final ms = Song.fromTopCard({
         'songname': '晴天',
         'hash': 'HASH_001',
@@ -260,7 +249,6 @@ void main() {
       });
       expect(ms.duration, const Duration(seconds: 199));
 
-      // 全缺失/null 时保持 null。
       expect(
         Song.fromTopCard({'songname': '晴天', 'hash': 'HASH_001'}).duration,
         isNull,
@@ -276,7 +264,7 @@ void main() {
         Song.fromTopCard({'hash': 'H2', 'time_length': '259.16'}).duration,
         const Duration(milliseconds: 259160),
       );
-      // time_length 异形（非数字）时回退 timelen。
+
       expect(
         Song.fromTopCard({
           'hash': 'H3',

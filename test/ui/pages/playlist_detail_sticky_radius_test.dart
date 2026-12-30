@@ -47,8 +47,7 @@ class _FakeMusicApi implements MusicApi {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _FakePlayerController extends ChangeNotifier
-    implements PlayerController {
+class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
   bool showUnavailableSongs = false;
 
@@ -86,8 +85,9 @@ class _FakePlayerController extends ChangeNotifier
   DownloadController? downloadController;
 
   @override
-  final ValueNotifier<Duration> positionListenable =
-      ValueNotifier(Duration.zero);
+  final ValueNotifier<Duration> positionListenable = ValueNotifier(
+    Duration.zero,
+  );
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -111,17 +111,10 @@ class _FakeAuthController extends ChangeNotifier implements AuthController {
 }
 
 Widget _wrapWithApp(Widget child) {
-  return MaterialApp(
-    home: Scaffold(
-      body: child,
-    ),
-  );
+  return MaterialApp(home: Scaffold(body: child));
 }
 
-Widget _buildTestStickyBar({
-  double? topRadiusOverride,
-  bool flatTop = false,
-}) {
+Widget _buildTestStickyBar({double? topRadiusOverride, bool flatTop = false}) {
   return ListStickyBar(
     selecting: false,
     selectedCount: 0,
@@ -142,10 +135,12 @@ Widget _buildTestStickyBar({
 }
 
 BoxDecoration _getStickyBarDecoration(WidgetTester tester) {
-  final containerFinder = find.descendant(
-    of: find.byType(ListStickyBar),
-    matching: find.byType(Container),
-  ).first;
+  final containerFinder = find
+      .descendant(
+        of: find.byType(ListStickyBar),
+        matching: find.byType(Container),
+      )
+      .first;
   return tester.widget<Container>(containerFinder).decoration as BoxDecoration;
 }
 
@@ -154,9 +149,9 @@ void main() {
 
   group('ListStickyBar 顶部圆角与阴影独立测试', () {
     testWidgets('topRadiusOverride 为 0 时为直角且无阴影', (tester) async {
-      await tester.pumpWidget(_wrapWithApp(
-        _buildTestStickyBar(topRadiusOverride: 0.0),
-      ));
+      await tester.pumpWidget(
+        _wrapWithApp(_buildTestStickyBar(topRadiusOverride: 0.0)),
+      );
 
       final decoration = _getStickyBarDecoration(tester);
       expect(decoration.borderRadius, BorderRadius.zero);
@@ -164,9 +159,9 @@ void main() {
     });
 
     testWidgets('topRadiusOverride 为 16 时为圆角且有阴影', (tester) async {
-      await tester.pumpWidget(_wrapWithApp(
-        _buildTestStickyBar(topRadiusOverride: 16.0),
-      ));
+      await tester.pumpWidget(
+        _wrapWithApp(_buildTestStickyBar(topRadiusOverride: 16.0)),
+      );
 
       final decoration = _getStickyBarDecoration(tester);
       expect(
@@ -178,9 +173,9 @@ void main() {
     });
 
     testWidgets('topRadiusOverride 为 8 时平滑插值为 8 且有阴影', (tester) async {
-      await tester.pumpWidget(_wrapWithApp(
-        _buildTestStickyBar(topRadiusOverride: 8.0),
-      ));
+      await tester.pumpWidget(
+        _wrapWithApp(_buildTestStickyBar(topRadiusOverride: 8.0)),
+      );
 
       final decoration = _getStickyBarDecoration(tester);
       expect(
@@ -191,20 +186,19 @@ void main() {
     });
 
     testWidgets('未传入 override 时，flatTop=true 表现为直角无阴影', (tester) async {
-      await tester.pumpWidget(_wrapWithApp(
-        _buildTestStickyBar(flatTop: true),
-      ));
+      await tester.pumpWidget(_wrapWithApp(_buildTestStickyBar(flatTop: true)));
 
       final decoration = _getStickyBarDecoration(tester);
       expect(decoration.borderRadius, BorderRadius.zero);
       expect(decoration.boxShadow, isNull);
     });
 
-    testWidgets('未传入 override 且 flatTop=false 表现为默认圆角 (AppRadius.lg) 且有阴影',
-        (tester) async {
-      await tester.pumpWidget(_wrapWithApp(
-        _buildTestStickyBar(flatTop: false),
-      ));
+    testWidgets('未传入 override 且 flatTop=false 表现为默认圆角 (AppRadius.lg) 且有阴影', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrapWithApp(_buildTestStickyBar(flatTop: false)),
+      );
 
       final decoration = _getStickyBarDecoration(tester);
       expect(
@@ -219,16 +213,16 @@ void main() {
     const playlist = PlaylistSummary(id: 'pl_1', title: '测试歌单', songCount: 60);
 
     List<Song> generateSongs(int count) => List.generate(count, (i) {
-          final n = i.toString().padLeft(2, '0');
-          return Song(
-            id: 'song_$n',
-            title: '歌曲$n',
-            artist: '歌手$n',
-            hash: 'hash_$n',
-            albumName: '专辑',
-            duration: const Duration(minutes: 3),
-          );
-        });
+      final n = i.toString().padLeft(2, '0');
+      return Song(
+        id: 'song_$n',
+        title: '歌曲$n',
+        artist: '歌手$n',
+        hash: 'hash_$n',
+        albumName: '专辑',
+        duration: const Duration(minutes: 3),
+      );
+    });
 
     late List<Song> songs;
     late _FakeMusicApi api;
@@ -252,16 +246,18 @@ void main() {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
-      await tester.pumpWidget(MaterialApp(
-        home: Scaffold(
-          body: PlaylistDetailPage(
-            api: api,
-            auth: auth,
-            player: player,
-            playlist: playlist,
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PlaylistDetailPage(
+              api: api,
+              auth: auth,
+              player: player,
+              playlist: playlist,
+            ),
           ),
         ),
-      ));
+      );
       await tester.pumpAndSettle();
     }
 
@@ -278,7 +274,6 @@ void main() {
       debugDesktopFormFactorOverride = false;
       await pumpPlaylistPage(tester, const Size(480, 850));
 
-      // 移动端 delta = 412 - 56 = 356。向下滚动 400 像素，使其完全吸顶。
       final scrollableFinder = find.byType(Scrollable).first;
       await tester.drag(scrollableFinder, const Offset(0, -400));
       await tester.pumpAndSettle();
@@ -292,7 +287,6 @@ void main() {
       debugDesktopFormFactorOverride = false;
       await pumpPlaylistPage(tester, const Size(480, 850));
 
-      // delta = 356. delta - 8 = 348.
       final scrollableFinder = find.byType(Scrollable).first;
       await tester.drag(scrollableFinder, const Offset(0, -348));
       await tester.pump();

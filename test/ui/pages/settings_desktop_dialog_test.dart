@@ -41,7 +41,6 @@ void main() {
       expect(find.text('默认音质'), findsWidgets);
       expect(find.text('无损音质'), findsOneWidget);
 
-      // 点击无损音质
       await tester.tap(find.text('无损音质'));
       await tester.pumpAndSettle();
 
@@ -62,7 +61,6 @@ void main() {
       expect(find.text('特大'), findsOneWidget);
       expect(find.text('超大'), findsOneWidget, reason: '字号共四档');
 
-      // 点击特大
       await tester.tap(find.text('特大'));
       await tester.pumpAndSettle();
 
@@ -71,8 +69,6 @@ void main() {
     });
 
     testWidgets('车机模式下四档依旧齐全（不做补档、不隐藏标准）', (tester) async {
-      // 低分车机上有用户觉得「大」偏大，默认必须能回到 1.12：车机模式只做
-      // ×1.12 的远距离补偿，档位一概交给用户自己选。
       final theme = _FakeTheme()..carMode = true;
       await _pump(tester, theme: theme);
       await _openAppearanceSettings(tester);
@@ -81,7 +77,7 @@ void main() {
 
       await tester.tap(find.text('字体大小'));
       await tester.pumpAndSettle();
-      // 弹层内四档齐全（页面背景里还有一处「标准」摘要，所以按 BottomSheet 限定）
+
       final inSheet = find.byType(BottomSheet);
       for (final label in const ['标准', '大', '特大', '超大']) {
         expect(
@@ -104,7 +100,6 @@ void main() {
       expect(find.text('播放缓存'), findsOneWidget);
       expect(find.byIcon(Icons.close_rounded), findsOneWidget);
 
-      // 点击右上角关闭按钮
       await tester.tap(find.byIcon(Icons.close_rounded));
       await tester.pumpAndSettle();
 
@@ -153,13 +148,11 @@ void main() {
   });
 }
 
-/// 打开「播放设置」二级页（默认音质行已下沉）。
 Future<void> _openPlaybackSettings(WidgetTester tester) async {
   await tester.tap(find.text('播放设置'));
   await tester.pumpAndSettle();
 }
 
-/// 打开「外观与个性化」二级页（字体大小行已下沉）。
 Future<void> _openAppearanceSettings(WidgetTester tester) async {
   await tester.tap(find.text('主题与显示'));
   await tester.pumpAndSettle();
@@ -194,7 +187,6 @@ Future<void> _pump(
   await tester.pump();
 }
 
-/// 超高视口（20000px）下页面转场会对整页做 SnapshotWidget，测试里禁用转场动画。
 const _noPageTransitions = PageTransitionsTheme(
   builders: {
     TargetPlatform.android: _NoTransitionsBuilder(),
@@ -239,7 +231,7 @@ class _FakeAuth extends ChangeNotifier implements AuthController {
   final VipBackgroundTask vipClaim;
   @override
   bool get isLoading => false;
-  // 账号分节的「切换账号」副标题会读本机账号数（多账号迁移新增）。
+
   @override
   List<SavedAccount> get savedAccounts => const [];
   @override
@@ -247,7 +239,6 @@ class _FakeAuth extends ChangeNotifier implements AuthController {
 }
 
 class _FakePlayer extends ChangeNotifier implements PlayerController {
-  /// 歌词样式设置（issue #42）：本文件用例不验证样式，用默认值即可。
   @override
   LyricAppearance lyricAppearance = LyricAppearance.defaults;
   @override
@@ -259,15 +250,12 @@ class _FakePlayer extends ChangeNotifier implements PlayerController {
   @override
   Future<bool> startPersonalFm({List<Song>? initialSongs}) async => false;
 
-  // 歌词页切歌键开关（issue #3）：默认关 = QQ 原版底栏。
   @override
   bool lyricPageSkipButtonsEnabled = false;
 
-  /// 歌词动效样式（issue #26）：播放设置分节只读，测试默认标准样式。
   @override
   LyricMotionStyle get lyricMotionStyle => LyricMotionStyle.standard;
 
-  // 搜索点歌替换播放队列开关（issue #6-3）：默认关 = 插入当前队列。
   @override
   bool searchPlayReplaceQueue = false;
 
@@ -277,7 +265,6 @@ class _FakePlayer extends ChangeNotifier implements PlayerController {
     notifyListeners();
   }
 
-  // 语音点歌策略：播放设置分节在 Android 形态下会读它显示副标题。
   @override
   String voiceSearchMode = 'all';
 
@@ -287,11 +274,9 @@ class _FakePlayer extends ChangeNotifier implements PlayerController {
     notifyListeners();
   }
 
-  // 「显示已下架/无版权歌曲」：设置页只读该值，测试保持默认关闭。
   @override
   bool get showUnavailableSongs => false;
 
-  /// 设置页「播放页保持屏幕常亮」开关会读写这两个成员。
   @override
   bool keepScreenOnEnabled = true;
 
@@ -354,9 +339,6 @@ class _FakePlayer extends ChangeNotifier implements PlayerController {
 }
 
 class _FakeTheme extends ChangeNotifier implements ThemeController {
-
-
-  // CQ 主题开关读取该 getter（设置页描边/布局用它切分支）。
   @override
   bool get isCoolQuack => false;
 
@@ -390,7 +372,6 @@ class _FakeTheme extends ChangeNotifier implements ThemeController {
   @override
   bool get automotiveDetectionPending => false;
 
-  // 设置页「显示热搜」开关（v2.0 新增 getter/setter，fake 需跟上）。
   @override
   bool showHotSearch = false;
 
@@ -403,8 +384,6 @@ class _FakeTheme extends ChangeNotifier implements ThemeController {
   final List<double> fontScaleCalls = [];
   double _fontScale = 1.0;
 
-  // 个性化分节标题「外观模式」副标题读取该 getter（HEAD 测试 fake 漏补导致
-  // 既有失败，这里一并补全，避免每次构建 SettingsPage 都 NoSuchMethod）。
   @override
   ThemeMode get themeMode => ThemeMode.system;
   @override
@@ -419,7 +398,6 @@ class _FakeTheme extends ChangeNotifier implements ThemeController {
   @override
   StartupPage startupPage = StartupPage.recommended;
 
-  // 「云盘入口并入快捷区」开关读取该 getter（默认关闭 = 底部折叠分组）。
   @override
   bool get libraryCloudInQuickGrid => false;
 
@@ -466,7 +444,6 @@ class _FakeTheme extends ChangeNotifier implements ThemeController {
   @override
   Future<bool> setCarModeEnabled(bool enabled) async => true;
 
-  // 车机显示微调（桌面形态下分节不会构建，仅补全接口契约）。
   @override
   double get carDisplayScale => 1.0;
   @override

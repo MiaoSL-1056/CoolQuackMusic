@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-/// Windows 便携包内的默认字体；不进入 Flutter assets，因此不会打进 Android APK。
 class WindowsDefaultFont {
   static const String family = 'WindowsSourceHanSansCNMedium';
   static String? _loadedFamily;
@@ -28,7 +27,6 @@ class WindowsDefaultFont {
       await loader.load();
       _loadedFamily = family;
     } catch (error) {
-      // 旧便携包缺少字体时保留系统字体，不让应用启动失败。
       debugPrint('[WindowsDefaultFont] 字体未加载: $error');
     }
   }

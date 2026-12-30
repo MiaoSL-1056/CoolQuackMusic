@@ -6,8 +6,6 @@ import 'package:shiyin_music/controllers/download_controller.dart';
 import 'package:shiyin_music/services/download_service.dart';
 import 'package:shiyin_music/services/music_api.dart';
 
-/// 只覆写被调用的 downloadDir：避免真实 DownloadService 走 path_provider
-/// （单测环境没有平台插件）。
 class _StubDownloadService extends DownloadService {
   _StubDownloadService(this.dir);
 
@@ -49,7 +47,6 @@ void main() {
       await DownloadService.setCustomDownloadDir(r'D:\MyMusic');
       expect(await controller.getCustomDownloadDir(), r'D:\MyMusic');
 
-      // 清除 override 后回到「跟随系统默认」。
       await DownloadService.setCustomDownloadDir(null);
       expect(await controller.getCustomDownloadDir(), isNull);
     });

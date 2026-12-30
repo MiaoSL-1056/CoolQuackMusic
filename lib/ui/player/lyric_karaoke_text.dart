@@ -3,11 +3,6 @@ import 'package:flutter/material.dart';
 import '../../models/music_models.dart';
 import 'karaoke_painter.dart';
 
-/// 逐字卡拉OK歌词行（有 word 级时间且为当前行时启用 [KaraokeLinePainter]）。
-///
-/// 有状态缓存 painter：播放中每帧都在更新 [position]，仅位置变化
-/// 时走 [KaraokeLinePainter.withPosition] 共享排版结果（不重新 layout），
-/// 排版参数（行/样式/颜色/约束）变化时才重建并释放旧 painter 的原生资源。
 class LyricText extends StatefulWidget {
   const LyricText({
     super.key,
@@ -59,7 +54,6 @@ class _LyricTextState extends State<LyricText> {
         old.textAlign == textAlign &&
         old.maxLines == maxLines &&
         old.maxWidth == maxWidth) {
-      // 仅位置变化：复用排版，生成轻量副本驱动重绘。
       if (old.position == widget.position) return old;
       _painter = old.withPosition(widget.position);
       return _painter!;
@@ -91,7 +85,6 @@ class _LyricTextState extends State<LyricText> {
         );
 
     if (!widget.active || widget.line.words.isEmpty) {
-      // 退出卡拉OK态（切行/无逐字时间）：释放缓存的排版资源。
       _painter?.release();
       _painter = null;
       if (widget.singleLine) {

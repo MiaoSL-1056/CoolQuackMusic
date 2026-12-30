@@ -31,6 +31,7 @@ import 'artist_detail_page.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
 import '../cool/cool_sheet.dart';
+
 class PlayerPage extends StatefulWidget {
   const PlayerPage({super.key, required this.player, required this.auth});
 
@@ -44,16 +45,8 @@ class PlayerPage extends StatefulWidget {
 class _PlayerPageState extends State<PlayerPage> {
   static const _screenChannel = MethodChannel('shiyin_music/screen');
 
-  /// 原生窗口当前是否已置为常亮。用于 diff：playerStateStream 每次变化都会
-  /// notifyListeners，不去重会往平台通道打大量无谓调用。
   bool _isScreenOn = false;
 
-  /// 当前歌曲快照：只在歌曲身份变化时重建 _PlayerBody。
-  ///
-  /// 旧实现用 AnimatedBuilder 监听整个 PlayerController：播放/暂停、进度、
-  /// 歌词索引等任意通知都会重建整页（PageView、背景、控件、歌词一起重建）。
-  /// 播放页内部各子组件本来就各自监听 player，整页重建纯属浪费，也是
-  /// 转场期间掉帧的原因之一。
   Song? _song;
   String _songKey = '';
 
@@ -64,16 +57,11 @@ class _PlayerPageState extends State<PlayerPage> {
     _songKey = _songKeyOf(_song);
     widget.player.addListener(_syncSongSnapshot);
     widget.player.addListener(_syncKeepScreenOn);
-    // B站播放样式开关（更多弹层 / 音源管理页）切换后要立即重排本页：
-    // 视频样式 <-> 传统音乐样式。SourceManager 是 ChangeNotifier。
+
     SourceManager.instance.addListener(_onSourceManagerChanged);
     _syncKeepScreenOn();
-    // 不在此处调用 setPreferredOrientations：方向策略由 ThemeController 全局管理。
-    // 如果这里解锁方向，即使用户在设置里没开横屏模式，旋转手机时播放页也会
-    // 跟着旋转，影响竖屏体验。
   }
 
-  /// 音源/播放样式变化（仅 B站样式开关会真正影响本页）：重建以切换版式。
   void _onSourceManagerChanged() {
     if (mounted) setState(() {});
   }
@@ -83,7 +71,6 @@ class _PlayerPageState extends State<PlayerPage> {
       : '${song.source.name}|${song.id}|${song.hash}|${song.title}|'
             '${song.artist}|${song.coverUrl ?? ''}';
 
-  /// 只在歌曲身份变化时更新快照并 setState（避免任意 player 通知重建整页）。
   void _syncSongSnapshot() {
     final next = widget.player.currentSong;
     final nextKey = _songKeyOf(next);
@@ -106,11 +93,6 @@ class _PlayerPageState extends State<PlayerPage> {
     super.dispose();
   }
 
-  /// 目标常亮状态 = 用户开关 **且** 正在播放。
-  ///
-  /// 暂停/停播即清 flag 交回系统休眠。历史实现是无条件 `true`：Android 的
-  /// `FLAG_KEEP_SCREEN_ON` 只关心窗口是否可见、与播放状态无关，于是"暂停后
-  /// 停在播放页发呆"也会一直烧屏。开关（默认开）关掉后，播放中也不常亮。
   void _syncKeepScreenOn() {
     final want = widget.player.keepScreenOnEnabled && widget.player.isPlaying;
     if (want == _isScreenOn) return;
@@ -122,23 +104,15 @@ class _PlayerPageState extends State<PlayerPage> {
     try {
       await _screenChannel.invokeMethod<void>('setKeepScreenOn', enabled);
     } on MissingPluginException {
-      // Non-Android targets can ignore this page-level screen setting.
-    } on PlatformException {
-      // Keeping playback usable is more important than failing the page open.
-    }
+    } on PlatformException {}
   }
 
   @override
   Widget build(BuildContext context) {
-    // 整页排除语义树：仅桌面 Windows 需要——pop 动画期间 iframe 仍会响应
-    // player notifyListeners 重建子树，导致 AXTree 竞态原生崩溃。
-    // 移动端/车机必须保留语义（TalkBack），故按平台门控。
     Widget body = Builder(
       builder: (context) {
         final song = _song;
         if (song == null) {
-          // 防御性空态：正常情况下底栏无歌时不会进播放页，
-          // 万一被外部路由直接打开，也不展示纯空白页。
           final colorScheme = Theme.of(context).colorScheme;
           return Scaffold(
             backgroundColor: colorScheme.surface,
@@ -201,14 +175,12 @@ class _PlayerPageState extends State<PlayerPage> {
           auth: widget.auth,
           song: song,
           onClose: () => Navigator.of(context).pop(),
-          // 与底栏共用同一队列面板：点当前行只关面板不重播、删歌不重载
+
           onQueue: () => showQueueSheet(context, widget.player),
         );
       },
     );
-    // 桌面端播放页是整屏路由，盖住了 DesktopShell 的标题栏：叠加窗口
-    // 控制浮层（拖拽条 + 右上角三键），否则窗口拖不动也关不掉。
-    // 播放页背景是黑色封面，图标用白色。
+
     if (isDesktopFormFactor) {
       body = Stack(
         children: [
@@ -253,20 +225,12 @@ class _PlayerBodyState extends State<_PlayerBody>
   late final AnimationController _dismissController;
   late Animation<double> _dismissAnimation;
 
-  /// 路由转场（展开/收起）正在进行：期间暂停全屏旋转模糊背景与歌词动画，
-  /// 把每帧 GPU 预算留给页面位移本身（CQ 下下层壳层玻璃仍在合成，背景
-  /// 旋转叠加会让收起动画掉帧、看起来「拖泥带水」）。
   Animation<double>? _routeAnimation;
 
-  /// 路由转场进行中。用 ValueNotifier 而不是 setState：只需要通知封面
-  /// 背景暂停/恢复旋转，没必要每次转场都重建整页（整页重建会闪）。
   final ValueNotifier<bool> _routeTransitioning = ValueNotifier<bool>(false);
 
   bool get _lyricPageVisible => _page == 1 || _pageScrolling;
 
-  /// 车机模式的自动判定可能晚于本页构建（原生通道晚于 Dart 入口就绪时会发生）。
-  /// 版式选择依赖它：这里盯一次翻边，翻了就重排一次，别停在不该出现的那套
-  /// 版式上等下一次偶然重建。
   bool? _lastCarModeEnabled;
 
   CarPlayerLayout? _lastCarPlayerLayout;
@@ -291,14 +255,12 @@ class _PlayerBodyState extends State<_PlayerBody>
   }
 
   void _onThemeChanged() {
-    // 只关心车机模式这一位：主题色/字号等变更不归本页管，重排整页没意义。
     final enabled = ThemeController.instance.carModeEnabled;
     if (enabled == _lastCarModeEnabled) return;
     _lastCarModeEnabled = enabled;
     if (mounted) setState(() {});
   }
 
-  /// 播放页只在车机版式（沉浸/分栏）切换时需要重排；其它 player 通知不重建。
   void _onPlayerLayoutChanged() {
     final next = widget.player.carPlayerLayout;
     if (next == _lastCarPlayerLayout) return;
@@ -357,7 +319,7 @@ class _PlayerBodyState extends State<_PlayerBody>
   void _onVerticalDragUpdate(DragUpdateDetails details) {
     if (_isDismissing) return;
     final delta = details.primaryDelta ?? 0.0;
-    // 阻尼处理：超过 80 之后位移系数降低
+
     final factor = _dragDistance > 80.0 ? 0.6 : 1.0;
     final newDistance = math.max(0.0, _dragDistance + delta * factor);
     if (newDistance != _dragDistance) {
@@ -375,8 +337,7 @@ class _PlayerBodyState extends State<_PlayerBody>
       final drag = _dragDistance;
       final screenHeight = MediaQuery.sizeOf(context).height;
       if (mounted) setState(() => _dragDistance = 0.0);
-      // 把拖动进度交给路由反向动画接续：页面从松手处继续滑出，而不是
-      // 先瞬移回原位再重新滑出（「收起时抽搐一下」的根因）。
+
       final route = ModalRoute.of(context);
       final progress = screenHeight <= 0
           ? 0.0
@@ -424,14 +385,12 @@ class _PlayerBodyState extends State<_PlayerBody>
     final landscape = size.width > size.height;
     final scheme = Theme.of(context).colorScheme;
     _syncSystemUi(landscape);
-    // PC 桌面端（宽屏）与开启车机模式的横屏场景，均采用大屏布局：
-    // - PC：双拼分栏（左侧封面/操作，右侧全高度歌词面板）+ 底部常驻播放栏；
-    // - 车机：按「播放页版式」设置走沉浸（默认，issue #42）或分栏。
+
     final useSplitLayout =
         isDesktopFormFactor ||
         (landscape && ThemeController.instance.carModeEnabled);
     final biliSong = SourceManager.instance.externalSongForSong(widget.song);
-    // B站源歌曲始终使用 B站专用播放器（不加载歌词、不退回默认播放器）。
+
     final isBili = biliSong != null && biliSong.sourceId == SourceId.bilibili;
     final useImmersiveLayout = useImmersiveCarPlayerLayout(
       isDesktopFormFactor: isDesktopFormFactor,
@@ -447,8 +406,6 @@ class _PlayerBodyState extends State<_PlayerBody>
         autofocus: true,
         child: AnnotatedRegion<SystemUiOverlayStyle>(
           value: const SystemUiOverlayStyle(
-            // 播放页固定深色底：Android 用浅色前景图标，iOS 背景为深色
-            // （statusBarBrightness: dark）→ 系统自动用白色状态栏文字。
             statusBarIconBrightness: Brightness.light,
             statusBarBrightness: Brightness.dark,
           ),
@@ -457,24 +414,15 @@ class _PlayerBodyState extends State<_PlayerBody>
             offset: Offset(0, _dragDistance),
             child: CqClipRRect(
               key: const Key('player_body_dismiss_clip'),
-              // M3：拖动关闭时页面收成大圆角「相机取景框」形态
-              // （shape scale 的 xl 档），松手回弹。
+
               borderRadius: BorderRadius.vertical(
                 top: Radius.circular(_dragDistance > 0 ? 28.0 : 0.0),
               ),
               child: Scaffold(
                 backgroundColor: scheme.surface,
-                // —— M3 播放页骨架 ——
-                // 旧实现：纯黑底 + 自绘 TopBar（下滑手势条 + 封面/歌词页签）
-                // + 手写圆角拖拽。
-                // 新实现按 M3「全屏播放详情」的 three-pane 语义重建：
-                //  顶部：小型 AppBar（关闭 + 更多），下滑关闭手势保留；
-                //  中部：封面 / 歌词两页，切换用 M3 的页签语义
-                //   （SegmentedButton 置底，吸附在 safe area 上）；
-                //  底部：M3 播放控制栏（进度条 + 五个动作位）。
+
                 body: Stack(
                   children: [
-                    // 播放页自己的背景：启用自定义图时铺图 + 压暗，否则用封面模糊。
                     if (ThemeController.instance.backgroundEnabled &&
                         ThemeController.instance.backgroundImagePath != null)
                       Positioned.fill(
@@ -489,7 +437,9 @@ class _PlayerBodyState extends State<_PlayerBody>
                             ),
                             ColoredBox(
                               color: Colors.black.withValues(
-                                alpha: 1.0 - ThemeController.instance.backgroundOpacity,
+                                alpha:
+                                    1.0 -
+                                    ThemeController.instance.backgroundOpacity,
                               ),
                             ),
                           ],
@@ -503,12 +453,11 @@ class _PlayerBodyState extends State<_PlayerBody>
                         ]),
                         builder: (context, _) => ArtworkBackground(
                           song: widget.song,
-                          // 转场期间暂停背景旋转/模糊再变换：整页正在滑动，
-                          // 每帧再多一次全屏旋转合成会拖垮收起动画的帧率。
+
                           playing:
                               widget.player.isPlaying &&
                               !_routeTransitioning.value,
-                          pageVisible: _page == 0 || _pageScrolling,
+                          pageVisible: true,
                         ),
                       ),
                     SafeArea(
@@ -531,11 +480,21 @@ class _PlayerBodyState extends State<_PlayerBody>
                               ),
                             Expanded(
                               child: isBili
-                                  ? BilibiliPlayerBody(
-                                      player: widget.player,
-                                      song: widget.song,
-                                      bili: biliSong,
-                                      auth: widget.auth,
+                                  ? GestureDetector(
+                                      behavior: HitTestBehavior.translucent,
+                                      onVerticalDragDown: _onVerticalDragDown,
+                                      onVerticalDragStart: _onVerticalDragStart,
+                                      onVerticalDragUpdate:
+                                          _onVerticalDragUpdate,
+                                      onVerticalDragEnd: _onVerticalDragEnd,
+                                      onVerticalDragCancel:
+                                          _onVerticalDragCancel,
+                                      child: BilibiliPlayerBody(
+                                        player: widget.player,
+                                        song: widget.song,
+                                        bili: biliSong,
+                                        auth: widget.auth,
+                                      ),
                                     )
                                   : useSplitLayout
                                   ? ExcludeSemantics(
@@ -558,70 +517,96 @@ class _PlayerBodyState extends State<_PlayerBody>
                                     )
                                   : HorizontalWheelPageScroll(
                                       controller: _pageController,
-                                      child: NotificationListener<ScrollNotification>(
-                                        onNotification: _handlePageScrollNotification,
-                                        child: PageView(
-                                          controller: _pageController,
-                                          allowImplicitScrolling: true,
-                                          onPageChanged: (value) =>
-                                              _setPageState(page: value),
-                                          children: [
-                                            PosterPlayerPage(
-                                              key: const PageStorageKey('poster-player-page'),
-                                              player: widget.player,
-                                              song: widget.song,
-                                              onQueue: widget.onQueue,
-                                              auth: widget.auth,
-                                              onArtistTap: _openArtist,
-                                              isPageVisible: _page == 0 || _pageScrolling,
-                                              onCoverTap: () => _showMoreSheet(context),
-                                              onVerticalDragDown: _onVerticalDragDown,
-                                              onVerticalDragStart: _onVerticalDragStart,
-                                              onVerticalDragUpdate: _onVerticalDragUpdate,
-                                              onVerticalDragEnd: _onVerticalDragEnd,
-                                              onVerticalDragCancel: _onVerticalDragCancel,
-                                              onLyricTap: () {
-                                                if (_pageController.hasClients) {
-                                                  _pageController.animateToPage(
-                                                    1,
-                                                    duration: M3Motion.medium2,
-                                                    curve: M3Motion.emphasized,
-                                                  );
-                                                }
-                                              },
+                                      child:
+                                          NotificationListener<
+                                            ScrollNotification
+                                          >(
+                                            onNotification:
+                                                _handlePageScrollNotification,
+                                            child: PageView(
+                                              controller: _pageController,
+                                              allowImplicitScrolling: true,
+                                              onPageChanged: (value) =>
+                                                  _setPageState(page: value),
+                                              children: [
+                                                PosterPlayerPage(
+                                                  key: const PageStorageKey(
+                                                    'poster-player-page',
+                                                  ),
+                                                  player: widget.player,
+                                                  song: widget.song,
+                                                  onQueue: widget.onQueue,
+                                                  auth: widget.auth,
+                                                  onArtistTap: _openArtist,
+                                                  isPageVisible:
+                                                      _page == 0 ||
+                                                      _pageScrolling,
+                                                  onCoverTap: () =>
+                                                      _showMoreSheet(context),
+                                                  onVerticalDragDown:
+                                                      _onVerticalDragDown,
+                                                  onVerticalDragStart:
+                                                      _onVerticalDragStart,
+                                                  onVerticalDragUpdate:
+                                                      _onVerticalDragUpdate,
+                                                  onVerticalDragEnd:
+                                                      _onVerticalDragEnd,
+                                                  onVerticalDragCancel:
+                                                      _onVerticalDragCancel,
+                                                  onLyricTap: () {
+                                                    if (_pageController
+                                                        .hasClients) {
+                                                      _pageController
+                                                          .animateToPage(
+                                                            1,
+                                                            duration: M3Motion
+                                                                .medium2,
+                                                            curve: M3Motion
+                                                                .emphasized,
+                                                          );
+                                                    }
+                                                  },
+                                                ),
+                                                LyricPlayerPage(
+                                                  key: const PageStorageKey(
+                                                    'lyric-player-page',
+                                                  ),
+                                                  player: widget.player,
+                                                  song: widget.song,
+                                                  isPageVisible:
+                                                      _lyricPageVisible,
+                                                  auth: widget.auth,
+                                                  onArtistTap: _openArtist,
+                                                ),
+                                              ],
                                             ),
-                                            LyricPlayerPage(
-                                              key: const PageStorageKey('lyric-player-page'),
-                                              player: widget.player,
-                                              song: widget.song,
-                                              isPageVisible: _lyricPageVisible,
-                                              auth: widget.auth,
-                                              onArtistTap: _openArtist,
-                                            ),
-                                          ],
-                                        ),
-                                      ),
+                                          ),
                                     ),
                             ),
-                            // 底部页签：一长一短两个点（当前页为长条）。
+
                             if (!useSplitLayout && !isBili)
                               Padding(
-                                padding: const EdgeInsets.fromLTRB(24, 4, 24, 8),
+                                padding: const EdgeInsets.fromLTRB(
+                                  24,
+                                  4,
+                                  24,
+                                  8,
+                                ),
                                 child: Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
                                     for (var i = 0; i < 2; i++)
                                       AnimatedContainer(
-                                        key: ValueKey('player_page_indicator_$i'),
+                                        key: ValueKey(
+                                          'player_page_indicator_$i',
+                                        ),
                                         duration:
                                             (MediaQuery.maybeDisableAnimationsOf(
-                                                      context,
-                                                    ) ??
-                                                    false)
-                                                ? Duration.zero
-                                                : const Duration(
-                                                    milliseconds: 220,
-                                                  ),
+                                                  context,
+                                                ) ??
+                                                false)
+                                            ? Duration.zero
+                                            : const Duration(milliseconds: 220),
                                         curve: Curves.easeOutCubic,
                                         margin: const EdgeInsets.symmetric(
                                           horizontal: 4,
@@ -629,14 +614,14 @@ class _PlayerBodyState extends State<_PlayerBody>
                                         width: _page == i ? 18 : 6,
                                         height: 6,
                                         decoration: CqSquircleDecoration(
-                                          // 当前页白色，另一页灰色。
                                           color: _page == i
                                               ? Colors.white
                                               : Colors.white.withValues(
                                                   alpha: .38,
                                                 ),
-                                          borderRadius:
-                                              BorderRadius.circular(3),
+                                          borderRadius: BorderRadius.circular(
+                                            3,
+                                          ),
                                         ),
                                       ),
                                   ],
@@ -661,12 +646,6 @@ class _PlayerBodyState extends State<_PlayerBody>
       return;
     }
     _lastSystemUiLandscape = landscape;
-    SchedulerBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) {
-        return;
-      }
-      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-    });
   }
 
   bool _handlePageScrollNotification(ScrollNotification notification) {

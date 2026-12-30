@@ -1,4 +1,3 @@
-// 启动打开页面：CoolQuack 默认收藏，MD3 默认推荐；持久化并随重启恢复。
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shiyin_music/controllers/theme_controller.dart';
@@ -36,7 +35,6 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('theme.startup_page'), 'mine');
 
-    // 新实例重新加载 = 模拟应用重启。
     final second = ThemeController();
     await second.load();
     expect(second.startupPage, StartupPage.mine);
@@ -102,7 +100,6 @@ void main() {
       await pumpEventQueue();
       expect(theme.startupPage, page);
 
-      // 新实例重新加载 = 模拟应用重启。
       final restarted = ThemeController();
       await restarted.load();
       expect(restarted.uiStyle, UiStyle.coolQuack);
@@ -176,7 +173,7 @@ void main() {
     expect(StartupPage.recommended.shellIndex, 1);
     expect(StartupPage.rank.shellIndex, 2);
     expect(StartupPage.radio.shellIndex, 3);
-    // CoolQuack 子页映射
+
     expect(StartupPage.favorite.coolTab, 0);
     expect(StartupPage.download.coolTab, 0);
     expect(StartupPage.download.coolDownload, isTrue);
@@ -186,7 +183,7 @@ void main() {
     expect(StartupPage.recommended.desktopHomeTab, 0);
     expect(StartupPage.rank.desktopHomeTab, 1);
     expect(StartupPage.radio.desktopHomeTab, 2);
-    // 「我的」在桌面走 library 分区，不消费子 tab 值。
+
     expect(StartupPage.mine.desktopHomeTab, 0);
   });
 }

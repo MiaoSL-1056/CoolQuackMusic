@@ -7,7 +7,6 @@ import 'package:shiyin_music/services/cache_service.dart';
 import 'package:shiyin_music/services/music_api.dart';
 import 'package:shiyin_music/services/network_monitor.dart';
 
-/// 假客户端：按 path 路由 refreshProfile / VIP 领取涉及的端点，记录调用。
 class _FakeAuthClient implements ApiClientInterface {
   final paths = <String>[];
 
@@ -19,18 +18,25 @@ class _FakeAuthClient implements ApiClientInterface {
   String? sessionId;
 
   @override
-  Future<dynamic> get(String path, [Map<String, Object?> query = const {}]) async {
+  Future<dynamic> get(
+    String path, [
+    Map<String, Object?> query = const {},
+  ]) async {
     paths.add(path);
     return switch (path) {
       '/user/detail' => {'userid': 'u1', 'nickname': 'nick'},
       '/user/vip/detail' => {'status': 1},
       '/user/playlist' => {'userid': 'u1', 'info': <Map<String, dynamic>>[]},
-      '/youth/month/vip/record' => {'status': 1, 'list': <Map<String, dynamic>>[]},
+      '/youth/month/vip/record' => {
+        'status': 1,
+        'list': <Map<String, dynamic>>[],
+      },
       '/youth/day/vip' => {'status': 1},
       '/youth/day/vip/upgrade' => {'status': 1},
       _ => throw ArgumentError('unexpected path: $path'),
     };
   }
+
   @override
   Future<dynamic> post(
     String path, {

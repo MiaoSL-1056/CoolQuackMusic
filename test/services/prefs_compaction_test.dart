@@ -5,11 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/config/app_config.dart';
 import 'package:shiyin_music/services/prefs_compaction.dart';
 
-/// prefs 瘦身规则（issue：PC 启动卡顿，见 PrefsCompaction 文档）。
 void main() {
-  /// 构造一条 cache 值：`{"savedAt": <ms>, "payload": {...}}`。
-  String cacheValue(int savedAt) =>
-      jsonEncode({'savedAt': savedAt, 'payload': {'v': savedAt}});
+  String cacheValue(int savedAt) => jsonEncode({
+    'savedAt': savedAt,
+    'payload': {'v': savedAt},
+  });
 
   group('PrefsCompaction.plan', () {
     test('删除歌词缓存，保留设置与单条缓存', () {
@@ -33,7 +33,7 @@ void main() {
       expect(result.map['flutter.cache_home'], isNotNull);
       expect(result.map['flutter.cache_radio'], isNotNull);
       expect(result.map['flutter.playback_history'], '[1,2,3]');
-      // 不改动入参（调用方可能还要用原始 map）。
+
       expect(raw.keys, contains('flutter.cache_lyric_AAA'));
     });
 
@@ -57,7 +57,7 @@ void main() {
       final result = PrefsCompaction.plan(raw);
 
       expect(result.evictedCacheKeys, 5);
-      // 保留 savedAt 最大的 cap 条（i = 5..cap+4）。
+
       for (var i = 0; i < 5; i++) {
         expect(
           result.map.containsKey('flutter.cache_playlist_collection_$i'),
@@ -85,10 +85,9 @@ void main() {
     test('最长前缀优先：cache_playlist_collection_ 不被算进 cache_playlist_', () {
       final playlistCap = AppConfig.dataCachePrefixCaps['cache_playlist_']!;
       final raw = <String, dynamic>{
-        // 恰好等于上限的普通歌单缓存（不应被 collection 的淘汰波及）。
         for (var i = 0; i < playlistCap; i++)
           'flutter.cache_playlist_$i': cacheValue(i),
-        // 集合缓存也恰好等于上限。
+
         for (var i = 0; i < playlistCap; i++)
           'flutter.cache_playlist_collection_$i': cacheValue(i),
       };
@@ -132,7 +131,6 @@ void main() {
     });
 
     test('总字符预算超限时按 savedAt 从旧到新淘汰', () {
-      // 构造两条各 3MB 的缓存（条数远低于上限，但总量 6MB 超 4MB 预算）。
       final big = 'x' * (3 * 1024 * 1024);
       final result = PrefsCompaction.plan(<String, dynamic>{
         'flutter.cache_home': '{"savedAt":1000,"payload":{"a":"$big"}}',
@@ -142,7 +140,7 @@ void main() {
 
       expect(result.evictedForBudget, greaterThan(0));
       expect(result.changed, isTrue);
-      // 最旧的 cache_home 先出局，最新的 cache_radio 保留。
+
       expect(result.map.containsKey('flutter.cache_home'), isFalse);
       expect(result.map.containsKey('flutter.cache_radio'), isTrue);
       expect(result.map['flutter.shiyin_token'], 'tok');
@@ -184,11 +182,8 @@ void main() {
       expect(written.containsKey('flutter.cache_lyric_AAA'), isFalse);
       expect(written['flutter.shiyin_token'], 'tok');
       expect(written.containsKey('flutter.cache_home'), isTrue);
-      // 临时文件不残留。
-      expect(
-        File('${prefsFile().path}.compact.tmp').existsSync(),
-        isFalse,
-      );
+
+      expect(File('${prefsFile().path}.compact.tmp').existsSync(), isFalse);
     });
 
     test('未超过阈值不读写文件', () async {

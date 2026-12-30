@@ -7,7 +7,6 @@ import 'package:shiyin_music/ui/global_shortcuts.dart';
 import 'package:shiyin_music/ui/keyboard_shortcuts.dart';
 import 'package:shiyin_music/ui/pages/keyboard_shortcuts_page.dart';
 
-/// 页面测试用的假注册器：可按 identifier 模拟注册失败。
 class _FakeRegistrar implements GlobalHotkeyRegistrar {
   _FakeRegistrar({this.failIdentifiers = const {}});
 
@@ -49,7 +48,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  group('键盘快捷键页 · 全局分节', () {
+  group('键盘快捷键页  全局分节', () {
     testWidgets('默认开启，五行动作与默认键位齐全', (tester) async {
       await pumpPage(tester);
 
@@ -95,7 +94,6 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // 裸键：全局热键必须带 Ctrl/Alt。
       await tester.sendKeyDownEvent(LogicalKeyboardKey.keyP);
       await tester.pump();
       expect(find.textContaining('必须带 Ctrl 或 Alt'), findsOneWidget);
@@ -109,7 +107,6 @@ void main() {
       );
       await tester.sendKeyUpEvent(LogicalKeyboardKey.keyP);
 
-      // Ctrl+Alt+K：合法组合。
       await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
       await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
       await tester.sendKeyDownEvent(LogicalKeyboardKey.keyK);
@@ -125,18 +122,14 @@ void main() {
         GlobalShortcutController.instance.bindingsOf(
           GlobalShortcutAction.playPause,
         ),
-        const [
-          KeyBinding(LogicalKeyboardKey.keyK, control: true, alt: true),
-        ],
+        const [KeyBinding(LogicalKeyboardKey.keyK, control: true, alt: true)],
       );
     });
 
     testWidgets('注册失败的组合在行内标注，成功的行不标', (tester) async {
       final service = GlobalHotkeyService(
         controller: GlobalShortcutController.instance,
-        registrar: _FakeRegistrar(
-          failIdentifiers: {'shiyin_global_playPause'},
-        ),
+        registrar: _FakeRegistrar(failIdentifiers: {'shiyin_global_playPause'}),
         onAction: (_) {},
       );
       GlobalHotkeyService.instance = service;

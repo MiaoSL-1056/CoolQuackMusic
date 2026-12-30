@@ -4,10 +4,6 @@ import 'dart:io';
 import '../adapter/audio_source_adapter.dart';
 import '../models.dart';
 
-/// 网易云音乐内置源（官方 Web API）。
-///
-/// 已实测：搜索 `/api/search/get/web`、播放 `/api/song/enhance/player/url`
-/// 与歌词 `/api/song/lyric` 均可用，音频直链返回 audio/mpeg。
 class NeteaseSource implements AudioSourceAdapter {
   NeteaseSource({
     required this.sourceId,
@@ -71,44 +67,46 @@ class NeteaseSource implements AudioSourceAdapter {
     final result = data is Map ? data['result'] : null;
     final songs = result is Map ? result['songs'] : null;
     if (songs is! List) return const [];
-    // 搜索接口的 album 不带 picUrl，批量拉一次详情补封面。
+
     final covers = await _coversOf(songs.whereType<Map>().toList());
-    return songs.whereType<Map>().map((e) {
-      final artists = e['artists'];
-      final artist = artists is List
-          ? artists
-                .whereType<Map>()
-                .map((a) => a['name']?.toString() ?? '')
-                .where((s) => s.isNotEmpty)
-                .join(' / ')
-          : '';
-      final album = e['album'];
-      final albumMap = album is Map ? album : null;
-      return SongResult(
-        id: (e['id'] ?? '').toString(),
-        name: (e['name'] ?? '').toString(),
-        artist: artist,
-        album: albumMap?['name']?.toString() ?? '',
-        sourceId: sourceId,
-        coverUrl:
-            albumMap?['picUrl']?.toString().replaceFirst('http://', 'https://') ??
-            covers['${e['id']}'],
-        duration: e['duration'] is int
-            ? Duration(milliseconds: e['duration'])
-            : null,
-        raw: e,
-      );
-    }).where((s) => s.id.isNotEmpty).toList();
+    return songs
+        .whereType<Map>()
+        .map((e) {
+          final artists = e['artists'];
+          final artist = artists is List
+              ? artists
+                    .whereType<Map>()
+                    .map((a) => a['name']?.toString() ?? '')
+                    .where((s) => s.isNotEmpty)
+                    .join(' / ')
+              : '';
+          final album = e['album'];
+          final albumMap = album is Map ? album : null;
+          return SongResult(
+            id: (e['id'] ?? '').toString(),
+            name: (e['name'] ?? '').toString(),
+            artist: artist,
+            album: albumMap?['name']?.toString() ?? '',
+            sourceId: sourceId,
+            coverUrl:
+                albumMap?['picUrl']?.toString().replaceFirst(
+                  'http://',
+                  'https://',
+                ) ??
+                covers['${e['id']}'],
+            duration: e['duration'] is int
+                ? Duration(milliseconds: e['duration'])
+                : null,
+            raw: e,
+          );
+        })
+        .where((s) => s.id.isNotEmpty)
+        .toList();
   }
 
-  /// 批量取封面（搜索接口不返回 album.picUrl）。
   Future<Map<String, String>> _coversOf(List<Map> songs) async {
     if (songs.isEmpty) return const {};
-    final ids = songs
-        .map((e) => e['id'])
-        .whereType<Object>()
-        .take(30)
-        .toList();
+    final ids = songs.map((e) => e['id']).whereType<Object>().take(30).toList();
     if (ids.isEmpty) return const {};
     final result = <String, String>{};
     void collect(Object? list) {
@@ -122,19 +120,14 @@ class NeteaseSource implements AudioSourceAdapter {
       }
     }
 
-    // 一次请求 30 个 ID 在部分网络下会超时；按 10 个分批，失败不影响其它批。
     for (var i = 0; i < ids.length; i += 10) {
       final batch = ids.sublist(i, i + 10 > ids.length ? ids.length : i + 10);
       try {
-        final data = await _get(
-          '/api/song/detail?ids=[${batch.join(',')}]',
-        );
+        final data = await _get('/api/song/detail?ids=[${batch.join(',')}]');
         collect(data is Map ? data['songs'] : null);
-      } catch (_) {
-        // 这一批失败，后面会对缺失的歌曲逐首补取
-      }
+      } catch (_) {}
     }
-    // 批量失败的兜底：逐首补封面（最多 8 首，避免慢网卡住搜索）。
+
     final missing = ids
         .where((id) => !result.containsKey('$id'))
         .take(8)

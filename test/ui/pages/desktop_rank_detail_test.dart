@@ -37,8 +37,7 @@ class _FakeMusicApi implements MusicApi {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _FakePlayerController extends ChangeNotifier
-    implements PlayerController {
+class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
   bool isPersonalFmActive = false;
 
@@ -70,8 +69,9 @@ class _FakePlayerController extends ChangeNotifier
   List<Song> queue = [];
 
   @override
-  final ValueNotifier<Duration> positionListenable =
-      ValueNotifier(Duration.zero);
+  final ValueNotifier<Duration> positionListenable = ValueNotifier(
+    Duration.zero,
+  );
 
   Song? lastPlayedSong;
   List<Song>? lastQueue;
@@ -176,12 +176,10 @@ void main() {
       await tester.pumpWidget(buildSubject());
       await tester.pumpAndSettle();
 
-      // 排行榜标题与统计信息
       expect(find.text('酷狗飙升榜'), findsWidgets);
       expect(find.text('2 首歌曲  每天更新'), findsOneWidget);
       expect(find.text('播放全部'), findsOneWidget);
 
-      // 表格表头存在
       expect(find.byType(DesktopSongTableHeader), findsOneWidget);
       expect(find.text('#'), findsOneWidget);
       expect(find.text('歌曲标题'), findsOneWidget);
@@ -189,7 +187,6 @@ void main() {
       expect(find.text('专辑'), findsOneWidget);
       expect(find.text('时长'), findsOneWidget);
 
-      // 表格数据行
       expect(find.byType(DesktopSongTableRow), findsNWidgets(2));
       expect(find.text('海阔天空'), findsOneWidget);
       expect(find.text('华纳唱片'), findsOneWidget);
@@ -203,11 +200,9 @@ void main() {
 
       final firstRow = find.byType(DesktopSongTableRow).first;
 
-      // 单击聚焦
       await tester.tap(firstRow);
       await tester.pump();
 
-      // 双击播放
       await tester.tap(firstRow);
       await tester.pump(const Duration(milliseconds: 50));
       await tester.tap(firstRow);
@@ -239,15 +234,15 @@ void main() {
       debugDesktopFormFactorOverride = false;
     });
 
-    testWidgets('非桌面端不渲染 DesktopSongTableHeader 与 DesktopSongTableRow', (tester) async {
+    testWidgets('非桌面端不渲染 DesktopSongTableHeader 与 DesktopSongTableRow', (
+      tester,
+    ) async {
       await tester.pumpWidget(buildSubject());
       await tester.pumpAndSettle();
 
-      // 桌面端表格组件不应存在
       expect(find.byType(DesktopSongTableHeader), findsNothing);
       expect(find.byType(DesktopSongTableRow), findsNothing);
 
-      // 移动端卡片列表及歌曲内容应正常渲染
       expect(find.text('海阔天空'), findsOneWidget);
       expect(find.text('光辉岁月'), findsOneWidget);
       expect(find.text('2 首歌曲'), findsOneWidget);

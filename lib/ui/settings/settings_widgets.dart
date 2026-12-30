@@ -6,9 +6,6 @@ import '../../controllers/theme_controller.dart';
 import '../../core/utils/app_haptics.dart';
 import '../theme/squircle.dart';
 
-/// 字号档位对应的中文文案。
-///
-/// 设置页（字体大小弹窗留在 settings_page）与个性化分节共用。
 String fontScaleLabel(double scale) {
   if (scale >= 1.3) return '超大';
   if (scale >= 1.2) return '特大';
@@ -16,7 +13,6 @@ String fontScaleLabel(double scale) {
   return '标准';
 }
 
-/// 设置页共用小组件：分节标题、卡片容器、瓦片与分隔线。
 class SectionHeader extends StatelessWidget {
   const SectionHeader({super.key, required this.title});
 
@@ -28,8 +24,7 @@ class SectionHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
       child: Text(
         title,
-        // M3 设置分区标题：`labelLarge` 档 + secondary 色（不再是主色 w900
-        // 的「主色滥用」写法；字号与字重也回归 type scale）。
+
         style: Theme.of(context).textTheme.labelLarge?.copyWith(
           color: Theme.of(context).colorScheme.secondary,
         ),
@@ -48,7 +43,6 @@ class SettingsCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cool = ThemeController.instance.isCoolQuack;
     if (cool) {
-      // CQ：设置分类回到圆角卡片容器；行内不显示前置图标与说明副标题。
       final scheme = Theme.of(context).colorScheme;
       return Container(
         decoration: ShapeDecoration(
@@ -314,7 +308,6 @@ class SettingsSwitchTile extends StatelessWidget {
   final String? subtitle;
   final bool value;
 
-  /// 为 null 时开关禁用（例如依赖前置条件未满足的选项）。
   final ValueChanged<bool>? onChanged;
 
   @override
@@ -377,11 +370,11 @@ class SettingsSwitchTile extends StatelessWidget {
                   : SystemMouseCursors.basic)
             : null,
         onTap: onChanged == null
-              ? null
-              : () {
-                  AppHaptics.lightImpact(HapticCategory.control);
-                  onChanged!(!value);
-                },
+            ? null
+            : () {
+                AppHaptics.lightImpact(HapticCategory.control);
+                onChanged!(!value);
+              },
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           child: Row(
@@ -466,15 +459,12 @@ class SettingsDivider extends StatelessWidget {
   }
 }
 
-
-/// 图标 → CoolQuack 素材或原 Material 图标的统一入口（设置页全部 tile 复用）。
 Widget _cqIconOr(IconData icon, {double size = 22, Color? color}) {
   final kind = cqKindForIcon(icon);
   if (kind == null) return Icon(icon, size: size, color: color);
   return CqIcon(kind, icon: icon, size: size, color: color);
 }
 
-/// CoolQuack 设置项图标：彩色、圆滑，无圆角矩形底框。
 const _coolIconPalette = <Color>[
   Color(0xFFFF9500),
   Color(0xFF34C759),

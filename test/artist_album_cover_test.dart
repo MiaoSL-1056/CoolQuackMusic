@@ -4,8 +4,6 @@ import 'package:shiyin_music/models/music_models.dart';
 void main() {
   group('ArtistAlbum.fromJson 封面取值', () {
     test('上游 /artist/albums 实际结构：cover 仅为文件名，应优先取 sizable_cover 完整 URL', () {
-      // 抓自真实响应（周杰伦 author_id=3520）：
-      // cover 是裸文件名，sizable_cover 才是可加载的完整 URL。
       final album = ArtistAlbum.fromJson({
         'album_id': 179652761,
         'album_name': '太阳之子',

@@ -1,8 +1,3 @@
-// 已下线来源（历史网易云缓存 → SongSource.removed）的下载短路用例。
-//
-// 本轮移除网易云外链播放后，旧缓存里 source='netease' 的歌曲被标记为
-// removed，其 ne_ hash 是假 hash。下载链路曾漏掉短路，会拿它去打酷狗
-// /song/url 并写失败条目；这里锁住「不打 API + 落 failed 条目」的行为。
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shiyin_music/controllers/download_controller.dart';
@@ -29,7 +24,10 @@ class _RecordingApi extends Fake implements MusicApi {
     bool hashOnly = false,
   }) async {
     songUrlCalls.add(song.hash);
-    return PlayUrl(url: 'https://example.com/${song.hash}.mp3', hash: song.hash);
+    return PlayUrl(
+      url: 'https://example.com/${song.hash}.mp3',
+      hash: song.hash,
+    );
   }
 
   @override

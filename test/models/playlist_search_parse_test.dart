@@ -1,17 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/models/music_models.dart';
 
-/// `PlaylistSummary.fromSearch` 的字段契约测试。
-///
-/// 契约来源是仓库根目录的 `api.json`（KuGou Music API 网关 OpenAPI 文档）：
-/// `/search/special` 返回 `SearchPlaylistItem[]`，字段为
-/// `specialname` / `specialid` / `gid` / `song_count` / `nickname` /
-/// `total_play_count` / `img` / `publish_time` / `status`。
 void main() {
   group('PlaylistSummary.fromSearch 字段契约', () {
     test('按 api.json 的 SearchPlaylistItem 真实形状解析出全部展示字段', () {
-      // 取真实取值类型：specialid/song_count/total_play_count 声明为
-      // int|string 双类型，img 是可能含 `{size}` 占位符的地址。
       final playlist = PlaylistSummary.fromSearch({
         'specialname': '华语经典',
         'specialid': 123456789,
@@ -24,23 +16,20 @@ void main() {
         'status': 0,
       });
 
-      // 详情/曲目接口按全局 ID 取数，非空 gid 必须优先。
       expect(playlist.id, 'global-abc');
       expect(playlist.title, '华语经典');
       expect(playlist.subtitle, '小酷');
       expect(playlist.creatorName, '小酷');
       expect(playlist.songCount, 50);
       expect(playlist.playCount, 9876543);
-      // `{size}` 占位符应被归一化成具体尺寸，否则是死链。
+
       expect(playlist.coverUrl, contains('/480/'));
       expect(playlist.coverUrl, isNot(contains('{size}')));
-      // sourceGlobalId 与 id 一致，供详情页判定「普通歌单」。
+
       expect(playlist.sourceGlobalId, 'global-abc');
     });
 
     test('gid 缺失或为空串时 id 为空串：数字 specialid 打不开详情', () {
-      // 实测 /playlist/detail 只接受全局 ID，传 specialid 返回空数据，
-      // 因此不能回退数字 ID，否则搜索列表会出现点开是空页面的死条目。
       final missingGid = PlaylistSummary.fromSearch({
         'specialname': '无 gid',
         'specialid': '99887766',
@@ -60,7 +49,7 @@ void main() {
       final playlist = PlaylistSummary.fromSearch({'specialname': '没有 ID 的歌单'});
 
       expect(playlist.id, '');
-      // 不抛异常，仍能解析其余展示字段。
+
       expect(playlist.title, '没有 ID 的歌单');
     });
 
@@ -89,7 +78,6 @@ void main() {
         'song_count': 12,
       });
 
-      // 若误判为收藏专辑，详情页会走 /album/songs 分支导致歌曲列表为空。
       expect(playlist.isCollectedAlbum, isFalse);
       expect(playlist.albumId, isNull);
       expect(playlist.canDeleteOrUncollect, isFalse);

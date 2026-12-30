@@ -1,15 +1,3 @@
-// 歌曲身份回归（P1-4.4：无 hash 歌曲 currentIndex 身份兜底）。
-//
-// 背景：云盘/边缘接口会产出 `hash == ''` 的歌。旧实现只按 hash 定位：
-// - `currentIndex` 恒命中队列第一首空 hash 歌（或 -1）→ 播放页队列高亮
-//   丢失、单曲循环/随机的「上一首/下一首」退化、shuffle 起点错位；
-// - `playSong` 的 `isSameSong = currentSong?.hash == song.hash` 会让两首
-//   不同的空 hash 歌恒等（切歌时不清歌词/不重载）；
-// - `playSongKeepingQueue` 的 `keyOf = hash ?? id` 把 hash 与 id 混进同一
-//   命名空间（空 hash 歌的 id 可与其他歌的 hash 相撞）→ 不同歌互相误判。
-//
-// 修复后身份优先级：identical → 歌曲身份（非空 hash > 专辑音频 id > 歌曲
-// id）→ hash → id；正常歌曲（非空 hash）行为与旧实现等价。
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -85,7 +73,6 @@ class _RecordingAudioHandler extends Fake implements MusicAudioHandler {
 
   final AudioPlayer _audioPlayer;
 
-  /// 每次真正进入引擎加载的歌曲 hash（是否重新加载的观测点）。
   final List<String> loadedHashes = [];
 
   @override
@@ -118,8 +105,8 @@ class _RecordingAudioHandler extends Fake implements MusicAudioHandler {
     required Song song,
     required String url,
     required List<Song> queueSongs,
-    required int queueIndex,    Map<String, String>? headers,
-
+    required int queueIndex,
+    Map<String, String>? headers,
   }) async {
     loadedHashes.add(song.hash);
   }
@@ -180,7 +167,6 @@ Song _song(int index) => Song(
   hash: 'hash_$index',
 );
 
-/// 云盘/边缘接口风格的无 hash 歌（hash 为空，靠 id 识别）。
 Song _cloudSong(String id, {String? albumAudioId}) => Song(
   id: id,
   title: '云盘$id',
@@ -206,8 +192,6 @@ void main() {
   });
 
   tearDown(() async {
-    // 播放态落盘/历史记录等都是一跳微任务，dispose 前先放行，避免
-    // 延迟回调通知已销毁对象。
     for (var i = 0; i < 12; i++) {
       await Future<void>.delayed(Duration.zero);
     }
@@ -228,7 +212,7 @@ void main() {
         _cloudSong('cloud_1'),
         _cloudSong('cloud_2'),
       ];
-      // 换一个实例：identical 段不命中，走身份段的 id 兜底。
+
       controller.currentSong = _cloudSong('cloud_1');
 
       expect(controller.currentIndex, 1);
@@ -261,7 +245,6 @@ void main() {
       controller.queue = [sharedHashA, sharedHashB];
       controller.currentSong = sharedHashB;
 
-      // 旧实现 indexWhere(hash ==) 会返回 0；新实现 identical 优先返回 1。
       expect(controller.currentIndex, 1);
     });
 
@@ -273,7 +256,6 @@ void main() {
       ];
       controller.currentSong = _cloudSong('cloud_2');
 
-      // 旧实现会命中第一首空 hash 歌（index 0）。
       expect(controller.currentIndex, 2);
     });
 
@@ -321,8 +303,6 @@ void main() {
       await controller.next();
       await settle();
 
-      // 旧实现 currentIndex 命中 index 1（第一首空 hash 歌 cloud2），
-      // 「下一首」拿到自己（index 2）→ 重播当前歌。
       expect(controller.currentSong?.hash, 'hash_1');
       expect(controller.currentIndex, 0);
       expect(handler.loadedHashes, ['hash_1']);
@@ -353,7 +333,6 @@ void main() {
       await controller.playSong(cloudB, queue: [cloudA, cloudB]);
       await settle();
 
-      // 旧实现 isSameSong 为 true（'' == ''）→ duration 保持 A 的 100s。
       expect(controller.duration, const Duration(seconds: 200));
       expect(controller.currentIndex, 1);
     });
@@ -366,7 +345,7 @@ void main() {
         hash: 'same_hash',
         duration: Duration(seconds: 100),
       );
-      // 不同实例、同 hash（历史/持久化恢复会产生这种对象）。
+
       final replay = const Song(
         id: 'same_id',
         title: '同一首',
@@ -405,8 +384,6 @@ void main() {
       await settle();
       handler.loadedHashes.clear();
 
-      // 旧 keyOf：cloudSong → 'shared_key'（id），otherSong → 'shared_key'
-      // （hash）→ 误判为「点的就是当前歌」：不重载、currentSong 不变。
       await controller.playSongKeepingQueue(otherSong);
       await settle();
 
@@ -438,7 +415,6 @@ void main() {
       await settle();
       handler.loadedHashes.clear();
 
-      // 同 id 但专辑音频 id 不同：是另一首歌，应插入并起播。
       await controller.playSongKeepingQueue(
         const Song(
           id: 'same_id',
@@ -464,7 +440,6 @@ void main() {
       await settle();
       expect(controller.isPersonalFmActive, isTrue);
 
-      // 同内容、不同 Song 实例的队列：应识别为同一队列，保持 FM 会话。
       await controller.playSong(
         _cloudSong('fm_2'),
         queue: [_cloudSong('fm_1'), _cloudSong('fm_2')],

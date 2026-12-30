@@ -1,5 +1,3 @@
-// 车机沉浸播放页（issue #42 第三条）：版式结构、与分栏版式共用的开关、
-// 以及「沉浸/分栏」版式选择的持久化。
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -107,8 +105,9 @@ class _FakePlayerController extends ChangeNotifier implements PlayerController {
   DownloadController? downloadController;
 
   @override
-  final ValueNotifier<Duration> positionListenable =
-      ValueNotifier<Duration>(Duration.zero);
+  final ValueNotifier<Duration> positionListenable = ValueNotifier<Duration>(
+    Duration.zero,
+  );
 
   @override
   Duration get lyricPosition => smoothPosition;
@@ -174,7 +173,7 @@ void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     ThemeController();
-    // 沉浸版式只在车机模式 + 横屏出现；打开车机模式让控制行按真实尺寸渲染。
+
     await ThemeController.instance.setCarModeEnabled(true);
     player = _FakePlayerController();
     auth = _FakeAuthController();
@@ -211,13 +210,12 @@ void main() {
     testWidgets('歌名只出现一次，且压在封面下方；顶部不重复', (tester) async {
       await pumpPlayer(tester);
 
-      // 顶部顶栏不再写歌名（showTitle: false）→ 全页只剩封面下那一份。
       expect(find.text('眼泪为你唱歌'), findsOneWidget);
-      // 歌名在封面下方：纵坐标大于封面底部。
+
       final cover = tester.getRect(find.byType(Artwork));
       final title = tester.getRect(find.text('眼泪为你唱歌'));
       expect(title.top, greaterThan(cover.bottom - 1));
-      // 副标题是「歌手 · 专辑」。
+
       expect(find.text('Tank  Fighting!生存之道'), findsOneWidget);
     });
 
@@ -232,17 +230,14 @@ void main() {
       final progress = tester.getRect(find.byType(Progress));
       final controls = tester.getRect(find.byType(Controls));
 
-      // 自上而下：封面 → 歌名 → 进度 → 控制（issue #42 复核的截图布局）。
       expect(title.top, greaterThan(cover.bottom - 1));
       expect(progress.top, greaterThan(title.bottom));
       expect(controls.top, greaterThan(progress.bottom));
 
-      // 进度与控制都在左栏：右边缘不超过歌词面板的左边缘。
       final lyrics = tester.getRect(find.byType(LandscapeLyricPanel));
       expect(progress.right, lessThanOrEqualTo(lyrics.left));
       expect(controls.right, lessThanOrEqualTo(lyrics.left));
 
-      // 歌词面板复用分栏版式那一套。
       expect(find.byType(LandscapeLyricPanel), findsOneWidget);
     });
 
@@ -257,18 +252,14 @@ void main() {
       final like = tester.getRect(find.byTooltip('喜欢'));
       final queue = tester.getRect(find.byTooltip('播放列表'));
 
-      // 常用三键在正中间：播放键中心与整行中心重合，上一首/下一首分列两侧。
       expect(play.center.dx, closeTo(controls.center.dx, 1.0));
       expect(prev.center.dx, lessThan(play.center.dx));
       expect(next.center.dx, greaterThan(play.center.dx));
 
-      // 其余按钮收在两边：模式居左，收藏/队列居右。
       expect(mode.center.dx, lessThan(prev.center.dx));
       expect(like.center.dx, greaterThan(next.center.dx));
       expect(queue.center.dx, greaterThan(like.center.dx));
 
-      // 侧键比主控键小一档（不是和播放键同尺寸）。
-      // 边缘键 = 64 × sideScale(0.8) = 51.2dp，小于主控键即可。
       expect(like.width, lessThan(54));
       expect(like.width, lessThan(next.width));
     });
@@ -277,7 +268,7 @@ void main() {
       await pumpPlayer(tester);
 
       expect(find.byType(LandscapeLyricPanel), findsOneWidget);
-      // 队列入口只保留控制行那一个按钮（弹层自带定位/删除/清空）。
+
       expect(find.text('播放队列'), findsNothing);
     });
 
@@ -298,16 +289,10 @@ void main() {
       await pumpPlayer(tester);
       expect(coverScale().scale, 1.0);
 
-      // 切歌：以歌曲 hash 为 key 的淡入淡出，旧封面动画结束后退出树。
       expect(find.byKey(const ValueKey('cover-hash-1')), findsOneWidget);
       await pumpPlayer(
         tester,
-        song: const Song(
-          id: '2',
-          title: '下一首',
-          artist: '歌手',
-          hash: 'hash-2',
-        ),
+        song: const Song(id: '2', title: '下一首', artist: '歌手', hash: 'hash-2'),
       );
       expect(find.byKey(const ValueKey('cover-hash-2')), findsOneWidget);
       await tester.pump(const Duration(milliseconds: 400));
@@ -345,7 +330,7 @@ void main() {
       await pumpPlayer(tester);
 
       final cover = tester.getSize(find.byType(Artwork));
-      // 720 高的车机屏：旧版封面 ~600（83%），新版控制在下面，封面应明显更小。
+
       expect(cover.height, lessThan(720 * .72));
     });
 
@@ -414,11 +399,8 @@ void main() {
 
   group('左栏宽度（播放卡）', () {
     test('按可用宽度的 46% 取，超宽屏封顶 640', () {
-      expect(
-        immersiveLeftColumnWidth(availableWidth: 1000),
-        closeTo(460, .01),
-      );
-      // 1920 级车机：640 已够放车机控制行，剩余全给歌词。
+      expect(immersiveLeftColumnWidth(availableWidth: 1000), closeTo(460, .01));
+
       expect(immersiveLeftColumnWidth(availableWidth: 4000), 640);
     });
 
@@ -439,10 +421,7 @@ void main() {
         CarPlayerLayout.fromStorageValue('unknown'),
         CarPlayerLayout.immersive,
       );
-      expect(
-        CarPlayerLayout.fromStorageValue('split'),
-        CarPlayerLayout.split,
-      );
+      expect(CarPlayerLayout.fromStorageValue('split'), CarPlayerLayout.split);
     });
 
     test('只有「非桌面 + 车机模式 + 沉浸」才走沉浸版式', () {

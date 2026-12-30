@@ -1,5 +1,3 @@
-// 云盘入口位置（issue #45 的布局改动做成可选项）：默认回到「我的」页底部
-// 折叠分组，喜欢的用户可在设置-外观与个性化-字体与布局里并入快捷网格。
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shiyin_music/controllers/theme_controller.dart';
@@ -50,7 +48,6 @@ void main() {
     var notifications = 0;
     theme.addListener(() => notifications++);
 
-    // 默认就是 false，再设 false 不该有任何动静。
     await theme.setLibraryCloudInQuickGrid(false);
     expect(notifications, 0);
 

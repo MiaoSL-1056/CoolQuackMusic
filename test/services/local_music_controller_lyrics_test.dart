@@ -50,7 +50,7 @@ void main() {
     final c = build(
       pathReader: (_) async => throw Exception('open failed'),
       bytesReader: (b) async {
-        expect(b, same(bytes)); // 字节原样透传
+        expect(b, same(bytes));
         return '[00:02.00]兜底';
       },
       headReader: (s) async {

@@ -33,19 +33,10 @@ import 'package:shiyin_music/ui/theme/squircle.dart';
 
 import '../cool/cool_sheet.dart';
 import '../cool/cool_widgets.dart';
-/// 缓存中完整歌单歌曲列表的 key 后缀。
+
 const _fullSongsCacheSuffix = '_full';
 
-/// 播放失败文案规范化：剥掉异常类前缀，避免 Toast 出现
-/// 「播放失败：Exception: …」「播放失败：ApiException(500): …」这类噪音。
-///
-/// 行为对齐上游 PR #156（10ac04d）的 `_showPlaybackErrorIfNeeded`：
-/// 只去前缀、不改写正文。抽成顶层纯函数便于单独单测。
 String formatPlaybackError(String message) {
-  // 前缀可能叠多层（如 `Exception: ApiException(500): …`），循环剥到稳定；
-  // 上限 3 次只为防异常输入死循环，正常最多两层。
-  // - ApiException 的 toString() 是 `ApiException(状态码): 正文`（状态码可为 null）；
-  // - DioException 的 toString() 是 `DioException [类型]: 正文`，方括号一并剥掉。
   final prefix = RegExp(
     r'^(Exception|Bad state|ApiException(?:\([^)]*\))?'
     r'|DioException(?: \[[^\]]*\])?):\s*',
@@ -56,8 +47,7 @@ String formatPlaybackError(String message) {
     if (next == cleaned) break;
     cleaned = next;
   }
-  // 只有前缀没有正文（控制器抛了空异常）时给通用文案，避免弹出空的
-  // 「播放失败：」或用原始前缀污染提示。
+
   return cleaned.isEmpty ? '播放失败，请稍后重试' : cleaned;
 }
 
@@ -77,11 +67,8 @@ class PlaylistDetailPage extends StatefulWidget {
   final PlayerController player;
   final PlaylistSummary playlist;
 
-  /// 入口一次性传入的歌曲（推荐歌曲卡/每日推荐预览）。非空时视为静态
-  /// 集合：直接展示，不请求分页/缓存/相似歌单，也没有收藏/编辑入口。
   final List<Song>? initialSongs;
 
-  /// 只读集合（服务端推荐卡等一次性歌单）：隐藏收藏/编辑/更多入口。
   final bool readOnly;
 
   @override
@@ -91,31 +78,26 @@ class PlaylistDetailPage extends StatefulWidget {
 class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
   static const _pageSize = 50;
 
-  /// 参考主流音乐 App 的歌单头：进入时居中大封面（图2），上滑时列表
-  /// 圆角面板上移覆盖（图3），置顶后仅留标题+粘性歌曲操作条（图4）。
-  /// 桌面端用紧凑横排头（仿 QQ 音乐 PC：封面左、信息右），高度减半。
   static const _heroExpandedHeightMobile = 412.0;
   static const _heroExpandedHeightDesktop = 236.0;
   static const _stickyHeaderHeight = 68.0;
 
-  /// MiniPlayer 悬浮唱片直径（mini_player.dart 的 podSize），定位按钮悬浮其上方。
   static const _miniPlayerExtent = MiniPlayer.podSize;
 
-  double get _heroExpandedHeight =>
-      isDesktopFormFactor ? _heroExpandedHeightDesktop : _heroExpandedHeightMobile;
+  double get _heroExpandedHeight => isDesktopFormFactor
+      ? _heroExpandedHeightDesktop
+      : _heroExpandedHeightMobile;
 
   final _scrollController = ScrollController();
   final _searchController = TextEditingController();
-  // 可播放曲目（hash 非空）：队列、收藏、下载、多选、定位只消费这一份。
+
   final _songs = <Song>[];
-  // 接口原始顺序的全部曲目（含无 hash 的下架/无版权曲目）。设置开启时
-  // 置灰展示；与 _songs 共享同一批 Song 实例，不额外拷贝对象。
+
   final _orderedSongs = <Song>[];
   final _cache = CacheService();
 
   PlaylistSummary? _info;
-  /// 专辑详情（/album/detail）：仅专辑详情页使用，补封面/发行日期/简介；
-  /// 失败不影响曲目列表，因此与歌曲加载解耦、独立请求。
+
   ArtistAlbum? _albumDetail;
   var _nextPage = 1;
   var _hasMore = true;
@@ -126,31 +108,17 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
   bool _isMutating = false;
   bool _isSearching = false;
   bool _isLoadingAllSongs = false;
-  // 已加载曲目中「有原始数据但被过滤掉（无 hash：下架/无版权）」的条数。
-  // 元信息 songCount（如 530）含这部分，列表却只展示可播放曲目（如 514），
-  // 两处口径不一致会让用户误以为加载不全（issue #6）。这里累计原始条数
-  // 与过滤后条数之差，供列表上方提示「N 首不可播放」；设置开启时同一
-  // 数字用于「已置灰显示」的提示文案。
+
   int _unavailableSongCount = 0;
-  // 后台静默补全进行中（点歌后扩展队列用，不驱动全屏 loading UI，
-  // 避免列表被替换导致滚动位置丢失）。
+
   bool _isExpandingQueue = false;
-  // 「播放全部」起播中（防连点）：从点击到 playSong 返回前忽略重复触发，
-  // 同时让播放按钮呈禁用态给出即时反馈（对齐上游 10ac04d 的 _isStartingPlayback）。
+
   bool _isStartingPlayback = false;
   bool _allSongsLoaded = false;
-  // 全量加载代际：页面退出/重新加载时 +1，使在途的 _loadAllSongs
-  // 在下一个 await 后自行放弃（逻辑 CancelToken，MusicApi 的 Rust
-  // 通道不支持 dio CancelToken，只能靠代际丢弃结果，避免退出后
-  // 仍写缓存/ setState 浪费流量与内存）。
-  // Flag 归属规则：guard 标记（_isLoadingAllSongs/_isExpandingQueue）属于
-  // 创建时的代际；新代际在 +1 时同步接管并复位（见 _loadInitial），旧代际
-  // 的取消路径一律不得再碰 flag，否则会把新一轮的标记清掉或把旧标记泄漏
-  // 到新一轮（旧任务取消后新任务被 guard 永久挡住）。
+
   int _loadGeneration = 0;
   bool _disposed = false;
-  // 大歌单分片粒度：toCache/fromCache 的同步循环每 500 条让出一帧，
-  // 避免千首大单一次性阻塞 UI（5000 条约 10 片，每片 <8ms）。
+
   static const int _cacheChunkSize = 500;
   bool _isSelecting = false;
   bool _selectAllMode = false;
@@ -159,15 +127,9 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
   String _searchQuery = '';
   _SongSortMode _sortMode = _SongSortMode.defaultOrder;
   String? _focusedSongKey;
-  // 下架/无版权曲目是否置灰展示。镜像 player 设置：桌面分区保活时在设置页
-  // 拨动开关，本页仍存活，只读 player 字段不会触发重建，故监听变化后 setState。
+
   bool _showUnavailableSongs = false;
 
-  // _filteredSongs / _visibleSongs 记忆化缓存：行构建器/吸顶代理/滚动监听
-  // 每帧会多次调用，全量拷贝 + 拼音排序开销大。影响结果的输入（_songs、
-  // _orderedSongs、显示开关、_searchQuery、_sortMode）只在 setState 中变更，
-  // 因此重写 setState 统一递增版本号使缓存失效（宽失效：宁可多算一次也不
-  // 返回旧结果）。
   int _filteredVersion = 0;
   List<Song>? _filteredCache;
   int? _filteredCacheVersion;
@@ -182,18 +144,14 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
   bool get _showDesktopTableHeader =>
       isDesktopFormFactor && _visibleSongs.isNotEmpty;
 
-  double get _stickyHeaderDelegateHeight =>
-      _showDesktopTableHeader
-          ? _stickyHeaderHeight + 36.0
-          : _stickyHeaderHeight;
+  double get _stickyHeaderDelegateHeight => _showDesktopTableHeader
+      ? _stickyHeaderHeight + 36.0
+      : _stickyHeaderHeight;
 
-  /// 相似歌单（增强展示，加载失败静默忽略）。
   List<PlaylistSummary> _similarPlaylists = const [];
 
-  /// 多选批量下载进行中。
   bool _isBatchDownloading = false;
 
-  /// 手动定位当前播放歌曲（右下角定位按钮）相关状态。
   bool _isLocating = false;
   int? _locateTargetIndex;
   final GlobalKey _locateRowKey = GlobalKey();
@@ -271,12 +229,9 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
     }
   }
 
-  /// 静态集合：歌曲由入口一次性传入（推荐歌曲卡/每日推荐预览），不走
-  /// 歌单分页/缓存/相似歌单等网络流程。
   bool get _isStaticCollection => widget.initialSongs?.isNotEmpty == true;
 
-  bool get _isAlbum =>
-      !_isStaticCollection && widget.playlist.isCollectedAlbum;
+  bool get _isAlbum => !_isStaticCollection && widget.playlist.isCollectedAlbum;
   bool get _isDailyRecommend => widget.playlist.id == 'daily_recommend';
 
   @override
@@ -291,27 +246,22 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
     _loadInitial();
   }
 
-  /// 播放器设置变化时只关心「显示已下架歌曲」：其余通知（进度/播放态）
-  /// 由行内 AnimatedBuilder 各自处理，不整页重建。
   void _onPlayerChanged() {
     if (!mounted) return;
     final show = widget.player.showUnavailableSongs;
     if (show == _showUnavailableSongs) return;
     setState(() => _showUnavailableSongs = show);
-    // 页面已打开时再打开开关：已加载的下架曲可能还是「未知歌曲」占位，
-    // 立即补一次名称（cloudlist 按 fileid 取原文件名），避免用户先看到占位。
+
     if (show) {
       unawaited(_ensureShieldedMeta());
     }
   }
 
-  /// 补全已加载下架曲的名称/歌手（只对自家歌单有效，失败静默）。
   Future<void> _ensureShieldedMeta() async {
     if (_isStaticCollection || _isDailyRecommend) return;
     final needsMeta = _orderedSongs.any(
       (song) =>
-          song.hash.isEmpty &&
-          (song.title == '未知歌曲' || song.artist == '未知艺人'),
+          song.hash.isEmpty && (song.title == '未知歌曲' || song.artist == '未知艺人'),
     );
     if (!needsMeta) return;
     try {
@@ -329,13 +279,9 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
           }
         }
       });
-    } catch (_) {
-      // 名称补全失败保持占位，不影响播放/加载。
-    }
+    } catch (_) {}
   }
 
-  /// 见 _filteredSongs 的记忆化说明：任何 setState 都可能改了过滤/排序
-  /// 输入，统一递增版本号让缓存失效。
   @override
   void setState(VoidCallback fn) {
     _filteredVersion++;
@@ -345,7 +291,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
   @override
   void dispose() {
     _disposed = true;
-    // 代际 +1：在途全量加载在下一个 await 后自行放弃，不再 setState/写缓存
+
     _loadGeneration++;
     if (widget.playlist.isLikedPlaylist) {
       widget.auth.removeListener(_onLikedChanged);
@@ -375,10 +321,6 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
     }
   }
 
-  /// 展示层去重/合并键：优先用歌单内的 fileid（id），缺失时退回 hash。
-  ///
-  /// 不能直接用 hash：下架/无版权曲目 hash 为空，多首会被误判为同一条；
-  /// 且名称补全后同一首下架曲的 fileid 不变、标题会变，必须按 fileid 合并。
   String _entryKey(Song song) => song.id.isNotEmpty
       ? 'f:${song.id}'
       : song.hash.isNotEmpty
@@ -389,8 +331,6 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
     if (identical(a, b)) return true;
     if (a.length != b.length) return false;
     for (var i = 0; i < a.length; i++) {
-      // 除身份外也比标题/歌手：名称补全后同一 fileid 的展示文案会变，
-      // 只看 id 会误判相等，导致缓存里的「未知歌曲」不刷新。
       if (_entryKey(a[i]) != _entryKey(b[i]) ||
           a[i].title != b[i].title ||
           a[i].artist != b[i].artist) {
@@ -400,7 +340,6 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
     return true;
   }
 
-  /// 用一份「原始顺序」列表重置可播放/全量两份状态（去重）。
   void _resetSongsFrom(Iterable<Song> ordered) {
     _songs.clear();
     _orderedSongs.clear();
@@ -412,7 +351,6 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
     }
   }
 
-  /// 按原始顺序增量追加（供分页/全量补全），不重置已有顺序。
   void _appendSongsFrom(Iterable<Song> ordered) {
     final seen = _orderedSongs.map(_entryKey).toSet();
     for (final song in ordered) {
@@ -422,8 +360,6 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
     }
   }
 
-  /// 按 fileid 原位合并（用于全量补全/名称补全）：同一条目替换而不是追加，
-  /// 并据合并后的顺序重建可播放列表。
   void _mergeSongsFrom(Iterable<Song> incoming) {
     final indexByIdentity = <String, int>{};
     for (var i = 0; i < _orderedSongs.length; i++) {
@@ -444,7 +380,6 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
       ..addAll(_orderedSongs.where((song) => song.hash.isNotEmpty));
   }
 
-  /// 对给定来源做搜索过滤 + 排序（不修改来源列表）。
   List<Song> _computeDisplayList(List<Song> source) {
     List<Song> list;
     if (_searchQuery.isEmpty) {
@@ -477,7 +412,6 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
     return list;
   }
 
-  /// 可播放曲目的过滤/排序结果（队列、多选、定位、搜索点歌用）。
   List<Song> get _filteredSongs {
     final cached = _filteredCache;
     if (cached != null &&
@@ -494,11 +428,6 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
     return list;
   }
 
-  /// 列表实际展示的曲目。
-  ///
-  /// 设置关闭（默认）：只展示可播放曲目，等同于 [_filteredSongs]；
-  /// 设置开启：按原始顺序展示全部曲目，无 hash 的下架/无版权曲目置灰且
-  /// 不可播放（issue #6 用户诉求：能看出哪些歌下架了，方便找其他版本）。
   List<Song> get _visibleSongs {
     final includeUnavailable = _showUnavailableSongs;
     if (!includeUnavailable) return _filteredSongs;
@@ -532,10 +461,6 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
     }
   }
 
-  /// 释放全量加载的 guard 标记（仅拥有者可调）。
-  ///
-  /// 调用方传入创建任务时捕获的代际 [gen]：与当前 [_loadGeneration]
-  /// 一致时才复位，否则说明新一轮已接管 flag，旧任务不得触碰。
   void _releaseAllSongsFlags(int gen, {bool silent = false}) {
     if (gen != _loadGeneration) return;
     _isExpandingQueue = false;
@@ -543,14 +468,6 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
     if (!silent && mounted) setState(() {});
   }
 
-  /// [silent] 为 true 时为点歌后的后台静默补全：不置位
-  /// [_isLoadingAllSongs]，不把列表替换成全屏 loading，
-  /// 从而保留滚动位置；仅在结束时增量追加。
-  ///
-  /// 取消语义：调用时捕获 [_loadGeneration]，每个 await 后检查代际；
-  /// 页面退出/重新加载导致代际变化时直接放弃，不 setState、不写缓存、
-  /// 不碰 guard flag（flag 已由新代际接管，见 [_releaseAllSongsFlags]）。
-  /// 不改变触发时机与队列扩展逻辑（上滑仍分页，计数口径不变）。
   Future<void> _loadAllSongs({bool silent = false}) async {
     if (_isStaticCollection ||
         _isLoadingAllSongs ||
@@ -570,7 +487,6 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
           ? (widget.playlist.albumId ?? widget.playlist.id)
           : widget.playlist.id;
 
-      // 优先尝试从完整歌单缓存读取（命中则跳过网络请求）
       final fullCacheKey = _isAlbum
           ? 'cache_album_${widget.playlist.albumId ?? widget.playlist.id}$_fullSongsCacheSuffix'
           : 'cache_playlist_${widget.playlist.id}$_fullSongsCacheSuffix';
@@ -586,14 +502,9 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
       if (_disposed || gen != _loadGeneration) return;
 
       List<Song> allSongs;
-      // 被过滤掉的无 hash（下架/无版权）条数：缓存命中时读缓存值，
-      // 网络拉取时由「原始条数 - 可播放条数」得出。
+
       var unavailableCount = 0;
-      // 过期视为未命中，走网络重新拉全量，避免全量缓存永不失效。
-      // 旧版本缓存只存可播放曲目（没有 ordered 标记），设置开启时无法还原
-      // 下架曲的原始顺序，直接视为未命中重新拉取（仅一次，之后写新格式）。
-      // 设置开启时还要求 shieldedMeta 标记：旧缓存/关闭设置时写下的
-      // 「未知歌曲」占位需要联网用 cloudlist 补全名称后再展示。
+
       final cacheHasOrdered = fullCached?.data['ordered'] == true;
       final cacheHasShieldedMeta = fullCached?.data['shieldedMeta'] == true;
       final cacheUsable =
@@ -602,22 +513,18 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
           cacheHasOrdered &&
           (!_showUnavailableSongs || _isAlbum || cacheHasShieldedMeta);
       if (cacheUsable) {
-        // 分片解析：大单 fromCache 同步循环每片让出一帧，避免卡顿；
-        // 中途代际变化直接放弃。
-        final raw =
-            (fullCached.data['songs'] as List? ?? const [])
-                .whereType<Map<String, dynamic>>()
-                .toList();
+        final raw = (fullCached.data['songs'] as List? ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .toList();
         unavailableCount = fullCached.data['unavailableCount'] as int? ?? 0;
         allSongs = [];
         for (var i = 0; i < raw.length; i += _cacheChunkSize) {
           if (_disposed || gen != _loadGeneration) return;
           final end = (i + _cacheChunkSize).clamp(0, raw.length);
           for (var j = i; j < end; j++) {
-            // 缓存里的无 hash 曲目也要保留：设置开启时按原始顺序置灰展示。
             allSongs.add(Song.fromCache(raw[j]));
           }
-          // 非末片让出一帧，保持列表可滚动
+
           if (end < raw.length) {
             await Future<void>.delayed(Duration.zero);
           }
@@ -627,16 +534,14 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
             ? await widget.api.albumSongsPageAll(id)
             : await widget.api.playlistSongsPageAll(
                 id,
-                // 设置关闭时也补全名称并写入缓存：用户随后打开开关即可直接看到
-                // 真实名称，避免再等一次网络；仅含下架曲的歌单才多这一次请求。
+
                 includeShieldedMeta: true,
                 listId: widget.playlist.listId,
               );
         if (_disposed || gen != _loadGeneration) return;
         allSongs = songPage.orderedSongs;
         unavailableCount = songPage.unavailableCount;
-        // 分片写缓存：toCache 同步映射同样分片让帧；取消后不写，
-        // 避免退出后仍做大 JSON 编码浪费电量。
+
         final cacheList = <Map<String, dynamic>>[];
         for (var i = 0; i < allSongs.length; i += _cacheChunkSize) {
           if (_disposed || gen != _loadGeneration) return;
@@ -648,8 +553,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
             await Future<void>.delayed(Duration.zero);
           }
         }
-        // 写入完整歌单缓存（含不可播放条数、ordered/shieldedMeta 标记），
-        // 后续播放与「显示已下架歌曲」可直接复用，不必重新补名称。
+
         await _cache.write(fullCacheKey, {
           'songs': cacheList,
           'unavailableCount': unavailableCount,
@@ -660,42 +564,30 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
       }
 
       if (!mounted || _disposed || gen != _loadGeneration) {
-        // 拥有者才复位：代际过期说明新一轮已接管 flag，旧任务直接放弃，
-        // 不得清掉新任务的标记（亦不得把 _isLoadingAllSongs 漏掉，之前
-        // 这里只复位了 _isExpandingQueue）。
         _releaseAllSongsFlags(gen, silent: silent);
         return;
       }
       setState(() {
-        // 原位合并：保留已有顺序，同一 fileid 用补全后的名称替换占位，
-        // 避免先清空再重建列表导致滚动位置被强制重置。
         _mergeSongsFrom(allSongs);
         _allSongsLoaded = true;
         _hasMore = false;
         _isLoadingAllSongs = false;
         _isExpandingQueue = false;
-        // 全量结果权威：以本次「原始条数 - 可播放条数」覆盖分页阶段的累计值。
+
         _unavailableSongCount = unavailableCount;
       });
     } catch (error) {
       debugPrint('[KGGM][playlist] 全量歌曲加载失败: $error');
-      // 异常复位同样只允许拥有者：新代际在途时旧任务的异常不得清新标记。
+
       _releaseAllSongsFlags(gen, silent: silent);
     }
   }
 
-  /// 当前可播放队列：已加载列表（搜索时为过滤结果）。
-  /// 不阻塞等待未分页内容，避免因 count 含无版权曲而误提示「加载完整歌单」。
   List<Song> _playbackQueueNow() {
-    // 缓存列表只读复用：出队列前拷贝，避免调用方原地修改污染缓存。
     if (_searchQuery.isNotEmpty) return List<Song>.of(_filteredSongs);
     return _songs.where((s) => s.hash.isNotEmpty).toList();
   }
 
-  /// 拉取专辑详情（封面 / 发行日期 / 简介）。
-  ///
-  /// 与曲目列表解耦：接口慢或失败只影响简介卡，不影响歌曲展示（上游 ada2bd2
-  /// 的「专辑介绍独立加载」）。成功后顺带用更完整的封面补 header。
   Future<void> _loadAlbumDetail() async {
     if (!_isAlbum) return;
     final albumId = widget.playlist.albumId ?? widget.playlist.id;
@@ -708,20 +600,16 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
         final info = _info ?? widget.playlist;
         final cover = detail.coverUrl ?? '';
         final currentCover = info.coverUrl ?? '';
-        // 入口没带封面时用详情补全；已有封面不覆盖（避免首屏闪图）。
+
         if (currentCover.isEmpty && cover.isNotEmpty) {
           _info = info.copyWith(coverUrl: cover);
         }
       });
     } catch (error) {
-      // 简介/封面属于增强信息，失败静默（不影响曲目与播放）。
       debugPrint('[playlist] 专辑详情加载失败（忽略）: $error');
     }
   }
 
-  /// 队列身份序列：hash 优先、退歌曲 id（与 player 定位 currentIndex 的
-  /// 身份兜底一致）。用于判断「后台补全期间队列是否被动过」——只比长度会漏
-  /// 掉净长度不变的改动（见 [_expandQueueInBackgroundIfNeeded]）。
   static List<String> _queueKeys(List<Song> songs) => [
     for (final song in songs) song.hash.isNotEmpty ? song.hash : song.id,
   ];
@@ -735,24 +623,17 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
     return true;
   }
 
-  /// 后台静默补全剩余分页，并在仍播放本列表时扩展队列（无 Toast）。
   void _expandQueueInBackgroundIfNeeded({required Song startedWith}) {
     if (_searchQuery.isNotEmpty) return;
     if (_allSongsLoaded || !_hasMore) return;
     final startedKey = startedWith.hash.isNotEmpty
         ? startedWith.hash
         : startedWith.id;
-    // 基线取「本页此刻应作为播放队列的曲目」而不是 player.queue 的实时值：
-    // 起播是异步的，补全常在 playSong 完成前就发起，等它完成时队列会从旧值
-    // 变成页面列表，用实时值会被误判成「用户插入」。
+
     final expectedQueue = _playbackQueueNow();
     final expectedQueueLength = expectedQueue.length;
     final expectedQueueKeys = _queueKeys(expectedQueue);
     unawaited(() async {
-      // 补全可能耗时数秒，期间用户会用「下一首播放」插入歌曲 / 在队列面板里
-      // 增删排序：完成时队列与页面预期不一致即放弃整队替换——replaceQueue 会
-      // 吞掉用户的改动，宁可这次不扩队（下次播放全部会直接用全量列表，与榜单
-      // 页守卫一致）。静默补全：不弹全屏 loading、不重置滚动位置。
       await _loadAllSongs(silent: true);
       if (!mounted || _disposed || startedKey.isEmpty) return;
       final current = widget.player.currentSong;
@@ -762,18 +643,12 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
         final k = s.hash.isNotEmpty ? s.hash : s.id;
         return k == startedKey;
       });
-      // 用户已切到其它来源则不改队列
+
       if (currentKey != startedKey && !queueStillOurs) return;
-      // 用户补全期间动过队列：先看长度（廉价），再逐项比身份。
-      // 只比长度会漏掉两种情况：①「下一首播放」的目标歌本来就在队列里——
-      // addSongsToQueue 是「先 removeAt 再 insert」，净长度不变；②用户插一首
-      // 同时删掉一首，净长度同样不变。这两种都会被 replaceQueue 静默复原/吞掉。
+
       if (widget.player.queue.length != expectedQueueLength) return;
       if (!_sameQueueKeys(widget.player.queue, expectedQueueKeys)) return;
-      // 判据等价性（对齐上游 10ac04d replaceQueueIfMatches 的保护意图）：
-      // 该检查与 replaceQueue 之间没有 await——expanded 是同步快照，而
-      // replaceQueue 在首个 await 前就已完成 queue 赋值。因此不存在
-      // 「判据通过后用户又切源、补全结果仍覆盖新队列」的窗口，保持现状。
+
       final expanded = _playbackQueueNow();
       if (expanded.length <= widget.player.queue.length) return;
       await widget.player.replaceQueue(expanded);
@@ -781,10 +656,6 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
   }
 
   Future<void> _loadInitial() async {
-    // 新一轮初始加载使在途全量补全失效（代际取消），避免旧单结果
-    // 追加到新单列表里。新代际同步接管 guard flag 并复位：在途旧任务
-    // 按代际丢弃且不再碰 flag（见 _releaseAllSongsFlags），复位后新一轮
-    // 的 _loadAllSongs 才不会被旧标记挡在 guard 外。
     _loadGeneration++;
     _isLoadingAllSongs = false;
     _isExpandingQueue = false;
@@ -801,8 +672,6 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
       _resetSongsFrom(const <Song>[]);
     });
 
-    // 静态集合（推荐歌曲卡/携带预览的每日推荐）：直接用入口传入的歌曲
-    // 填充，不请求全量歌曲/相似歌单/收藏状态，也不进入分页/缓存流程。
     if (_isStaticCollection) {
       final songs = List<Song>.of(widget.initialSongs!);
       setState(() {
@@ -822,7 +691,8 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
         setState(() {
           _info = widget.playlist.copyWith(
             songCount: daily.songs.length,
-            coverUrl: daily.coverUrl ??
+            coverUrl:
+                daily.coverUrl ??
                 (daily.songs.isNotEmpty ? daily.songs.first.coverUrl : null),
           );
           _resetSongsFrom(daily.songs);
@@ -844,7 +714,6 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
         ? 'cache_album_${widget.playlist.albumId ?? widget.playlist.id}'
         : 'cache_playlist_${widget.playlist.id}';
 
-    // 先读缓存，命中则立即显示
     CacheResult<Map<String, dynamic>>? cached;
     try {
       cached = await _cache.read<Map<String, dynamic>>(
@@ -864,22 +733,21 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
         }
         _songs.clear();
         _orderedSongs.clear();
-        for (final song in (cacheData['songs'] as List? ?? const [])
-            .whereType<Map<String, dynamic>>()
-            .map(Song.fromCache)) {
+        for (final song
+            in (cacheData['songs'] as List? ?? const [])
+                .whereType<Map<String, dynamic>>()
+                .map(Song.fromCache)) {
           _orderedSongs.add(song);
           if (song.hash.isNotEmpty) _songs.add(song);
         }
         _isInitialLoading = false;
-        // 基础缓存只存第 1 页（pageSize 50）：网络降级失败时，滚动
-        // 加载才能从第 2 页续传，否则会重复拉第 1 页造成列表重复。
+
         _nextPage = 2;
       });
     }
 
     try {
       if (_isAlbum) {
-        // 简介/封面走独立请求，失败只丢这块，不阻塞曲目列表（上游 ada2bd2）。
         unawaited(_loadAlbumDetail());
         final songPage = await widget.api.albumSongPage(
           widget.playlist.albumId ?? widget.playlist.id,
@@ -890,9 +758,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
 
         setState(() {
           final orderedSongs = songPage.orderedSongs;
-          // 增量替换：仅当网络数据与当前列表不同时才更新，
-          // 避免缓存已显示后网络刷新触发 clear+addAll 导致滚动位置重置。
-          // 比较原始顺序（含无 hash 曲目），下架曲的位置/增减同样会触发刷新。
+
           final changed = !_orderedEquals(_orderedSongs, orderedSongs);
           if (changed) {
             _resetSongsFrom(orderedSongs);
@@ -926,12 +792,10 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
         final info = results[0] as PlaylistSummary;
         final songPage = results[1] as SongPage;
         setState(() {
-          // 详情接口可能缺 type/listId；与入口/库内元数据合并，保证 canEdit 正确
           final library =
               widget.auth.findUserPlaylist(widget.playlist) ?? widget.playlist;
           _info = library.mergeWithDetail(info);
-          // 增量替换：仅当网络数据与当前列表不同时才更新，
-          // 避免缓存已显示后网络刷新触发 clear+addAll 导致滚动位置重置。
+
           final orderedSongs = songPage.orderedSongs;
           final changed = !_orderedEquals(_orderedSongs, orderedSongs);
           if (changed) {
@@ -967,14 +831,11 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
         });
         return;
       }
-      // 有缓存数据，保持不报错（降级），继续走相似歌单加载。
     }
     unawaited(_loadSimilarPlaylists());
   }
 
-  /// 加载相似歌单（增强展示，失败静默忽略）。
   Future<void> _loadSimilarPlaylists() async {
-    // 静态集合是一次性推荐内容，没有服务端歌单 id，不请求相似歌单。
     if (_isStaticCollection) return;
     try {
       final similar = await widget.api.similarPlaylists(widget.playlist.id);
@@ -983,8 +844,6 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
     } catch (_) {}
   }
 
-  /// 路由防重入：桌面端双击会连续触发两次 onTap，600ms 内同一目标只
-  /// push 一次，避免叠两层相同页面。
   final _navThrottleTimes = <String, DateTime>{};
 
   bool _isNavThrottled(String key) {
@@ -998,7 +857,6 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
     return false;
   }
 
-  /// 打开相似歌单详情。
   void _openSimilarPlaylist(PlaylistSummary playlist) {
     if (_isNavThrottled('similar_${playlist.id}')) return;
     Navigator.of(context).push(
@@ -1014,7 +872,6 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
   }
 
   void _maybeLoadMore() {
-    // 初始加载/后台全量补全期间禁止加载更多，避免并发拉页导致列表重复。
     if (!_scrollController.hasClients ||
         !_hasMore ||
         _isLoadingMore ||
@@ -1055,8 +912,6 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
       if (!mounted) return;
 
       setState(() {
-        // 按原始顺序追加：下架/无版权曲目保留在 _orderedSongs 中，
-        // 可播放的那部分同时进入 _songs（队列/多选只认后者）。
         _appendSongsFrom(songPage.orderedSongs);
         _nextPage++;
         _hasMore =
@@ -1077,22 +932,14 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
     }
   }
 
-  /// 手动定位到当前播放的歌曲（右下角定位按钮触发，滚动到其所在行）。
-  ///
-  /// 当前歌曲尚未加载（分页懒加载）时：若当前歌可能属于本歌单/专辑
-  /// （见 [_shouldSearchForCurrentSong]），逐页加载直到找到；否则不再
-  /// 额外请求，避免点一次按钮就触发全量加载。
   Future<void> _locateCurrentSong() async {
     if (_isLocating) return;
     final current = widget.player.currentSong;
     if (current == null) return;
     _isLocating = true;
     try {
-      // 滚动索引必须按「实际展示列表」计算：设置开启时列表含置灰的下架曲，
-      // 用可播放列表的下标会滚到错误位置。匹配仍按 hash（当前歌必可播放）。
       var index = _visibleSongs.indexWhere((s) => s.hash == current.hash);
       if (index < 0 && _shouldSearchForCurrentSong(current)) {
-        // 逐页加载直到找到（上限 24 页，异常情况不再继续）
         var pages = 0;
         while (index < 0 &&
             pages++ < 24 &&
@@ -1111,15 +958,9 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
     }
   }
 
-  /// 判断当前播放歌曲是否属于本歌单/专辑，值得向下翻页查找。
-  ///
-  /// 宽松匹配：专辑页比对专辑 ID/专辑名；歌单页只要队列包含当前歌且
-  /// 与已加载歌单有交集、或歌单总数与队列长度接近即可。不能用「已加载
-  /// 歌曲全部属于队列」的强条件——队列被追加过歌、或从别处播起同一首
-  /// 歌时会误判，导致定位按钮消失、深翻页查找被拒绝。
   bool _shouldSearchForCurrentSong(Song current) {
     if (_songs.isEmpty) return false;
-    // 专辑详情页：比对专辑 ID 或专辑名
+
     if (_isAlbum) {
       final targetAlbumId = widget.playlist.albumId ?? widget.playlist.id;
       if (current.albumId != null && current.albumId == targetAlbumId) {
@@ -1131,7 +972,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
         return true;
       }
     }
-    // 歌单详情页：队列含当前歌，且与已加载歌单有交集，或总数接近
+
     final queueHashes = widget.player.queue.map((s) => s.hash).toSet();
     if (queueHashes.contains(current.hash)) {
       if (_songs.any((s) => queueHashes.contains(s.hash))) {
@@ -1145,9 +986,6 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
     return false;
   }
 
-  /// 定位按钮可见性：当前有播放歌曲，且该歌曲已在已加载歌曲列表中；
-  /// 尚未加载到时用「当前歌可能属于本歌单」做代理（深页场景，点击后
-  /// 限量加载再定位）。搜索过滤把当前歌滤掉时列表滚不到它，直接隐藏。
   bool get _canShowLocateButton {
     final current = widget.player.currentSong;
     if (current == null) return false;
@@ -1156,12 +994,9 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
     return _shouldSearchForCurrentSong(current);
   }
 
-  /// 滚动到展示列表中 [displayIndex] 所在行：先按固定行高估算偏移跳转，
-  /// 再用目标行 key 精确校正（兼容字体缩放等导致的估算误差）。
   Future<void> _scrollToSong(int displayIndex) async {
     if (displayIndex < 0 || displayIndex >= _visibleSongs.length) return;
     if (!_scrollController.hasClients) {
-      // 等待首帧布局完成（内容刚加载完时 ScrollView 可能尚未 attach）
       for (var i = 0; i < 20 && !_scrollController.hasClients && mounted; i++) {
         await WidgetsBinding.instance.endOfFrame;
       }
@@ -1169,9 +1004,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
     }
 
     final topInset = MediaQuery.paddingOf(context).top;
-    // 折叠后 SliverAppBar 工具栏高度 + 粘性歌曲条（含 padding）+
-    // 列表顶部 padding；移动端行高 72（50 封面 + 上下 10 padding + 2 边框）
-    // + 分隔 8 = 80，桌面端行高 48（DesktopSongTableRow.rowHeight）。
+
     final actionsHeight = _showDesktopTableHeader ? 104.0 : 68.0;
     const listTopPadding = 4.0;
     final rowExtent = isDesktopFormFactor
@@ -1189,9 +1022,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
     final position = _scrollController.position;
     _scrollController.jumpTo(targetOffset.clamp(0.0, position.maxScrollExtent));
 
-    // 精确校正：定位行 key 一旦构建，用 ensureVisible 对齐到视口上 1/4 处。
-    // 估算偏移与真实偏移存在误差（字体缩放等）时，向后/向前各探测一屏。
-    var probe = 0; // 0=未探测 1=已向后探测 2=已双向探测
+    var probe = 0;
     for (var attempt = 0; attempt < 10; attempt++) {
       await WidgetsBinding.instance.endOfFrame;
       if (!mounted) return;
@@ -1208,7 +1039,6 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
       final currentPosition = _scrollController.position;
       final remaining = targetOffset - currentPosition.pixels;
       if (remaining.abs() > 4) {
-        // 尚未到达估算位置：直接跳到估算偏移
         _scrollController.jumpTo(
           (currentPosition.pixels + remaining).clamp(
             0.0,
@@ -1245,7 +1075,6 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
   bool get _isInLibrary =>
       !widget.readOnly && widget.auth.isPlaylistInLibrary(_currentPlaylist);
 
-  /// 优先用库列表里的歌单元数据判断，避免详情接口字段不全导致无法删歌。
   bool get _canEdit =>
       !widget.readOnly && widget.auth.canEditPlaylist(_libraryPlaylist);
 
@@ -1263,7 +1092,6 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
   int get _selectedCount {
     if (!_isSelecting) return 0;
     if (_selectAllMode) {
-      // 未全部加载时用歌单总数估算，避免全选后显示偏小
       if (_searchQuery.isEmpty &&
           !_allSongsLoaded &&
           _currentPlaylist.songCount != null) {
@@ -1278,7 +1106,6 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
     return _selectedKeys.length;
   }
 
-  /// 当前可选池：搜索时为过滤结果，否则为已加载列表。
   List<Song> get _selectPool => _filteredSongs;
 
   bool get _isAllSelected {
@@ -1342,7 +1169,6 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
         _selectedKeys.clear();
         _excludedKeys.clear();
       } else {
-        // 逻辑全选：只标记模式，不把所有 id 塞进 Set
         _selectAllMode = true;
         _selectedKeys.clear();
         _excludedKeys.clear();
@@ -1351,7 +1177,6 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
   }
 
   Future<List<Song>> _resolveSelectedSongs() async {
-    // 仅当真有未加载分页时才补全；count 含无版权曲时不再误触发
     if (_selectAllMode &&
         _searchQuery.isEmpty &&
         !_allSongsLoaded &&
@@ -1407,7 +1232,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
     if (confirmed != true) return;
     await _runMutation(() async {
       await widget.auth.removeSongsFromPlaylist(_libraryPlaylist, songs);
-      // AuthController 失败只写 errorMessage 不抛出：此时不做本地乐观删除。
+
       if (widget.auth.errorMessage != null) return;
       if (!mounted) return;
       final keys = songs.map(_songKey).toSet();
@@ -1419,7 +1244,6 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
     });
   }
 
-  /// 把选中的歌曲批量加入下载队列。
   Future<void> _batchDownload() async {
     final downloads = widget.player.downloadController;
     if (downloads == null) {
@@ -1427,7 +1251,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
       return;
     }
     if (_isBatchDownloading) return;
-    // 先置位再解析歌曲，避免加载完整列表期间重复点击并发入队。
+
     setState(() => _isBatchDownloading = true);
     final songs = await _resolveSelectedSongs();
     if (songs.isEmpty || !mounted) {
@@ -1485,7 +1309,6 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
     );
     if (confirmed != true) return;
 
-    // 仅在删除/取消收藏成功后才退出页面，失败留在本页并提示。
     final ok = await _runMutation(
       () => widget.auth.deleteOrUncollectPlaylist(target),
     );
@@ -1504,7 +1327,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
     if (confirmed != true) return;
     await _runMutation(() async {
       await widget.auth.removeSongFromPlaylist(_libraryPlaylist, song);
-      // AuthController 失败只写 errorMessage 不抛出：此时不做本地乐观删除。
+
       if (widget.auth.errorMessage != null) return;
       if (mounted) {
         setState(() {
@@ -1581,14 +1404,15 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
             title: widget.player.downloadController!.isDownloaded(song)
                 ? '已下载'
                 : '下载',
-            onTap: () => widget.player.downloadController!
-                .download(song, widget.player.audioQuality),
+            onTap: () => widget.player.downloadController!.download(
+              song,
+              widget.player.audioQuality,
+            ),
           ),
       ],
     );
   }
 
-  /// 分享歌单：将歌单信息与歌曲列表复制到剪贴板。
   void _sharePlaylist() {
     final info = _currentPlaylist;
     final songs = _songs;
@@ -1607,64 +1431,41 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
     Toast.success('歌单信息已复制到剪贴板');
   }
 
-  /// 播放全部/播放结果：与粘性歌曲条共用，避免两处逻辑分叉。
-  ///
-  /// 防连点：起播期间忽略重复触发（播放按钮同时置灰禁用），
-  /// 避免快速连击建两次队列 / 触发两次网络解析。
   Future<void> _playAll() async {
     if (_isStartingPlayback) return;
-    // 空队列无需进入起播态：先判空再置位，避免空列表也短暂显示转圈。
+
     final queue = _playbackQueueNow();
     if (queue.isEmpty) return;
     setState(() => _isStartingPlayback = true);
     try {
       await _playFromVisibleQueue(queue.first, queue);
     } finally {
-      // 页面已退出时不再 setState（dispose 后 mounted 为 false）。
       if (mounted) setState(() => _isStartingPlayback = false);
     }
   }
 
-  /// 统一播放入口：后台补全队列 → 起播 → 失败提示。
-  ///
-  /// 单曲行点击与「播放全部」都收敛到这里，保证播放失败反馈与补队列
-  /// 行为一致；队列参数一律传入快照拷贝，避免 player 持有调用方的
-  /// 可变列表引用（与旧实现的 `List<Song>.of(queue)` 语义一致）。
   Future<void> _playFromVisibleQueue(Song song, List<Song> queue) async {
-    // 补队列在起播前触发（恢复 fork 早于 P2 的立即补全语义）：弱网下
-    // playSong 可能挂起数十秒（地址解析/音质降级/起播确认），等它返回
-    // 再补会让队列在这段时间里一直只有首屏的快照。
     _expandQueueInBackgroundIfNeeded(startedWith: song);
     await widget.player.playSong(song, queue: List<Song>.of(queue));
-    // 起播期间页面已退出：不再弹失败 Toast。
+
     if (!mounted || _disposed) return;
     _showPlaybackErrorIfNeeded();
   }
 
-  /// 下架/无版权行点击反馈：置灰行不可播放，但给出可行动的提示。
   void _showUnavailableSongTip() {
     Toast.info('该歌曲已下架或暂无版权，可在搜索中寻找其他版本');
   }
 
-  /// 起播失败时把 player 的最新错误转成用户可读 Toast；成功则静默。
-  ///
-  /// 去重依据是 [PlayerController.lastPlaybackFailureToast]：控制器失败收尾
-  /// 已弹过友好 Toast 时该字段非空，页面不得再用原始异常把它盖掉。该字段与
-  /// [PlayerController.errorMessage] 都由 playSong 每轮开始清空，因此不会把
-  /// 上一首的旧提示重复弹给用户。
   void _showPlaybackErrorIfNeeded() {
-    // 控制器 _registerPlaybackFailure 已弹过友好 Toast（《歌名》暂无可播放
-    // 音源 / 连续多首歌曲播放失败…），页面再弹一次会把它盖掉，这里直接跳过。
     final friendly = widget.player.lastPlaybackFailureToast;
     if (friendly != null && friendly.isNotEmpty) return;
     final error = widget.player.errorMessage;
     if (error == null || error.isEmpty) return;
     final message = formatPlaybackError(error);
-    // 空正文兜底文案自带「播放失败」，避免拼成「播放失败：播放失败…」。
+
     Toast.error(message.startsWith('播放失败') ? message : '播放失败：$message');
   }
 
-  /// Hero 区「下载」：补全全量后整单入队，复用批量下载的并发 guard。
   Future<void> _downloadAll() async {
     final downloads = widget.player.downloadController;
     if (downloads == null) {
@@ -1703,8 +1504,6 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
     }
   }
 
-  /// 显示歌单操作 BottomSheet（收藏/删除/取消收藏/导入）。
-  /// 顶栏瘦身后仅保留这一个溢出入口，原顶栏的导入/收藏统一收敛到这里。
   void _showPlaylistActionSheet() {
     final options = <_ActionOption>[];
     options.add(
@@ -1797,8 +1596,6 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
     );
   }
 
-  /// 通过歌单 ID 导入并打开歌单详情。
-  /// 公开静态 API，供外部调用。
   // ignore: unused_element
   static Future<void> importPlaylistById({
     required BuildContext context,
@@ -1826,8 +1623,6 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
     }
   }
 
-  /// 执行写操作：返回 true 表示成功（AuthController 失败只写 errorMessage
-  /// 不抛出，这里统一转成布尔，调用方据此决定是否继续本地收尾动作）。
   Future<bool> _runMutation(Future<void> Function() action) async {
     if (_isMutating) return false;
     setState(() => _isMutating = true);
@@ -1853,7 +1648,6 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
     required String message,
     String confirmText = '删除',
   }) {
-    // 统一确认弹窗（AppDialogShell + 双药丸，内置连点守卫）。
     return showAppConfirmDialog(
       context,
       title: title,
@@ -1867,23 +1661,21 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 
-    // 粘性歌曲条的两行文案：标题放总数、副标题放加载/排序状态，
-    // 窄屏下各自省略，不再像之前单行那样把「已加载 xx」挤没。
     final totalCount = (!_hasMore || _allSongsLoaded)
         ? _songs.length
         : (_info?.songCount ?? _songs.length);
     final stickyTitle = _searchQuery.isNotEmpty
         ? '搜索结果  ${_visibleSongs.length} 首'
         : _allSongsLoaded || !_hasMore
-            ? '${_songs.length} 首歌曲'
-            : '共 $totalCount 首  已加载 ${_songs.length} 首';
+        ? '${_songs.length} 首歌曲'
+        : '共 $totalCount 首  已加载 ${_songs.length} 首';
     final stickySubtitle = _isLoadingAllSongs
         ? '正在加载全部歌曲…'
         : _searchQuery.isNotEmpty
-            ? _sortModeLabel
-            : _allSongsLoaded || !_hasMore
-                ? _sortModeLabel
-                : '$_sortModeLabel  继续下滑加载更多';
+        ? _sortModeLabel
+        : _allSongsLoaded || !_hasMore
+        ? _sortModeLabel
+        : '$_sortModeLabel  继续下滑加载更多';
 
     return PopScope(
       canPop: !_isSelecting,
@@ -1897,11 +1689,6 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
         body: AdaptiveContentPadding(
           child: Stack(
             children: [
-              // Windows 平台滚动时 sliver item 回收重建会产生大量语义节点更新，
-              // 触发 Flutter Windows 引擎 AXTree 更新 bug（console 提示
-              // "Failed to update ui::AXTree"）。仅桌面平台排除语义树，
-              // 移动端保留无障碍功能。
-              // 上游 flutter/flutter#190357 / #192180 未修复，详见 main.dart。
               ExcludeSemantics(
                 excluding: isDesktopPlatform,
                 child: CustomScrollView(
@@ -1916,15 +1703,12 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                       elevation: 0,
                       scrolledUnderElevation: 1,
                       shadowColor: Colors.black.withValues(alpha: .08),
-                      // 修复穿透：收起时用不透明 surface 遮挡滚动内容，展开时被 _HeroHeader 覆盖
+
                       backgroundColor: ThemeController.instance.isCoolQuack
                           ? Colors.transparent
                           : Theme.of(context).colorScheme.surface,
-                      // 选择模式也保留默认返回箭头（参考主流 App）：
-                      // PopScope 会把返回拦截为退出选择，不需要 X。
+
                       title: _isSearching
-                          // 与首页/搜索页同款胶囊：同高 36、同圆角、同底色、
-                          // 同搜索图标与同提示样式，顶栏搜索不再是裸 TextField。
                           ? M3GlobalSearchBar.input(
                               controller: _searchController,
                               autofocus: true,
@@ -1936,8 +1720,6 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                               onSubmitted: (_) =>
                                   FocusScope.of(context).unfocus(),
                             )
-                          // 参考图4：标题仅在收起后淡入，展开时由 Hero 居中展示，
-                          // 顶栏不再与一排按钮抢宽度，窄屏也能完整显示。
                           : AnimatedBuilder(
                               animation: _scrollController,
                               builder: (context, _) {
@@ -1945,13 +1727,13 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                                 if (_scrollController.hasClients) {
                                   final delta =
                                       _heroExpandedHeight - kToolbarHeight;
-                                  collapsed = delta <= 0 ||
+                                  collapsed =
+                                      delta <= 0 ||
                                       _scrollController.offset > delta - 48;
                                 }
                                 return AnimatedOpacity(
                                   opacity: collapsed ? 1 : 0,
-                                  duration:
-                                      const Duration(milliseconds: 180),
+                                  duration: const Duration(milliseconds: 180),
                                   child: Text(
                                     (_info ?? widget.playlist).title,
                                     maxLines: 1,
@@ -1964,9 +1746,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                                 );
                               },
                             ),
-                      // 顶栏瘦身：选择/搜索/分享/导入下沉到 Hero 与粘性条，
-                      // 选择模式下顶栏只剩返回+标题（参考图2），全选/完成在粘性条。
-                      // 这里最多只剩一个溢出入口，标题不再被挤成几个字。
+
                       actions: [
                         if (_isSelecting)
                           const SizedBox.shrink()
@@ -1983,7 +1763,6 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                                 ),
                               ),
                             )
-                          // 只读集合（推荐歌曲卡等）不提供歌单操作入口。
                           else if (!widget.readOnly)
                             IconButton(
                               tooltip: '更多',
@@ -2063,28 +1842,27 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                         ),
                       )
                     else ...[
-                      // 专辑简介：独立请求，失败或无简介时不占位（不影响曲目）。
-                      // 搜索态隐藏，避免占掉结果区首屏。
                       if (!_isSearching &&
                           _isAlbum &&
                           (_albumDetail?.intro?.trim().isNotEmpty ?? false))
                         SliverToBoxAdapter(
                           child: Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                             child: ExpandableIntro(
                               title: '专辑简介',
                               text: _albumDetail!.intro!.trim(),
                             ),
                           ),
                         ),
-                      // 参考图4：圆角列表面板的粘性头，置顶后依然可播/可搜/可排。
+
                       SliverPersistentHeader(
                         pinned: true,
                         delegate: _StickyHeaderDelegate(
                           height: _stickyHeaderDelegateHeight,
                           scrollController: _scrollController,
-                          heroExpandedHeight:
-                              _isSearching ? 0.0 : _heroExpandedHeight,
+                          heroExpandedHeight: _isSearching
+                              ? 0.0
+                              : _heroExpandedHeight,
                           builder: (context, _) {
                             if (isDesktopFormFactor) {
                               return Container(
@@ -2106,7 +1884,8 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                                         onDone: _exitSelectMode,
                                         title: stickyTitle,
                                         subtitle: stickySubtitle,
-                                        canPlay: _playbackQueueNow().isNotEmpty &&
+                                        canPlay:
+                                            _playbackQueueNow().isNotEmpty &&
                                             !_isStartingPlayback,
                                         starting: _isStartingPlayback,
                                         onPlay: _playAll,
@@ -2130,8 +1909,8 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                                             allSelected: _isAllSelected,
                                             onToggleSelectAll:
                                                 _selectPool.isEmpty
-                                                    ? null
-                                                    : _toggleSelectAll,
+                                                ? null
+                                                : _toggleSelectAll,
                                           ),
                                         ),
                                       ),
@@ -2151,7 +1930,8 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                               onDone: _exitSelectMode,
                               title: stickyTitle,
                               subtitle: stickySubtitle,
-                              canPlay: _playbackQueueNow().isNotEmpty &&
+                              canPlay:
+                                  _playbackQueueNow().isNotEmpty &&
                                   !_isStartingPlayback,
                               starting: _isStartingPlayback,
                               onPlay: _playAll,
@@ -2164,9 +1944,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                           },
                         ),
                       ),
-                      // 只有空列表时才用全屏 loading 占位；已有歌曲时保留列表、
-                      // 仅在列表上方叠加一条小提示，避免 CustomScrollView 内容
-                      // 高度塌陷导致滚动位置被钳制回顶部。
+
                       if (_isLoadingAllSongs && _visibleSongs.isEmpty)
                         const SliverToBoxAdapter(
                           child: Padding(
@@ -2187,10 +1965,6 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                           !_isLoadingAllSongs)
                         const SliverToBoxAdapter(child: _SearchEmpty())
                       else ...[
-                        // 元信息 count（如 530）含下架/无版权曲，列表只展示
-                        // 可播放曲目（如 514）。把「被隐藏的条数」显式告知，
-                        // 避免用户把两处计数差误判为「歌曲没加载全」(issue #6)。
-                        // 设置开启时这些曲目会置灰出现，文案改为「已置灰显示」。
                         if (_allSongsLoaded &&
                             _unavailableSongCount > 0 &&
                             _searchQuery.isEmpty)
@@ -2200,7 +1974,8 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                               child: Text(
                                 widget.player.showUnavailableSongs
                                     ? '$_unavailableSongCount 首歌曲已下架或暂无版权，已置灰显示'
-                                    : '$_unavailableSongCount 首歌曲已下架或暂无版权，未在列表中显示',                                style: Theme.of(context).textTheme.bodySmall
+                                    : '$_unavailableSongCount 首歌曲已下架或暂无版权，未在列表中显示',
+                                style: Theme.of(context).textTheme.bodySmall
                                     ?.copyWith(
                                       color: Theme.of(
                                         context,
@@ -2241,74 +2016,75 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                             ),
                             sliver: SliverFixedExtentList(
                               itemExtent: _DesktopSongTableRow.rowHeight,
-                              delegate: SliverChildBuilderDelegate(
-                                (context, index) {
-                                  final song = _visibleSongs[index];
-                                  final unavailable = song.hash.isEmpty;
-                                  return _DesktopSongTableRow(
-                                    key: _locateTargetIndex == index
-                                        ? _locateRowKey
-                                        : null,
-                                    song: song,
-                                    index: index + 1,
-                                    player: widget.player,
-                                    auth: widget.auth,
-                                    unavailable: unavailable,
-                                    canDelete: _canEdit && !unavailable,
-                                    selecting: _isSelecting,
-                                    selected:
-                                        !unavailable && _isSongSelected(song),
-                                    isFocused: !unavailable &&
-                                        _focusedSongKey == _songKey(song),
-                                    onTap: () {
-                                      if (unavailable) {
-                                        _showUnavailableSongTip();
-                                        return;
-                                      }
-                                      if (_isSelecting) {
-                                        _toggleSongSelection(song);
-                                        return;
-                                      }
-                                      setState(
-                                        () => _focusedSongKey = _songKey(song),
-                                      );
-                                    },
-                                    onDoubleTap: () async {
-                                      if (unavailable) {
-                                        _showUnavailableSongTip();
-                                        return;
-                                      }
-                                      if (_isSelecting) return;
-                                      final queue = _playbackQueueNow();
-                                      if (queue.isEmpty) return;
-                                      await _playFromVisibleQueue(song, queue);
-                                    },
-                                    onPlay: () async {
-                                      if (unavailable) {
-                                        _showUnavailableSongTip();
-                                        return;
-                                      }
-                                      final queue = _playbackQueueNow();
-                                      if (queue.isEmpty) return;
-                                      await _playFromVisibleQueue(song, queue);
-                                    },
-                                    onAddToPlaylist: () => unavailable
-                                        ? _showUnavailableSongTip()
-                                        : _addSongToPlaylist(song),
-                                    onDelete: () => _removeSong(song),
-                                    onViewArtist: () => unavailable
-                                        ? _showUnavailableSongTip()
-                                        : _openArtist(song),
-                                    onMore: () => unavailable
-                                        ? _showUnavailableSongTip()
-                                        : _showSongMenu(song),
-                                    onSecondaryMore: (position) => unavailable
-                                        ? _showUnavailableSongTip()
-                                        : _showSongMenu(song, anchor: position),
-                                  );
-                                },
-                                childCount: _visibleSongs.length,
-                              ),
+                              delegate: SliverChildBuilderDelegate((
+                                context,
+                                index,
+                              ) {
+                                final song = _visibleSongs[index];
+                                final unavailable = song.hash.isEmpty;
+                                return _DesktopSongTableRow(
+                                  key: _locateTargetIndex == index
+                                      ? _locateRowKey
+                                      : null,
+                                  song: song,
+                                  index: index + 1,
+                                  player: widget.player,
+                                  auth: widget.auth,
+                                  unavailable: unavailable,
+                                  canDelete: _canEdit && !unavailable,
+                                  selecting: _isSelecting,
+                                  selected:
+                                      !unavailable && _isSongSelected(song),
+                                  isFocused:
+                                      !unavailable &&
+                                      _focusedSongKey == _songKey(song),
+                                  onTap: () {
+                                    if (unavailable) {
+                                      _showUnavailableSongTip();
+                                      return;
+                                    }
+                                    if (_isSelecting) {
+                                      _toggleSongSelection(song);
+                                      return;
+                                    }
+                                    setState(
+                                      () => _focusedSongKey = _songKey(song),
+                                    );
+                                  },
+                                  onDoubleTap: () async {
+                                    if (unavailable) {
+                                      _showUnavailableSongTip();
+                                      return;
+                                    }
+                                    if (_isSelecting) return;
+                                    final queue = _playbackQueueNow();
+                                    if (queue.isEmpty) return;
+                                    await _playFromVisibleQueue(song, queue);
+                                  },
+                                  onPlay: () async {
+                                    if (unavailable) {
+                                      _showUnavailableSongTip();
+                                      return;
+                                    }
+                                    final queue = _playbackQueueNow();
+                                    if (queue.isEmpty) return;
+                                    await _playFromVisibleQueue(song, queue);
+                                  },
+                                  onAddToPlaylist: () => unavailable
+                                      ? _showUnavailableSongTip()
+                                      : _addSongToPlaylist(song),
+                                  onDelete: () => _removeSong(song),
+                                  onViewArtist: () => unavailable
+                                      ? _showUnavailableSongTip()
+                                      : _openArtist(song),
+                                  onMore: () => unavailable
+                                      ? _showUnavailableSongTip()
+                                      : _showSongMenu(song),
+                                  onSecondaryMore: (position) => unavailable
+                                      ? _showUnavailableSongTip()
+                                      : _showSongMenu(song, anchor: position),
+                                );
+                              }, childCount: _visibleSongs.length),
                             ),
                           )
                         else
@@ -2321,7 +2097,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                             ),
                             sliver: SliverList.separated(
                               itemCount: _visibleSongs.length,
-                              // 扁平行只靠呼吸间距分隔，不再用卡片式大间隙。
+
                               separatorBuilder: (_, _) =>
                                   const SizedBox(height: 2),
                               itemBuilder: (context, index) {
@@ -2347,7 +2123,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                                       _toggleSongSelection(song);
                                       return;
                                     }
-                                    // 点到当前歌：打开播放页，绝不重头播放。
+
                                     if (openPlayerIfSameSong(
                                       context,
                                       player: widget.player,
@@ -2418,17 +2194,14 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                   left: 0,
                   right: 0,
                   bottom: bottomInset + 10,
-                  child: MiniPlayerSlot(player: widget.player, auth: widget.auth),
+                  child: MiniPlayerSlot(
+                    player: widget.player,
+                    auth: widget.auth,
+                  ),
                 ),
-              // 右下角手动定位按钮：进入页面不再自动滚动，由用户点击定位。
-              // 多选模式下隐藏（给多选底栏让位）；显隐用 AnimatedBuilder 只
-              // 重建按钮子树，响应切歌，不 setState 整页。
-              // bottom 在 MiniPlayer 顶边之上再留 8px 间隙，避免按钮阴影
-              // 贴住迷你播放条；桌面形态没有迷你播放条（内容区底部已有
-              // DesktopPlayerBar），贴底留常规边距即可。
+
               if (!_isSelecting)
                 Positioned(
-                  // 移动端与右下角唱片右边距/尺寸一致，居中悬在唱片正上方。
                   right: isDesktopFormFactor
                       ? 24.0
                       : bottomInset + 10 + (MiniPlayer.podSize - 52) / 2,
@@ -2455,7 +2228,6 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
   }
 }
 
-/// 相似歌单横向区块。
 class _SimilarPlaylistsSection extends StatelessWidget {
   const _SimilarPlaylistsSection({
     required this.playlists,
@@ -2522,7 +2294,11 @@ class _SimilarPlaylistCard extends StatelessWidget {
           ),
           child: CqClipRRect(
             borderRadius: BorderRadius.circular(cardRadius),
-            child: Artwork(url: playlist.coverUrl, size: imageSize, borderRadius: cardRadius),
+            child: Artwork(
+              url: playlist.coverUrl,
+              size: imageSize,
+              borderRadius: cardRadius,
+            ),
           ),
         ),
         const SizedBox(height: 6),
@@ -2536,35 +2312,23 @@ class _SimilarPlaylistCard extends StatelessWidget {
           playlist.creatorName ?? '',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: 12,
-            color: colorScheme.onSurfaceVariant,
-          ),
+          style: TextStyle(fontSize: 12, color: colorScheme.onSurfaceVariant),
         ),
       ],
     );
 
     final padded = isDesktop
-        ? Padding(
-            padding: const EdgeInsets.all(desktopInset),
-            child: column,
-          )
+        ? Padding(padding: const EdgeInsets.all(desktopInset), child: column)
         : column;
 
     final inkCard = InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(hoverRadius),
-      child: SizedBox(
-        width: 120,
-        child: padded,
-      ),
+      child: SizedBox(width: 120, child: padded),
     );
 
     if (isDesktop) {
-      return Align(
-        alignment: Alignment.topCenter,
-        child: inkCard,
-      );
+      return Align(alignment: Alignment.topCenter, child: inkCard);
     }
     return inkCard;
   }
@@ -2681,8 +2445,8 @@ class _SelectionActionButton extends StatelessWidget {
     final color = !isEnabled
         ? colorScheme.onSurface.withValues(alpha: isDark ? .28 : .32)
         : danger
-            ? colorScheme.error
-            : colorScheme.onSurface;
+        ? colorScheme.error
+        : colorScheme.onSurface;
 
     return Material(
       color: Colors.transparent,
@@ -2717,10 +2481,10 @@ class _SelectionActionButton extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.labelMedium?.copyWith(
-                      color: color,
-                      fontWeight: isEnabled ? FontWeight.w700 : FontWeight.w500,
-                      fontSize: 12,
-                    ),
+                  color: color,
+                  fontWeight: isEnabled ? FontWeight.w700 : FontWeight.w500,
+                  fontSize: 12,
+                ),
               ),
             ],
           ),
@@ -2730,7 +2494,6 @@ class _SelectionActionButton extends StatelessWidget {
   }
 }
 
-/// 歌单操作选项数据。
 class _ActionOption {
   const _ActionOption({
     required this.icon,
@@ -2745,7 +2508,6 @@ class _ActionOption {
   final bool danger;
 }
 
-/// 歌单操作选项条目。
 class _ActionOptionTile extends StatelessWidget {
   const _ActionOptionTile({required this.option});
 
@@ -2783,8 +2545,6 @@ class _ActionOptionTile extends StatelessWidget {
   }
 }
 
-/// 参考图2的居中大封面头：封面 + 居中标题/副标题/meta + 圆形操作行。
-/// 原来的左右白卡在窄屏下挤压标题，这里标题独占整行居中，最多两行。
 class _HeroHeader extends StatelessWidget {
   const _HeroHeader({
     required this.info,
@@ -2815,9 +2575,6 @@ class _HeroHeader extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    // 桌面端紧凑横排头（仿 QQ 音乐 PC）：封面 120 左置，
-    // 标题/副标题/meta/操作右置，高度收敛在 236 内。
-    // 移动端居中大封面 412 在 PC 上过于空旷（分享/下载占满首屏）。
     if (isDesktopFormFactor) {
       return DecoratedBox(
         decoration: CqSquircleDecoration(
@@ -2825,8 +2582,16 @@ class _HeroHeader extends StatelessWidget {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: isDark
-                ? const [Color(0xFF1B2E49), Color(0xFF0D121E), Color(0xFF06070A)]
-                : const [Color(0xFFD3E8FF), Color(0xFFEDF4FF), Color(0xFFFFFFFF)],
+                ? const [
+                    Color(0xFF1B2E49),
+                    Color(0xFF0D121E),
+                    Color(0xFF06070A),
+                  ]
+                : const [
+                    Color(0xFFD3E8FF),
+                    Color(0xFFEDF4FF),
+                    Color(0xFFFFFFFF),
+                  ],
             stops: isDark ? const [0, 0.55, 1] : const [0, 0.62, 1],
           ),
         ),
@@ -2842,8 +2607,9 @@ class _HeroHeader extends StatelessWidget {
                     borderRadius: BorderRadius.circular(18),
                     boxShadow: [
                       BoxShadow(
-                        color:
-                            Colors.black.withValues(alpha: isDark ? .35 : .18),
+                        color: Colors.black.withValues(
+                          alpha: isDark ? .35 : .18,
+                        ),
                         blurRadius: 18,
                         offset: const Offset(0, 6),
                       ),
@@ -2866,11 +2632,11 @@ class _HeroHeader extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w900,
-                              height: 1.2,
-                              letterSpacing: -0.3,
-                            ),
+                          fontSize: 20,
+                          fontWeight: FontWeight.w900,
+                          height: 1.2,
+                          letterSpacing: -0.3,
+                        ),
                       ),
                       if (info.subtitle?.trim().isNotEmpty == true)
                         Padding(
@@ -2879,9 +2645,7 @@ class _HeroHeader extends StatelessWidget {
                             info.subtitle!,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodySmall
+                            style: Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(
                                   color: colorScheme.onSurfaceVariant,
                                   fontWeight: FontWeight.w600,
@@ -2946,8 +2710,6 @@ class _HeroHeader extends StatelessWidget {
       child: SafeArea(
         bottom: false,
         child: Padding(
-          // 顶部避开 pinned AppBar 的 toolbar（状态栏已由 SafeArea 处理）；
-          // 内容总高需收敛在 expandedHeight 内，避免小屏溢出裁剪操作行。
           padding: const EdgeInsets.fromLTRB(24, kToolbarHeight + 2, 24, 14),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -2963,11 +2725,7 @@ class _HeroHeader extends StatelessWidget {
                     ),
                   ],
                 ),
-                child: Artwork(
-                  url: info.coverUrl,
-                  size: 132,
-                  borderRadius: 26,
-                ),
+                child: Artwork(url: info.coverUrl, size: 132, borderRadius: 26),
               ),
               const SizedBox(height: 10),
               Text(
@@ -2976,11 +2734,11 @@ class _HeroHeader extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w900,
-                      height: 1.2,
-                      letterSpacing: -0.3,
-                    ),
+                  fontSize: 18,
+                  fontWeight: FontWeight.w900,
+                  height: 1.2,
+                  letterSpacing: -0.3,
+                ),
               ),
               const SizedBox(height: 4),
               if (info.subtitle?.trim().isNotEmpty == true)
@@ -2990,10 +2748,10 @@ class _HeroHeader extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 12.5,
-                      ),
+                    color: colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 12.5,
+                  ),
                 ),
               const SizedBox(height: 6),
               const SizedBox(height: 12),
@@ -3011,9 +2769,7 @@ class _HeroHeader extends StatelessWidget {
                       icon: isInLibrary
                           ? Icons.bookmark_added_rounded
                           : Icons.bookmark_add_outlined,
-                      label: mutating
-                          ? '请稍候'
-                          : (isInLibrary ? '已收藏' : '收藏'),
+                      label: mutating ? '请稍候' : (isInLibrary ? '已收藏' : '收藏'),
                       onTap: isInLibrary ? onMore : onCollect,
                     ),
                   ],
@@ -3037,8 +2793,6 @@ class _HeroHeader extends StatelessWidget {
   }
 }
 
-/// Hero 区圆形幽灵按钮：图标圆底 + 下方文字，与参考图的分享/下载一致，
-/// 不再用顶栏小图标挤占标题空间。
 class _HeroCircleAction extends StatelessWidget {
   const _HeroCircleAction({
     required this.icon,
@@ -3086,12 +2840,12 @@ class _HeroCircleAction extends StatelessWidget {
           Text(
             label,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: enabled
-                      ? colorScheme.onSurfaceVariant
-                      : colorScheme.onSurfaceVariant.withValues(alpha: .5),
-                  fontWeight: FontWeight.w700,
-                  fontSize: 12,
-                ),
+              color: enabled
+                  ? colorScheme.onSurfaceVariant
+                  : colorScheme.onSurfaceVariant.withValues(alpha: .5),
+              fontWeight: FontWeight.w700,
+              fontSize: 12,
+            ),
           ),
         ],
       ),
@@ -3099,8 +2853,6 @@ class _HeroCircleAction extends StatelessWidget {
   }
 }
 
-/// Hero 区胶囊操作按钮（桌面紧凑头专用）：图标 + 文字横排一颗胶囊，
-/// 比圆形双行按钮更省纵向空间。
 class _HeroPillAction extends StatelessWidget {
   const _HeroPillAction({
     required this.icon,
@@ -3145,10 +2897,10 @@ class _HeroPillAction extends StatelessWidget {
                 Text(
                   label,
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: fg,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
-                      ),
+                    color: fg,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                  ),
                 ),
               ],
             ),
@@ -3238,7 +2990,6 @@ class _SkeletonBox extends StatelessWidget {
   }
 }
 
-/// 粘性头的 sliver 代理：固定高度，置顶后依然可播/可搜/可排（参考图4）。
 @visibleForTesting
 class StickyHeaderDelegate extends SliverPersistentHeaderDelegate {
   StickyHeaderDelegate({
@@ -3248,9 +2999,9 @@ class StickyHeaderDelegate extends SliverPersistentHeaderDelegate {
     this.scrollController,
     this.heroExpandedHeight,
   }) : assert(
-          child != null || builder != null,
-          'Either child or builder must be provided',
-        );
+         child != null || builder != null,
+         'Either child or builder must be provided',
+       );
 
   final double height;
   final Widget? child;
@@ -3265,8 +3016,6 @@ class StickyHeaderDelegate extends SliverPersistentHeaderDelegate {
   double get maxExtent => height;
 
   double _computeTopRadius() {
-    // 圆角已取消（移动端默认展开态的顶部左右圆弧不好看）：粘性条恒为直角无阴影，
-    // 与桌面端扁平表头一致，不再随滚动插值。
     return 0.0;
   }
 
@@ -3304,14 +3053,6 @@ class StickyHeaderDelegate extends SliverPersistentHeaderDelegate {
 
 typedef _StickyHeaderDelegate = StickyHeaderDelegate;
 
-/// 参考图4的粘性歌曲条：左侧蓝色播放 pill，
-/// 中间两行计数（标题+副标题各自省略，窄屏不再挤没「已加载」），
-/// 右侧搜索/排序/多选三个幽灵图标。多选模式下切换为已选计数+全选。
-///
-/// 圆角契约：粘性条恒为顶部直角、无上浮阴影（移动端默认展开态的左右圆弧
-/// 已取消，与桌面端 QQ 音乐 PC 式扁平表头一致，置顶时与 AppBar 无缝）。
-/// [flatTop]/[topRadiusOverride] 参数保留兼容（widget 仍支持圆角），
-/// 页面层统一传入直角。
 @visibleForTesting
 class ListStickyBar extends StatelessWidget {
   const ListStickyBar({
@@ -3344,8 +3085,6 @@ class ListStickyBar extends StatelessWidget {
   final String subtitle;
   final bool canPlay;
 
-  /// 起播中（弱网下 playSong 可能挂起 40~80s）。为真时播放键换成白色
-  /// 转圈、置为非激活底色且不可点，让用户明确知道「点了、正在起播」。
   final bool starting;
 
   final VoidCallback onPlay;
@@ -3356,7 +3095,6 @@ class ListStickyBar extends StatelessWidget {
   final bool flatTop;
   final double? topRadiusOverride;
 
-  /// 是否展示「多选」（编辑）入口；只读集合（推荐卡）隐藏。
   final bool showSelect;
 
   @override
@@ -3365,8 +3103,10 @@ class ListStickyBar extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final effectiveRadius =
-        (topRadiusOverride ?? (flatTop ? 0.0 : AppRadius.lg))
-            .clamp(0.0, AppRadius.lg);
+        (topRadiusOverride ?? (flatTop ? 0.0 : AppRadius.lg)).clamp(
+          0.0,
+          AppRadius.lg,
+        );
     final cool = ThemeController.instance.isCoolQuack;
 
     final bar = Container(
@@ -3374,9 +3114,7 @@ class ListStickyBar extends StatelessWidget {
         color: cool ? Colors.transparent : colorScheme.surface,
         borderRadius: effectiveRadius <= 0
             ? BorderRadius.zero
-            : BorderRadius.vertical(
-                top: Radius.circular(effectiveRadius),
-              ),
+            : BorderRadius.vertical(top: Radius.circular(effectiveRadius)),
         boxShadow: cool || effectiveRadius <= 0
             ? null
             : [
@@ -3388,8 +3126,7 @@ class ListStickyBar extends StatelessWidget {
               ],
       ),
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
-      // 选择模式（参考图2）：复选框+全选+已选计数+右侧蓝色完成，
-      // 顶栏不再重复放全选，返回箭头即退出选择。
+
       child: selecting
           ? Row(
               children: [
@@ -3403,9 +3140,9 @@ class ListStickyBar extends StatelessWidget {
                 Text(
                   '全选',
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 15,
-                      ),
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                  ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -3414,9 +3151,9 @@ class ListStickyBar extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w600,
-                        ),
+                      color: colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
                 Material(
@@ -3449,8 +3186,6 @@ class ListStickyBar extends StatelessWidget {
           : Row(
               children: [
                 Material(
-                  // 起播中沿用非激活底色（不再用主色实心），与禁用态一致；
-                  // canPlay 由页面保证在起播中为 false，这里再兜一层。
                   color: canPlay && !starting
                       ? colorScheme.primary
                       : colorScheme.primary.withValues(alpha: .38),
@@ -3465,8 +3200,6 @@ class ListStickyBar extends StatelessWidget {
                     child: SizedBox.square(
                       dimension: 40,
                       child: Center(
-                        // 起播中把播放图标换成 24px 转圈：外层仍是 40px 圆形
-                        // 容器且尺寸不变，图标↔转圈切换不会引起布局跳动。
                         child: starting
                             ? const SizedBox.square(
                                 dimension: 24,
@@ -3494,12 +3227,11 @@ class ListStickyBar extends StatelessWidget {
                         title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style:
-                            Theme.of(context).textTheme.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 15,
-                                  height: 1.15,
-                                ),
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 15,
+                          height: 1.15,
+                        ),
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -3507,11 +3239,11 @@ class ListStickyBar extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 11.5,
-                              height: 1.15,
-                            ),
+                          color: colorScheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 11.5,
+                          height: 1.15,
+                        ),
                       ),
                     ],
                   ),
@@ -3582,13 +3314,7 @@ class _StickyHeaderIconButton extends StatelessWidget {
           customBorder: const CircleBorder(),
           child: SizedBox.square(
             dimension: 36,
-            child: Center(
-              child: Icon(
-                icon,
-                size: 20,
-                color: iconColor,
-              ),
-            ),
+            child: Center(child: Icon(icon, size: 20, color: iconColor)),
           ),
         ),
       ),
@@ -3682,8 +3408,6 @@ class _LoadMoreFooter extends StatelessWidget {
   }
 }
 
-/// 移动端歌单行：视觉委托给公共 [AppSongRow]，这里只组装
-/// 多选复选框与更多菜单（下一首/加歌单/看歌手/删除/下载）。
 class _SongRow extends StatelessWidget {
   const _SongRow({
     super.key,
@@ -3702,7 +3426,6 @@ class _SongRow extends StatelessWidget {
   final Song song;
   final PlayerController player;
 
-  /// 无 hash（下架/无版权）：置灰、不可播放，只响应提示点击。
   final bool unavailable;
   final bool canDelete;
   final bool selecting;
@@ -3770,11 +3493,9 @@ class _SongRow extends StatelessWidget {
             icon: player.downloadController!.isDownloaded(song)
                 ? Icons.download_done_rounded
                 : Icons.download_rounded,
-            title: player.downloadController!.isDownloaded(song)
-                ? '已下载'
-                : '下载',
-            onTap: () => player.downloadController!
-                .download(song, player.audioQuality),
+            title: player.downloadController!.isDownloaded(song) ? '已下载' : '下载',
+            onTap: () =>
+                player.downloadController!.download(song, player.audioQuality),
           ),
       ],
     );
@@ -3863,4 +3584,3 @@ class _SortOptionTile extends StatelessWidget {
     );
   }
 }
-

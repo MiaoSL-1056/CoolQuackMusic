@@ -1,11 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
-/// 桌面歌词取色弹窗：预设色块 + 自定义 HSV 取色（二维饱和度/明度面板 +
-/// 色相滑杆），参考 QQ 音乐桌面歌词的紧凑取色交互。
-///
-/// 预设色块的 Key 约定为 `color_<title>_<hex>`，与设置页测试共用。
-/// 返回所选颜色；取消/点击遮罩关闭返回 null。
 Future<Color?> showLyricsColorPicker(
   BuildContext context, {
   required String title,
@@ -108,7 +103,6 @@ class _LyricsColorPickerDialogState extends State<_LyricsColorPickerDialog> {
   }
 }
 
-/// 二维取色面板：横向为饱和度（白 → 纯色），纵向为明度（亮 → 黑）。
 class _SVPanel extends StatelessWidget {
   const _SVPanel({required this.hsv, required this.onChanged});
 
@@ -116,7 +110,7 @@ class _SVPanel extends StatelessWidget {
   final ValueChanged<HSVColor> onChanged;
 
   static const _cursorSize = 18.0;
-  // 面板高度固定：外层 Column 传入的高度约束无上界，不能读 maxHeight。
+
   static const _panelHeight = 140.0;
 
   void _pick(BuildContext context, Offset globalPosition) {
@@ -130,7 +124,7 @@ class _SVPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hueColor = HSVColor.fromAHSV(1.0, hsv.hue, 1.0, 1.0).toColor();
-    // Builder 提供 GestureDetector 所在子树的真实 RenderBox 定位上下文。
+
     return Builder(
       builder: (gestureContext) => GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -206,7 +200,6 @@ class _SVPanel extends StatelessWidget {
   }
 }
 
-/// 色相滑杆：彩虹横条 + 圆形拖块。
 class _HueTrack extends StatelessWidget {
   const _HueTrack({required this.hue, required this.onChanged});
 
@@ -291,7 +284,6 @@ class _HueTrack extends StatelessWidget {
   }
 }
 
-/// 预设色块；Key 由外层按 `color_<title>_<hex>` 约定传入，供测试定位。
 class _PresetSwatch extends StatelessWidget {
   const _PresetSwatch({
     super.key,

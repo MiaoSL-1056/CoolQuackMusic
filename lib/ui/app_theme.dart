@@ -8,30 +8,37 @@ import 'design_tokens.dart';
 import 'form_factor.dart';
 
 class AppTheme {
-  /// 默认主题色（CoolQuack 蓝 #6399FC），与 ThemeController.defaultSeedColor
-  /// 保持一致；旧版默认色 0xFF1478FF 已由 ThemeController 做读盘迁移。
   static const blue = Color(0xFF6399FC);
   static const gold = Color(0xFFF6A200);
   static const musicRed = Color(0xFFFF2D55);
 
-  /// 桌面形态的页面转场：三桌面平台统一为轻快 fade。
   static const Map<TargetPlatform, PageTransitionsBuilder>
-      _desktopPageTransitions = <TargetPlatform, PageTransitionsBuilder>{
+  _desktopPageTransitions = <TargetPlatform, PageTransitionsBuilder>{
     TargetPlatform.windows: _FadePageTransitionsBuilder(),
     TargetPlatform.macOS: _FadePageTransitionsBuilder(),
     TargetPlatform.linux: _FadePageTransitionsBuilder(),
   };
 
-  static ThemeData light({Color? seedColor, bool transparentBackground = false}) {
-    return _theme(Brightness.light,
-        seedColor: seedColor ?? blue,
-        transparentBackground: transparentBackground);
+  static ThemeData light({
+    Color? seedColor,
+    bool transparentBackground = false,
+  }) {
+    return _theme(
+      Brightness.light,
+      seedColor: seedColor ?? blue,
+      transparentBackground: transparentBackground,
+    );
   }
 
-  static ThemeData dark({Color? seedColor, bool transparentBackground = false}) {
-    return _theme(Brightness.dark,
-        seedColor: seedColor ?? blue,
-        transparentBackground: transparentBackground);
+  static ThemeData dark({
+    Color? seedColor,
+    bool transparentBackground = false,
+  }) {
+    return _theme(
+      Brightness.dark,
+      seedColor: seedColor ?? blue,
+      transparentBackground: transparentBackground,
+    );
   }
 
   static ThemeData _theme(
@@ -40,10 +47,13 @@ class AppTheme {
     bool transparentBackground = false,
   }) {
     final isDark = brightness == Brightness.dark;
-    // 桌面形态（OS 判定）才注入桌面主题层；测试经 debugDesktopFormFactorOverride 覆盖。
+
     final desktop = isDesktopFormFactor;
-    final scheme = ColorScheme.fromSeed(seedColor: seedColor, brightness: brightness)
-        .copyWith(
+    final scheme =
+        ColorScheme.fromSeed(
+          seedColor: seedColor,
+          brightness: brightness,
+        ).copyWith(
           primary: isDark ? _lighten(seedColor, 0.18) : seedColor,
           secondary: musicRed,
           tertiary: const Color(0xFF24C768),
@@ -83,12 +93,36 @@ class AppTheme {
         bodyMedium: TextStyle(fontSize: 14, height: 1.4),
         labelLarge: TextStyle(fontSize: 14, height: 1.4),
         bodyLarge: TextStyle(fontSize: 16, height: 1.4),
-        titleSmall: TextStyle(fontSize: 16, height: 1.4, fontWeight: FontWeight.w600),
-        titleMedium: TextStyle(fontSize: 18, height: 1.4, fontWeight: FontWeight.w600),
-        titleLarge: TextStyle(fontSize: 20, height: 1.4, fontWeight: FontWeight.w700),
-        headlineSmall: TextStyle(fontSize: 20, height: 1.4, fontWeight: FontWeight.w700),
-        headlineMedium: TextStyle(fontSize: 22, height: 1.4, fontWeight: FontWeight.w700),
-        displaySmall: TextStyle(fontSize: 22, height: 1.4, fontWeight: FontWeight.w700),
+        titleSmall: TextStyle(
+          fontSize: 16,
+          height: 1.4,
+          fontWeight: FontWeight.w600,
+        ),
+        titleMedium: TextStyle(
+          fontSize: 18,
+          height: 1.4,
+          fontWeight: FontWeight.w600,
+        ),
+        titleLarge: TextStyle(
+          fontSize: 20,
+          height: 1.4,
+          fontWeight: FontWeight.w700,
+        ),
+        headlineSmall: TextStyle(
+          fontSize: 20,
+          height: 1.4,
+          fontWeight: FontWeight.w700,
+        ),
+        headlineMedium: TextStyle(
+          fontSize: 22,
+          height: 1.4,
+          fontWeight: FontWeight.w700,
+        ),
+        displaySmall: TextStyle(
+          fontSize: 22,
+          height: 1.4,
+          fontWeight: FontWeight.w700,
+        ),
       ),
       fontFamilyFallback: const [
         'Microsoft YaHei UI',
@@ -114,11 +148,7 @@ class AppTheme {
             : Colors.transparent,
         surfaceTintColor: Colors.transparent,
         foregroundColor: scheme.onSurface,
-        // AppBar 背景是 transparent，若不显式指定 systemOverlayStyle，iOS 会按
-        // 「未知背景」推断，浅色页面会出现白字白底不可见（状态栏内容两行的
-        // 根因之一）。注意 Android 的 statusBarIconBrightness 描述**前景**
-        // （图标/文字）明暗，iOS 的 statusBarBrightness 描述**背景**明暗，
-        // 两者语义相反，必须取镜像值。
+
         systemOverlayStyle: SystemUiOverlayStyle(
           statusBarColor: Colors.transparent,
           statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
@@ -130,24 +160,27 @@ class AppTheme {
         ),
       ),
       iconButtonTheme: IconButtonThemeData(
-        style: IconButton.styleFrom(
-          highlightColor: scheme.primary.withValues(alpha: .08),
-        ).copyWith(
-          mouseCursor: desktop
-              ? WidgetStateProperty.resolveWith<MouseCursor>(
-                  (states) => states.contains(WidgetState.disabled)
-                      ? SystemMouseCursors.basic
-                      : SystemMouseCursors.click,
-                )
-              : null,
-        ),
+        style:
+            IconButton.styleFrom(
+              highlightColor: scheme.primary.withValues(alpha: .08),
+            ).copyWith(
+              mouseCursor: desktop
+                  ? WidgetStateProperty.resolveWith<MouseCursor>(
+                      (states) => states.contains(WidgetState.disabled)
+                          ? SystemMouseCursors.basic
+                          : SystemMouseCursors.click,
+                    )
+                  : null,
+            ),
       ),
       cardTheme: CardThemeData(
         elevation: 0,
         margin: EdgeInsets.zero,
         color: scheme.surface,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(AppRadius.xl)),
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+        ),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: scheme.surface,
@@ -165,21 +198,22 @@ class AppTheme {
         dragHandleSize: const Size(36, 4),
       ),
       filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          minimumSize: const Size(48, 44),
-          textStyle: TextStyle(
-            fontWeight: desktop ? FontWeight.w700 : FontWeight.w800,
-          ),
-          shape: const StadiumBorder(),
-        ).copyWith(
-          mouseCursor: desktop
-              ? WidgetStateProperty.resolveWith<MouseCursor>(
-                  (states) => states.contains(WidgetState.disabled)
-                      ? SystemMouseCursors.basic
-                      : SystemMouseCursors.click,
-                )
-              : null,
-        ),
+        style:
+            FilledButton.styleFrom(
+              minimumSize: const Size(48, 44),
+              textStyle: TextStyle(
+                fontWeight: desktop ? FontWeight.w700 : FontWeight.w800,
+              ),
+              shape: const StadiumBorder(),
+            ).copyWith(
+              mouseCursor: desktop
+                  ? WidgetStateProperty.resolveWith<MouseCursor>(
+                      (states) => states.contains(WidgetState.disabled)
+                          ? SystemMouseCursors.basic
+                          : SystemMouseCursors.click,
+                    )
+                  : null,
+            ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -199,8 +233,7 @@ class AppTheme {
           borderSide: BorderSide(color: scheme.primary, width: 1.3),
         ),
       ),
-      // —— 桌面形态专属主题层 ——
-      // 移动端/车机对应项为 null（= Flutter 默认），主题逐项不变。
+
       elevatedButtonTheme: desktop
           ? ElevatedButtonThemeData(
               style: ButtonStyle(
@@ -273,8 +306,6 @@ class AppTheme {
     );
   }
 
-  /// 桌面细滚动条：常态半透明细条，hover 加粗加深；轨道全透明，
-  /// 颜色统一由 scheme 派生（浅色主题取深字色 / 深色主题取浅字色），两套主题同构。
   static ScrollbarThemeData _desktopScrollbarTheme(ColorScheme scheme) {
     return ScrollbarThemeData(
       thickness: WidgetStateProperty.resolveWith(
@@ -296,14 +327,11 @@ class AppTheme {
     );
   }
 
-  /// 将颜色向白色方向提亮。
   static Color _lighten(Color color, [double amount = 0.2]) {
     return Color.lerp(color, Colors.white, amount) ?? color;
   }
 }
 
-/// 桌面轻快页面转场：纯 fade（180ms），替代移动端 Material Zoom 的缩放位移。
-/// 忽略 secondaryAnimation：被覆盖页保持静止，新页在其上方淡入（标准桌面 fade）。
 class _FadePageTransitionsBuilder extends PageTransitionsBuilder {
   const _FadePageTransitionsBuilder();
 
@@ -325,21 +353,16 @@ class _FadePageTransitionsBuilder extends PageTransitionsBuilder {
   }
 }
 
-/// 全局滚动行为定制：
-/// 1. 支持鼠标、触摸板、触控等多输入设备平滑拖拽。
-/// 2. 安全构建滚动条：仅在 ScrollController 存在且唯一绑定单个 ScrollPosition 时才挂载，
-///    规避嵌套 NeverScrollableScrollPhysics 或 NestedScrollView 多 Tab 场景下触发
-///    RawScrollbarState._debugCheckHasValidScrollPosition 断言异常导致 IDE 意外暂停。
 class AppScrollBehavior extends MaterialScrollBehavior {
   const AppScrollBehavior();
 
   @override
   Set<PointerDeviceKind> get dragDevices => {
-        PointerDeviceKind.touch,
-        PointerDeviceKind.mouse,
-        PointerDeviceKind.trackpad,
-        PointerDeviceKind.stylus,
-      };
+    PointerDeviceKind.touch,
+    PointerDeviceKind.mouse,
+    PointerDeviceKind.trackpad,
+    PointerDeviceKind.stylus,
+  };
 
   @override
   Widget buildScrollbar(

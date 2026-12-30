@@ -1,14 +1,6 @@
-// 语音点歌输入的解析规则（纯逻辑）。
-//
-// 这些用例锁定的正是参考实现被修掉的缺陷：
-// - 「播放稻香」「停格」「开始懂了」必须搜索，不能被指令词吞掉（参考实现用
-//   contains 判定，这三句只会暂停/继续）；
-// - 播控只认整句，「下一首情歌」是歌名；
-// - 英文按整词，「Next to Me」「preview」「playlist」都不是指令。
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/controllers/player_voice_search_logic.dart';
 
-/// 断言解析成某个播控指令。
 void expectControl(String raw, VoiceSearchControl control) {
   final result = resolveVoiceSearchCommand(raw);
   expect(
@@ -19,7 +11,6 @@ void expectControl(String raw, VoiceSearchControl control) {
   expect(result.query, isNull, reason: '播控指令不该带搜索词：$result');
 }
 
-/// 断言解析成点歌关键词。
 void expectSearch(String raw, String? query) {
   final result = resolveVoiceSearchCommand(raw);
   expect(result.control, isNull, reason: '「$raw」不该被判成播控，实际 $result');
@@ -35,13 +26,11 @@ void main() {
     });
 
     test('「停」「播放」「开始」不再吞掉歌名', () {
-      // 参考实现里 pauseKeywords 含 '停'，'停格' 直接被暂停吞掉。
       expectSearch('停格', '停格');
       expectSearch('我要听 停格', '停格');
-      // playKeywords 含 '开始' / '播放'。
+
       expectSearch('开始懂了', '开始懂了');
-      // 前缀剥离的已知代价：以「播放」开头的歌名会被吃掉前缀（需求明确
-      // 要求剥前缀，这里把行为钉住，避免以后误以为是回归）。
+
       expectSearch('播放器', '器');
     });
 
@@ -102,7 +91,6 @@ void main() {
     });
 
     test('判定顺序 next → previous → pause → play', () {
-      // 「暂停播放」同时含 pause/play 词，按表内整句归 pause（不是 play）。
       expectControl('暂停播放', VoiceSearchControl.pause);
       expectControl('停止', VoiceSearchControl.pause);
       expectControl('继续', VoiceSearchControl.play);
@@ -138,7 +126,6 @@ void main() {
     });
 
     test('只剥一次，不连剥两层', () {
-      // 「播放我想听晴天」只剥「播放」，剩下的是「我想听晴天」这个关键词。
       expectSearch('播放我想听晴天', '我想听晴天');
     });
 
@@ -150,8 +137,6 @@ void main() {
     });
 
     test('剥完为空：「只说要找」类前缀不落 play，落空关键词交给调用方提示', () {
-      // 「搜索」「帮我找」只表达了动作、没给对象：此时开口播放比什么都不做
-      // 更让人困惑，统一返回空关键词，由 voiceSearchPlay 提示「没听清」。
       expectSearch('搜', null);
       expectSearch('搜索', null);
       expectSearch('搜一下', null);
@@ -170,7 +155,6 @@ void main() {
     });
 
     test('语气词不能把歌名剥成指令', () {
-      // 「下一个」剥掉「一下」+「个」？—— 只剥语气词表里的，不剥「个」。
       expectSearch('下一个天亮', '下一个天亮');
       expectSearch('往后呀', '往后呀');
     });
@@ -226,7 +210,6 @@ void main() {
 
   group('前缀与标点/礼貌语的组合', () {
     test('剥前缀后剩下的前导标点必须再剪一次', () {
-      // 语音助手常把停顿识别成逗号/冒号：不剪的话搜索词带前导标点必然打偏。
       expectSearch('播放，稻香', '稻香');
       expectSearch('播放: 稻香', '稻香');
       expectControl('播放，下一首', VoiceSearchControl.next);
@@ -251,7 +234,6 @@ void main() {
     });
 
     test('口语组合前缀：剥完只剩语气词时回落到 play', () {
-      // 「帮我播放一下」若按旧规则会剥成「一下」拿去搜索，搜到一堆垃圾。
       expectControl('帮我播放一下', VoiceSearchControl.play);
       expectControl('给我放一下', VoiceSearchControl.play);
       expectControl('麻烦播放一下', VoiceSearchControl.play);
@@ -261,7 +243,7 @@ void main() {
     test('整句「停」算暂停；歌名里的「停」不受影响', () {
       expectControl('停', VoiceSearchControl.pause);
       expectControl('停一下', VoiceSearchControl.pause);
-      // 整句相等才命中：这三个都是歌名，必须走搜索。
+
       expectSearch('停格', '停格');
       expectSearch('雨停了', '雨停了');
     });

@@ -20,21 +20,23 @@ void main() {
         marginBottom: 10,
       );
 
-      // 布局视口 = 屏幕 / 缩放；高度还要扣掉上下物理留白。
       expect(virtual.size.width, closeTo(1280 / 1.25, 0.001));
       expect(virtual.size.height, closeTo((720 - 20 - 10) / 1.25, 0.001));
-      // dpr 反向补偿：size * dpr 仍等于物理像素。
+
       expect(virtual.devicePixelRatio, closeTo(1.875, 0.001));
-      // 虚拟高度 × 虚拟 dpr = 物理可用高度（屏幕扣掉上下留白）。
+
       expect(
         virtual.size.height * virtual.devicePixelRatio,
         closeTo((720 - 30) * 1.5, 0.001),
       );
-      // 系统 inset 先扣掉已被物理留白让出的部分，再按缩放折算。
+
       expect(virtual.viewPadding.top, closeTo((24 - 20) / 1.25, 0.001));
       expect(virtual.viewPadding.bottom, closeTo((12 - 10) / 1.25, 0.001));
       expect(virtual.padding.top, closeTo(virtual.viewPadding.top, 0.001));
-      expect(virtual.padding.bottom, closeTo(virtual.viewPadding.bottom, 0.001));
+      expect(
+        virtual.padding.bottom,
+        closeTo(virtual.viewPadding.bottom, 0.001),
+      );
     });
 
     test('系统 inset 小于留白时归零，不发生负 padding 或重复让位', () {
@@ -149,8 +151,6 @@ void main() {
         ),
       );
 
-      // 屏幕右下角属于「放大后的溢出区」：普通 Transform.scale + SizedBox
-      // 写法这里会命中失败，本视口必须可点。
       await tester.tapAt(const Offset(1270, 710));
       await tester.pump();
       expect(taps, 1);
@@ -170,17 +170,14 @@ void main() {
         ),
       );
 
-      // 顶部留白内（y=10）不应命中内容。
       await tester.tapAt(const Offset(640, 10));
       await tester.pump();
       expect(taps, 0);
 
-      // 留白之下的内容区可命中。
       await tester.tapAt(const Offset(640, 60));
       await tester.pump();
       expect(taps, 1);
 
-      // 底部留白内（y=710）也不命中。
       await tester.tapAt(const Offset(640, 710));
       await tester.pump();
       expect(taps, 1);

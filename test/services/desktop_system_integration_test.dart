@@ -6,8 +6,14 @@ void main() {
   group('formatDesktopWindowTitle（窗口标题纯函数）', () {
     test('无播放时回落应用名', () {
       expect(formatDesktopWindowTitle(), 'CoolQuack');
-      expect(formatDesktopWindowTitle(songTitle: null, artist: null), 'CoolQuack');
-      expect(formatDesktopWindowTitle(songTitle: '  ', artist: '歌手'), 'CoolQuack');
+      expect(
+        formatDesktopWindowTitle(songTitle: null, artist: null),
+        'CoolQuack',
+      );
+      expect(
+        formatDesktopWindowTitle(songTitle: '  ', artist: '歌手'),
+        'CoolQuack',
+      );
     });
 
     test('歌名 - 歌手 - CoolQuack', () {
@@ -18,7 +24,10 @@ void main() {
     });
 
     test('无歌手时省略歌手段', () {
-      expect(formatDesktopWindowTitle(songTitle: '晴天', artist: ''), '晴天 - CoolQuack');
+      expect(
+        formatDesktopWindowTitle(songTitle: '晴天', artist: ''),
+        '晴天 - CoolQuack',
+      );
       expect(
         formatDesktopWindowTitle(songTitle: '晴天', artist: '  '),
         '晴天 - CoolQuack',
@@ -53,10 +62,7 @@ void main() {
     });
 
     test('单曲：缺歌手只给歌名', () {
-      expect(
-        singleDownloadNotificationBody(songTitle: '晴天', artist: ''),
-        '晴天',
-      );
+      expect(singleDownloadNotificationBody(songTitle: '晴天', artist: ''), '晴天');
     });
 
     test('单曲：歌名/歌手都缺时给兜底文案', () {
@@ -133,7 +139,6 @@ void main() {
         onComplete: (s, f) => results.add((succeeded: s, failed: f)),
       )..begin();
 
-      // 未开始任何单元时的完成事件被丢弃（不会触发负计数/误通知）。
       tracker.trackFinished(succeeded: false);
       expect(results, isEmpty);
     });
@@ -223,7 +228,7 @@ void main() {
       source.notifyListeners();
       expect(titles, ['CoolQuack', '晴天 - CoolQuack']);
       binder.detach();
-      binder.detach(); // 幂等
+      binder.detach();
     });
   });
 

@@ -5,7 +5,7 @@ import '../form_factor.dart';
 import 'desktop_anchored_menu.dart';
 
 import '../cool/cool_sheet.dart';
-/// 倍速档位：滑块与标签共用的唯一事实来源。
+
 const List<double> kPlaybackSpeedSteps = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0];
 const double kMinPlaybackSpeed = 0.5;
 const double kMaxPlaybackSpeed = 3.0;
@@ -15,7 +15,6 @@ String formatPlaybackSpeed(double value) {
   return '${value}x';
 }
 
-/// 吸附到最近的倍速档位。
 double snapToPlaybackSpeed(double raw) {
   var closest = kPlaybackSpeedSteps.first;
   var minDist = (raw - closest).abs();
@@ -34,13 +33,14 @@ Future<double?> showPlaybackSpeedSheet({
   required PlayerController player,
 }) {
   if (isDesktopFormFactor) {
-    // 桌面形态用居中小窗，替代全宽底部弹层。
     return showDialog<double>(
       context: context,
       builder: (dialogContext) {
         return Dialog(
           backgroundColor: Theme.of(dialogContext).colorScheme.surface,
-          shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(24)),
+          shape: RoundedSuperellipseBorder(
+            borderRadius: BorderRadius.circular(24),
+          ),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 400),
             child: _PlaybackSpeedSheet(player: player, inDialog: true),
@@ -59,7 +59,6 @@ Future<double?> showPlaybackSpeedSheet({
   );
 }
 
-/// PC 二级菜单：倍速档位列表（播放栏「更多」菜单二级进入，不弹窗）。
 Future<void> showDesktopPlaybackSpeedMenu({
   required BuildContext context,
   required Offset anchor,
@@ -139,9 +138,9 @@ class _PlaybackSpeedSheetState extends State<_PlaybackSpeedSheet> {
         const SizedBox(height: 4),
         Text(
           '调整音乐播放速度',
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: colorScheme.onSurfaceVariant,
-          ),
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
         ),
         const SizedBox(height: 12),
         Center(
@@ -192,10 +191,6 @@ class _PlaybackSpeedSheetState extends State<_PlaybackSpeedSheet> {
   }
 }
 
-/// 倍速滑块 + 档位标签。
-///
-/// 档位在 [kMinPlaybackSpeed, kMaxPlaybackSpeed] 线性轨道上不均匀分布，
-/// 标签按各档位的真实比例定位，保证标签中心始终落在滑块拇指正下方。
 class PlaybackSpeedScale extends StatelessWidget {
   const PlaybackSpeedScale({
     super.key,
@@ -211,8 +206,6 @@ class PlaybackSpeedScale extends StatelessWidget {
   static const _thumbRadius = 10.0;
   static const _overlayRadius = 18.0;
 
-  /// 轨道两端各内缩 max(overlayRadius, thumbRadius)，见
-  /// BaseSliderTrackShape.getPreferredRect。
   static const _trackInset = _overlayRadius;
 
   double _fraction(double step) =>
@@ -251,7 +244,7 @@ class PlaybackSpeedScale extends StatelessWidget {
                 : (raw) => onChangeEnd!(snapToPlaybackSpeed(raw)),
           ),
         ),
-        // 档位标签：位置 = 轨道内缩 + 档位比例 × 轨道宽度，与拇指中心重合。
+
         LayoutBuilder(
           builder: (context, constraints) {
             final trackWidth = constraints.maxWidth - 2 * _trackInset;
@@ -314,7 +307,9 @@ class _SpeedStepLabel extends StatelessWidget {
           child: Text(
             formatPlaybackSpeed(step),
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: active ? colorScheme.primary : colorScheme.onSurfaceVariant,
+              color: active
+                  ? colorScheme.primary
+                  : colorScheme.onSurfaceVariant,
               fontWeight: active ? FontWeight.w800 : FontWeight.w500,
             ),
           ),

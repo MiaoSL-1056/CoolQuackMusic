@@ -1,13 +1,10 @@
-// 状态栏悬浮歌词设置页（issue #45）：控件齐全、改动即时写回控制器、
-// 无悬浮窗权限时开启会拉起权限申请。
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/controllers/player_controller.dart';
 import 'package:shiyin_music/services/status_bar_lyrics_service.dart';
 import 'package:shiyin_music/ui/pages/status_bar_lyrics_settings_page.dart';
 
-class _FakePlayerController extends ChangeNotifier
-    implements PlayerController {
+class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
   StatusBarLyricsSettings statusBarLyricsSettings =
       const StatusBarLyricsSettings(enabled: true);
@@ -100,14 +97,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(player.permissionRequests, 1);
-    // 权限未授予也先记住开关：授权后下一句歌词自动展示。
+
     expect(player.updates.last.enabled, isTrue);
   });
 
   testWidgets('滑杆拖动写回对应字段', (tester) async {
     final player = await pumpPage(tester);
 
-    // 字号是最后一条滑杆。
     final slider = find.byType(Slider).last;
     await tester.drag(slider, const Offset(120, 0));
     await tester.pumpAndSettle();

@@ -10,11 +10,6 @@ import '../settings/settings_widgets.dart';
 import '../widgets/toast.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
-/// 状态栏悬浮歌词设置页（issue #45）。
-///
-/// 对应 QQ 音乐「状态栏歌词」设置：总开关、点击播放暂停、暂停时显示、
-/// 显示内容、对齐、位置/宽度/透明度/字号与颜色。所有改动即时下发到原生
-/// 悬浮层并落盘。
 class StatusBarLyricsSettingsPage extends StatefulWidget {
   const StatusBarLyricsSettingsPage({super.key, required this.player});
 
@@ -41,8 +36,7 @@ class _StatusBarLyricsSettingsPageState
   }
 
   Future<void> _setEnabled(bool enabled) async {
-    if (enabled &&
-        !await widget.player.hasStatusBarLyricsOverlayPermission()) {
+    if (enabled && !await widget.player.hasStatusBarLyricsOverlayPermission()) {
       if (!mounted) return;
       Toast.show('需要「显示在其他应用上层」权限才能在状态栏显示歌词');
       await widget.player.requestStatusBarLyricsOverlayPermission();
@@ -66,7 +60,12 @@ class _StatusBarLyricsSettingsPageState
     return Scaffold(
       appBar: AppBar(title: const Text('状态栏歌词')),
       body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 8, 16, ThemeController.instance.isCoolQuack ? 140 : 40),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          8,
+          16,
+          ThemeController.instance.isCoolQuack ? 140 : 40,
+        ),
         children: [
           Text(
             '将在歌曲播放时展示歌词',
@@ -192,8 +191,9 @@ class _StatusBarLyricsSettingsPageState
           const SizedBox(height: 16),
           _ColorCard(
             selected: _settings.textColor,
-            onChanged:
-                enabled ? (color) => _update(_settings.copyWith(textColor: color)) : null,
+            onChanged: enabled
+                ? (color) => _update(_settings.copyWith(textColor: color))
+                : null,
           ),
           const SizedBox(height: 8),
           Center(
@@ -213,7 +213,6 @@ class _StatusBarLyricsSettingsPageState
   }
 }
 
-/// 分段选择行：标题 + 整行 SegmentedButton（窄屏也不挤）。
 class _SegmentRow<T> extends StatelessWidget {
   const _SegmentRow({
     required this.icon,
@@ -252,9 +251,9 @@ class _SegmentRow<T> extends StatelessWidget {
               Text(
                 title,
                 style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
-                    ),
+                  fontWeight: FontWeight.w700,
+                  fontSize: 15,
+                ),
               ),
             ],
           ),
@@ -264,10 +263,7 @@ class _SegmentRow<T> extends StatelessWidget {
             child: SegmentedButton<T>(
               segments: [
                 for (final option in options)
-                  ButtonSegment<T>(
-                    value: option,
-                    label: Text(labelOf(option)),
-                  ),
+                  ButtonSegment<T>(value: option, label: Text(labelOf(option))),
               ],
               selected: {value},
               showSelectedIcon: false,
@@ -282,7 +278,6 @@ class _SegmentRow<T> extends StatelessWidget {
   }
 }
 
-/// 滑杆行：标题 + 当前值 + 全宽 Slider。
 class _SliderRow extends StatelessWidget {
   const _SliderRow({
     required this.title,
@@ -313,17 +308,17 @@ class _SliderRow extends StatelessWidget {
               Text(
                 title,
                 style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
-                    ),
+                  fontWeight: FontWeight.w700,
+                  fontSize: 15,
+                ),
               ),
               const Spacer(),
               Text(
                 label,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  color: colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ],
           ),
@@ -340,7 +335,6 @@ class _SliderRow extends StatelessWidget {
   }
 }
 
-/// 颜色预设：色块 + 选中描边。
 class _ColorCard extends StatelessWidget {
   const _ColorCard({required this.selected, required this.onChanged});
 
@@ -359,16 +353,17 @@ class _ColorCard extends StatelessWidget {
               Icon(
                 Icons.palette_rounded,
                 size: 20,
-                color:
-                    onChanged == null ? colorScheme.outline : colorScheme.primary,
+                color: onChanged == null
+                    ? colorScheme.outline
+                    : colorScheme.primary,
               ),
               const SizedBox(width: 10),
               Text(
                 '颜色',
                 style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
-                    ),
+                  fontWeight: FontWeight.w700,
+                  fontSize: 15,
+                ),
               ),
             ],
           ),
@@ -437,7 +432,6 @@ class _ColorSwatch extends StatelessWidget {
   }
 }
 
-/// 底部说明卡：悬浮窗权限 / 点击行为 / 显示层级的限制。
 class _TipCard extends StatelessWidget {
   const _TipCard({required this.onOpenPermission});
 
@@ -473,9 +467,9 @@ class _TipCard extends StatelessWidget {
                   '开启「点击播放暂停」后，点击歌词可控制播放，'
                   '此时歌词区域也会拦截触摸。',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                        height: 1.4,
-                      ),
+                    color: colorScheme.onSurfaceVariant,
+                    height: 1.4,
+                  ),
                 ),
               ),
             ],

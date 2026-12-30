@@ -20,17 +20,14 @@ class DesktopLyricsSettingsPage extends StatefulWidget {
       _DesktopLyricsSettingsPageState();
 }
 
-class _DesktopLyricsSettingsPageState
-    extends State<DesktopLyricsSettingsPage> {
+class _DesktopLyricsSettingsPageState extends State<DesktopLyricsSettingsPage> {
   late DesktopLyricsSettings _settings;
 
   @override
   void initState() {
     super.initState();
     _settings = widget.player.desktopLyricsSettings;
-    // 托盘「解锁桌面歌词」/子窗工具栏锁定按钮修改锁定状态后，设置页需跟随
-    // 刷新（PlayerController 是 ChangeNotifier，updateDesktopLyricsSettings
-    // 会 notifyListeners）。
+
     widget.player.addListener(_syncFromPlayer);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
@@ -57,11 +54,6 @@ class _DesktopLyricsSettingsPageState
     widget.player.updateDesktopLyricsSettings(_settings);
   }
 
-  /// 设置页展示用的对齐值。
-  ///
-  /// - 移动端没有「左右分离」语义：存量/默认 `split` 按原生实际渲染的左对齐
-  ///   展示，避免分段按钮空选中或与实际悬浮窗不一致。
-  /// - 桌面单行下 `split` 与居中渲染完全一致，显示为居中。
   String get _displayAlignment {
     if (!isDesktopFormFactor) {
       return DesktopLyricsAlignment.forMobile(_settings.alignment);
@@ -73,16 +65,13 @@ class _DesktopLyricsSettingsPageState
   }
 
   void _resetToDefaults() {
-    // 只恢复外观（配色/字号/行数/对齐/透明度）；锁定与触摸穿透保持不变。
-    // 桌面默认双行两端对齐 + 透明悬浮，移动端（Android 原生悬浮窗）默认双行 + 50% 背景。
     _update(
       (s) => s.withPlatformDefaultAppearance(isDesktop: isDesktopFormFactor),
     );
-    // PC 播放栏常驻窗口底部，SnackBar 会压在播放栏上；改用悬浮 Toast。
+
     Toast.show('已恢复默认外观（锁定状态不变）', type: ToastType.success);
   }
 
-  /// 打开取色弹窗；确定后回写颜色，取消不动设置。
   Future<void> _pickColor({
     required String title,
     required Color initial,
@@ -98,7 +87,10 @@ class _DesktopLyricsSettingsPageState
     if (color != null) onChanged(color);
   }
 
-  Widget _buildAppearanceSection(BuildContext context, ColorScheme colorScheme) {
+  Widget _buildAppearanceSection(
+    BuildContext context,
+    ColorScheme colorScheme,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -116,10 +108,6 @@ class _DesktopLyricsSettingsPageState
                 ButtonSegment(value: false, label: Text('双行显示')),
               ],
               onChanged: (v) => _update((s) {
-                // 桌面上「左右分离」没有单行语义；切回单行时回落为渲染
-                // 等价的居中。移动端没有 split 语义（存量 split 实际渲染
-                // 为左对齐），不能套用桌面回落逻辑，否则仅切换行数就会
-                // 把对齐从「左」意外改成「居中」。
                 final alignment =
                     (isDesktopFormFactor &&
                         v &&
@@ -129,8 +117,7 @@ class _DesktopLyricsSettingsPageState
                 return s.copyWith(singleLine: v, alignment: alignment);
               }),
             ),
-            // 显示翻译（issue #36）：仅移动端原生悬浮窗支持——PC 悬浮窗子窗
-            // 尚未渲染翻译，桌面端不提供开关。
+
             if (!isDesktopFormFactor) ...[
               _SettingsDivider(),
               _SwitchTile(
@@ -140,12 +127,12 @@ class _DesktopLyricsSettingsPageState
                 title: '显示翻译',
                 subtitle: '在当前句下方显示歌词翻译（歌曲需带有翻译）',
                 value: _settings.showTranslation,
-                onChanged: (v) => _update((s) => s.copyWith(showTranslation: v)),
+                onChanged: (v) =>
+                    _update((s) => s.copyWith(showTranslation: v)),
               ),
             ],
             _SettingsDivider(),
-            // 对齐方式：桌面与移动端原生悬浮窗均已支持。桌面双行多一个
-            // 「左右分离」；移动端只有当前句/下一句统一的左/中/右三档。
+
             _SegmentTile<String>(
               icon: Icons.format_align_center_rounded,
               iconColor: colorScheme.primary,
@@ -164,7 +151,7 @@ class _DesktopLyricsSettingsPageState
                   value: DesktopLyricsAlignment.right,
                   label: Text('右对齐'),
                 ),
-                // 仅桌面双行显示时可选：上行居左、下行居右。
+
                 if (isDesktopFormFactor && !_settings.singleLine)
                   const ButtonSegment(
                     value: DesktopLyricsAlignment.split,
@@ -210,7 +197,7 @@ class _DesktopLyricsSettingsPageState
               onChanged: (v) => _update((s) => s.copyWith(opacity: v)),
             ),
             _SettingsDivider(),
-            // 背景颜色：紧凑色块，点击打开取色弹窗（替代原整行预设色板）。
+
             _ColorFieldRow(
               icon: Icons.wallpaper_rounded,
               iconColor: colorScheme.primary,
@@ -220,20 +207,20 @@ class _DesktopLyricsSettingsPageState
                 title: '背景颜色',
                 initial: Color(_settings.backgroundColor),
                 presets: const [
-                  Color(0xFF1A1A2E), // Default Dark Blue
-                  Color(0xFF000000), // Black
-                  Color(0xFF222222), // Dark Grey
-                  Color(0xFF3B1E1E), // Dark Red/Brown
-                  Color(0xFF1B3B1E), // Dark Green
-                  Color(0xFF2A1E3B), // Dark Purple
-                  Color(0xFF1E353B), // Dark Teal
+                  Color(0xFF1A1A2E),
+                  Color(0xFF000000),
+                  Color(0xFF222222),
+                  Color(0xFF3B1E1E),
+                  Color(0xFF1B3B1E),
+                  Color(0xFF2A1E3B),
+                  Color(0xFF1E353B),
                 ],
                 onChanged: (c) =>
                     _update((s) => s.copyWith(backgroundColor: c.toARGB32())),
               ),
             ),
             _SettingsDivider(),
-            // 歌词配色：成组方案一键切换（与悬浮窗快捷菜单同一组预设）。
+
             _SchemeChipsRow(
               settings: _settings,
               onChanged: (scheme) => _update(
@@ -245,7 +232,7 @@ class _DesktopLyricsSettingsPageState
               ),
             ),
             _SettingsDivider(),
-            // 歌词/高亮细调：紧凑色块打开取色弹窗，自由取色。
+
             _TextSwatchSubRow(
               fields: [
                 _ColorField(
@@ -256,12 +243,12 @@ class _DesktopLyricsSettingsPageState
                     initial: Color(_settings.unplayedTextColor),
                     presets: const [
                       Colors.white,
-                      Color(0xFFFFD700), // Gold
-                      Color(0xFFFF69B4), // Pink
-                      Color(0xFF00BFFF), // Sky blue
-                      Color(0xFF00FF7F), // Spring green
-                      Color(0xFFFF6347), // Tomato
-                      Color(0xFF000000), // Black
+                      Color(0xFFFFD700),
+                      Color(0xFFFF69B4),
+                      Color(0xFF00BFFF),
+                      Color(0xFF00FF7F),
+                      Color(0xFFFF6347),
+                      Color(0xFF000000),
                     ],
                     onChanged: (c) => _update(
                       (s) => s.copyWith(
@@ -278,12 +265,12 @@ class _DesktopLyricsSettingsPageState
                     title: '高亮颜色',
                     initial: Color(_settings.playedTextColor),
                     presets: const [
-                      Color(0xFFFFD700), // Gold
-                      Color(0xFFFFEE58), // Yellow
-                      Color(0xFFFF6347), // Coral
-                      Color(0xFF00BFFF), // Sky Blue
-                      Color(0xFF00FF7F), // Spring Green
-                      Color(0xFFFFFFFF), // White
+                      Color(0xFFFFD700),
+                      Color(0xFFFFEE58),
+                      Color(0xFFFF6347),
+                      Color(0xFF00BFFF),
+                      Color(0xFF00FF7F),
+                      Color(0xFFFFFFFF),
                     ],
                     onChanged: (c) => _update(
                       (s) => s.copyWith(playedTextColor: c.toARGB32()),
@@ -314,15 +301,14 @@ class _DesktopLyricsSettingsPageState
                   ? '锁定后只显示歌词、不显示操作按钮，可在托盘或此处解锁'
                   : '锁定后隐藏操作按钮且无法拖动，点击悬浮窗锁图标可解锁',
               value: _settings.locked,
-              // PC：桌面歌词未显示时锁定无意义，置灰。
-              // 移动端保持原行为：开关始终可点（不改移动端）。
-              onChanged: !isDesktopFormFactor ||
-                      widget.player.desktopLyricsEnabled
+
+              onChanged:
+                  !isDesktopFormFactor || widget.player.desktopLyricsEnabled
                   ? (v) => _update((s) => s.copyWith(locked: v))
                   : null,
             ),
             _SettingsDivider(),
-            // 暂停自动隐藏（issue #45）：缓冲/加载不算暂停，继续播放恢复。
+
             _SwitchTile(
               icon: Icons.pause_circle_outline_rounded,
               iconColor: colorScheme.primary,
@@ -331,10 +317,7 @@ class _DesktopLyricsSettingsPageState
               value: _settings.hideOnPause,
               onChanged: (v) => _update((s) => s.copyWith(hideOnPause: v)),
             ),
-            // PC：锁定语义 = QQ 音乐式全穿透，"触摸穿透"已被锁定吸收，
-            // 不再提供独立开关（旧持久化字段仍兼容解析）。
-            // 移动端（Android 悬浮窗）locked 与 passthrough 是两个独立
-            // 原生行为，开关原样保留，不动移动端。
+
             if (!isDesktopFormFactor) ...[
               _SettingsDivider(),
               _SwitchTile(
@@ -375,19 +358,19 @@ class _DesktopLyricsSettingsPageState
             child: Text(
               isDesktopFormFactor
                   ? '桌面歌词窗口支持自由拖拽缩放与锁定穿透，悬浮工具栏可快捷调节播放并进入设置。'
-                      '双行显示时高亮会在上下两行交替：正在唱的那句始终留在原地，'
-                      '另一行换成下一句；对齐可选两行同侧（居中/左/右）或左右分离（上行居左、下行居右）。'
-                      '调乱了可点右上角「恢复默认」一键还原外观。'
+                        '双行显示时高亮会在上下两行交替：正在唱的那句始终留在原地，'
+                        '另一行换成下一句；对齐可选两行同侧（居中/左/右）或左右分离（上行居左、下行居右）。'
+                        '调乱了可点右上角「恢复默认」一键还原外观。'
                   : '歌词悬浮窗支持拖动与右下角手柄缩放。单行只显示当前句，'
-                      '双行会同时显示下一句；开启「显示翻译」后，当前句下方会多一行歌词翻译；'
-                      '对齐方式可选居中/左/右，'
-                      '长句超出窗口时自动跑马灯滚动。'
-                      '锁定后无法拖动，点击悬浮窗锁图标可解锁。'
-                      '调乱了可点右上角「恢复默认」一键还原外观。',
+                        '双行会同时显示下一句；开启「显示翻译」后，当前句下方会多一行歌词翻译；'
+                        '对齐方式可选居中/左/右，'
+                        '长句超出窗口时自动跑马灯滚动。'
+                        '锁定后无法拖动，点击悬浮窗锁图标可解锁。'
+                        '调乱了可点右上角「恢复默认」一键还原外观。',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                    height: 1.4,
-                  ),
+                color: colorScheme.onSurfaceVariant,
+                height: 1.4,
+              ),
             ),
           ),
         ],
@@ -422,7 +405,12 @@ class _DesktopLyricsSettingsPageState
                 Expanded(
                   flex: 5,
                   child: ListView(
-                    padding: EdgeInsets.fromLTRB(20, 12, 12, ThemeController.instance.isCoolQuack ? 140 : 24),
+                    padding: EdgeInsets.fromLTRB(
+                      20,
+                      12,
+                      12,
+                      ThemeController.instance.isCoolQuack ? 140 : 24,
+                    ),
                     children: [
                       _buildAppearanceSection(context, colorScheme),
                       const SizedBox(height: 16),
@@ -451,7 +439,12 @@ class _DesktopLyricsSettingsPageState
             );
           } else {
             content = ListView(
-              padding: EdgeInsets.fromLTRB(16, 10, 16, ThemeController.instance.isCoolQuack ? 140 : 24),
+              padding: EdgeInsets.fromLTRB(
+                16,
+                10,
+                16,
+                ThemeController.instance.isCoolQuack ? 140 : 24,
+              ),
               children: [
                 const _SectionHeader(title: '效果预览'),
                 const SizedBox(height: 8),
@@ -463,7 +456,7 @@ class _DesktopLyricsSettingsPageState
               ],
             );
           }
-          // 大窗口下限宽并居中，避免控件被整窗拉伸得过大、过散。
+
           return Center(
             child: ConstrainedBox(
               constraints: BoxConstraints(maxWidth: isWide ? 960 : 640),
@@ -475,8 +468,6 @@ class _DesktopLyricsSettingsPageState
     );
   }
 }
-
-// --- Shared widgets ---
 
 class _SectionHeader extends StatelessWidget {
   const _SectionHeader({required this.title});
@@ -529,7 +520,6 @@ class _SettingsDivider extends StatelessWidget {
   }
 }
 
-/// 单行紧凑设置行：图标 + 标题靠左，控件与取值靠右，一项一整行。
 class _SliderTile extends StatelessWidget {
   const _SliderTile({
     super.key,
@@ -565,10 +555,9 @@ class _SliderTile extends StatelessWidget {
             const SizedBox(width: 12),
             Text(
               title,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodyMedium
-                  ?.copyWith(fontWeight: FontWeight.w600),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -637,10 +626,7 @@ class _SwitchTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       child: Row(
         children: [
-          SizedBox(
-            width: 32,
-            child: Icon(icon, size: 20, color: iconColor),
-          ),
+          SizedBox(width: 32, child: Icon(icon, size: 20, color: iconColor)),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -648,10 +634,9 @@ class _SwitchTile extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodyMedium
-                      ?.copyWith(fontWeight: FontWeight.w600),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
                 ),
                 if (subtitle != null) ...[
                   const SizedBox(height: 2),
@@ -672,7 +657,6 @@ class _SwitchTile extends StatelessWidget {
   }
 }
 
-/// 单色块字段行：图标 + 标题靠左，当前颜色色块靠右，点击打开取色弹窗。
 class _ColorFieldRow extends StatelessWidget {
   const _ColorFieldRow({
     required this.icon,
@@ -698,20 +682,22 @@ class _ColorFieldRow extends StatelessWidget {
           const SizedBox(width: 12),
           Text(
             title,
-            style: Theme.of(context)
-                .textTheme
-                .bodyMedium
-                ?.copyWith(fontWeight: FontWeight.w600),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
           ),
           const Spacer(),
-          _ColorSwatchButton(fieldKey: 'color_field_$title', color: currentColor, onTap: onTap),
+          _ColorSwatchButton(
+            fieldKey: 'color_field_$title',
+            color: currentColor,
+            onTap: onTap,
+          ),
         ],
       ),
     );
   }
 }
 
-/// 歌词颜色/高亮颜色细调子行：标签 + 紧凑色块靠右排布，点击打开取色弹窗。
 class _TextSwatchSubRow extends StatelessWidget {
   const _TextSwatchSubRow({required this.fields});
 
@@ -727,10 +713,9 @@ class _TextSwatchSubRow extends StatelessWidget {
           for (final field in fields) ...[
             Text(
               field.label,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodyMedium
-                  ?.copyWith(fontWeight: FontWeight.w600),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
             ),
             const SizedBox(width: 8),
             _ColorSwatchButton(
@@ -758,7 +743,6 @@ class _ColorField {
   final VoidCallback onTap;
 }
 
-/// 取色入口色块：圆角方块填充当前颜色，点击打开取色弹窗。
 class _ColorSwatchButton extends StatelessWidget {
   const _ColorSwatchButton({
     required this.fieldKey,
@@ -799,8 +783,6 @@ class _ColorSwatchButton extends StatelessWidget {
   }
 }
 
-/// 歌词配色方案行：成组方案双色圆点（与悬浮窗快捷菜单同一组预设），
-/// 点击同步切换歌词色与高亮色；命中当前设置的白圈高亮。
 class _SchemeChipsRow extends StatelessWidget {
   const _SchemeChipsRow({required this.settings, required this.onChanged});
 
@@ -821,10 +803,9 @@ class _SchemeChipsRow extends StatelessWidget {
           const SizedBox(width: 12),
           Text(
             '歌词配色',
-            style: Theme.of(context)
-                .textTheme
-                .bodyMedium
-                ?.copyWith(fontWeight: FontWeight.w600),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
           ),
           const Spacer(),
           Row(
@@ -862,7 +843,6 @@ class _SchemeChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 左右对半双色：左=歌词（未播放）色，右=高亮（已播放）色。
     return Tooltip(
       message: scheme.name,
       child: InkWell(
@@ -922,10 +902,9 @@ class _SegmentTile<T> extends StatelessWidget {
         const SizedBox(width: 12),
         Text(
           title,
-          style: Theme.of(context)
-              .textTheme
-              .bodyMedium
-              ?.copyWith(fontWeight: FontWeight.w600),
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
         ),
       ],
     );
@@ -942,9 +921,7 @@ class _SegmentTile<T> extends StatelessWidget {
         visualDensity: VisualDensity.compact,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         minimumSize: WidgetStatePropertyAll(Size(0, 32)),
-        padding: WidgetStatePropertyAll(
-          EdgeInsets.symmetric(horizontal: 10),
-        ),
+        padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 10)),
         textStyle: WidgetStatePropertyAll(
           TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
         ),
@@ -955,15 +932,8 @@ class _SegmentTile<T> extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          // 窗口较窄时单行放不下四个分段（对齐方式），回退为上下两行。
           if (constraints.maxWidth >= 460) {
-            return Row(
-              children: [
-                titleRow,
-                const Spacer(),
-                segmentButton,
-              ],
-            );
+            return Row(children: [titleRow, const Spacer(), segmentButton]);
           }
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -988,8 +958,7 @@ class _LyricsPreviewCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final playedColor = Color(settings.playedTextColor);
     final unplayedColor = Color(settings.unplayedTextColor);
-    // 移动端原生悬浮窗只支持左/中/右，存量 split 按左对齐渲染；预览必须
-    // 与真实悬浮窗一致。PC 则按设置值渲染（含左右分离）。
+
     final effectiveAlignment = isDesktopFormFactor
         ? settings.alignment
         : DesktopLyricsAlignment.forMobile(settings.alignment);
@@ -1012,24 +981,22 @@ class _LyricsPreviewCard extends StatelessWidget {
         color: const Color(0xFF161622),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: Theme.of(context)
-              .colorScheme
-              .outlineVariant
-              .withValues(alpha: 0.3),
+          color: Theme.of(
+            context,
+          ).colorScheme.outlineVariant.withValues(alpha: 0.3),
         ),
       ),
       clipBehavior: Clip.antiAlias,
       child: Container(
-        color: Color(settings.backgroundColor)
-            .withValues(alpha: settings.opacity),
+        color: Color(
+          settings.backgroundColor,
+        ).withValues(alpha: settings.opacity),
         alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         child: LayoutBuilder(
           builder: (context, constraints) {
             final availableWidth = constraints.maxWidth;
-            // 显示翻译（issue #36）：当前句正下方多一行更小的译文，与移动端
-            // 原生悬浮窗的排布一致（译文贴当前句，下一句排在其后）。PC 悬浮
-            // 窗不渲染翻译，预览同样不画——预览必须与真实悬浮窗一致。
+
             final showTranslation =
                 settings.showTranslation && !isDesktopFormFactor;
 
@@ -1042,12 +1009,10 @@ class _LyricsPreviewCard extends StatelessWidget {
                 alignment: align,
                 child: LyricsKaraokeLine(
                   text: 'Listen to what I want to hear',
-                  // 译文 = 主字号 × 0.62，与原生悬浮窗 TRANSLATION_SIZE_RATIO 一致。
+
                   fontSize: settings.fontSize * 0.62,
                   playedColor: playedColor,
-                  // 原生用 withOpacity(unplayedColor, textOpacity * 0.65)：压暗
-                  // 只乘一次。这里把 alpha 交给 textOpacity，颜色本身保持原样，
-                  // 否则会和 textOpacity 再乘一次，预览明显比真实悬浮窗暗。
+
                   unplayedColor: unplayedColor,
                   progress: 0.0,
                   availableWidth: width,
@@ -1091,12 +1056,11 @@ class _LyricsPreviewCard extends StatelessWidget {
                     );
             } else {
               final dualLineWidth = availableWidth - 40.0;
-              final effectiveDualWidth =
-                  dualLineWidth > 0 ? dualLineWidth : availableWidth;
+              final effectiveDualWidth = dualLineWidth > 0
+                  ? dualLineWidth
+                  : availableWidth;
               final dualFontSize = settings.fontSize * 0.82;
 
-              // 与悬浮窗双行渲染同一套规则：正在唱的那行带逐字进度，
-              // 另一行是未播放色的下一句；横向锚点按 alignment 分流。
               Widget previewLine({
                 required String text,
                 required bool active,
@@ -1108,8 +1072,7 @@ class _LyricsPreviewCard extends StatelessWidget {
                   child: LyricsKaraokeLine(
                     text: text,
                     fontSize: dualFontSize,
-                    // 非活动行的压暗由 textOpacity 承担一次；颜色保持原样，
-                    // 与原生 withOpacity(unplayedColor, textOpacity * 0.65) 同构。
+
                     playedColor: playedColor,
                     unplayedColor: unplayedColor,
                     progress: active ? 0.45 : 0.0,
@@ -1133,7 +1096,7 @@ class _LyricsPreviewCard extends StatelessWidget {
                     align: isSplit ? Alignment.centerLeft : lineAlignment,
                     align2: isSplit ? TextAlign.left : textAlign,
                   ),
-                  // 译文跟随当前句的锚点（左右分离时贴左）。
+
                   if (showTranslation) ...[
                     const SizedBox(height: 2),
                     previewTranslation(
@@ -1155,10 +1118,7 @@ class _LyricsPreviewCard extends StatelessWidget {
 
             return FittedBox(
               fit: BoxFit.scaleDown,
-              child: SizedBox(
-                width: availableWidth,
-                child: body,
-              ),
+              child: SizedBox(width: availableWidth, child: body),
             );
           },
         ),

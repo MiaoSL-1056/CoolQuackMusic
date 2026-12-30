@@ -1,12 +1,3 @@
-// MediaSession 歌词元数据构建（上游 3.3.0 LyricInfo 协议）的纯函数单测：
-//   1. extras 写入当前行/翻译/音译/整首 LRC + org.akanework.lyricinfo 协议别名；
-//   2. lyricInfo JSON 字段（songName/artist/album/songId/lyric/translation/roma）
-//      与缺省裁剪（album 空省略、songId 回退 hash、空翻译/音译省略）；
-//   3. 手环/AVRCP 标题覆盖开关只影响 title，不动 artist/album；
-//   4. 清空语义（全 null）：extras 只剩 hash/songId，不再残留歌词字段。
-//
-// 注意：这些是 MusicAudioHandler 上的 static 纯构建函数，单测不创建
-// MusicAudioHandler（其字段初始化会 new 真实 AudioPlayer，仓库明令禁止）。
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -163,18 +154,12 @@ void main() {
       expect(extras['lyricInfo'], isNotNull);
     });
 
-    // issue #22 二次排查：车机歌词槽只认纯文本、且要自己按进度滚动，
-    // 因此 extras 需要「去时间标签的整首纯文本」+ 播放进度快照。
     test('整首 LRC 同时派发纯文本 lyrics（车机只认纯文本时不显示标签乱码）', () {
       const fullLrc = '[00:00.00]第一句\n[00:05.00]\n[00:10.00]第三句';
       final extras = _extras(lyricText: '第一句', fullLyricLrc: fullLrc);
 
       expect(extras['full_lrc'], fullLrc, reason: '带标签的整首 LRC 仍保留');
-      expect(
-        extras['lyrics'],
-        '第一句\n\n第三句',
-        reason: '纯文本版保留间奏空行，行序与 LRC 对齐',
-      );
+      expect(extras['lyrics'], '第一句\n\n第三句', reason: '纯文本版保留间奏空行，行序与 LRC 对齐');
     });
 
     test('播放进度快照写进 extras：position/duration/playing', () {
@@ -277,7 +262,6 @@ void main() {
     });
 
     test('本地内嵌封面：未给出落盘 URI 时伪 URL 不下发', () {
-      // `localart://` 只在本进程内有效，系统媒体会话解析不了。
       final song = _song(
         coverUrl: LocalArtworkService.artworkUrlFor('/m/a.flac'),
       );
@@ -288,7 +272,7 @@ void main() {
 
       expect(item.artUri, isNull);
       expect(MusicAudioHandler.systemArtUriFallback(song), isNull);
-      // 在线封面走同一条兜底规则时原样透传。
+
       expect(
         MusicAudioHandler.systemArtUriFallback(
           _song(coverUrl: 'https://example.com/c.jpg'),

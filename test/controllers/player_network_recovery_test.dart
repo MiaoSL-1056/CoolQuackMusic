@@ -1,14 +1,3 @@
-// 断网自动恢复 watchdog 回归（P0 车机隧道场景）。
-//
-// 复现的实机链路：车机进隧道 → 链路仍报「有网」（modem 仍附着/热点仍连着）
-// → 播放中断流、引擎报错 → 控制器暂停并落「播放中断」错误态 → 出隧道。
-// 旧实现只挂 connectivity 的「断→通」跃迁，隧道里这个跃迁永远不发生，
-// 于是音乐不会自己回来；即便回来也是从 0 秒重播。
-//
-// 本文件锁定三个不变式：
-//   1. 落错误态即武装 watchdog，探测可达后从**断点**续播（带 initialPosition）；
-//   2. 探测失败（仍在隧道）**不烧次数**，出隧道后照样能续播；
-//   3. 用户接管/本地音源/dispose/次数用尽都收手，绝不无限起播。
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -21,8 +10,6 @@ import 'package:shiyin_music/services/music_api.dart';
 import 'package:shiyin_music/services/music_audio_handler.dart';
 import 'package:shiyin_music/services/network_monitor.dart';
 
-/// 忠实现 just_audio Dart 侧状态机（与 player_tail_stall_test 同构）：
-/// position 是真实字段（断点续播靠它观测），load 复位位置、seek 移动位置。
 class _Engine {
   bool playing = false;
   ProcessingState state = ProcessingState.idle;
@@ -50,7 +37,6 @@ class _Engine {
 
   void emitDuration(Duration? d) => durationCtrl.add(d);
 
-  /// 模拟引擎中途报错（隧道里 CDN 断流/解码失败的入口）。
   void emitError(PlayerException error) => errorCtrl.add(error);
 
   Future<void> dispose() async {
@@ -114,10 +100,8 @@ class _EngineAudioHandler extends Fake implements MusicAudioHandler {
   final _Engine engine;
   final _FakeAudioPlayer player;
 
-  /// 每次 loadSong 的歌曲 hash：续播 = 同一首再来一次。
   final List<String> loadedHashes = [];
 
-  /// 每次 seek 的目标位置：断点续播的直接证据（带 initialPosition 才会 seek）。
   final List<Duration> seekPositions = [];
 
   @override
@@ -156,8 +140,8 @@ class _EngineAudioHandler extends Fake implements MusicAudioHandler {
     required Song song,
     required String url,
     required List<Song> queueSongs,
-    required int queueIndex,    Map<String, String>? headers,
-
+    required int queueIndex,
+    Map<String, String>? headers,
   }) async {
     loadedHashes.add(song.hash);
     engine.setState(ProcessingState.loading);
@@ -167,7 +151,7 @@ class _EngineAudioHandler extends Fake implements MusicAudioHandler {
 
   @override
   Future<void> play({bool userInitiated = true}) async {
-    if (engine.playing) return; // just_audio: if (playing) return;
+    if (engine.playing) return;
     engine.playing = true;
     if (engine.state != ProcessingState.ready) {
       engine.setState(ProcessingState.ready);
@@ -178,7 +162,7 @@ class _EngineAudioHandler extends Fake implements MusicAudioHandler {
 
   @override
   Future<void> pause({bool userInitiated = true}) async {
-    if (!engine.playing) return; // just_audio: if (!playing) return;
+    if (!engine.playing) return;
     engine.playing = false;
     engine.emit();
   }
@@ -191,7 +175,6 @@ class _EngineAudioHandler extends Fake implements MusicAudioHandler {
 }
 
 class _MockMusicApi extends Fake implements MusicApi {
-  /// true = 地址解析一律抛错（隧道里最典型的「外网通不了」形态）。
   bool alwaysFail = false;
 
   int songUrlCalls = 0;
@@ -228,8 +211,6 @@ Future<void> settle([int rounds = 20]) async {
   }
 }
 
-/// 推进若干毫秒的真实时间：watchdog 的 tick 由真实 Timer 驱动（探测周期
-/// 已由每个用例调到 20ms，故不必等生产的 5s）。
 Future<void> advance(int milliseconds) =>
     Future<void>.delayed(Duration(milliseconds: milliseconds));
 
@@ -239,7 +220,6 @@ void main() {
   group('收手判定矩阵（PlayerNetworkRecoveryLogic.shouldGiveUp）', () {
     final start = DateTime(2026, 11, 28, 8);
 
-    /// 基线：错误态、未被接管、同歌、未超预算/次数 —— 应继续探测。
     bool giveUp({
       bool disposed = false,
       bool playing = false,
@@ -337,7 +317,6 @@ void main() {
     late PlayerController controller;
     var disposedOnce = false;
 
-    /// 幂等收尾：dispose 会推进 ChangeNotifier 的释放态，重复调用会抛。
     void finish() {
       if (disposedOnce) return;
       disposedOnce = true;
@@ -353,7 +332,7 @@ void main() {
       api = _MockMusicApi();
       controller = PlayerController(api, handler);
       disposedOnce = false;
-      // 生产 5s 太慢：每个用例只关心「周期到了以后做什么」。
+
       controller.networkRecoveryProbeInterval = const Duration(
         milliseconds: 20,
       );
@@ -366,7 +345,6 @@ void main() {
       await engine.dispose();
     });
 
-    /// 起播并推进到 [at]（引擎上报时长与位置，真机上引擎才是位置真相源）。
     Future<void> startPlayingAt(Song song, Duration at) async {
       controller.queue = [song];
       controller.currentSong = song;
@@ -380,7 +358,6 @@ void main() {
       expect(handler.seekPositions, isEmpty, reason: '前置：首次起播不带定位');
     }
 
-    /// 隧道里断流：引擎报「非曲末」错误 → 控制器暂停、落「播放中断」错误态。
     Future<void> interruptByNetworkError() async {
       engine.emitError(
         PlayerException(1, 'ffmpeg: tcp: Connection timed out', 0),
@@ -409,7 +386,6 @@ void main() {
       );
       expect(handler.loadedHashes, [song.hash], reason: '前置：武装阶段还没重播');
 
-      // 出隧道：下一个探测周期即可达 → 从 42s 续播。
       await advance(120);
       await settle();
 
@@ -427,7 +403,8 @@ void main() {
       expect(
         controller.networkRecoveryAttempts,
         1,
-        reason: '续播成功只收手、不清次数：预算要到「稳定播放 15s」才归零。'
+        reason:
+            '续播成功只收手、不清次数：预算要到「稳定播放 15s」才归零。'
             '在起播成功处就归零，会让「起播成功→几秒后再断流」这条隧道主路径'
             '永远撞不到 4 次上限（每轮都重新计数），变成无限续播。',
       );
@@ -442,7 +419,6 @@ void main() {
       await interruptByNetworkError();
       expect(controller.isNetworkRecoveryArmed, isTrue);
 
-      // 隧道里连续 5 个周期（≈100ms）：探测全失败。
       await advance(120);
       await settle();
 
@@ -457,7 +433,6 @@ void main() {
       );
       expect(controller.errorMessage, '播放中断，请稍后重试');
 
-      // 出隧道。
       NetworkMonitor.instance.probeOverride = (_) async => true;
       await advance(120);
       await settle();
@@ -475,7 +450,6 @@ void main() {
       await interruptByNetworkError();
       expect(controller.isNetworkRecoveryArmed, isTrue);
 
-      // 错误态下用户点播放：走 togglePlay 的起播分支 → _handleManualPlay。
       await controller.togglePlay();
       expect(
         controller.isNetworkRecoveryArmed,
@@ -483,7 +457,6 @@ void main() {
         reason: '用户显式播放即「不用你替我续播」，必须立即停掉周期探测',
       );
 
-      // 再等若干个周期：不得出现任何自动 loadSong（用户接管后只剩他点的这一次）。
       final loadsAfterTakeover = handler.loadedHashes.length;
       await advance(150);
       await settle();
@@ -497,7 +470,7 @@ void main() {
       api.alwaysFail = true;
       controller.queue = [song];
       controller.currentSong = song;
-      // 直接摆出「错误态 + 已武装」的现场，省掉一次真实失败链。
+
       controller.errorMessage = '播放中断，请稍后重试';
       controller.armNetworkRecoveryForTest(song, const Duration(seconds: 10));
       expect(controller.isNetworkRecoveryArmed, isTrue);
@@ -521,11 +494,11 @@ void main() {
     test('墙钟预算用尽 → 单步 tick 即收手，不再发起续播', () async {
       final song = _song(1);
       NetworkMonitor.instance.probeOverride = (_) async => true;
-      // 预算时钟可注入：否则要真等 10 分钟。
+
       final start = DateTime(2026, 11, 28, 8);
       var now = start;
       controller.networkRecoveryNow = () => now;
-      // 本用例只单步驱动 tick，把周期调长避免真实 timer 抢跑。
+
       controller.networkRecoveryProbeInterval = const Duration(seconds: 30);
       controller.queue = [song];
       controller.currentSong = song;
@@ -533,7 +506,6 @@ void main() {
       controller.armNetworkRecoveryForTest(song, const Duration(seconds: 12));
       expect(controller.isNetworkRecoveryArmed, isTrue);
 
-      // 隧道里待了 11 分钟（> 10 分钟预算）：即便探测可达也不该再续播。
       now = start.add(const Duration(minutes: 11));
       await controller.probeNetworkRecoveryForTest();
       await settle();

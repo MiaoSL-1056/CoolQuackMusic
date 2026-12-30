@@ -18,7 +18,6 @@ import 'package:shiyin_music/ui/pages/app_shell.dart';
 import 'package:shiyin_music/ui/pages/home_page.dart';
 import 'package:shiyin_music/ui/widgets/home_collapsible_header.dart';
 
-
 class _FakeMusicApi implements MusicApi {
   int dailyRecommendCalls = 0;
   int recommendedPlaylistsCalls = 0;
@@ -68,8 +67,7 @@ class _FakeMusicApi implements MusicApi {
   Future<List<RankCategory>> rankList({int withSong = 0}) async => ranks;
 
   @override
-  Future<List<Song>> newSongs({int rankId = 0, int page = 1}) async =>
-      const [];
+  Future<List<Song>> newSongs({int rankId = 0, int page = 1}) async => const [];
 
   @override
   Future<List<FmStation>> fmRecommendedStations() async => fmRecommended;
@@ -87,8 +85,7 @@ class _FakeMusicApi implements MusicApi {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _FakePlayerController extends ChangeNotifier
-    implements PlayerController {
+class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
   bool isPersonalFmActive = false;
 
@@ -126,8 +123,9 @@ class _FakePlayerController extends ChangeNotifier
   bool hasRestoredPlaybackState = false;
 
   @override
-  final ValueNotifier<Duration> positionListenable =
-      ValueNotifier(Duration.zero);
+  final ValueNotifier<Duration> positionListenable = ValueNotifier(
+    Duration.zero,
+  );
 
   @override
   CacheService get cacheService => _NoopCache();
@@ -136,7 +134,6 @@ class _FakePlayerController extends ChangeNotifier
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// 设置页只读取缓存统计，测试里给空实现即可。
 class _NoopCache implements CacheService {
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -196,8 +193,7 @@ class _FakeCache implements CacheService {
     String key, {
     required T Function(Map<String, dynamic> json) decode,
     Duration ttl = const Duration(hours: 24),
-  }) async =>
-      null;
+  }) async => null;
 
   @override
   Future<void> write(String key, Map<String, dynamic> payload) async {}
@@ -224,18 +220,11 @@ class _FakeLocalMusicController extends ChangeNotifier
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-Song _song(int i) => Song(
-      id: 'id_$i',
-      title: '新歌$i',
-      artist: '歌手$i',
-      hash: 'hash_$i',
-    );
+Song _song(int i) =>
+    Song(id: 'id_$i', title: '新歌$i', artist: '歌手$i', hash: 'hash_$i');
 
-/// M3 首页分区页签（AppShell 内唯一的 key，避免与内容区同名标题冲突）。
 Finder sectionSegment(int index) => find.byKey(ValueKey('section_tab_$index'));
 
-/// M3 导航目的地：悬浮底栏（2 项）或宽屏 NavigationRail。
-/// 悬浮底栏里分区不再是目的地，调用方传 '推荐' 时映射到底栏的「首页」。
 Finder navDestination(String label) {
   final barLabel = (label == '推荐' || label == '排行榜' || label == '电台')
       ? '首页'
@@ -245,7 +234,7 @@ Finder navDestination(String label) {
     matching: find.text(barLabel),
   );
   if (inFloating.evaluate().isNotEmpty) return inFloating;
-  // 设计稿：底栏文字仅选中时显示，未选中只有图标。
+
   final floatingIcon = find.descendant(
     of: find.byType(M3FloatingNavBar),
     matching: find.byIcon(
@@ -258,8 +247,7 @@ Finder navDestination(String label) {
     matching: find.text(label),
   );
   if (inRail.evaluate().isNotEmpty) return inRail;
-  // Rail 一律用图标定位（NavigationRail 的文字标签在收起形态下不可
-  // 点击，且字形会随选中态切换，按图标更稳）。
+
   final icon = label == '首页' ? Icons.home_outlined : Icons.person_outline;
   return find.descendant(
     of: find.byType(NavigationRail),
@@ -347,8 +335,9 @@ void main() {
   }
 
   ScrollableState getVerticalScrollable(WidgetTester tester) {
-    final scrollables =
-        tester.stateList<ScrollableState>(find.byType(Scrollable));
+    final scrollables = tester.stateList<ScrollableState>(
+      find.byType(Scrollable),
+    );
     return scrollables.firstWhere(
       (s) =>
           s.axisDirection == AxisDirection.down ||
@@ -356,8 +345,6 @@ void main() {
     );
   }
 
-  /// 推荐分区的纵向滚动视图（首页与「我的」左右并排常驻，
-  /// 直接 byType 会命中多个，用 PageStorageKey 精确定位）。
   Finder recommendScrollView() => find
       .descendant(
         of: find.byType(HomePage),
@@ -369,19 +356,16 @@ void main() {
     final initialDailyCalls = api.dailyRecommendCalls;
     expect(initialDailyCalls, greaterThanOrEqualTo(1));
 
-    // M3：旧的可收折搜索框已移除，搜索胶囊固定在底栏上方（仅首页）。
     expect(find.text('你所寻找的……'), findsOneWidget);
 
     final scrollable = getVerticalScrollable(tester);
     expect(scrollable.position.pixels, 0.0);
 
-    // Scroll down 250 pixels
     await tester.drag(recommendScrollView(), const Offset(0, -250));
     await tester.pumpAndSettle();
 
     expect(scrollable.position.pixels, greaterThan(40.0));
 
-    // Double tap '首页' item on bottom bar
     final homeTabFinder = navDestination('推荐');
     expect(homeTabFinder, findsOneWidget);
 
@@ -390,11 +374,8 @@ void main() {
     await tester.tap(homeTabFinder);
     await tester.pumpAndSettle();
 
-    // Verify it smoothly scrolled back to top
     expect(scrollable.position.pixels, 0.0);
 
-
-    // Verify refresh API was called
     expect(api.dailyRecommendCalls, greaterThan(initialDailyCalls));
   });
 
@@ -402,10 +383,8 @@ void main() {
     final api = await pumpAppShell(tester);
     final initialDailyCalls = api.dailyRecommendCalls;
 
-    // M3：旧的可收折搜索框已移除，搜索胶囊固定在底栏上方（仅首页）。
     expect(find.text('你所寻找的……'), findsOneWidget);
 
-    // 直接拖动推荐 tab 的内层列表（模拟真实手指滚动内容区）。
     final innerFinder = find.byKey(
       const PageStorageKey<String>('home_tab_recommend'),
     );
@@ -413,24 +392,17 @@ void main() {
     await tester.drag(innerFinder, const Offset(0, -800));
     await tester.pumpAndSettle();
 
-
-    // Double tap '首页' item on bottom bar
     final homeTabFinder = navDestination('推荐');
     await tester.tap(homeTabFinder);
     await tester.pump(const Duration(milliseconds: 50));
     await tester.tap(homeTabFinder);
     await tester.pumpAndSettle();
 
-    // 内层回到顶部
-    final innerState =
-        tester.state<ScrollableState>(find.descendant(
-      of: innerFinder,
-      matching: find.byType(Scrollable),
-    ).first);
+    final innerState = tester.state<ScrollableState>(
+      find.descendant(of: innerFinder, matching: find.byType(Scrollable)).first,
+    );
     expect(innerState.position.pixels, 0.0);
 
-
-    // Verify refresh API was called
     expect(api.dailyRecommendCalls, greaterThan(initialDailyCalls));
   });
 
@@ -452,15 +424,13 @@ void main() {
     await tester.tap(navDestination('我的'));
     await tester.pumpAndSettle();
 
-    // 设置按钮现固定在壳层（不随页面滑动），我的页可见且能点开设置页。
     final settings = find.byTooltip('设置');
     expect(settings, findsOneWidget);
-    // 点击命中即证明「我的」页可交互：设置页构建会用到完整控制器，
-    // fake 不全时会在 build 阶段抛异常——只要 handler 触发了，异常就会出现。
+
     await tester.tap(settings);
     await tester.pump();
     expect(tester.takeException(), isNotNull);
-    // 避免未使用变量告警
+
     expect(api.dailyRecommendCalls, greaterThanOrEqualTo(1));
   });
 
@@ -468,19 +438,16 @@ void main() {
     final api = await pumpAppShell(tester);
     final initialDailyCalls = api.dailyRecommendCalls;
 
-    // Switch to '我的' tab
     final myTabFinder = navDestination('我的');
     await tester.tap(myTabFinder);
     await tester.pumpAndSettle();
 
-    // Now double tap '首页' tab
     final homeTabFinder = navDestination('推荐');
     await tester.tap(homeTabFinder);
     await tester.pump(const Duration(milliseconds: 50));
     await tester.tap(homeTabFinder);
     await tester.pumpAndSettle();
 
-    // HomePage is displayed again and refreshed
     expect(find.text('你所寻找的……'), findsOneWidget);
     expect(api.dailyRecommendCalls, greaterThan(initialDailyCalls));
   });
@@ -494,19 +461,14 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
 
-    // Refresh API should NOT be called on single tap
     expect(api.dailyRecommendCalls, initialDailyCalls);
   });
 
   ScrollableState playlistRailScrollable(WidgetTester tester) {
     final states = tester.stateList<ScrollableState>(
-      find.ancestor(
-        of: find.text('歌单1'),
-        matching: find.byType(Scrollable),
-      ),
+      find.ancestor(of: find.text('歌单1'), matching: find.byType(Scrollable)),
     );
-    // 横轨是离卡片最近的横向 Scrollable（ancestor 按由近到远排序，取 first；
-    // 外层 PageView 也是横向，在更后面）。
+
     return states.where((s) => s.position.axis == Axis.horizontal).first;
   }
 
@@ -514,19 +476,16 @@ void main() {
     final api = await pumpAppShell(tester);
     expect(find.text('歌单1'), findsOneWidget);
 
-    // 把推荐歌单横轨滚到中间（直接定位，避免手势被 PageView 抢走）。
     playlistRailScrollable(tester).position.jumpTo(200);
     await tester.pump();
     expect(playlistRailScrollable(tester).position.pixels, 200);
 
-    // 双击底部「首页」触发刷新
     final homeTabFinder = navDestination('推荐');
     await tester.tap(homeTabFinder);
     await tester.pump(const Duration(milliseconds: 50));
     await tester.tap(homeTabFinder);
     await tester.pumpAndSettle();
 
-    // 横轨被重建，回到最左
     expect(playlistRailScrollable(tester).position.pixels, 0.0);
     expect(api.dailyRecommendCalls, greaterThan(0));
   });
@@ -545,11 +504,9 @@ void main() {
     final api = await pumpAppShell(tester);
     final initialDailyCalls = api.dailyRecommendCalls;
 
-    // 模拟手指下滑内容
     await tester.drag(recommendScrollView(), const Offset(0, -250));
     await tester.pumpAndSettle();
 
-    // 单击当前页的顶部 tab「推荐」
     await tester.tap(sectionSegment(0));
     await tester.pumpAndSettle();
 
@@ -564,7 +521,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(sectionSegment(1));
-    // 排行榜页懒挂载：等首个网络帧把 RankPage 建出来再取滚动位置。
+
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pumpAndSettle();
 
@@ -572,9 +529,6 @@ void main() {
   });
 
   ScrollableState nearestScrollableOf(WidgetTester tester, Finder finder) {
-    // ancestor 按由近到远排序；取第一个纵向 Scrollable（横向横轨不算）。
-    // 找不到时退化为「页面上唯一的纵向 Scrollable」，避免多点同名列
-    // 找不到祖先时的 StateError（M3 顶栏与内容里会出现同名文字）。
     final candidates = tester.stateList<ScrollableState>(
       find.ancestor(of: finder, matching: find.byType(Scrollable)),
     );
@@ -585,30 +539,31 @@ void main() {
     );
     if (vertical.isNotEmpty) return vertical.first;
     if (candidates.isNotEmpty) return candidates.first;
-    return tester.stateList<ScrollableState>(find.byType(Scrollable)).firstWhere(
+    return tester
+        .stateList<ScrollableState>(find.byType(Scrollable))
+        .firstWhere(
           (s) =>
               s.axisDirection == AxisDirection.down ||
               s.axisDirection == AxisDirection.up,
         );
   }
-  /// 内容区分区标题（17px），直接处于内层纵滑之下，适合取内层滚动位置。
-  /// 内容区分区标题（M3SectionHeader 的 titleMedium）：
-  /// 带 key 的顶栏页签不算，故按「无 key + 16px」筛选。
+
   Finder sectionTitle(String label) => find.byWidgetPredicate(
-        (w) => w is Text && w.data == label && w.key == null && w.style?.fontSize == 16,
-      );
+    (w) =>
+        w is Text &&
+        w.data == label &&
+        w.key == null &&
+        w.style?.fontSize == 16,
+  );
 
   testWidgets('刷新推荐页后排行榜 tab 的滚动位置保持不变', (tester) async {
     await pumpAppShell(tester);
 
-    double rankNow() => nearestScrollableOf(
-          tester,
-          sectionTitle('排行榜'),
-        ).position.pixels;
+    double rankNow() =>
+        nearestScrollableOf(tester, sectionTitle('排行榜')).position.pixels;
 
-    // 切到排行榜并下滑
     await tester.tap(sectionSegment(1));
-    // 排行榜页懒挂载：等首个网络帧把 RankPage 建出来再取滚动位置。
+
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pumpAndSettle();
     await tester.drag(sectionTitle('排行榜'), const Offset(0, -600));
@@ -616,19 +571,16 @@ void main() {
     final recorded = rankNow();
     expect(recorded, greaterThan(100));
 
-    // 回到推荐页并下滑
     await tester.tap(sectionSegment(0));
     await tester.pumpAndSettle();
     await tester.drag(find.text('推荐歌单'), const Offset(0, -300));
     await tester.pumpAndSettle();
 
-    // 单击本页顶部 tab「推荐」触发刷新
     await tester.tap(sectionSegment(0));
     await tester.pumpAndSettle();
 
-    // 再切回排行榜：位置应该还在
     await tester.tap(sectionSegment(1));
-    // 排行榜页懒挂载：等首个网络帧把 RankPage 建出来再取滚动位置。
+
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pumpAndSettle();
     expect(rankNow(), recorded);
@@ -651,7 +603,6 @@ void main() {
     final api = await pumpAppShell(tester, size: const Size(800, 1000));
     final initialDailyCalls = api.dailyRecommendCalls;
 
-    // M3：800dp 属 medium，导航形态是 NavigationRail（首页 / 我的 两项）。
     expect(find.byType(NavigationRail), findsOneWidget);
     final recommendItem = find.descendant(
       of: find.byType(NavigationRail),
@@ -672,16 +623,16 @@ void main() {
 
     final sidebar = find.byType(NavigationRail);
     expect(sidebar, findsOneWidget);
-    // 设计稿：一级导航只有「首页」「我的」两项。
+
     for (final label in ['首页', '我的']) {
       expect(
         find.descendant(of: sidebar, matching: find.text(label)),
         findsOneWidget,
       );
     }
-    // 搜索入口：设计稿放在首页搜索胶囊右侧的「搜索」按钮上。
+
     expect(find.text('搜索'), findsWidgets);
-    // 内容区不再渲染胶囊 tab，导航完全收敛到侧栏。
+
     expect(find.byType(HomeCapsuleTabBar), findsNothing);
     expect(find.text('推荐歌单'), findsOneWidget);
   });
@@ -689,9 +640,8 @@ void main() {
   testWidgets('平板侧栏点「电台」直接驱动首页切到电台分区', (tester) async {
     await pumpAppShell(tester, size: const Size(1000, 800));
 
-    PageView homePageView() => tester.widget<PageView>(
-          find.byKey(const Key('home_tabs_page_view')),
-        );
+    PageView homePageView() =>
+        tester.widget<PageView>(find.byKey(const Key('home_tabs_page_view')));
     expect(homePageView().controller?.page ?? -1, 0);
 
     await tester.tap(sectionSegment(2));
@@ -704,16 +654,12 @@ void main() {
     await pumpAppShell(tester, size: const Size(1000, 800));
     expect(find.byType(NavigationRail), findsOneWidget);
 
-    // 缩到 600 以下回到 compact：导航从 Rail 换成悬浮底栏，且 PageView
-    // 子树不能被销毁重建（否则 _tabControllers 会在同一帧短暂附着新旧两套
-    // CustomScrollView，读 .position 直接命中断言）。
     tester.view.physicalSize = const Size(400, 800);
     await tester.pumpAndSettle();
     expect(find.byType(NavigationRail), findsNothing);
     expect(find.byType(M3FloatingNavBar), findsOneWidget);
     expect(find.byKey(const Key('home_tabs_page_view')), findsOneWidget);
 
-    // 再拉回平板形态，同样不允许重挂。
     tester.view.physicalSize = const Size(1000, 800);
     await tester.pumpAndSettle();
     expect(find.byType(NavigationRail), findsOneWidget);
@@ -724,32 +670,25 @@ void main() {
   testWidgets('从排行榜切到「我的」不被弹回首页，回来仍停留在排行榜', (tester) async {
     await pumpAppShell(tester);
 
-    // 切到首页的「排行榜」子 tab（PageView 第 2 页）。
     await tester.tap(sectionSegment(1));
-    // 排行榜页懒挂载：等首个网络帧把 RankPage 建出来再取滚动位置。
+
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pumpAndSettle();
     expect(find.text('你所寻找的……'), findsOneWidget);
 
-    // 切到「我的」：修复前 HomePage.sectionIndex 会从 1 塌缩为 0，
-    // didUpdateWidget 触发 animateToPage(0)，动画途中 onPageChanged(0)
-    // 回调 onTabSwitch(1) 把用户弹回首页推荐 tab。
     await tester.tap(navDestination('我的'));
     await tester.pumpAndSettle();
 
-    // 首页应保持退场：两页左右并排常驻，首页被平移出视口。
     final searchText = find.text('你所寻找的……');
     if (searchText.evaluate().isNotEmpty) {
       final rect = tester.getRect(searchText.first);
       expect(rect.left, lessThan(0), reason: '首页应已被平移到屏幕左侧之外');
     }
 
-    // 单击「首页」返回：应恢复到排行榜子 tab，而非重置为推荐。
     await tester.tap(navDestination('推荐'));
     await tester.pumpAndSettle();
     expect(find.text('你所寻找的……'), findsOneWidget);
-    // 首页保持在排行榜分区：PageView 的 sectionIndex 由壳层透传，切回后
-    // 不应被重置为推荐。断言 M3 顶栏标题（_m3SectionTitle）显示为排行榜。
+
     expect(find.text('排行榜'), findsWidgets);
     expect(
       find.descendant(
@@ -760,12 +699,9 @@ void main() {
     );
   });
 
-  testWidgets('推荐页收起后首次切到电台顶栏保持收起（跨页懒加载不对齐会闪出）', (
-    tester,
-  ) async {
+  testWidgets('推荐页收起后首次切到电台顶栏保持收起（跨页懒加载不对齐会闪出）', (tester) async {
     FmStation station(int i) => FmStation(id: 'fm_$i', name: '电台$i', type: 0);
-    // 非车机分支分组渲染为 188 高的横滑轨道，需多组数据把内容撑到
-    // 超出一屏，否则列表滚不到 48（完全收折距离）。
+
     await pumpAppShell(
       tester,
       radioRecommended: [station(1), station(2)],
@@ -779,13 +715,9 @@ void main() {
       ),
     );
 
-    // 推荐页下滑收起顶栏。
     await tester.drag(find.text('推荐歌单'), const Offset(0, -500));
     await tester.pumpAndSettle();
 
-    // 首次切到电台（推荐 0 → 电台 2，跨过排行榜且电台页首访懒加载）：
-    // 顶栏应保持收起，电台内容推到 48（完全收折距离）而不是顶着 0
-    // 把搜索框闪出来。
     await tester.tap(sectionSegment(2));
     await tester.pumpAndSettle();
     expect(
@@ -793,7 +725,6 @@ void main() {
       48.0,
     );
 
-    // 再切回推荐、切回电台：依然保持收起。
     await tester.tap(sectionSegment(0));
     await tester.pumpAndSettle();
     await tester.tap(sectionSegment(2));
@@ -808,7 +739,6 @@ void main() {
     await pumpCoolShell(tester);
     expect(find.text('设置'), findsNothing);
 
-    // 从内容中部右滑，而不是只从左边缘起手。
     await tester.dragFrom(const Offset(120, 420), const Offset(130, 0));
     await tester.pumpAndSettle();
 

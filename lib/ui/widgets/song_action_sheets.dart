@@ -16,6 +16,7 @@ import '../theme/coolquack_ui.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
 import '../cool/cool_sheet.dart';
+
 class SongSheetAction {
   const SongSheetAction({
     required this.icon,
@@ -31,9 +32,7 @@ class SongSheetAction {
     this.submenu,
     this.submenuBuilder,
   }) : assert(
-         onTap != null ||
-             submenu != null ||
-             submenuBuilder != null,
+         onTap != null || submenu != null || submenuBuilder != null,
          'SongSheetAction 需要 onTap 或 submenu',
        );
 
@@ -41,30 +40,20 @@ class SongSheetAction {
   final String title;
   final String? subtitle;
 
-  /// 悬浮完整说明（标题被截断或语义需展开时）。
   final String? tooltip;
   final bool danger;
   final bool isGrid;
 
-  /// 点亮态：入口背后的功能当前**已生效**时置 true —— 宫格图块换主题色
-  /// 淡底 + 主题色图标、副标题同色点亮（如「歌词进度」已调过偏移）。
-  /// 与 [selected]（二级菜单勾选语义）无关，级联菜单忽略本字段。
   final bool active;
 
-  /// 二级菜单叶子项是否选中（显示勾）。
   final bool selected;
 
-  /// 点击后是否关闭菜单。开关/单选偏好用 false。
   final bool closeOnTap;
 
-  /// 叶子动作。有 [submenu] 时桌面端忽略本字段（点父项展开二级）。
   final FutureOr<void> Function()? onTap;
 
-  /// 桌面端二级菜单；非空时父项右侧显示 `>`，悬停/点击展开。
-  /// 移动端不使用二级，仍走 [onTap]。
   final List<SongSheetAction>? submenu;
 
-  /// 动态二级：每次展开时重新求值（状态会变的开关项）。
   final List<SongSheetAction> Function()? submenuBuilder;
 
   bool get hasSubmenu =>
@@ -89,9 +78,9 @@ Future<void> showSongActionSheet({
     );
   }
 
-  // 移动端（含车机）完全忽略 anchor，底部/侧滑弹窗行为保持不变。
-  final isLandscape = MediaQuery.sizeOf(context).width > MediaQuery.sizeOf(context).height;
-  // 左侧滑入弹窗是车机专属交互，普通横屏用标准底部弹窗。
+  final isLandscape =
+      MediaQuery.sizeOf(context).width > MediaQuery.sizeOf(context).height;
+
   final isCarMode = isLandscape && ThemeController.instance.carModeEnabled;
 
   if (isCarMode) {
@@ -124,20 +113,19 @@ Future<void> showSongActionSheet({
       },
       transitionBuilder: (context, animation, secondaryAnimation, child) {
         return SlideTransition(
-          position: Tween<Offset>(
-            begin: const Offset(-1.0, 0.0),
-            end: Offset.zero,
-          ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic)),
+          position:
+              Tween<Offset>(
+                begin: const Offset(-1.0, 0.0),
+                end: Offset.zero,
+              ).animate(
+                CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
+              ),
           child: child,
         );
       },
     );
   }
 
-  // 常用的放上面当宫格按钮（顶部固定 4 个、一行 4 列），其余全部平铺成菜单行 ——
-  // 真机上「音效」「桌面歌词」等入口会让候选涨到 7~8 个，与其挑 6 个摆两行、
-  // 末行看情况多一个少一个，不如一行 4 个定版，其余顺延到下方列表
-  // （桌面形态的级联菜单不受影响）。
   const gridLimit = 4;
   final gridActions = <SongSheetAction>[];
   final listActions = <SongSheetAction>[];
@@ -154,9 +142,7 @@ Future<void> showSongActionSheet({
   return showCoolBottomSheet<void>(
     context: context,
     showDragHandle: true,
-    // 参考稿（截图 2）：浅蓝灰底 + 白色浮起按钮/卡片。
-    // 浅色用 surfaceContainer（#F4F7FB）做底，白按钮/白列表卡浮在上面；
-    // 深色沿用同一 token 对（底 surfaceContainer / 浮层 surfaceContainerHighest）。
+
     backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
     shape: const RoundedSuperellipseBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -164,7 +150,7 @@ Future<void> showSongActionSheet({
     builder: (sheetContext) {
       final colorScheme = Theme.of(sheetContext).colorScheme;
       final isDark = Theme.of(sheetContext).brightness == Brightness.dark;
-      // 宫格浮起钮：浅色纯白 + 柔阴影（参考稿的悬浮质感），深色用最高层 + 细边框。
+
       final floatColor = isDark
           ? colorScheme.surfaceContainerHighest
           : Colors.white;
@@ -176,7 +162,6 @@ Future<void> showSongActionSheet({
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Song info：标题 16 加粗 + 歌手 12 灰（紧凑档，不做适老化大字）
                 Row(
                   children: [
                     Artwork(url: song.coverUrl, size: 44, borderRadius: 10),
@@ -211,8 +196,7 @@ Future<void> showSongActionSheet({
                         ],
                       ),
                     ),
-                    // 分享：先关弹窗再写剪贴板/Toast —— 不等关闭动画结束才弹提示，
-                    // 提示挂在根 Overlay 上不会被弹窗退场盖住。
+
                     IconButton(
                       tooltip: '分享歌曲',
                       icon: _cqOrIcon(Icons.share_outlined),
@@ -224,7 +208,7 @@ Future<void> showSongActionSheet({
                     ),
                   ],
                 ),
-                // 快捷宫格：白色浮起方钮 + 柔阴影，直接落在底色上（参考稿样式）
+
                 if (gridActions.isNotEmpty) ...[
                   const SizedBox(height: 14),
                   Column(
@@ -253,16 +237,17 @@ Future<void> showSongActionSheet({
                     ],
                   ),
                 ],
-                // 列表区：平面直铺，和抽屉底融为一体（不要浮起卡片），
-                // 只用细分割线断开，和上面的悬浮宫格拉开质感对比。
+
                 if (listActions.isNotEmpty) ...[
                   SizedBox(height: gridActions.isNotEmpty ? 10 : 6),
                   Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      for (var index = 0;
-                          index < listActions.length;
-                          index++) ...[
+                      for (
+                        var index = 0;
+                        index < listActions.length;
+                        index++
+                      ) ...[
                         _SongActionTile(action: listActions[index]),
                         if (index != listActions.length - 1)
                           Divider(
@@ -320,8 +305,6 @@ class _GridItem extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          // 参考稿：白色大方钮 + 柔阴影（54px / 18 圆角，图标 24 黑）；
-          // 点亮态换主题色淡底 + 主题色图标，一眼看出「已生效」。
           Container(
             width: 54,
             height: 54,
@@ -335,9 +318,7 @@ class _GridItem extends StatelessWidget {
                       color: colorScheme.primary.withValues(alpha: .35),
                     )
                   : isDark
-                  ? Border.all(
-                      color: Colors.white.withValues(alpha: 0.08),
-                    )
+                  ? Border.all(color: Colors.white.withValues(alpha: 0.08))
                   : null,
               boxShadow: active || isDark
                   ? null
@@ -372,7 +353,9 @@ class _GridItem extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: active ? colorScheme.primary : colorScheme.onSurfaceVariant,
+                color: active
+                    ? colorScheme.primary
+                    : colorScheme.onSurfaceVariant,
                 fontWeight: active ? FontWeight.w700 : FontWeight.w500,
                 fontSize: 10.5,
                 height: 1.2,
@@ -398,7 +381,6 @@ Future<bool> showAddToPlaylistSheet({
   );
 }
 
-/// 返回是否添加成功。
 Future<bool> showAddSongsToPlaylistSheet({
   required BuildContext context,
   required AuthController auth,
@@ -408,18 +390,14 @@ Future<bool> showAddSongsToPlaylistSheet({
   final playlists = auth.createdPlaylists
       .where((playlist) => playlist.listId?.isNotEmpty == true)
       .toList();
-  final title = songs.length == 1
-      ? '添加到歌单'
-      : '添加 ${songs.length} 首到歌单';
+  final title = songs.length == 1 ? '添加到歌单' : '添加 ${songs.length} 首到歌单';
 
   final PlaylistSummary? picked;
   if (isDesktopFormFactor) {
     picked = await showDialog<PlaylistSummary>(
       context: context,
-      builder: (dialogContext) => _DesktopAddToPlaylistDialog(
-        title: title,
-        playlists: playlists,
-      ),
+      builder: (dialogContext) =>
+          _DesktopAddToPlaylistDialog(title: title, playlists: playlists),
     );
   } else {
     picked = await showCoolBottomSheet<PlaylistSummary>(
@@ -509,7 +487,6 @@ Future<bool> showAddSongsToPlaylistSheet({
   }
 }
 
-/// PC 端「添加到歌单」：紧凑居中对话框（不用移动端底部弹层）。
 class _DesktopAddToPlaylistDialog extends StatelessWidget {
   const _DesktopAddToPlaylistDialog({
     required this.title,
@@ -651,11 +628,7 @@ class _DesktopPlaylistPickTileState extends State<_DesktopPlaylistPickTile> {
                 ),
               ),
               if (_hovering)
-                Icon(
-                  Icons.add_rounded,
-                  size: 18,
-                  color: colorScheme.primary,
-                ),
+                Icon(Icons.add_rounded, size: 18, color: colorScheme.primary),
             ],
           ),
         ),
@@ -677,24 +650,17 @@ Future<void> addSongToQueueWithFeedback({
   }
 }
 
-/// 红心切换统一入口：toggleLike 失败会回滚并 rethrow，
-/// 直接 fire-and-forget 会产生未处理的异步错误且用户无感知，
-/// 所有「点红心」的 onTap 都应走这里（内部已挂 onError + toast）。
 void toggleLikeWithFeedback(AuthController auth, Song song) {
-  auth.toggleLike(song).then(
-    (_) {},
-    onError: (Object error) {
-      // 取消收藏失败已回滚（红心弹回），给一句可读提示。
-      Toast.error(likeFailureMessage(error));
-    },
-  );
+  auth
+      .toggleLike(song)
+      .then(
+        (_) {},
+        onError: (Object error) {
+          Toast.error(likeFailureMessage(error));
+        },
+      );
 }
 
-/// 红心失败的用户可读提示语。
-///
-/// toggleLike 现在会抛携带可读文案的错误（ApiException「取消收藏失败：…」、
-/// Exception「无法定位歌曲在歌单中的 fileid，请下拉刷新后重试」），统一
-/// 提取正文；传输层异常（DioException 等）没有可读文案，回退通用提示。
 String likeFailureMessage(Object error) {
   if (error is ApiException) {
     return error.message.trim().isNotEmpty ? error.message : '操作失败，请重试';
@@ -715,12 +681,10 @@ class _SongActionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final color = action.danger ? colorScheme.error : colorScheme.onSurface;
-    // 点亮态（如「歌词进度」已调偏移）：图标与副标题换主题色，
-    // 与宫格图块的点亮语义一致。
+
     final active = action.active;
     final accent = colorScheme.primary;
-    // 平面行（无浮起卡）：直接落在抽屉底上，只靠细分割线断开。
-    // 紧凑档：图标 21、标题 14.5，行高跟内容走。
+
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
       minLeadingWidth: 30,
@@ -783,7 +747,8 @@ Widget _buildCarActionDialogContent(
                 onPressed: () => Navigator.of(context).pop(),
                 icon: const Icon(Icons.close_rounded),
                 style: IconButton.styleFrom(
-                  backgroundColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                  backgroundColor: colorScheme.surfaceContainerHighest
+                      .withValues(alpha: 0.5),
                 ),
               ),
               const SizedBox(width: 12),
@@ -812,8 +777,7 @@ Widget _buildCarActionDialogContent(
                   ],
                 ),
               ),
-              // 车机头部同样提供分享入口：先关左侧滑入弹窗再复制，
-              // 与移动端/桌面共用 copySongShareText 的统一文案与提示。
+
               IconButton(
                 tooltip: '分享歌曲',
                 icon: _cqOrIcon(Icons.share_outlined),
@@ -927,9 +891,6 @@ Future<void> _showDesktopSongActionMenu({
   required List<SongSheetAction> actions,
   Offset? anchor,
 }) {
-  // PC 规格：菜单锚定在触发点附近（右键位置 / ... 按钮下方），
-  // 屏幕边缘自动翻转；无坐标或坐标无效（首帧未布局时 anchorBelow 回
-  // Offset.zero）退回原有居中弹窗兜底，避免菜单飞到左上角。
   if (anchor != null && anchor != Offset.zero && anchor.isFinite) {
     return showDesktopCascadeMenu(
       context: context,
@@ -946,10 +907,7 @@ Future<void> _showDesktopSongActionMenu({
     barrierDismissible: true,
     barrierColor: Colors.black.withValues(alpha: 0.28),
     builder: (dialogContext) {
-      return _DesktopSongActionMenuDialog(
-        song: song,
-        actions: actions,
-      );
+      return _DesktopSongActionMenuDialog(song: song, actions: actions);
     },
   );
 }
@@ -963,13 +921,14 @@ CascadeMenuNode _toCascadeNode(SongSheetAction action) {
     selected: action.selected,
     closeOnTap: action.closeOnTap,
     childrenBuilder: action.hasSubmenu
-        ? () => [for (final child in action.resolveSubmenu()) _toCascadeNode(child)]
+        ? () => [
+            for (final child in action.resolveSubmenu()) _toCascadeNode(child),
+          ]
         : null,
     onTap: action.onTap == null ? null : () => action.onTap!(),
   );
 }
 
-/// 级联菜单顶部的紧凑歌曲信息。
 class _DesktopSongMenuHeader extends StatelessWidget {
   const _DesktopSongMenuHeader({required this.song});
 
@@ -1014,14 +973,7 @@ class _DesktopSongMenuHeader extends StatelessWidget {
               ],
             ),
           ),
-          // 分享：先关菜单再写剪贴板/Toast（菜单 route 退场期间提示不与之竞争）；
-          // 原「复制歌曲信息」入口已并入此处，桌面菜单只保留这一个分享入口。
-          //
-          // 这里用 28×28 的 InkResponse 而不是 IconButton：Material3 下
-          // IconButton 外层 _InputPadding 仍按 48−8（compact density）=40 布局，
-          // 会把 header 行高从 32 撑到 40、整个菜单 +8px，并挤占标题宽度；
-          // InkResponse 精确占 28×28，行高仍由 32px 封面决定（祖先 Material
-          // 由菜单面板提供，见 _DesktopSongActionMenuPanel / 级联菜单面板）。
+
           Tooltip(
             message: '分享歌曲',
             child: InkResponse(
@@ -1074,7 +1026,6 @@ class _DesktopSongActionMenuDialog extends StatelessWidget {
   }
 }
 
-/// 桌面端歌曲操作菜单面板：居中弹窗与锚定菜单共用，复用同一批菜单条目。
 class _DesktopSongActionMenuPanel extends StatelessWidget {
   const _DesktopSongActionMenuPanel({
     required this.song,
@@ -1092,9 +1043,7 @@ class _DesktopSongActionMenuPanel extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
 
-    final bgColor = isDark
-        ? const Color(0xFF1E212B)
-        : colorScheme.surface;
+    final bgColor = isDark ? const Color(0xFF1E212B) : colorScheme.surface;
     final borderColor = isDark
         ? Colors.white.withValues(alpha: 0.12)
         : colorScheme.outlineVariant.withValues(alpha: 0.8);
@@ -1122,34 +1071,27 @@ class _DesktopSongActionMenuPanel extends StatelessWidget {
         child: CqClipRRect(
           borderRadius: BorderRadius.circular(13),
           child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // 顶部紧凑歌曲信息（PC 上下文菜单规范：无关闭按钮，
-            // 点击菜单外任意处/Esc 即关闭，见 showDesktopAnchoredMenu）。
-            // 居中兜底弹窗与锚定级联菜单共用同一头部，分享入口只此一处。
-            _DesktopSongMenuHeader(song: song),
-            Divider(
-              height: 1,
-              thickness: 1,
-              color: dividerColor,
-            ),
-            // 菜单项垂直排列
-            Flexible(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final action in actions)
-                      _DesktopSongActionItem(action: action),
-                  ],
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _DesktopSongMenuHeader(song: song),
+              Divider(height: 1, thickness: 1, color: dividerColor),
+
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final action in actions)
+                        _DesktopSongActionItem(action: action),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
       ),
     );
   }
@@ -1175,7 +1117,9 @@ class _DesktopSongActionItemState extends State<_DesktopSongActionItem> {
     final hoverColor = isDark
         ? Colors.white.withValues(alpha: 0.08)
         : colorScheme.surfaceContainerHigh;
-    final color = widget.action.danger ? colorScheme.error : colorScheme.onSurface;
+    final color = widget.action.danger
+        ? colorScheme.error
+        : colorScheme.onSurface;
 
     return MouseRegion(
       cursor: SystemMouseCursors.click,
@@ -1197,9 +1141,7 @@ class _DesktopSongActionItemState extends State<_DesktopSongActionItem> {
                 },
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 120),
-            // 最小高度而非固定高度：系统字体缩放（make text bigger）
-            // 放大文字行高时行随内容长高，避免固定 38px 下 RenderFlex
-            // 垂直溢出（黄黑条纹）。
+
             constraints: const BoxConstraints(minHeight: 38),
             margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -1209,11 +1151,7 @@ class _DesktopSongActionItemState extends State<_DesktopSongActionItem> {
             ),
             child: Row(
               children: [
-                Icon(
-                  widget.action.icon,
-                  size: 18,
-                  color: color,
-                ),
+                Icon(widget.action.icon, size: 18, color: color),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -1249,7 +1187,6 @@ class _DesktopSongActionItemState extends State<_DesktopSongActionItem> {
     );
   }
 }
-
 
 Widget _cqOrIcon(IconData icon, {double size = 24, Color? color}) {
   final kind = cqKindForIcon(icon);

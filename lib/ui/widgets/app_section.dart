@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../adaptive_layout.dart';
 import 'horizontal_wheel_scroll.dart';
 
-/// 统一的分区标题（标题 + 可选尾部操作）。
 class AppSectionHeader extends StatelessWidget {
   const AppSectionHeader({
     super.key,
@@ -54,7 +53,6 @@ class AppSectionHeader extends StatelessWidget {
   }
 }
 
-/// 通用横向卡片列表（标题 + 横向滚动）。
 class AppHorizontalRail<T> extends StatelessWidget {
   const AppHorizontalRail({
     super.key,
@@ -86,16 +84,11 @@ class AppHorizontalRail<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty) return const SizedBox.shrink();
-    // 横轨高度必须随字号长高：卡片是「封面 + 两行文字」，封面尺寸固定，
-    // 文字放大后会顶破固定高度（实测系统字号 130% + 车机模式 1.23 倍、
-    // 合计 1.6 时，「新歌速递」卡片溢出 2.5px）。按封面约占 2/3 高估算，
-    // 只放大余下 1/3 的文字区，字号 1.0 时高度完全不变。
+
     final textScale = MediaQuery.textScalerOf(context).scale(1.0);
     final railHeight = height + height * 0.32 * (textScale - 1);
     return LayoutBuilder(
       builder: (context, constraints) {
-        // 宽内容区（桌面宽窗 / 平板侧栏形态）：横轨转网格，
-        // 列数随宽度收敛（设计 §3/§5）。
         final wide = AdaptiveLayout.isGridWidth(constraints.maxWidth);
         return Padding(
           padding: EdgeInsets.only(top: topPadding),
@@ -112,7 +105,6 @@ class AppHorizontalRail<T> extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               if (wide)
-                // 桌面宽窗：横轨转网格，列数随宽度收敛（设计 §3/§5）。
                 GridView.builder(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
@@ -149,7 +141,7 @@ class AppHorizontalRail<T> extends StatelessWidget {
                         final sized = itemWidth == null
                             ? child
                             : SizedBox(width: itemWidth, child: child);
-                        // 桌面端显示手型光标，增强可点击感知。
+
                         return MouseRegion(
                           cursor: SystemMouseCursors.click,
                           child: sized,

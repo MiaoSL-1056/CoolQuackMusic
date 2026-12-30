@@ -5,10 +5,6 @@ import '../bridge/js_engine.dart';
 import '../models.dart';
 import 'audio_source_adapter.dart';
 
-/// MusicFree 插件适配器。
-///
-/// 加载脚本后检查 `module.exports` 是否带 `search` / `getMediaSource`：
-/// 有则直接调用，Promise 结果经桥接层回传 Dart。
 class MusicFreeAdapter implements AudioSourceAdapter {
   MusicFreeAdapter({required this.script, required this.sourceId, this.name});
 
@@ -40,7 +36,6 @@ class MusicFreeAdapter implements AudioSourceAdapter {
       final meta = RegExp(r'@name\s+(.+)').firstMatch(script);
       _displayName = meta?.group(1)?.trim() ?? (name ?? 'MusicFree 源');
 
-      // CommonJS 垫片：这些脚本默认 module 存在。
       engine.evaluate('''
         globalThis.module = { exports: {} };
         globalThis.exports = globalThis.module.exports;
@@ -65,7 +60,7 @@ class MusicFreeAdapter implements AudioSourceAdapter {
         _health = SourceHealth.failed;
         return;
       }
-      // 探测方法
+
       final hasSearch = engine.evaluate(
         'typeof (globalThis.module.exports||{}).search === "function"',
       );
@@ -116,18 +111,22 @@ class MusicFreeAdapter implements AudioSourceAdapter {
     }
     final data = decoded is Map ? decoded['data'] : null;
     if (data is! List) return const [];
-    return data.whereType<Map>().map((e) {
-      return SongResult(
-        id: (e['id'] ?? e['mediaId'] ?? '').toString(),
-        name: (e['title'] ?? e['name'] ?? '').toString(),
-        artist: (e['artist'] ?? '').toString(),
-        album: (e['album'] ?? '').toString(),
-        sourceId: sourceId,
-        coverUrl: (e['artwork'] ?? e['coverUrl'])?.toString(),
-        duration: null,
-        raw: e,
-      );
-    }).where((s) => s.id.isNotEmpty).toList();
+    return data
+        .whereType<Map>()
+        .map((e) {
+          return SongResult(
+            id: (e['id'] ?? e['mediaId'] ?? '').toString(),
+            name: (e['title'] ?? e['name'] ?? '').toString(),
+            artist: (e['artist'] ?? '').toString(),
+            album: (e['album'] ?? '').toString(),
+            sourceId: sourceId,
+            coverUrl: (e['artwork'] ?? e['coverUrl'])?.toString(),
+            duration: null,
+            raw: e,
+          );
+        })
+        .where((s) => s.id.isNotEmpty)
+        .toList();
   }
 
   @override

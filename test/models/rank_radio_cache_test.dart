@@ -14,8 +14,6 @@ Song _testSong(String hash) {
   );
 }
 
-/// 走真实持久化链路：toCache → jsonEncode → jsonDecode → fromCache。
-/// 直通 Map 会漏掉「混入非 JSON 原生类型」这类只在编码时暴露的问题。
 Map<String, dynamic> _roundtrip(Map<String, dynamic> json) {
   return jsonDecode(jsonEncode(json)) as Map<String, dynamic>;
 }
@@ -45,12 +43,10 @@ void main() {
         type: 2,
         previewSongs: [_testSong('h1')],
       );
-      final group = FmClassGroup(
-        id: 'g1',
-        name: '分类1',
-        stations: [station],
+      final group = FmClassGroup(id: 'g1', name: '分类1', stations: [station]);
+      final restoredStation = FmStation.fromCache(
+        _roundtrip(station.toCache()),
       );
-      final restoredStation = FmStation.fromCache(_roundtrip(station.toCache()));
       expect(restoredStation.id, 'fm1');
       expect(restoredStation.previewSongs.map((s) => s.hash), ['h1']);
 
@@ -60,8 +56,6 @@ void main() {
     });
 
     test('Song.fromCache 不对已清洗标题二次清洗', () {
-      // cleanSongTitle 非幂等：首趟保留原样的标题，二趟会被继续切割。
-      // toCache 写入的 title 已是清洗结果，fromCache 必须原样使用。
       const json = {
         'id': 's1',
         'title': 'X - Y - Z',
@@ -96,8 +90,6 @@ void main() {
     });
 
     test('Song.fromCache 把历史网易云缓存标记为 removed', () {
-      // 网易云搜索/外链已移除。旧缓存里 source='netease'、hash='ne_xxx' 的
-      // 歌曲若回退成酷狗，会打无效的酷狗 API 并被 UI 当成可收藏歌曲。
       const json = {
         'id': '123456',
         'title': '晴天',
@@ -111,8 +103,6 @@ void main() {
     });
 
     test('isCloudDrive 脏数据不被误判为 removed（云盘仍可播）', () {
-      // 早期版本可能存在 isCloudDrive=true 且 source='netease' 的混杂条目。
-      // 这类歌走 cloudSongUrl 可播，不能被无条件标成 removed 后永远无法自愈。
       const json = {
         'id': 'cloud_1',
         'title': '云盘歌',
@@ -140,13 +130,10 @@ void main() {
     });
 
     test('rankId 为 0 的缓存项由消费侧过滤（与 API 层对齐）', () {
-      final restored = RankCategory.fromCache(_roundtrip({
-        'rankId': 0,
-        'rankName': '坏数据',
-      }));
+      final restored = RankCategory.fromCache(
+        _roundtrip({'rankId': 0, 'rankName': '坏数据'}),
+      );
       expect(restored.rankId, 0);
-      // 消费侧（rank_page._initFromDiskOrNetwork）以 rankId > 0 过滤，
-      // 这里只断言模型层不抛错且保留原值，供 UI 侧过滤。
     });
   });
 }

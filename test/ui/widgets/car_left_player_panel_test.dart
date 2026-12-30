@@ -15,7 +15,6 @@ const _song = Song(
   artist: '周杰伦',
   hash: 'hash-car-panel',
   source: SongSource.kugou,
-  // 不给封面 URL：Artwork 走占位分支，测试不触网。
 );
 
 class _FakePlayer extends ChangeNotifier implements PlayerController {
@@ -89,7 +88,6 @@ void main() {
     debugDesktopFormFactorOverride = null;
   });
 
-  /// 按逻辑尺寸布局（dpr=1 时 physicalSize 即逻辑像素）。
   Future<void> pumpPanelAt(
     WidgetTester tester,
     Size logical, {
@@ -126,7 +124,6 @@ void main() {
     expect(at1920, closeTo(576, 0.5));
     expect(at1920 / 1920, closeTo(0.30, 0.01));
 
-    // 不设上限：2560 逻辑宽（dpr=1 的 1440p 屏）也是 30%，不再是 25%。
     await pumpPanelAt(tester, const Size(2560, 1440));
     final at2560 = tester.getSize(find.byType(CarLeftPlayerPanel)).width;
     expect(at2560, closeTo(768, 0.5));
@@ -135,20 +132,20 @@ void main() {
   });
 
   testWidgets('1280 逻辑宽维持旧观感：384 ≈ 旧 380（29.7% → 30%）', (tester) async {
-    // 1920×1080 车机多数是 dpr 1.5 → 1280 逻辑宽，旧实现固定 380 = 29.7%，
-    // 正好是 QQ 车机版的 ~29%——所以这类设备改完只差 4dp。
     await pumpPanelAt(tester, const Size(1280, 720));
-    expect(tester.getSize(find.byType(CarLeftPlayerPanel)).width, closeTo(384, 0.5));
+    expect(
+      tester.getSize(find.byType(CarLeftPlayerPanel)).width,
+      closeTo(384, 0.5),
+    );
 
-    // 1707（2560×1440 @dpr1.5）按 30% 取 512，比旧的 380 明显变宽——这正是
-    // issue #24 用户要的。
     await pumpPanelAt(tester, const Size(1707, 960));
-    expect(tester.getSize(find.byType(CarLeftPlayerPanel)).width, closeTo(512, 0.5));
+    expect(
+      tester.getSize(find.byType(CarLeftPlayerPanel)).width,
+      closeTo(512, 0.5),
+    );
   });
 
   testWidgets('1920×1080 回归：左栏不许超过 1/3 屏，封面不顶满面板', (tester) async {
-    // v3.0.20 首版 33% + 「封面上限 = 面板内宽全额」，在 1920 上变成 634 的
-    // 宽栏 + 两侧各 70dp 留白。这里同时钉住占比与封面留白。
     await pumpPanelAt(tester, const Size(1920, 1080));
     final panel = tester.getSize(find.byType(CarLeftPlayerPanel)).width;
     expect(panel / 1920, lessThan(0.32));
@@ -160,7 +157,7 @@ void main() {
     final panel = tester.getSize(find.byType(CarLeftPlayerPanel)).width;
     expect(panel, closeTo(1152, 0.5));
     expect(panel / 3840, closeTo(0.30, 0.01));
-    // 封面仍留白、不顶满（scale 上限 2.2 时 padding 会一起放大）
+
     expect(tester.getSize(find.byType(Artwork)).width, lessThan(panel * 0.82));
     expect(tester.takeException(), isNull);
   });
@@ -203,8 +200,6 @@ void main() {
   });
 
   testWidgets('高分屏叠加系统大字号（1707×960 × textScaler 1.3）不溢出', (tester) async {
-    // 车机分支本身还会乘 1.12，用户又可能在系统里调大字号：封面放大后
-    // 竖向余量变薄，这里把最容易溢出的一档钉住。
     await pumpPanelAt(
       tester,
       const Size(1707, 960),
@@ -220,20 +215,23 @@ void main() {
       tester.getSize(find.byIcon(Icons.favorite_border_rounded)).width,
       closeTo(34, 0.5),
     );
-    expect(tester.getSize(find.byIcon(Icons.pause_rounded)).width, closeTo(40, 0.5));
+    expect(
+      tester.getSize(find.byIcon(Icons.pause_rounded)).width,
+      closeTo(40, 0.5),
+    );
 
-    // scale 2.0：爱心 68、播放图标 80，而不是被旧的 44/76 天花板卡住。
     await pumpPanelAt(tester, const Size(2560, 1440));
     expect(
       tester.getSize(find.byIcon(Icons.favorite_border_rounded)).width,
       closeTo(68, 0.5),
     );
-    expect(tester.getSize(find.byIcon(Icons.pause_rounded)).width, closeTo(80, 0.5));
+    expect(
+      tester.getSize(find.byIcon(Icons.pause_rounded)).width,
+      closeTo(80, 0.5),
+    );
   });
 
   testWidgets('原生 2560×1440（dpr=1）+ 系统大字号不溢出', (tester) async {
-    // issue #24 用户的设备可能就是原生 2560×1440（dpr=1）：面板 768、
-    // 封面 576、scale 2.0，是这次改动里面板最大的一档，必须钉住不溢出。
     await pumpPanelAt(tester, const Size(2560, 1440));
     expect(tester.takeException(), isNull);
     expect(tester.getSize(find.byType(Artwork)).width, greaterThan(500));

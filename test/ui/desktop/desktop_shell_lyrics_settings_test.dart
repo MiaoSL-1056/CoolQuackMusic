@@ -27,15 +27,13 @@ class _FakeMusicApi implements MusicApi {
     int page = 1,
     int pageSize = 30,
     bool fetchAll = false,
-  }) async =>
-      const [];
+  }) async => const [];
 
   @override
   Future<List<PlaylistSummary>> recommendedPlaylists({
     int categoryId = 0,
     int page = 1,
-  }) async =>
-      const [];
+  }) async => const [];
 
   @override
   Future<List<Song>> topSongs({int type = 21608, int page = 1}) async =>
@@ -48,8 +46,7 @@ class _FakeMusicApi implements MusicApi {
   Future<List<RankCategory>> rankList({int withSong = 0}) async => const [];
 
   @override
-  Future<List<Song>> newSongs({int rankId = 0, int page = 1}) async =>
-      const [];
+  Future<List<Song>> newSongs({int rankId = 0, int page = 1}) async => const [];
 
   @override
   Future<List<FmClassGroup>> fmClassGroups() async => const [];
@@ -61,8 +58,7 @@ class _FakeMusicApi implements MusicApi {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _FakePlayerController extends ChangeNotifier
-    implements PlayerController {
+class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
   bool isPersonalFmActive = false;
 
@@ -73,8 +69,9 @@ class _FakePlayerController extends ChangeNotifier
   Future<bool> startPersonalFm({List<Song>? initialSongs}) async => false;
 
   @override
-  final ValueNotifier<bool> openLyricsSettingsRequest =
-      ValueNotifier<bool>(false);
+  final ValueNotifier<bool> openLyricsSettingsRequest = ValueNotifier<bool>(
+    false,
+  );
 
   @override
   DesktopLyricsSettings desktopLyricsSettings = const DesktopLyricsSettings();
@@ -148,8 +145,9 @@ class _FakePlayerController extends ChangeNotifier
   Duration? sleepTimerRemaining;
 
   @override
-  final ValueNotifier<Duration> positionListenable =
-      ValueNotifier(Duration.zero);
+  final ValueNotifier<Duration> positionListenable = ValueNotifier(
+    Duration.zero,
+  );
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -182,8 +180,7 @@ class _FakeCache implements CacheService {
     String key, {
     required T Function(Map<String, dynamic> json) decode,
     Duration ttl = const Duration(hours: 24),
-  }) async =>
-      null;
+  }) async => null;
 
   @override
   Future<void> write(String key, Map<String, dynamic> payload) async {}
@@ -239,7 +236,8 @@ void main() {
           downloads: _FakeDownloadController(),
           theme: ThemeController(),
           localMusic: _FakeLocalMusicController(),
-          windowRestorer: customWindowRestorer ??
+          windowRestorer:
+              customWindowRestorer ??
               () async {
                 windowRestorerCalls++;
               },
@@ -257,13 +255,12 @@ void main() {
       expect(find.byType(DesktopLyricsSettingsPage), findsNothing);
       expect(windowRestorerCalls, 0);
 
-      // Trigger request
       player.openLyricsSettingsRequest.value = true;
       await tester.pumpAndSettle();
 
       expect(windowRestorerCalls, 1);
       expect(find.byType(DesktopLyricsSettingsPage), findsOneWidget);
-      // Sidebar should still be present in the shell
+
       expect(find.text('推荐'), findsWidgets);
     },
   );
@@ -279,7 +276,6 @@ void main() {
       expect(windowRestorerCalls, 1);
       expect(find.byType(DesktopLyricsSettingsPage), findsOneWidget);
 
-      // Fire request again
       player.openLyricsSettingsRequest.value = false;
       player.openLyricsSettingsRequest.value = true;
       await tester.pumpAndSettle();
@@ -294,54 +290,51 @@ void main() {
   ) async {
     await pumpShell(tester);
 
-    // Replace shell with an empty widget to trigger dispose
     await tester.pumpWidget(const MaterialApp(home: SizedBox()));
     await tester.pumpAndSettle();
 
     final callsBefore = windowRestorerCalls;
-    // Toggling request should not trigger windowRestorer or throw
+
     player.openLyricsSettingsRequest.value = true;
     await tester.pumpAndSettle();
 
     expect(windowRestorerCalls, callsBefore);
   });
 
-  testWidgets('didUpdateWidget correctly updates openLyricsSettingsRequest listener', (
-    tester,
-  ) async {
-    final player1 = _FakePlayerController();
-    final player2 = _FakePlayerController();
+  testWidgets(
+    'didUpdateWidget correctly updates openLyricsSettingsRequest listener',
+    (tester) async {
+      final player1 = _FakePlayerController();
+      final player2 = _FakePlayerController();
 
-    await pumpShell(tester, customPlayer: player1);
+      await pumpShell(tester, customPlayer: player1);
 
-    // Rebuild DesktopShell with player2
-    await tester.pumpWidget(
-      MaterialApp(
-        home: DesktopShell(
-          api: _FakeMusicApi(),
-          auth: _FakeAuthController(),
-          player: player2,
-          cache: _FakeCache(),
-          downloads: _FakeDownloadController(),
-          theme: ThemeController(),
-          localMusic: _FakeLocalMusicController(),
-          windowRestorer: () async {
-            windowRestorerCalls++;
-          },
+      await tester.pumpWidget(
+        MaterialApp(
+          home: DesktopShell(
+            api: _FakeMusicApi(),
+            auth: _FakeAuthController(),
+            player: player2,
+            cache: _FakeCache(),
+            downloads: _FakeDownloadController(),
+            theme: ThemeController(),
+            localMusic: _FakeLocalMusicController(),
+            windowRestorer: () async {
+              windowRestorerCalls++;
+            },
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    // Triggering player1 should do nothing
-    player1.openLyricsSettingsRequest.value = true;
-    await tester.pumpAndSettle();
-    expect(windowRestorerCalls, 0);
+      player1.openLyricsSettingsRequest.value = true;
+      await tester.pumpAndSettle();
+      expect(windowRestorerCalls, 0);
 
-    // Triggering player2 should open settings
-    player2.openLyricsSettingsRequest.value = true;
-    await tester.pumpAndSettle();
-    expect(windowRestorerCalls, 1);
-    expect(find.byType(DesktopLyricsSettingsPage), findsOneWidget);
-  });
+      player2.openLyricsSettingsRequest.value = true;
+      await tester.pumpAndSettle();
+      expect(windowRestorerCalls, 1);
+      expect(find.byType(DesktopLyricsSettingsPage), findsOneWidget);
+    },
+  );
 }

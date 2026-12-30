@@ -1,12 +1,3 @@
-// 车载蓝牙歌词广播（issue #22）的控制器接线：
-//   1. 行变化广播携带当前行与整首 LRC（fullLyric），车机端按 position 自行
-//      滚动高亮需要全量时间轴；只发单行纯文本时车机端滚不动且易解析乱码；
-//   2. 同一歌词行内按 [_kBluetoothLyricHeartbeat] 节流补发位置心跳，
-//      position 随进度推进；暂停/无歌词时不发；
-//   3. 切歌清零蓝牙行缓存：新歌首句广播不得被上一首的索引 dedup 吞掉。
-//
-// 测试用 Fake AudioPlayer + Fake MusicAudioHandler + Mock MethodChannel，
-// 禁止创建真实 AudioPlayer（参照 player_media_session_lyric_test.dart）。
 import 'dart:async';
 import 'dart:convert';
 
@@ -67,8 +58,6 @@ class _FakeAudioPlayer extends Fake implements AudioPlayer {
   bool get playing => false;
 
   @override
-  // 模拟「音源已装载」的播放中引擎：idle 会让控制器把 position 回调当成
-  // 空载 0 丢弃（issue #38 的 _shouldAdoptEnginePosition）。
   ProcessingState get processingState => ProcessingState.ready;
 
   @override
@@ -132,8 +121,8 @@ class _RecordingAudioHandler extends Fake implements MusicAudioHandler {
     required Song song,
     required String url,
     required List<Song> queueSongs,
-    required int queueIndex,    Map<String, String>? headers,
-
+    required int queueIndex,
+    Map<String, String>? headers,
   }) async {}
 
   @override
@@ -159,7 +148,10 @@ class _MockMusicApi extends Fake implements MusicApi {
     AudioQuality quality = AudioQuality.standard,
     bool hashOnly = false,
   }) async {
-    return PlayUrl(url: 'https://example.com/${song.hash}.mp3', hash: song.hash);
+    return PlayUrl(
+      url: 'https://example.com/${song.hash}.mp3',
+      hash: song.hash,
+    );
   }
 
   @override
@@ -191,7 +183,6 @@ const _lyricsSong2 = [
 
 const _fullLrc1 = '[00:00.00]第一句\n[00:05.00]第二句\n[00:10.00]第三句';
 
-/// 一次蓝牙广播调用的可断言视图。
 class _BtCall {
   _BtCall(this.call);
 
@@ -227,13 +218,11 @@ void main() {
       }
     }
 
-    /// 推进播放进度：位置流回调 → 平滑位置/歌词行落定 → 各歌词通道同步。
     Future<void> emitPosition(Duration value) async {
       fakeAudioPlayer.emitPosition(value);
       await settle();
     }
 
-    /// 让当前歌进入「播放中 + 有歌词」的常规状态。
     void preparePlayingSong({Song? song, List<LyricLine> lyrics = _lyrics}) {
       controller.currentSong = song ?? _song(1);
       controller.lyrics = lyrics;
@@ -247,8 +236,7 @@ void main() {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       debugDesktopFormFactorOverride = false;
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
-      // 广播记录是 group 级共享 list，必须逐用例清空，否则上一个用例的
-      // 广播会串进下一个用例的断言（隔离性问题，不是产品行为）。
+
       btCalls.clear();
       fakeAudioPlayer = _FakeAudioPlayer();
       handler = _RecordingAudioHandler(fakeAudioPlayer);
@@ -256,9 +244,9 @@ void main() {
       controller = PlayerController(api, handler);
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(_btChannel, (call) async {
-        btCalls.add(_BtCall(call));
-        return null;
-      });
+            btCalls.add(_BtCall(call));
+            return null;
+          });
     });
 
     tearDown(() async {
@@ -294,12 +282,10 @@ void main() {
       await controller.setBluetoothLyricsEnabled(true);
       expect(metas(), hasLength(1), reason: '开关 force 首行');
 
-      // 同一行内、节流窗口内：不得重复广播。
       fakeNow = fakeNow.add(const Duration(milliseconds: 500));
       await emitPosition(const Duration(milliseconds: 200));
       expect(metas(), hasLength(1), reason: '行内心跳被节流');
 
-      // 跨过节流窗口：补发心跳，带前进的 position 与整首 LRC。
       fakeNow = fakeNow.add(const Duration(milliseconds: 700));
       await emitPosition(const Duration(milliseconds: 300));
       expect(metas(), hasLength(2), reason: '节流窗口到期补发心跳');
@@ -319,7 +305,6 @@ void main() {
       await emitPosition(const Duration(seconds: 5, milliseconds: 200));
       expect(metas(), hasLength(2), reason: '开关首行 + 换行');
 
-      // 暂停：行未变 → 只发播放态广播，不重发歌词行。
       controller.isPlaying = false;
       fakeNow = fakeNow.add(const Duration(milliseconds: 1100));
       await emitPosition(const Duration(seconds: 6));
@@ -334,7 +319,6 @@ void main() {
       await emitPosition(const Duration(seconds: 7));
       expect(metas(), hasLength(2), reason: '暂停期间心跳不得发送');
 
-      // 恢复播放：心跳窗口已过，补推当前行让车机端重新对齐。
       controller.isPlaying = true;
       fakeNow = fakeNow.add(const Duration(seconds: 1));
       await emitPosition(const Duration(seconds: 6, milliseconds: 100));
@@ -360,7 +344,6 @@ void main() {
       expect(metas(), hasLength(1));
       expect(metas().last.lyric, '第一句');
 
-      // 切到第二首：playSong 同步清零蓝牙行缓存，loadLyrics 异步换新歌词。
       await controller.playSong(_song(2), queue: [_song(2)]);
       await emitPosition(const Duration(milliseconds: 300));
       await emitPosition(Duration.zero);
@@ -383,9 +366,9 @@ void main() {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(_btChannel, (call) async {
-        calls.add(call);
-        return null;
-      });
+            calls.add(call);
+            return null;
+          });
     });
 
     tearDown(() {
@@ -394,8 +377,8 @@ void main() {
       debugDefaultTargetPlatformOverride = null;
     });
 
-    Future<void> send(String? fullLyric) => BluetoothLyricsService()
-        .broadcastMetaChanged(
+    Future<void> send(String? fullLyric) =>
+        BluetoothLyricsService().broadcastMetaChanged(
           title: '歌名',
           artist: '歌手',
           lyric: '当前行',
@@ -441,7 +424,6 @@ void main() {
     });
 
     test('诊断日志截断不切断代理对（emoji 歌词不会让日志编码抛错）', () {
-      // 日志落盘走 UTF-8：孤立的高位代理会直接抛错，必须按整字符截断。
       final clipped = BluetoothLyricsService.clip('😀' * 20, 5);
       expect(clipped, '😀😀');
       expect(() => utf8.encode(clipped), returnsNormally);

@@ -1,5 +1,3 @@
-// 「歌词动效」选择弹层（issue #26）：移动端底部弹层展示两套样式，
-// 选中后把枚举回传给调用方（落盘由 PlayerController 负责）。
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/models/music_models.dart';
@@ -76,7 +74,8 @@ void main() {
     expect(result, LyricMotionStyle.depth);
   });
 
-  testWidgets('选中项显示勾选标记', (tester) async {    await tester.pumpWidget(
+  testWidgets('选中项显示勾选标记', (tester) async {
+    await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: Builder(

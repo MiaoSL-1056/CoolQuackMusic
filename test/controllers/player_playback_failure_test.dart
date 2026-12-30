@@ -23,10 +23,8 @@ class _FakeAudioPlayer extends Fake implements AudioPlayer {
   bool _playing = false;
   final ProcessingState _processingState = ProcessingState.idle;
 
-  /// 记录 setVolume 调用（P0-2 切歌静音/还原的观测点）。
   final volumeCalls = <double>[];
 
-  /// 与 handler.callLogs 共享时序（验证「静音早于 loadSong」）。
   void Function(double volume)? onVolume;
 
   @override
@@ -129,8 +127,8 @@ class _RecordingAudioHandler extends Fake implements MusicAudioHandler {
     required Song song,
     required String url,
     required List<Song> queueSongs,
-    required int queueIndex,    Map<String, String>? headers,
-
+    required int queueIndex,
+    Map<String, String>? headers,
   }) async {
     callLogs.add('loadSong:${song.hash}');
     final error = loadError;
@@ -179,19 +177,14 @@ class _MockMusicApi extends Fake implements MusicApi {
   Object? songUrlError;
   bool returnEmptyUrl = false;
 
-  /// 按 hash 指定「解析成功但没有地址」（版权下架/需购买专辑，issue #25）。
   final emptyUrlHashes = <String>{};
 
-  /// 按 hash 指定「解析抛错」（模拟网络/服务端异常，非确定性失败）。
   final errorUrlHashes = <String, Object>{};
 
-  /// 按 hash 指定「首次解析要求 VIP、领取后重试仍无地址」（需购买专辑）。
   final vipThenEmptyHashes = <String>{};
 
-  /// 按 hash 指定「每次解析都要求 VIP」（领了也不给，模拟档位不覆盖）。
   final vipAlwaysHashes = <String>{};
 
-  /// 每首歌的地址解析请求次数：用于验证确定性无音源不再走 2s 重试。
   final songUrlCallsByHash = <String, int>{};
 
   @override
@@ -218,7 +211,10 @@ class _MockMusicApi extends Fake implements MusicApi {
     if (returnEmptyUrl || emptyUrlHashes.contains(song.hash)) {
       return PlayUrl(url: '', hash: song.hash);
     }
-    return PlayUrl(url: 'https://example.com/${song.hash}.mp3', hash: song.hash);
+    return PlayUrl(
+      url: 'https://example.com/${song.hash}.mp3',
+      hash: song.hash,
+    );
   }
 
   @override
@@ -275,25 +271,20 @@ void main() {
       final song2Hash = song2.hash;
       controller.queue = [song1, song2];
 
-      // 先起播第一首歌
       await controller.playSong(song1);
       await tester.pump();
       expect(controller.isPlaying, isTrue);
       expect(handler.playCallCount, 1);
 
-      // 清空调用日志，准备观察切歌（volume 与 handler 调用共用一条时序日志）
       handler.callLogs.clear();
       handler.pauseCallCount = 0;
       fakeAudioPlayer.volumeCalls.clear();
-      fakeAudioPlayer.onVolume = (volume) => handler.callLogs.add('volume:$volume');
+      fakeAudioPlayer.onVolume = (volume) =>
+          handler.callLogs.add('volume:$volume');
 
-      // 切换到第二首歌
       await controller.playSong(song2);
       await tester.pump();
 
-      // P0-2 新语义：切歌不再 pause（pause 会让系统释放 WakeLock/撤销
-      // AudioFocus，黑屏后台自动切歌后下一曲起播不回来）；
-      // 改为先把旧音频音量压到 0.0，新音源加载完成后再还原用户音量。
       expect(
         handler.pauseCallCount,
         0,
@@ -330,7 +321,6 @@ void main() {
       final song2 = _song(2, duration: const Duration(seconds: 240));
       controller.queue = [song1, song2];
 
-      // 模拟旧歌正在播放中，且进度非零
       await controller.playSong(song1);
       await tester.pump();
       controller.position = const Duration(seconds: 50);
@@ -338,14 +328,12 @@ void main() {
       expect(controller.position, const Duration(seconds: 50));
 
       handler.pauseCallCount = 0;
-      // 设置解析失败
+
       api.songUrlError = Exception('网络异常无法获取音源');
 
-      // 切换到不可播歌曲（isRetry: true 走最终失败路径）
       await controller.playSong(song2, isRetry: true);
       await tester.pump();
 
-      // 验证旧音频被暂停、状态重置
       expect(handler.pauseCallCount, greaterThanOrEqualTo(1));
       expect(controller.isPlaying, isFalse);
       expect(controller.position, Duration.zero);
@@ -364,7 +352,6 @@ void main() {
       final song = _song(1, duration: const Duration(seconds: 190));
       controller.queue = [song];
 
-      // 模拟处于播放状态且进度非零
       await controller.playSong(song);
       await tester.pump();
       controller.position = const Duration(seconds: 30);
@@ -388,7 +375,9 @@ void main() {
       await cleanUpToastAndSettle(tester);
     });
 
-    testWidgets('音频引擎加载失败 (loadSong 异常) 时重置进度、停止播放、显示 Toast.error', (tester) async {
+    testWidgets('音频引擎加载失败 (loadSong 异常) 时重置进度、停止播放、显示 Toast.error', (
+      tester,
+    ) async {
       await pumpToastHost(tester);
 
       final song = _song(1, duration: const Duration(seconds: 210));
@@ -424,7 +413,6 @@ void main() {
       controller.queue = [song];
       handler.loadError = Exception('Single song failed');
 
-      // 失败 3 次达到阈值
       await controller.playSong(song, isRetry: true);
       await tester.pump();
       await controller.playSong(song, isRetry: true);
@@ -433,7 +421,7 @@ void main() {
       await tester.pump();
 
       expect(find.text('《${song.title}》暂无可播放音源'), findsOneWidget);
-      // 友好 Toast 同时记录在公开字段里：页面层据此避免重复弹原始异常。
+
       expect(controller.lastPlaybackFailureToast, contains('暂无可播放音源'));
 
       controller.dispose();
@@ -444,12 +432,10 @@ void main() {
     testWidgets('连续多次失败达上限后显示停止播放 Toast.error', (tester) async {
       await pumpToastHost(tester);
 
-      // 2 首队列，上限 min(2, 5) = 2
       final songs = [_song(1), _song(2)];
       controller.queue = songs;
       handler.loadError = Exception('Source failure');
 
-      // 触发第 1 首失败 3 次达到跳歌阈值
       await controller.playSong(songs[0], isRetry: true);
       await tester.pump();
       await controller.playSong(songs[0], isRetry: true);
@@ -457,17 +443,12 @@ void main() {
       await controller.playSong(songs[0], isRetry: true);
       await tester.pump();
 
-      // 跑完级联自动跳过
       for (var i = 0; i < 15; i++) {
         await tester.pump(const Duration(milliseconds: 50));
       }
 
-      // 验证提示连续多首播放失败已停止播放
       expect(find.text('连续多首歌曲播放失败，已停止播放'), findsOneWidget);
-      expect(
-        controller.lastPlaybackFailureToast,
-        '连续多首歌曲播放失败，已停止播放',
-      );
+      expect(controller.lastPlaybackFailureToast, '连续多首歌曲播放失败，已停止播放');
 
       controller.dispose();
       fakeAudioPlayer.disposeStreams();
@@ -481,14 +462,11 @@ void main() {
       controller.queue = [song];
       handler.loadError = Exception('Single song failed');
 
-      // 先失败一次：控制器应记录刚弹过的友好提示（errorMessage 仍是原始异常）。
       await controller.playSong(song, isRetry: true);
       await tester.pump();
       expect(controller.errorMessage, isNotNull);
       expect(controller.lastPlaybackFailureToast, contains('暂无可播放音源'));
 
-      // 同一首恢复可播：新一轮 playSong 起播时必须清空上一轮的记录，
-      // 否则页面会把上一轮的友好提示误当成这一轮的失败去重依据。
       handler.loadError = null;
       await controller.playSong(song);
       await tester.pump();
@@ -501,28 +479,19 @@ void main() {
       await cleanUpToastAndSettle(tester);
     });
 
-    // ---- issue #25：收藏列表里无音源的歌要能自动跳过 ----
-    //
-    // 旧实现的自动跳过门槛是「连续失败 3 次」，而任一首成功起播都会把
-    // streak 清零；收藏里零散的无音源歌夹在能播的歌之间，永远等不到第 3 次，
-    // 只能停在该曲错误态、由用户手动点下一首。
-
     testWidgets('歌单中间的无音源歌曲自动跳到下一首（issue #25）', (tester) async {
       await pumpToastHost(tester);
 
       final songs = [_song(1), _song(2), _song(3)];
       controller.queue = songs;
 
-      // 第一首正常起播（把 streak 归零，模拟「夹在正常歌之间」）
       await controller.playSong(songs[0]);
       await tester.pump();
       expect(controller.isPlaying, isTrue);
 
-      // 第二首解析成功但没有地址（版权下架/需购买专辑）
       api.emptyUrlHashes.add(songs[1].hash);
       api.songUrlCallsByHash.clear();
 
-      // 自然播完进入第二首
       await controller.playSong(songs[1]);
       for (var i = 0; i < 5; i++) {
         await tester.pump(const Duration(milliseconds: 20));
@@ -564,7 +533,6 @@ void main() {
       final next = _song(3);
       controller.queue = [normal, removed, next];
 
-      // 第一首正常起播，把 streak 归零
       await controller.playSong(normal);
       await tester.pump();
       expect(controller.isPlaying, isTrue);
@@ -623,13 +591,13 @@ void main() {
 
       final songs = [_song(1), _song(2), _song(3), _song(4)];
       controller.queue = songs;
-      // 前两首确定性无音源：连续跳过两次
+
       api.emptyUrlHashes.addAll([songs[0].hash, songs[1].hash]);
-      // 第三首是网络异常（「可能只是暂时不行」），不该被前两首的跳过带进阈值
+
       api.errorUrlHashes[songs[2].hash] = Exception('连接超时');
 
       await controller.playSong(songs[0]);
-      // 级联跳到第三首；第三首首次失败后还有一次 2s 自动重试
+
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 50));
       }
@@ -658,7 +626,7 @@ void main() {
 
       final songs = [_song(1), _song(2)];
       controller.queue = songs;
-      // 首次解析要求 VIP，领取成功（今日已领）后接口仍然不给地址
+
       api.vipThenEmptyHashes.add(songs[0].hash);
       final claim = _FakeVipClaim();
       controller.vipClaim = claim;
@@ -773,8 +741,7 @@ void main() {
       api.emptyUrlHashes.add(songs[0].hash);
 
       final resumed = await controller.resumePlayback();
-      // resumePlayback 失败后自己会推进到下一首；控制器排的无音源跳过
-      // 延迟一拍触发，此刻当前歌已换人，必须放弃——否则会连跳两首。
+
       for (var i = 0; i < 6; i++) {
         await tester.pump(const Duration(milliseconds: 20));
       }

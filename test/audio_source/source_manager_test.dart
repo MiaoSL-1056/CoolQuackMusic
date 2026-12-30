@@ -3,7 +3,6 @@ import 'package:shiyin_music/audio_source/adapter/audio_source_adapter.dart';
 import 'package:shiyin_music/audio_source/manager/source_manager.dart';
 import 'package:shiyin_music/audio_source/models.dart';
 
-/// 可控的假音源：可指定返回结果、延迟、失败。
 class _FakeSource implements AudioSourceAdapter {
   _FakeSource({
     required this.sourceId,
@@ -84,10 +83,10 @@ void main() {
 
   group('SourceManager.aggregateSearch', () {
     setUp(() {
-    SourceManager.instance.resetForTest();
-    // 聚合与回退测试需要「其他音乐源」开启。
-    SourceManager.instance.setOtherSourcesEnabled(true);
-  });
+      SourceManager.instance.resetForTest();
+
+      SourceManager.instance.setOtherSourcesEnabled(true);
+    });
 
     test('跨源去重：同歌保留主源', () async {
       final primary = _FakeSource(
@@ -104,12 +103,14 @@ void main() {
         ..register(primary)
         ..register(bili);
       final groups = await SourceManager.instance.aggregateSearch('晴天');
-      final primaryGroup =
-          groups.firstWhere((g) => g.sourceId == SourceId.primary);
-      final biliGroup =
-          groups.firstWhere((g) => g.sourceId == SourceId.bilibili);
+      final primaryGroup = groups.firstWhere(
+        (g) => g.sourceId == SourceId.primary,
+      );
+      final biliGroup = groups.firstWhere(
+        (g) => g.sourceId == SourceId.bilibili,
+      );
       expect(primaryGroup.items.length, 1);
-      // B 站同名结果被去重掉。
+
       expect(biliGroup.items, isEmpty);
     });
 
@@ -128,14 +129,8 @@ void main() {
         ..register(broken)
         ..register(ok);
       final groups = await SourceManager.instance.aggregateSearch('歌');
-      expect(
-        groups.firstWhere((g) => g.sourceId == 'broken').failed,
-        isTrue,
-      );
-      expect(
-        groups.firstWhere((g) => g.sourceId == 'ok').items.length,
-        1,
-      );
+      expect(groups.firstWhere((g) => g.sourceId == 'broken').failed, isTrue);
+      expect(groups.firstWhere((g) => g.sourceId == 'ok').items.length, 1);
     });
 
     test('禁用的源不参与聚合', () async {
@@ -152,10 +147,10 @@ void main() {
 
   group('SourceManager.resolvePlayback', () {
     setUp(() {
-    SourceManager.instance.resetForTest();
-    // 聚合与回退测试需要「其他音乐源」开启。
-    SourceManager.instance.setOtherSourcesEnabled(true);
-  });
+      SourceManager.instance.resetForTest();
+
+      SourceManager.instance.setOtherSourcesEnabled(true);
+    });
 
     test('原源可用时不走回退', () async {
       final src = _FakeSource(
@@ -208,7 +203,7 @@ void main() {
         results: [_song('b1', '歌', '手', 'backup')],
         mediaUrl: 'https://backup/media.m4a',
       );
-      // 这里只验证适配器契约：失败抛异常、成功给 url。
+
       final song = _song('x', '歌', '手', 'broken');
       await expectLater(
         broken.resolveMediaUrl(song),

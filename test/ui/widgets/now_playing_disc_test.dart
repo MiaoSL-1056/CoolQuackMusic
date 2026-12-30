@@ -1,7 +1,3 @@
-// - 视觉：58 盘体 / 46 外环 / 38 旋转封面，无文字；
-// - 性能：明确不允许 BackdropFilter（车机/低端机零离屏合成红线）；
-// - 动画：仅「播放中 + 前台」旋转，暂停立即停；进度环只随 positionListenable 更新；
-// - 首页底栏 CenterDisc 复用同一实现（旋转封面 + 环形进度）。
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/controllers/auth_controller.dart';
@@ -45,8 +41,9 @@ class _FakePlayerController extends ChangeNotifier implements PlayerController {
   String? errorMessage;
 
   @override
-  final ValueNotifier<Duration> positionListenable =
-      ValueNotifier(const Duration(seconds: 60));
+  final ValueNotifier<Duration> positionListenable = ValueNotifier(
+    const Duration(seconds: 60),
+  );
 
   @override
   Future<void> togglePlay() async {
@@ -66,18 +63,13 @@ class _FakeAuthController extends ChangeNotifier implements AuthController {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-const _song = Song(
-  id: 'song_1',
-  title: '测试歌曲',
-  artist: '测试歌手',
-  hash: 'hash_1',
-);
+const _song = Song(id: 'song_1', title: '测试歌曲', artist: '测试歌手', hash: 'hash_1');
 
 Widget _wrap(Widget child) => MaterialApp(
-      home: Scaffold(
-        body: Align(alignment: Alignment.bottomCenter, child: child),
-      ),
-    );
+  home: Scaffold(
+    body: Align(alignment: Alignment.bottomCenter, child: child),
+  ),
+);
 
 double _turns(WidgetTester tester) => tester
     .widget<RotationTransition>(find.byType(RotationTransition).first)
@@ -85,8 +77,7 @@ double _turns(WidgetTester tester) => tester
     .value;
 
 void main() {
-  testWidgets('悬浮唱片：64/64/50 几何、无文字、液态玻璃，进度环随进度刷新',
-      (tester) async {
+  testWidgets('悬浮唱片：64/64/50 几何、无文字、液态玻璃，进度环随进度刷新', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -102,13 +93,11 @@ void main() {
     final artwork = tester.widget<Artwork>(find.byType(Artwork).first);
     expect(artwork.size, 50);
 
-    // 液态玻璃盘：小面积 BackdropFilter。
     expect(find.byType(BackdropFilter), findsOneWidget);
-    // 纯圆盘形态：不再有歌名/歌手文字。
+
     expect(find.byType(MarqueeText), findsNothing);
     expect(find.text('测试歌手'), findsNothing);
 
-    // 进度环值 = position / duration（60/120 → 0.5）。
     final ring = tester.widget<CircularProgressIndicator>(
       find.byType(CircularProgressIndicator).first,
     );
@@ -137,7 +126,6 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     expect(_turns(tester), pausedAt);
 
-    // 恢复播放后继续转。
     player.isPlaying = true;
     player.notifyListeners();
     await tester.pump();
@@ -192,11 +180,7 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: Center(
-            child: M3DiscWithProgress(
-              player: player,
-              onTap: () {},
-              size: 64,
-            ),
+            child: M3DiscWithProgress(player: player, onTap: () {}, size: 64),
           ),
         ),
       ),

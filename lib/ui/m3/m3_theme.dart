@@ -6,22 +6,9 @@ import '../theme/squircle.dart';
 
 import 'm3_tokens.dart';
 
-/// 仓库统一 M3 主题构造入口。
-///
-/// 与旧 `AppTheme` 的区别（也是「不能只换主题色」的部分）：
-/// - 颜色不再手写 surface 十六进制：6 级 surface container 全部由
-///   种子色的 tonal palette 生成（见 [MonetColor]），亮/暗两套自动一致；
-/// - 形状全部来自 [M3Shape] 比例尺，组件不允许各自写圆角；
-/// - 状态层（hover/focus/pressed）与 ripple 统一由 [M3Interaction] 接管；
-/// - 组件主题按 M3 spec 的默认值显式声明，避免框架/宿主差异导致「看起来
-///   不像 M3」。
 abstract final class M3Theme {
   const M3Theme._();
 
-  /// 构造一套 M3 ThemeData。
-  ///
-  /// [scheme] 由 Monet 取色的种子色生成（亮/暗各自一份）；
-  /// [desktop] 为真时追加桌面形态的鼠标指针语义（与旧版行为对齐）。
   static ThemeData build(
     ColorScheme scheme, {
     required bool desktop,
@@ -40,8 +27,7 @@ abstract final class M3Theme {
       scaffoldBackgroundColor: scheme.surface,
       canvasColor: scheme.surface,
       splashFactory: InkSparkle.constantTurbulenceSeedSplashFactory,
-      // Material 3 中「点击后整片底色闪一下」的 highlight 关掉：
-      // 点击反馈全部交给 ripple + pressed state layer。
+
       highlightColor: Colors.transparent,
       hoverColor: scheme.onSurface.withValues(alpha: M3State.hover),
       focusColor: scheme.onSurface.withValues(alpha: M3State.focus),
@@ -115,14 +101,18 @@ abstract final class M3Theme {
         side: BorderSide(color: scheme.outlineVariant),
         backgroundColor: M3Surface.container(scheme),
         selectedColor: scheme.secondaryContainer,
-        labelStyle: textTheme.labelLarge?.copyWith(color: scheme.onSurfaceVariant),
-        secondaryLabelStyle: textTheme.labelLarge?.copyWith(color: scheme.onSecondaryContainer),
+        labelStyle: textTheme.labelLarge?.copyWith(
+          color: scheme.onSurfaceVariant,
+        ),
+        secondaryLabelStyle: textTheme.labelLarge?.copyWith(
+          color: scheme.onSecondaryContainer,
+        ),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: M3Surface.elevated(scheme),
-        // M3 搜索栏量级：输入框用 full 档（胶囊）。
+
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(24),
           borderSide: BorderSide.none,
@@ -170,7 +160,9 @@ abstract final class M3Theme {
           final selected = states.contains(WidgetState.selected);
           return IconThemeData(
             size: 24,
-            color: selected ? scheme.onSecondaryContainer : scheme.onSurfaceVariant,
+            color: selected
+                ? scheme.onSecondaryContainer
+                : scheme.onSurfaceVariant,
           );
         }),
       ),
@@ -198,7 +190,9 @@ abstract final class M3Theme {
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return textTheme.labelLarge?.copyWith(
-            color: selected ? scheme.onSecondaryContainer : scheme.onSurfaceVariant,
+            color: selected
+                ? scheme.onSecondaryContainer
+                : scheme.onSurfaceVariant,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
           );
         }),
@@ -206,7 +200,9 @@ abstract final class M3Theme {
       listTileTheme: ListTileThemeData(
         shape: const RoundedSuperellipseBorder(borderRadius: M3Shape.card),
         titleTextStyle: textTheme.bodyLarge?.copyWith(color: scheme.onSurface),
-        subtitleTextStyle: textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+        subtitleTextStyle: textTheme.bodyMedium?.copyWith(
+          color: scheme.onSurfaceVariant,
+        ),
         iconColor: scheme.onSurfaceVariant,
         minVerticalPadding: 10,
       ),
@@ -251,7 +247,9 @@ abstract final class M3Theme {
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: scheme.inverseSurface,
-        contentTextStyle: textTheme.bodyMedium?.copyWith(color: scheme.onInverseSurface),
+        contentTextStyle: textTheme.bodyMedium?.copyWith(
+          color: scheme.onInverseSurface,
+        ),
         actionTextColor: scheme.inversePrimary,
         shape: const RoundedSuperellipseBorder(borderRadius: M3Shape.cardSmall),
         elevation: M3Surface.elevationOverlay,
@@ -261,7 +259,9 @@ abstract final class M3Theme {
           color: scheme.inverseSurface,
           borderRadius: BorderRadius.circular(M3Shape.extraSmall),
         ),
-        textStyle: textTheme.bodySmall?.copyWith(color: scheme.onInverseSurface),
+        textStyle: textTheme.bodySmall?.copyWith(
+          color: scheme.onInverseSurface,
+        ),
         waitDuration: const Duration(milliseconds: 500),
       ),
       scrollbarTheme: ScrollbarThemeData(
@@ -282,14 +282,10 @@ abstract final class M3Theme {
           },
         },
       ),
-      extensions: <ThemeExtension<dynamic>>[
-        M3Tint(isDark: isDark),
-      ],
+      extensions: <ThemeExtension<dynamic>>[M3Tint(isDark: isDark)],
     );
   }
 
-  /// M3 state layer：按压/悬停/聚焦都用 onSurface 的低透明度叠加，
-  /// 不再让组件自带「点击整片闪一下」的 highlight。
   static WidgetStateProperty<Color?> _overlay(ColorScheme scheme) {
     return WidgetStateProperty.resolveWith((states) {
       if (states.contains(WidgetState.pressed)) {
@@ -308,25 +304,17 @@ abstract final class M3Theme {
     });
   }
 
-  /// M3 type scale（display/headline/title/body/label 各 3 档，单位 sp）。
-  ///
-  /// 旧代码到处手写 fontSize（503 处），这里给出唯一来源：
-  /// displayLarge 57 / displayMedium 45 / displaySmall 36 /
-  /// headlineLarge 32 / headlineMedium 28 / headlineSmall 24 /
-  /// titleLarge 22 / titleMedium 16 / titleSmall 14 /
-  /// CoolQuack 主题：与 Google M3 区分开的液态玻璃风格。
-  ///
-  /// - 大圆角、无黑框、无硬描边：层级靠半透明色阶与柔和阴影；
-  /// - 半透明表面（卡片/弹窗/底部面板/输入框），配合背景与各处的模糊；
-  /// - 按钮、分段、筛选、开关等统一胶囊/圆形，选中用主题色实底。
   static ThemeData cartoon(ThemeData base) {
     final scheme = base.colorScheme;
     final primary = scheme.primary;
     final isDark = scheme.brightness == Brightness.dark;
-    // SaltUI: subBackground 0x80FFFFFF / 0x18FFFFFF, glass tint 0x4DFFFFFF / 0x3D666666.
+
     final glass = scheme.surfaceContainerLow;
     final glassStrong = scheme.surfaceContainerHigh;
-    final soft = Color.alphaBlend(primary.withValues(alpha: .10), scheme.surface);
+    final soft = Color.alphaBlend(
+      primary.withValues(alpha: .10),
+      scheme.surface,
+    );
     final line = primary.withValues(alpha: .18);
     final white = Colors.white;
     final rMedium = RoundedSuperellipseBorder(
@@ -351,7 +339,7 @@ abstract final class M3Theme {
     return base.copyWith(
       scaffoldBackgroundColor: scheme.surface,
       canvasColor: scheme.surface,
-      // 原字重保留；仅正文行高 1.5，避免换字体后挤成一团。
+
       textTheme: _lineHeightTextTheme(base.textTheme),
       cardTheme: base.cardTheme.copyWith(
         color: glass,
@@ -388,10 +376,10 @@ abstract final class M3Theme {
       ),
       iconButtonTheme: IconButtonThemeData(
         style: ButtonStyle(
-          // Salt Player 风格：图标按钮默认就是一枚液态玻璃圆钮。
           shape: const WidgetStatePropertyAll(CircleBorder()),
           backgroundColor: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.hovered) ||
+            (states) =>
+                states.contains(WidgetState.hovered) ||
                     states.contains(WidgetState.pressed)
                 ? primary.withValues(alpha: .18)
                 : (isDark
@@ -406,14 +394,11 @@ abstract final class M3Theme {
           shape: WidgetStatePropertyAll(rMedium),
           side: const WidgetStatePropertyAll(BorderSide.none),
           backgroundColor: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.selected)
-                ? primary
-                : glassStrong,
+            (states) =>
+                states.contains(WidgetState.selected) ? primary : glassStrong,
           ),
           foregroundColor: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.selected)
-                ? white
-                : primary,
+            (states) => states.contains(WidgetState.selected) ? white : primary,
           ),
           textStyle: const WidgetStatePropertyAll(
             TextStyle(fontWeight: FontWeight.w800),
@@ -421,7 +406,9 @@ abstract final class M3Theme {
         ),
       ),
       chipTheme: base.chipTheme.copyWith(
-        shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(SaltTokens.cornerSmall)),
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(SaltTokens.cornerSmall),
+        ),
         side: BorderSide.none,
         backgroundColor: glass,
         selectedColor: primary,
@@ -446,22 +433,29 @@ abstract final class M3Theme {
         ),
       ),
       dialogTheme: base.dialogTheme.copyWith(
-        shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(SaltTokens.cornerLarge)),
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(SaltTokens.cornerLarge),
+        ),
         backgroundColor: isDark ? SaltTokens.darkPopup : SaltTokens.lightPopup,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
       ),
       bottomSheetTheme: base.bottomSheetTheme.copyWith(
         shape: const RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(SaltTokens.cornerLarge)),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(SaltTokens.cornerLarge),
+          ),
         ),
         backgroundColor: isDark ? SaltTokens.darkPopup : SaltTokens.lightPopup,
-        modalBackgroundColor:
-            isDark ? SaltTokens.darkPopup : SaltTokens.lightPopup,
+        modalBackgroundColor: isDark
+            ? SaltTokens.darkPopup
+            : SaltTokens.lightPopup,
         surfaceTintColor: Colors.transparent,
       ),
       popupMenuTheme: base.popupMenuTheme.copyWith(
-        shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(SaltTokens.cornerMedium)),
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(SaltTokens.cornerMedium),
+        ),
         color: isDark ? SaltTokens.darkPopup : SaltTokens.lightPopup,
         surfaceTintColor: Colors.transparent,
       ),
@@ -484,9 +478,8 @@ abstract final class M3Theme {
       ),
       radioTheme: RadioThemeData(
         fillColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected)
-              ? primary
-              : scheme.outline,
+          (states) =>
+              states.contains(WidgetState.selected) ? primary : scheme.outline,
         ),
       ),
       checkboxTheme: CheckboxThemeData(
@@ -496,7 +489,9 @@ abstract final class M3Theme {
               : Colors.transparent,
         ),
         side: BorderSide(color: primary.withValues(alpha: .45), width: 2),
-        shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(7)),
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(7),
+        ),
       ),
       sliderTheme: base.sliderTheme.copyWith(
         trackHeight: 6,
@@ -521,7 +516,9 @@ abstract final class M3Theme {
       snackBarTheme: base.snackBarTheme.copyWith(
         behavior: SnackBarBehavior.floating,
         backgroundColor: scheme.inverseSurface,
-        shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(SaltTokens.cornerMedium)),
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(SaltTokens.cornerMedium),
+        ),
         elevation: 0,
       ),
       tooltipTheme: base.tooltipTheme.copyWith(
@@ -531,7 +528,7 @@ abstract final class M3Theme {
         ),
       ),
       splashFactory: NoSplash.splashFactory,
-      // Salt Player 风格转场：淡入 + 轻微上浮 + 缩放，而不是 M3 默认的横向滑入。
+
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
           TargetPlatform.android: _CoolPageTransitionsBuilder(),
@@ -544,7 +541,6 @@ abstract final class M3Theme {
     );
   }
 
-  /// 保持原有字重，仅正文行高 1.5。
   static TextTheme _lineHeightTextTheme(TextTheme t) {
     return t.copyWith(
       bodyLarge: t.bodyLarge?.copyWith(height: 1.5),
@@ -553,32 +549,78 @@ abstract final class M3Theme {
     );
   }
 
-  /// bodyLarge 16 / bodyMedium 14 / bodySmall 12 /
-  /// labelLarge 14 / labelMedium 12 / labelSmall 11。
   static TextTheme _textTheme() {
     const w400 = FontWeight.w400;
     const w500 = FontWeight.w500;
     return const TextTheme(
-      displayLarge: TextStyle(fontSize: 57, height: 64 / 57, fontWeight: w400, letterSpacing: -.25),
+      displayLarge: TextStyle(
+        fontSize: 57,
+        height: 64 / 57,
+        fontWeight: w400,
+        letterSpacing: -.25,
+      ),
       displayMedium: TextStyle(fontSize: 45, height: 52 / 45, fontWeight: w400),
       displaySmall: TextStyle(fontSize: 36, height: 44 / 36, fontWeight: w400),
       headlineLarge: TextStyle(fontSize: 32, height: 40 / 32, fontWeight: w400),
-      headlineMedium: TextStyle(fontSize: 28, height: 36 / 28, fontWeight: w400),
+      headlineMedium: TextStyle(
+        fontSize: 28,
+        height: 36 / 28,
+        fontWeight: w400,
+      ),
       headlineSmall: TextStyle(fontSize: 24, height: 32 / 24, fontWeight: w400),
       titleLarge: TextStyle(fontSize: 22, height: 28 / 22, fontWeight: w400),
-      titleMedium: TextStyle(fontSize: 16, height: 24 / 16, fontWeight: w500, letterSpacing: .15),
-      titleSmall: TextStyle(fontSize: 14, height: 20 / 14, fontWeight: w500, letterSpacing: .1),
-      bodyLarge: TextStyle(fontSize: 16, height: 24 / 16, fontWeight: w400, letterSpacing: .5),
-      bodyMedium: TextStyle(fontSize: 14, height: 20 / 14, fontWeight: w400, letterSpacing: .25),
-      bodySmall: TextStyle(fontSize: 12, height: 16 / 12, fontWeight: w400, letterSpacing: .4),
-      labelLarge: TextStyle(fontSize: 14, height: 20 / 14, fontWeight: w500, letterSpacing: .1),
-      labelMedium: TextStyle(fontSize: 12, height: 16 / 12, fontWeight: w500, letterSpacing: .5),
-      labelSmall: TextStyle(fontSize: 11, height: 16 / 11, fontWeight: w500, letterSpacing: .5),
+      titleMedium: TextStyle(
+        fontSize: 16,
+        height: 24 / 16,
+        fontWeight: w500,
+        letterSpacing: .15,
+      ),
+      titleSmall: TextStyle(
+        fontSize: 14,
+        height: 20 / 14,
+        fontWeight: w500,
+        letterSpacing: .1,
+      ),
+      bodyLarge: TextStyle(
+        fontSize: 16,
+        height: 24 / 16,
+        fontWeight: w400,
+        letterSpacing: .5,
+      ),
+      bodyMedium: TextStyle(
+        fontSize: 14,
+        height: 20 / 14,
+        fontWeight: w400,
+        letterSpacing: .25,
+      ),
+      bodySmall: TextStyle(
+        fontSize: 12,
+        height: 16 / 12,
+        fontWeight: w400,
+        letterSpacing: .4,
+      ),
+      labelLarge: TextStyle(
+        fontSize: 14,
+        height: 20 / 14,
+        fontWeight: w500,
+        letterSpacing: .1,
+      ),
+      labelMedium: TextStyle(
+        fontSize: 12,
+        height: 16 / 12,
+        fontWeight: w500,
+        letterSpacing: .5,
+      ),
+      labelSmall: TextStyle(
+        fontSize: 11,
+        height: 16 / 11,
+        fontWeight: w500,
+        letterSpacing: .5,
+      ),
     );
   }
 }
 
-/// 主题扩展：当前亮度是否需要「色调分级」辅助计算（如封面低对比文字）。
 class M3Tint extends ThemeExtension<M3Tint> {
   const M3Tint({required this.isDark});
 
@@ -594,7 +636,6 @@ class M3Tint extends ThemeExtension<M3Tint> {
   }
 }
 
-/// CoolQuack 页面转场：淡入 + 轻微上浮 + 缩放。
 class _CoolPageTransitionsBuilder extends PageTransitionsBuilder {
   const _CoolPageTransitionsBuilder();
 

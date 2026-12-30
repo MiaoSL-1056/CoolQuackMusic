@@ -19,8 +19,6 @@ import 'package:shiyin_music/ui/theme/squircle.dart';
 
 import '../cool/cool_sheet.dart';
 
-/// CoolQuack 登录页配色：跟随应用当前 brightness，白天用浅色胶囊/深色字，
-/// 夜间保持参考图的纯黑背景/深灰胶囊。
 class _CqPalette {
   const _CqPalette({
     required this.background,
@@ -96,14 +94,8 @@ class LoginPage extends StatefulWidget {
   final AuthController auth;
   final MusicApi api;
 
-  /// 根登录页的 CQ 提供「但我并不需要」跳过登录入口；为 null 时不显示。
-  /// MD3 登录页忽略该回调。
   final VoidCallback? onSkipLogin;
 
-  /// 「添加账号」模式：本页由账号切换面板 push 出来（当前账号仍在线）。
-  ///
-  /// 该模式下：页面提供关闭入口；登录成功后（活动 userId 变化）自动 pop 回
-  /// 上一页，由上一页继续后续交互（切换面板已关闭，用户直接看到新账号）。
   final bool isAddAccount;
 
   @override
@@ -127,23 +119,18 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
   bool _qrLoading = false;
   bool _qrExpired = false;
   Timer? _qrPollTimer;
-  // 上一次轮询请求尚未返回时跳过本次 tick，避免弱网下请求堆积
+
   bool _qrPollInFlight = false;
-  // 已扫码等待手机确认：期间不自动轮换二维码（换了 key 会使待确认的
-  // 扫码作废，用户需要重扫）
+
   bool _qrScanned = false;
-  // 二维码自动轮换：固定 30 秒换一张新码（未扫码时）。换码瞬间才有
-  // 加载过渡（“闪”），平时轮询状态不再触发任何重建闪烁。
+
   Timer? _qrRotateTimer;
   static const _qrRotateInterval = Duration(seconds: 30);
 
-  /// 进入本页时的活动账号 id（仅添加账号模式使用）。
   String? _userIdAtEntry;
 
-  /// 自动 pop 只做一次：登录成功后控制器可能连发多次 notify。
   bool _popAfterAddDone = false;
 
-  /// 同账号重登的成功反馈只给一次（控制器会连发 notify）。
   bool _sameAccountToastShown = false;
 
   @override
@@ -151,22 +138,18 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     if (widget.isAddAccount) {
-      // 记录进入时的活动 userId：之后它发生变化即代表新账号登录被采纳。
-      // 用 userId 而不是 session 对象身份——refreshSession 等也会替换对象。
       _userIdAtEntry = widget.auth.session?.userId;
       widget.auth.addListener(_onAuthChangedForPop);
     }
   }
 
-  /// 添加账号模式：新账号登录被采纳后自动返回。
   void _onAuthChangedForPop() {
     if (!widget.isAddAccount || !mounted || _popAfterAddDone) return;
     final current = widget.auth.session;
     if (current == null || !current.isValid) return;
     final currentId = current.userId;
     if (currentId == null || currentId.isEmpty) return;
-    // 同账号重登不自动退：用户可能只是想刷新凭据，可手动关闭本页。
-    // 但要给一次成功反馈，否则点了登录像是没反应。
+
     if (currentId == _userIdAtEntry) {
       if (!_sameAccountToastShown) {
         _sameAccountToastShown = true;
@@ -176,8 +159,7 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
     }
     _popAfterAddDone = true;
     Toast.success('已添加账号');
-    // 只在栈顶是自己时才 pop：否则会关掉压在上面的错误弹窗/账号选择弹层，
-    // 而本页再也不会自动返回（_popAfterAddDone 已置位）。
+
     if (ModalRoute.of(context)?.isCurrent ?? true) {
       Navigator.of(context).pop(true);
     }
@@ -186,8 +168,7 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
-    // 验证码输入框持有焦点时切屏，回来后 IME 连接可能处于半开状态导致
-    // 输入卡死：先失焦、下一帧重新聚焦，强制重建输入连接。
+
     if (state == AppLifecycleState.resumed && _codeFocus.hasFocus) {
       _codeFocus.unfocus();
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -214,8 +195,7 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
 
   Future<void> _showErrorDialog(String message) async {
     if (!mounted || message.trim().isEmpty) return;
-    // 关闭守卫：退出动画期间再点「确定」会把登录页路由顺带 pop 掉；
-    // 在 builder 外持有，防路由重建（键盘 inset 变化）时被重置。
+
     var resolved = false;
     await showDialog<void>(
       context: context,
@@ -236,8 +216,7 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
         final cancelFg = isDark
             ? colorScheme.onSurface
             : const Color(0xFF1A1D24);
-        // 与确认类弹窗同一套壳（18 圆角 + 双药丸），错误详情框保留可选中
-        // 复制；「复制错误信息」不关弹窗（可复制后继续查看），「确定」关闭。
+
         return AppDialogShell(
           maxWidth: 360,
           child: Column(
@@ -406,8 +385,7 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
     if (!mounted || selected == null) {
       return;
     }
-    // 选定账号后的二次登录失败（验证码过期 / 账号不可用等）必须给出反馈，
-    // 否则弹层关闭后用户看不到任何结果。对齐上游行为。
+
     try {
       final result = await widget.auth.login(
         mobile,
@@ -421,8 +399,6 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
         return;
       }
       if (result?.requiresUserSelection == true) {
-        // 选了账号仍要求再选：本次验证码多半已失效 / 所选账号不可用。
-        // 不能静默返回，否则用户没有任何反馈。
         _showErrorDialog('账号选择未生效，请重新获取验证码后再试');
       }
     } catch (e) {
@@ -462,8 +438,6 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
     }
   }
 
-  /// 30 秒自动换码：到期时未扫码则拉新码（连同轮询一起重启）；已扫码
-  /// 等待确认 / 已过期（等用户手动点刷新）则跳过。
   void _startQrRotateTimer() {
     _qrRotateTimer?.cancel();
     _qrRotateTimer = Timer(_qrRotateInterval, () {
@@ -475,7 +449,6 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
   void _startQrPolling(String key) {
     _qrPollTimer?.cancel();
     _qrPollTimer = Timer.periodic(const Duration(seconds: 2), (_) async {
-      // 上一次检查还在进行中，跳过本次 tick
       if (_qrPollInFlight) return;
       _qrPollInFlight = true;
       try {
@@ -497,10 +470,7 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
           }
           return;
         }
-        // 换码竞态：请求在途时 30s 自动换码拉了新码，旧 key 的响应属于
-        // 已作废的码——过期态会误杀新码的轮询与自动换码（新码被标成
-        // 已过期），等待确认态会永久禁用新码的自动换码，直接丢弃。
-        // 成功态在上：旧码上真实完成的扫码登录不作废。
+
         if (_qrCode?.key != key) return;
         if (result.isExpired) {
           _qrPollTimer?.cancel();
@@ -512,11 +482,9 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
           return;
         }
         if (result.isWaitingForConfirm) {
-          // 已扫码：停止 30 秒自动换码，避免作废用户待确认的扫码。
           _qrScanned = true;
         }
-        // 文案没变化就不 setState：避免每 2 秒无谓重建整页（旧实现里
-        // 这正是二维码持续闪烁的触发源之一）。
+
         final text = result.isWaitingForConfirm
             ? '扫码成功，请在手机上确认'
             : '请使用酷狗音乐App扫码';
@@ -535,19 +503,10 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    // CQ：紧凑手机登录页——无 Logo/大卡片，配色跟随应用当前 brightness。
-    // 根页不留 top bar；仅添加账号模式在左上角显示关闭按钮。
     if (ThemeController.instance.isCoolQuack) {
       return _buildCoolQuackPage(context);
     }
 
-    // —— Material 3 登录页 ——
-    //
-    // 旧实现：全屏渐变 + 自绘装饰画 + 顶部左对齐标题堆叠。
-    // 新实现按 M3「single-pane / compact 的 main-content 布局」重建：
-    // 顶部大标题区（display/headline 档）+ 居中最大 480dp 的表单卡片 +
-    // 分段选择（M3 SegmentedButton）切换登录方式，背景只用
-    // surfaceContainer 色阶（无渐变、无装饰画）。
     final scheme = colorScheme;
     return Scaffold(
       resizeToAvoidBottomInset: true,
@@ -567,7 +526,6 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
                 ),
                 child: ConstrainedBox(
                   constraints: BoxConstraints(
-                    // compact 占满；medium/expanded 限宽 480（M3 表单推荐值）。
                     maxWidth: wide ? 480 : double.infinity,
                     minHeight: math.max(0, constraints.maxHeight - 200),
                   ),
@@ -590,10 +548,6 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
     );
   }
 
-  /// CoolQuack 登录页：居中标题、胶囊输入、通栏蓝色按钮。
-  ///
-  /// 配色跟随应用当前 brightness（白天浅色、夜间深色），保持参考图的紧凑
-  /// 布局；不渲染 Logo、大卡片和副标题。
   Widget _buildCoolQuackPage(BuildContext context) {
     return Theme(
       data: _cqTheme(context),
@@ -623,12 +577,7 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     return SingleChildScrollView(
-                      padding: EdgeInsets.fromLTRB(
-                        20,
-                        8,
-                        20,
-                        24 + bottomInset,
-                      ),
+                      padding: EdgeInsets.fromLTRB(20, 8, 20, 24 + bottomInset),
                       child: ConstrainedBox(
                         constraints: BoxConstraints(
                           minHeight: math.max(0, constraints.maxHeight - 32),
@@ -680,8 +629,7 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
                                   label: _tabIndex == 0 ? '扫码登录' : '手机号登录',
                                   onTap: _handleCqModeToggle,
                                 ),
-                                // 已保存账号是原先登录页的能力，保留在轻量切换
-                                // 按钮下方；没有已保存账号时整块不渲染。
+
                                 if (!widget.isAddAccount)
                                   SavedAccountsQuickLogin(auth: widget.auth),
                               ],
@@ -817,7 +765,6 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
     if (navigator.canPop()) {
       navigator.pop();
     } else {
-      // 根登录页没有上一页：返回键与系统返回一致，退出应用。
       SystemNavigator.pop();
     }
   }
@@ -932,7 +879,6 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
     _loadQrCode();
   }
 
-  /// 表单区：已保存账号 → 登录方式分段选择 → 对应表单。
   Widget _buildLoginForm(BuildContext context, ColorScheme scheme) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -976,7 +922,7 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
           },
         ),
         const SizedBox(height: 20),
-        // 表单区：MD3 使用 outlined card。
+
         Builder(
           builder: (context) {
             final formChild = AnimatedSwitcher(
@@ -1023,7 +969,6 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
   }
 }
 
-/// CQ 局部主题：跟随应用当前 brightness，只包住登录页自身，不污染 MD3 页面。
 ThemeData _cqTheme(BuildContext context) {
   final base = Theme.of(context);
   final palette = _CqPalette.of(context);
@@ -1056,8 +1001,6 @@ ThemeData _cqTheme(BuildContext context) {
   );
 }
 
-/// CQ 大号圆角输入胶囊；[prefixText] 用于左侧「+86」，[trailing] 用于
-/// 验证码输入框内的发送验证码按钮（其前面会加一条竖线分隔）。
 class _CqInputPill extends StatelessWidget {
   const _CqInputPill({
     super.key,
@@ -1150,11 +1093,7 @@ class _CqInputPill extends StatelessWidget {
               ),
             ),
             if (trailing != null)
-              Container(
-                width: 1,
-                height: 22,
-                color: palette.divider,
-              ),
+              Container(width: 1, height: 22, color: palette.divider),
           ],
         );
         return AnimatedContainer(
@@ -1172,11 +1111,6 @@ class _CqInputPill extends StatelessWidget {
           ),
           child: Row(
             children: [
-              // 整个左侧（含 +86 前缀与左侧留白）都可点聚焦；发送验证码
-              // 位于 trailing 内、不在这个手势区域，避免点击它时抢焦点。
-              // 整个左侧（含 +86 前缀与左侧留白）都可点聚焦；用原始
-              // Listener 而不是 GestureDetector，避免和 TextField 的 tap
-              // 竞争手势；发送验证码在 trailing 内，不会触发这里。
               Expanded(
                 child: Listener(
                   behavior: HitTestBehavior.translucent,
@@ -1278,7 +1212,6 @@ class _CqPrimaryButton extends StatelessWidget {
   }
 }
 
-/// 轻量文字按钮：在极简页面里切换「扫码登录 / 手机号登录」。
 class _CqModeSwitchButton extends StatelessWidget {
   const _CqModeSwitchButton({required this.label, required this.onTap});
 
@@ -1305,7 +1238,6 @@ class _CqModeSwitchButton extends StatelessWidget {
     );
   }
 }
-
 
 class _CqHelpSection extends StatelessWidget {
   const _CqHelpSection({required this.title, required this.text});
@@ -1341,7 +1273,6 @@ class _CqHelpSection extends StatelessWidget {
   }
 }
 
-/// 根登录页的跳过入口：全宽圆角，字号和对比度足够，但不与主登录按钮争抢。
 class _CqSkipButton extends StatelessWidget {
   const _CqSkipButton({required this.onTap});
 
@@ -1748,10 +1679,6 @@ class _LoginTextField extends StatelessWidget {
                     fontSize: 16,
                   ),
                   decoration: InputDecoration(
-                    // 主题的 inputDecorationTheme 给了 filled + 14px 圆角
-                    // 的 enabledBorder/focusedBorder；本输入框嵌在自绘胶囊里，
-                    // 只覆盖 border 不够——聚焦时会在胶囊内浮出一圈主题色描边
-                    // 和深色填充块。故把各状态边框一并关掉。
                     filled: false,
                     fillColor: Colors.transparent,
                     border: InputBorder.none,
@@ -1902,7 +1829,6 @@ class _QrLoginForm extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final cool = ThemeController.instance.isCoolQuack;
 
-    // 不套框：与手机号登录一致的「左上角标题 + 内容」结构。
     return Padding(
       padding: EdgeInsets.only(top: cool ? 2 : 4),
       child: Column(
@@ -2011,12 +1937,6 @@ class _QrLoginForm extends StatelessWidget {
   }
 }
 
-/// 渲染二维码图片。
-///
-/// 后端 `/login/qr/key` 返回的 `qrcode_img` 是 `data:image/png;base64,...`
-/// 形式的 data URI，[Image.network] 无法直接加载，会触发 "Width is zero"
-/// 渲染警告并导致二维码不显示。这里自动识别 data URI 并走 [Image.memory]，
-/// 普通 http(s) URL 仍走 [Image.network]。
 class _QrImage extends StatefulWidget {
   const _QrImage({
     required this.imageUrl,
@@ -2037,15 +1957,9 @@ class _QrImage extends StatefulWidget {
 }
 
 class _QrImageState extends State<_QrImage> {
-  /// 已检测过的图片地址，避免重复解码检测。
   String? _detectedUrl;
   bool _inverted = false;
 
-  // data URI 的解析/解码结果按 URL 缓存，同一 URL 重建时复用同一个
-  // Uint8List 对象：MemoryImage 按 bytes 的对象身份判等，每次 build
-  // 重新 contentAsBytes() 会产生新对象，Image 就当成“换了新图”重新
-  // 解析图片流；gaplessPlayback 默认 false 时旧帧先被丢弃，二维码随
-  // 状态轮询的 setState 每 2 秒白闪一次。
   String? _dataUrl;
   UriData? _uriData;
   Uint8List? _uriBytes;
@@ -2084,9 +1998,6 @@ class _QrImageState extends State<_QrImage> {
       child: Icon(Icons.qr_code_2_rounded, size: 80, color: widget.iconColor),
     );
 
-    // 二维码的"白色"区域在 PNG 里通常是透明的。深色模式下，透明的"白"
-    // 区域会透出底层近黑的 surface，使二维码变成黑底黑码，手机无法识别。
-    // 因此这里始终垫一层纯白背景，保证高对比度，与主题无关。
     Widget withWhiteBackground(Widget image) => Container(
       width: widget.size,
       height: widget.size,
@@ -2100,8 +2011,6 @@ class _QrImageState extends State<_QrImage> {
     final uri = Uri.tryParse(widget.imageUrl);
     if (uri == null) return fallback();
 
-    // data:image/png;base64,... -> 解码字节后用 Image.memory 渲染
-    // （解码结果按 URL 缓存，见 _refreshDataCache 注释）
     _refreshDataCache(widget.imageUrl);
     final data = _uriData;
     final bytes = _uriBytes;
@@ -2115,7 +2024,7 @@ class _QrImageState extends State<_QrImage> {
         fit: BoxFit.contain,
         cacheWidth: (widget.size * 2).ceil().clamp(1, 512),
         cacheHeight: (widget.size * 2).ceil().clamp(1, 512),
-        // 换码时旧帧保留到新帧解码完成，无空白闪烁
+
         gaplessPlayback: true,
         errorBuilder: (_, _, _) => fallback(),
       );
@@ -2140,21 +2049,29 @@ class _QrImageState extends State<_QrImage> {
   }
 }
 
-/// RGB 取反、alpha 保持不变，把"黑底白码"转回标准"黑码白底"。
 final _invertQrFilter = ColorFilter.matrix(<double>[
-  -1, 0, 0, 0, 255, //
-  0, -1, 0, 0, 255, //
-  0, 0, -1, 0, 255, //
-  0, 0, 0, 1, 0, //
+  -1,
+  0,
+  0,
+  0,
+  255,
+  0,
+  -1,
+  0,
+  0,
+  255,
+  0,
+  0,
+  -1,
+  0,
+  255,
+  0,
+  0,
+  0,
+  1,
+  0,
 ]);
 
-/// 判断二维码图片是否为"黑底白码"的反色图。
-///
-/// 实测酷狗 `/v2/qrcode` 返回的 PNG 是不透明的反色图（调色板仅纯黑/纯白
-/// 两色，白色模块排在黑色背景上）。浅色模式下黑底在浅色页面上轮廓清晰，
-/// 扫描器可以识别反色码；深色模式下黑底与页面近黑 surface 融为一体，只剩
-/// 白色模块漂浮在暗背景上，扫描器无法定位。检测方法：解码后采样四角像素
-/// 的平均亮度，偏暗即为反色图。透明背景的图四角无有效像素，返回 false。
 Future<bool> _isInvertedQrImage(Uint8List bytes) async {
   final codec = await ui.instantiateImageCodec(bytes);
   try {
@@ -2172,7 +2089,7 @@ Future<bool> _isInvertedQrImage(Uint8List bytes) async {
         for (var y = y0; y < y0 + 5; y++) {
           for (var x = x0; x < x0 + 5; x++) {
             final i = (y * w + x) * 4;
-            // 跳过透明像素：四角全透明的图不视为反色，由白底容器兜底
+
             if (data.getUint8(i + 3) < 128) continue;
             sum +=
                 data.getUint8(i) + data.getUint8(i + 1) + data.getUint8(i + 2);

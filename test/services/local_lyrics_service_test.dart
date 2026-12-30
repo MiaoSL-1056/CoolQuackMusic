@@ -1,13 +1,3 @@
-// 本地歌曲歌词匹配与缓存（LocalLyricsService）行为锁定。
-//
-// 移植自上游 kgka_Music_hl 3.2.0（87c35a1，含 c60a92f 的路径分隔符修复），
-// 本文件覆盖：
-// - 加载顺序：同名 .lrc → 内嵌歌词 → 本地缓存 → 元数据在线匹配缓存；
-// - 空/无效 .lrc 不得抑制内嵌或在线歌词（fork 旧实现的回归点）；
-// - 缓存按「路径 sha1 + 文件签名」命中，文件替换/元数据变化后重新匹配；
-// - 网络失败/超时/候选异常全部静默降级为空，不抛错、不缓存空结果；
-// - 同一首歌并发 load 共享同一个 Future（in-flight 去重）；
-// - .lrc 编码：UTF-16 BOM（LE/BE）/ UTF-8 严格 / GBK 兜底。
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -41,10 +31,7 @@ Song _onlineSong({
 );
 
 List<int> _utf16Bytes(String text, {required bool littleEndian}) {
-  final bytes = <int>[
-    littleEndian ? 0xff : 0xfe,
-    littleEndian ? 0xfe : 0xff,
-  ];
+  final bytes = <int>[littleEndian ? 0xff : 0xfe, littleEndian ? 0xfe : 0xff];
   for (final unit in text.codeUnits) {
     if (littleEndian) {
       bytes
@@ -59,11 +46,8 @@ List<int> _utf16Bytes(String text, {required bool littleEndian}) {
   return bytes;
 }
 
-/// GBK 编码的「中文歌词」：d6 d0 ce c4 b8 e8 b4 ca。
 const _gbkChineseLyrics = <int>[0xd6, 0xd0, 0xce, 0xc4, 0xb8, 0xe8, 0xb4, 0xca];
 
-/// 只实现 [LocalLyricsService] 用到的两个接口，其余成员 noSuchMethod 兜底
-/// （与 test/ 下既有 MusicApi 测试替身同款写法）。
 class _FakeMusicApi implements MusicApi {
   List<Song> results = const [];
   final queries = <String>[];
@@ -72,10 +56,8 @@ class _FakeMusicApi implements MusicApi {
   final failingLyricHashes = <String>{};
   bool offline = false;
 
-  /// 非空时接管 searchSongs（构造超时 / in-flight 场景）。
   Future<List<Song>> Function(String query)? onSearch;
 
-  /// 非空时接管 lyrics（构造候选失败 / 超时场景）。
   Future<List<LyricLine>> Function(Song song)? onLyrics;
 
   @override
@@ -112,8 +94,7 @@ class _FakeMusicApi implements MusicApi {
   }
 
   @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      super.noSuchMethod(invocation);
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 void main() {
@@ -150,9 +131,7 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
-    temp = await Directory.systemTemp.createTemp(
-      'local_lyrics_service_test_',
-    );
+    temp = await Directory.systemTemp.createTemp('local_lyrics_service_test_');
     final separator = Platform.pathSeparator;
     audio = await File(
       '${temp.path}${separator}Test Song.mp3',
@@ -191,8 +170,9 @@ void main() {
     });
 
     test('.LRC 大写扩展名同样命中（Linux/Android 区分大小写）', () async {
-      await File('${temp.path}${Platform.pathSeparator}Test Song.LRC')
-          .writeAsString('[00:04.00]大写扩展名');
+      await File(
+        '${temp.path}${Platform.pathSeparator}Test Song.LRC',
+      ).writeAsString('[00:04.00]大写扩展名');
 
       final lines = await service().load(localSong);
 
@@ -221,7 +201,6 @@ void main() {
     });
 
     test('编码损坏的 .lrc 被跳过，继续在线匹配', () async {
-      // 0xff 既不是合法 UTF-8 起始字节，也不是合法 GBK 单字节。
       await sidecar.writeAsBytes([0xff]);
 
       final lines = await service().load(localSong);
@@ -231,7 +210,6 @@ void main() {
     });
 
     test('超过 2MB 的 .lrc 被跳过', () async {
-      // 若真的读取，解析结果会是「超大文件」而不是在线歌词。
       await sidecar.writeAsBytes([
         ...utf8.encode('[00:05.00]超大文件'),
         ...List<int>.filled(2 * 1024 * 1024, 0x20),
@@ -239,7 +217,10 @@ void main() {
 
       final lines = await service().load(localSong);
 
-      expect(lines.map((line) => line.text), ['First test line', 'Second test line']);
+      expect(lines.map((line) => line.text), [
+        'First test line',
+        'Second test line',
+      ]);
       expect(api.queries, hasLength(1));
     });
   });
@@ -250,14 +231,18 @@ void main() {
 
       final lines = await service().load(localSong);
 
-      expect(lines.map((line) => line.text), ['First test line', 'Second test line']);
+      expect(lines.map((line) => line.text), [
+        'First test line',
+        'Second test line',
+      ]);
       expect(embeddedCalls, [localSong.id]);
       expect(api.queries, isEmpty);
       expect(api.lyricHashes, isEmpty);
     });
 
     test('内嵌读取异常不阻断在线匹配', () async {
-      onReadEmbedded = (_) async => throw const FileSystemException('unreadable');
+      onReadEmbedded = (_) async =>
+          throw const FileSystemException('unreadable');
 
       final lines = await service().load(localSong);
 
@@ -291,7 +276,10 @@ void main() {
     test('按「歌手 歌名」搜索，只把匹配到的 hash 交给歌词接口', () async {
       final lines = await service().load(localSong);
 
-      expect(lines.map((line) => line.text), ['First test line', 'Second test line']);
+      expect(lines.map((line) => line.text), [
+        'First test line',
+        'Second test line',
+      ]);
       expect(api.queries, ['Test Artist Test Song']);
       expect(api.lyricHashes, ['ONLINE_HASH']);
     });
@@ -355,7 +343,6 @@ void main() {
       expect(lines, isEmpty);
       expect(api.queries, hasLength(1));
 
-      // 网络恢复后下一次播放能重试成功，说明失败结果没有写进缓存。
       api.offline = false;
       final retried = await service().load(localSong);
       expect(retried, hasLength(2));
@@ -413,7 +400,11 @@ void main() {
           .where((key) => key.startsWith('cache_local_lyric_v1_'))
           .toList();
       expect(keys, hasLength(1), reason: '缓存 key 应以 cache_local_lyric_v1_ 开头');
-      expect(keys.single, isNot(contains('Test Song')), reason: '不直接拿本地路径当 key');
+      expect(
+        keys.single,
+        isNot(contains('Test Song')),
+        reason: '不直接拿本地路径当 key',
+      );
 
       final lines = await service().load(localSong);
 
@@ -461,8 +452,6 @@ void main() {
     });
 
     test('缓存写入失败不影响本次歌词返回', () async {
-      // SharedPreferences 的平台层失败无法在单测里真实注入，这里用
-      // 不可用的 CacheService 子类模拟 write 抛错，确认 load 仍返回歌词。
       await service(cache: _ThrowingCacheService()).load(localSong);
 
       expect(api.queries, hasLength(1));
@@ -544,10 +533,7 @@ void main() {
     });
 
     test('非法字节抛 FormatException（交给上层跳过该 .lrc）', () {
-      expect(
-        () => decodeLocalLyricBytes(const [0xff]),
-        throwsFormatException,
-      );
+      expect(() => decodeLocalLyricBytes(const [0xff]), throwsFormatException);
     });
 
     test('.lrc 为 UTF-16LE 时先解码再解析', () async {
@@ -576,7 +562,6 @@ void main() {
   });
 }
 
-/// 模拟平台层写缓存失败（[CacheService.write] 抛异常）。
 class _ThrowingCacheService extends CacheService {
   @override
   Future<void> write(String key, Map<String, dynamic> payload) async {

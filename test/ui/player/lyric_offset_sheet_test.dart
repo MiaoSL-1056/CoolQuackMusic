@@ -1,9 +1,3 @@
-// 「调整歌词进度」UI：移动端详情弹层入口与底部弹层、PC 锚定弹层、
-// PC 两个入口（封面开关列 `调` / 歌词列表右键）。
-//
-// 面板形态对齐酷狗「调整歌词进度」极简三键：一行三枚圆角方钮
-// （`− 0.5 秒` / `重置` / `+ 0.5 秒`，标签在钮下），仅已调偏移时亮一行短状态；
-// 状态与重置可用态自监听 PlayerController。
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -97,7 +91,6 @@ class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
   Future<void> seekToAndPlay(Duration position) async {}
 
-  // 详情弹层（showPlayerMoreSheet）构建时要读的档位标签。
   @override
   String get playbackSpeedLabel => '1x';
 
@@ -113,7 +106,6 @@ class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
   bool get desktopLyricsEnabled => false;
 
-  // 车机「更多」弹层构建时要读的定时状态（本文件用例都不开定时）。
   @override
   bool get isSleepTimerActive => false;
 
@@ -124,13 +116,11 @@ class _FakePlayerController extends ChangeNotifier implements PlayerController {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// 详情弹层只把 auth 透传给「添加到歌单」的点击回调，构建期不读它。
 class _FakeAuthController extends ChangeNotifier implements AuthController {
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// 真机形态：音效（均衡器）与桌面歌词都可用 → 宫格候选 7 个（超过 6 宫封顶）。
 class _FakePlayerFull extends _FakePlayerController {
   @override
   bool get isAudioEffectsSupported => true;
@@ -141,12 +131,10 @@ class _FakePlayerFull extends _FakePlayerController {
 
 Widget _host(Widget child) => MaterialApp(home: Scaffold(body: child));
 
-/// 弹层里三键的图标 → 稳定命中（标签 `0.5 秒` 有两处，靠图标区分）。
 const _addIcon = Icons.add_rounded;
 const _minusIcon = Icons.remove_rounded;
 const _resetIcon = Icons.restart_alt_rounded;
 
-/// 状态行：仅在已调偏移时出现，短读数 + 记忆提示。
 String _status(Duration offset) =>
     '${PlayerLyricOffsetLogic.formatSigned(offset)}  已为本首歌记忆';
 
@@ -156,8 +144,6 @@ void main() {
       final player = _FakePlayerController();
       await tester.pumpWidget(_host(LyricOffsetControl(player: player)));
 
-      // 默认态极简：状态行占位但不可见（面板高度恒定，PC 锚定弹层
-      // 打开瞬间量的尺寸在首次点 ± 后依然成立，底部标签不被挤出）。
       Visibility statusRow() =>
           tester.widget<Visibility>(find.byType(Visibility));
       expect(find.textContaining('已为本首歌记忆'), findsOneWidget);
@@ -175,10 +161,7 @@ void main() {
       await tester.tap(find.byIcon(_addIcon));
       await tester.pump();
       expect(player.lyricOffset, const Duration(seconds: 1));
-      expect(
-        find.text(_status(const Duration(seconds: 1))),
-        findsOneWidget,
-      );
+      expect(find.text(_status(const Duration(seconds: 1))), findsOneWidget);
 
       await tester.tap(find.byIcon(_minusIcon));
       await tester.pump();
@@ -204,14 +187,10 @@ void main() {
 
   group('移动端详情弹层入口', () {
     testWidgets('详情里有「歌词进度」入口，点开即打开调整弹层并带出当前偏移', (tester) async {
-      // 形态判定跟着宿主 OS 走（测试跑在 Windows 上恒为桌面），这里显式
-      // 覆盖成移动形态，走的才是手机上的底部弹层分支。
       debugDesktopFormFactorOverride = false;
       addTearDown(() => debugDesktopFormFactorOverride = null);
 
-      final player = _FakePlayerController()
-        // 已经调过的歌：详情项副标题直接显示当前偏移（"已调整"可见）。
-        ..lyricOffset = kLyricOffsetStep;
+      final player = _FakePlayerController()..lyricOffset = kLyricOffsetStep;
       final auth = _FakeAuthController();
 
       await tester.pumpWidget(
@@ -233,8 +212,6 @@ void main() {
       await tester.tap(find.text('more'));
       await tester.pumpAndSettle();
 
-      // 列表里的「歌词进度」行，副标题是短读数（与「1x」/「320K」同量级）。
-      // 行在小视口下可能首屏外：先滚出来再点（真机上用户也是上滑后点）。
       expect(find.text('歌词进度'), findsOneWidget);
       expect(find.text('+0.5 秒'), findsOneWidget);
       await tester.ensureVisible(find.text('歌词进度'));
@@ -243,8 +220,6 @@ void main() {
       await tester.tap(find.text('歌词进度'));
       await tester.pumpAndSettle();
 
-      // 详情弹层关闭（详情独有的「倍速」入口消失）、调整弹层打开，且是同一份状态。
-      // 注意：底层页面仍在（「more」还在树里），只断言详情内容已走、弹层已来。
       expect(find.text('倍速'), findsNothing, reason: '详情弹层应已关闭');
       expect(find.text('调整歌词进度'), findsOneWidget);
       expect(find.text(_status(kLyricOffsetStep)), findsOneWidget);
@@ -252,18 +227,13 @@ void main() {
       await tester.tap(find.byIcon(_addIcon));
       await tester.pumpAndSettle();
       expect(player.lyricOffset, const Duration(seconds: 1));
-      expect(
-        find.text(_status(const Duration(seconds: 1))),
-        findsOneWidget,
-      );
+      expect(find.text(_status(const Duration(seconds: 1))), findsOneWidget);
     });
 
     testWidgets('顶部只留 4 宫：其余入口全部平铺为菜单行', (tester) async {
       debugDesktopFormFactorOverride = false;
       addTearDown(() => debugDesktopFormFactorOverride = null);
 
-      // 9 个入口（4 宫格 + 5 平铺）：宫格固定为添加到歌单/倍速/音质/
-      // 歌曲信息；其余 5 个（高潮/音效/定时/歌词进度/桌面歌词）平铺成 ListTile。
       final player = _FakePlayerFull();
       final auth = _FakeAuthController();
 
@@ -286,26 +256,22 @@ void main() {
       await tester.tap(find.text('more'));
       await tester.pumpAndSettle();
 
-      // 11 个入口全部可见：宫格 4 个（添加到歌单/倍速/音质/歌曲信息）+
-      // 平铺 7 行（高潮/音效/下载/A-B 复读/定时/歌词进度/桌面歌词）。
       expect(find.text('添加到歌单'), findsOneWidget);
       expect(find.text('歌曲信息'), findsOneWidget);
       expect(find.text('高潮'), findsOneWidget);
-      expect(find.text('音效'), findsOneWidget);
-      expect(find.text('下载'), findsOneWidget);
-      expect(find.text('A-B 复读'), findsOneWidget);
+      expect(find.text('音效'), findsNothing);
+      expect(find.text('下载'), findsNothing);
+      expect(find.text('A-B 复读'), findsNothing);
       expect(find.text('定时'), findsOneWidget);
       expect(find.text('歌词进度'), findsOneWidget);
       expect(find.text('桌面歌词'), findsOneWidget);
-      expect(find.byType(ListTile), findsNWidgets(7));
+      expect(find.byType(ListTile), findsNWidgets(4));
     });
 
     testWidgets('无音效时宫格仍为固定 4 位，高潮/定时下沉到列表', (tester) async {
       debugDesktopFormFactorOverride = false;
       addTearDown(() => debugDesktopFormFactorOverride = null);
 
-      // 无音效无桌面歌词：宫格仍是添加到歌单/倍速/音质/歌曲信息，
-      // 高潮/下载/A-B 复读/定时/歌词进度平铺 5 行。
       final player = _FakePlayerController();
       final auth = _FakeAuthController();
 
@@ -330,14 +296,13 @@ void main() {
 
       expect(find.text('添加到歌单'), findsOneWidget);
       expect(find.text('高潮'), findsOneWidget);
-      expect(find.text('下载'), findsOneWidget);
-      expect(find.text('A-B 复读'), findsOneWidget);
+      expect(find.text('下载'), findsNothing);
+      expect(find.text('A-B 复读'), findsNothing);
       expect(find.text('定时'), findsOneWidget);
       expect(find.text('歌词进度'), findsOneWidget);
       expect(find.text('歌曲信息'), findsOneWidget);
-      // 添加到歌单与歌曲信息进了宫格而非列表：
-      // 列表只剩高潮/下载/A-B 复读/定时/歌词进度 5 行。
-      expect(find.byType(ListTile), findsNWidgets(5));
+
+      expect(find.byType(ListTile), findsNWidgets(3));
     });
   });
 
@@ -403,10 +368,7 @@ void main() {
       await tester.tap(find.byIcon(_minusIcon));
       await tester.pumpAndSettle();
       expect(player.lyricOffset, -kLyricOffsetStep);
-      expect(
-        find.text(_status(-kLyricOffsetStep)),
-        findsOneWidget,
-      );
+      expect(find.text(_status(-kLyricOffsetStep)), findsOneWidget);
     });
   });
 
@@ -429,8 +391,6 @@ void main() {
         ),
       );
 
-      // 这首歌既没翻译也没音译，[调] 仍然必须渲染（它是功能入口不是状态开关）。
-      // 是否常驻由调用点决定：车机等触屏形态传 null 隐去（见 issue #41）。
       expect(find.text('调'), findsOneWidget);
       expect(find.text('译'), findsNothing);
 
@@ -468,8 +428,6 @@ void main() {
     });
   });
 
-  // issue #41：车机横屏封面左下角的 `调` 方块不再常驻，入口下沉到「更多」
-  // 菜单。这里锁住替代入口可用，避免"隐藏了按钮又没给入口"的功能丢失。
   group('车机「更多」菜单入口', () {
     testWidgets('更多菜单有「歌词进度」行，点开即调整弹层并带出偏移读数', (tester) async {
       debugDesktopFormFactorOverride = false;
@@ -486,7 +444,7 @@ void main() {
             song: song,
             onClose: () {},
             compact: false,
-            ),
+          ),
         ),
       );
 
@@ -494,11 +452,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('歌词进度'), findsOneWidget);
-      // 副标题与移动端详情弹层同源：零偏移显示 `0 秒`。
+
       expect(find.text('0 秒'), findsOneWidget);
 
-      // 车机很多是 800x480 这类小视口，行会在首屏外：先滚出来再点
-      // （真机上用户也是上滑后点）。
       await tester.ensureVisible(find.text('歌词进度'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('歌词进度'));
@@ -508,9 +464,6 @@ void main() {
       expect(find.text('倍速播放'), findsNothing, reason: '更多菜单应已关闭，只留弹层');
     });
 
-    // 车机实机走的是「左侧滑入面板」（carModeEnabled + 横屏），与上面的底部
-    // 弹层是两条不同分支：面板不分区，全部动作平铺进 2 列 GridView。这条必须
-    // 单独锁，否则「入口存在」只在手机分支被验证过。
     testWidgets('车机模式（左侧滑入面板）：歌词进度在面板网格里，点开即调整弹层', (tester) async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       ThemeController();
@@ -535,14 +488,13 @@ void main() {
             song: song,
             onClose: () {},
             compact: false,
-            ),
+          ),
         ),
       );
 
       await tester.tap(find.byTooltip('更多'));
       await tester.pumpAndSettle();
 
-      // 车机专属分支：左侧滑入面板用 GridView 平铺全部动作。
       expect(find.byType(GridView), findsOneWidget);
       expect(find.text('歌词进度'), findsOneWidget);
       expect(find.text('0 秒'), findsOneWidget);

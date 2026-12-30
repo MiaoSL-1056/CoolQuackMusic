@@ -8,10 +8,7 @@ import '../../services/music_api.dart';
 import '../widgets/toast.dart';
 
 import '../cool/cool_sheet.dart';
-/// 启动播放来源选择（issue #43）。
-///
-/// 流程：来源列表 →（歌单/榜单）二级目标列表 → 由 [PlayerController]
-/// 落盘。需要登录的来源在未登录时只提示、不关闭弹层。
+
 Future<void> showStartupPlayPicker(
   BuildContext context, {
   required PlayerController player,
@@ -35,9 +32,9 @@ Future<void> showStartupPlayPicker(
                 padding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
                 child: Text(
                   '启动播放内容',
-                  style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: Theme.of(
+                    sheetContext,
+                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
                 ),
               ),
               for (final option in StartupPlaySource.values)
@@ -83,7 +80,9 @@ Future<void> showStartupPlayPicker(
                                 style: Theme.of(sheetContext)
                                     .textTheme
                                     .bodySmall
-                                    ?.copyWith(color: colorScheme.onSurfaceVariant),
+                                    ?.copyWith(
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
                               ),
                             ],
                           ),
@@ -132,7 +131,6 @@ Future<PlaylistSummary?> _pickPlaylist(
     ...auth.createdPlaylists,
     ...auth.collectedPlaylists,
   ]) {
-    // 「我喜欢」有独立来源入口；系统默认收藏不可删也不该作为目标。
     if (playlist.isLikedPlaylist || playlist.isSystemDefaultCollect) continue;
     if (playlist.id.isEmpty || !seen.add(playlist.id)) continue;
     playlists.add(playlist);
@@ -161,7 +159,6 @@ Future<RankCategory?> _pickRank(BuildContext context, MusicApi api) async {
   }
   if (!context.mounted) return null;
 
-  // 榜单接口可能下发分组 + 子榜单：展平并去重，分组本身也可作为目标。
   final seen = <int>{};
   final flat = <RankCategory>[];
   void add(RankCategory rank) {
@@ -222,7 +219,8 @@ Future<T?> _showPickerList<T>(
                     final subtitle = subtitleOf?.call(item);
                     return ListTile(
                       title: Text(titleOf(item)),
-                      subtitle: subtitle == null ||
+                      subtitle:
+                          subtitle == null ||
                               ThemeController.instance.isCoolQuack
                           ? null
                           : Text(subtitle),

@@ -1,4 +1,3 @@
-// 歌曲信息弹层：首屏零请求行 + 专辑详情/歌词署名两路异步行。
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/controllers/auth_controller.dart';
@@ -35,7 +34,6 @@ class _FakeInfoClient implements ApiClientInterface {
           ],
         };
       case '/search/lyric':
-        // 仅 h1 有歌词候选，其余 hash 走无歌词分支。
         if (query['hash'] == 'h1') {
           return {'id': '1', 'accesskey': 'k'};
         }
@@ -49,13 +47,13 @@ class _FakeInfoClient implements ApiClientInterface {
         throw ArgumentError('Unexpected path: $path');
     }
   }
+
   @override
   Future<dynamic> post(
     String path, {
     Map<String, Object?> query = const {},
     Map<String, Object?>? body,
-  }) async =>
-      throw UnimplementedError();
+  }) async => throw UnimplementedError();
 
   @override
   void close() {}
@@ -76,7 +74,6 @@ class _FakeInfoPlayer extends ChangeNotifier implements PlayerController {
   @override
   final MusicApi api;
 
-  // 歌词页切歌键开关（issue #3）：默认关 = QQ 原版底栏。
   @override
   bool lyricPageSkipButtonsEnabled = false;
 
@@ -136,12 +133,7 @@ void main() {
 
     testWidgets('无专辑无歌词时对应行隐藏，不抛错', (tester) async {
       final player = _FakeInfoPlayer(MusicApi(_FakeInfoClient()));
-      const song = Song(
-        id: 's2',
-        hash: 'unknown',
-        title: '无名',
-        artist: '未知艺人',
-      );
+      const song = Song(id: 's2', hash: 'unknown', title: '无名', artist: '未知艺人');
       await tester.pumpWidget(_host(song, player));
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();

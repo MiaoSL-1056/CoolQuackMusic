@@ -1,5 +1,3 @@
-// prefs「值没变就不写」扩展：Windows 上每次 setX 都会整文件 JSON 编解码，
-// 启动流程里大量重复写（未变化的 token/收藏/歌单缓存）必须能整次跳过。
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shiyin_music/services/prefs_write.dart';

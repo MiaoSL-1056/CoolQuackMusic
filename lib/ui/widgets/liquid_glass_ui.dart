@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import '../design_tokens.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
-/// Stub for upstream LiquidGlass UI — 在车机分支中以实色卡片替代，避免 BackdropFilter 带来的 GPU 开销。
-/// 保留相同 API 以便直接复用上游的布局代码，但内部仅用普通 Card/Container 实现。
-
 class LiquidGlassBackground extends StatelessWidget {
-  const LiquidGlassBackground({super.key, required this.child, this.showOrbs = true});
+  const LiquidGlassBackground({
+    super.key,
+    required this.child,
+    this.showOrbs = true,
+  });
   final Widget child;
   final bool showOrbs;
   @override
@@ -44,12 +45,12 @@ class LiquidGlassCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bg = backgroundColor ??
-        (isDark
-            ? colorScheme.surfaceContainerHighest
-            : Colors.white);
+    final bg =
+        backgroundColor ??
+        (isDark ? colorScheme.surfaceContainerHighest : Colors.white);
     final border = Border.all(
-      color: borderColor ??
+      color:
+          borderColor ??
           (isDark
               ? colorScheme.outlineVariant.withValues(alpha: .5)
               : colorScheme.outlineVariant.withValues(alpha: .5)),
@@ -110,9 +111,7 @@ class LiquidGlassCapsule extends StatelessWidget {
     final active = activeColor ?? colorScheme.primary;
     final bg = isActive
         ? active.withValues(alpha: isDark ? .18 : .12)
-        : (isDark
-            ? colorScheme.surfaceContainerHighest
-            : Colors.white);
+        : (isDark ? colorScheme.surfaceContainerHighest : Colors.white);
     final borderColor = isActive
         ? active.withValues(alpha: .5)
         : colorScheme.outlineVariant.withValues(alpha: .5);

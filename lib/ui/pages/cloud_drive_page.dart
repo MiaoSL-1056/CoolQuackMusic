@@ -14,7 +14,6 @@ import '../adaptive_layout.dart';
 import '../player/song_tap_handler.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
-/// 用户云盘音乐页面。
 class CloudDrivePage extends StatefulWidget {
   const CloudDrivePage({
     super.key,
@@ -98,7 +97,6 @@ class _CloudDrivePageState extends State<CloudDrivePage> {
   }
 
   void _maybeLoadMore() {
-    // 首屏加载中或已出错时不触发加载更多，避免并发请求第 1 页导致重复数据
     if (_isInitialLoading || _errorMessage != null) return;
     if (!_scrollController.hasClients || !_hasMore || _isLoadingMore) {
       return;
@@ -176,9 +174,7 @@ class _CloudDrivePageState extends State<CloudDrivePage> {
                   pinned: true,
                   expandedHeight: 198,
                   surfaceTintColor: Colors.transparent,
-                  // 头部渐变顶部为半透明 primary，收缩后若 toolbar 无不透明背景，
-                  // 列表内容会透过与标题重叠。这里用 scaffoldBackgroundColor 作为
-                  // 不透明底色（与头部渐变底部一致，过渡自然），展开态被 _CloudHeader 覆盖。
+
                   backgroundColor: Theme.of(context).colorScheme.surface,
                   title: const Text(
                     '云盘',
@@ -482,8 +478,6 @@ class _CloudSongRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 行视觉与歌单/搜索/歌手页统一见 AppSongRow；这里只组装
-    // 更多菜单（下一首/看歌手/下载），序号与时长已收敛掉。
     return AppSongRow(
       song: song,
       player: player,

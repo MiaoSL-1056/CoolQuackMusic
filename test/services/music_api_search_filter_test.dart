@@ -24,13 +24,13 @@ class _FakeSearchApiClient implements ApiClientInterface {
     }
     throw ArgumentError('Unexpected path: $path');
   }
+
   @override
   Future<dynamic> post(
     String path, {
     Map<String, Object?> query = const {},
     Map<String, Object?>? body,
-  }) async =>
-      throw UnimplementedError();
+  }) async => throw UnimplementedError();
 
   @override
   void close() {}
@@ -39,8 +39,6 @@ class _FakeSearchApiClient implements ApiClientInterface {
 void main() {
   group('MusicApi.searchSongs（issue #40：免费歌曲不再被误当死链剔除）', () {
     test('cid=-1 且 FailProcess=0 的免费歌曲完整保留', () async {
-      // issue #40 现场：酷狗 v3 complexsearch 返回的「江南雨未眠 (R&B慵懒女声版)」
-      // 是免费内容（cid=-1 / FailProcess=0），但 FileHash 与专辑信息齐全、可播放。
       final fakeData = {
         'lists': [
           {
@@ -68,10 +66,10 @@ void main() {
       final api = MusicApi(_FakeSearchApiClient(fakeData));
       final results = await api.searchSongs('江南雨未眠');
 
-      expect(
-        results.map((s) => s.title).toList(),
-        ['江南雨未眠 (R&B慵懒女声版)', '江南雨未眠'],
-      );
+      expect(results.map((s) => s.title).toList(), [
+        '江南雨未眠 (R&B慵懒女声版)',
+        '江南雨未眠',
+      ]);
       expect(results.first.hash, 'EBC0B2EC3F8272899A9FE9B8ADA2A201');
     });
 
@@ -107,7 +105,13 @@ void main() {
       final api = MusicApi(_FakeSearchApiClient(fakeData));
       final results = await api.searchSongs('edge_cases');
 
-      expect(results.map((s) => s.hash).toList(), ['h0', 'h1', 'h2', 'h3', 'h4']);
+      expect(results.map((s) => s.hash).toList(), [
+        'h0',
+        'h1',
+        'h2',
+        'h3',
+        'h4',
+      ]);
     });
 
     test('只有连 hash 都没有的条目仍被剔除', () async {

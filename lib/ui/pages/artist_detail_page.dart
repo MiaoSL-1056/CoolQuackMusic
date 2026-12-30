@@ -40,10 +40,8 @@ enum _ArtistTab { songs, albums }
 class _ArtistDetailPageState extends State<ArtistDetailPage> {
   static const _pageSize = 30;
 
-  /// 头部展开高度（移动端）。
   static const _headerExpandedHeightMobile = 286.0;
 
-  /// 头部展开高度（PC 桌面端）。
   static const _headerExpandedHeightDesktop = 210.0;
 
   final _scrollController = ScrollController();
@@ -66,7 +64,6 @@ class _ArtistDetailPageState extends State<ArtistDetailPage> {
   String? _loadMoreError;
   int _requestGeneration = 0;
 
-  /// 专辑卡片路由防重入时间戳（桌面双击会连触两次 onTap）。
   DateTime? _lastAlbumNavAt;
 
   @override
@@ -107,11 +104,9 @@ class _ArtistDetailPageState extends State<ArtistDetailPage> {
     try {
       var artistId = widget.artist.id;
 
-      // If no ID (e.g. from search results), try to find it by name
       if (artistId.isEmpty && widget.artist.name.isNotEmpty) {
         final targetName = widget.artist.name.toLowerCase();
 
-        // Try 1: search songs and match artist name
         final searchResults = await widget.api.searchSongs(
           widget.artist.name,
           pageSize: 10,
@@ -225,9 +220,6 @@ class _ArtistDetailPageState extends State<ArtistDetailPage> {
   void _onScroll() {
     _maybeLoadMore();
 
-    // 头部完全收起（滚动距离 >= 展开高度 - 工具栏高度）后，把顶栏从
-    // 透明切为不透明底色 + 主题色图标：透明工具栏会让列表内容从返回键
-    // 下方穿透，收起瞬间头部照片刚好完全离开视口，切换不会突兀。
     final expandedHeight = isDesktopFormFactor
         ? _headerExpandedHeightDesktop
         : _headerExpandedHeightMobile;
@@ -240,7 +232,6 @@ class _ArtistDetailPageState extends State<ArtistDetailPage> {
   }
 
   void _maybeLoadMore() {
-    // 初始骨架也可滚动：初始加载期间禁止加载更多，避免重复拉第 1 页。
     if (!_scrollController.hasClients ||
         !_hasMore ||
         _isInitialLoading ||
@@ -289,7 +280,6 @@ class _ArtistDetailPageState extends State<ArtistDetailPage> {
     }
   }
 
-  /// 专辑列表失败时降级为空，不阻塞歌手详情与歌曲加载。
   Future<List<ArtistAlbum>> _loadAlbumsSafe(String artistId) async {
     try {
       return await widget.api.artistAlbums(artistId, pageSize: 20);
@@ -299,8 +289,6 @@ class _ArtistDetailPageState extends State<ArtistDetailPage> {
   }
 
   void _openAlbum(ArtistAlbum album) {
-    // 路由防重入：桌面端双击会连续触发两次 onTap，600ms 内只 push 一次，
-    // 避免叠两层相同专辑页。
     final now = DateTime.now();
     final last = _lastAlbumNavAt;
     if (last != null &&
@@ -319,7 +307,7 @@ class _ArtistDetailPageState extends State<ArtistDetailPage> {
             title: album.name,
             subtitle: album.authorName ?? widget.artist.name,
             coverUrl: album.coverUrl,
-            // 标记专辑侧 ID，使 isCollectedAlbum/albumId 走专辑分支（/album/songs）。
+
             sourceListId: album.id,
           ),
         ),
@@ -327,8 +315,7 @@ class _ArtistDetailPageState extends State<ArtistDetailPage> {
     );
   }
 
-  String _songKey(Song song) =>
-      song.hash.isNotEmpty ? song.hash : song.id;
+  String _songKey(Song song) => song.hash.isNotEmpty ? song.hash : song.id;
 
   void _openArtist(Song song) {
     final artist = song.artists.firstWhere(
@@ -387,8 +374,10 @@ class _ArtistDetailPageState extends State<ArtistDetailPage> {
             title: widget.player.downloadController!.isDownloaded(song)
                 ? '已下载'
                 : '下载',
-            onTap: () => widget.player.downloadController!
-                .download(song, widget.player.audioQuality),
+            onTap: () => widget.player.downloadController!.download(
+              song,
+              widget.player.audioQuality,
+            ),
           ),
       ],
     );
@@ -403,8 +392,7 @@ class _ArtistDetailPageState extends State<ArtistDetailPage> {
       elevation: 0,
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,
-      // 展开态透明叠在头部照片上（白色返回键）；收起后换不透明
-      // 底色 + 主题色，避免歌曲列表从工具栏下方穿透。
+
       backgroundColor: _isHeaderCollapsed
           ? theme.colorScheme.surface
           : Colors.transparent,
@@ -418,18 +406,12 @@ class _ArtistDetailPageState extends State<ArtistDetailPage> {
           artistName,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-          ),
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
         ),
       ),
       flexibleSpace: FlexibleSpaceBar(
         stretchModes: const [StretchMode.zoomBackground],
-        background: _ArtistHeader(
-          detail: _detail,
-          fallback: widget.artist,
-        ),
+        background: _ArtistHeader(detail: _detail, fallback: widget.artist),
       ),
     );
   }
@@ -462,10 +444,7 @@ class _ArtistDetailPageState extends State<ArtistDetailPage> {
               artistName,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w800,
-              ),
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
             ),
           );
         },
@@ -491,8 +470,7 @@ class _ArtistDetailPageState extends State<ArtistDetailPage> {
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
-    // MiniPlayer 悬浮唱片直径 64（mini_player.dart 的 podSize），距底部 16，
-    // 合计预留空间防止遮挡最后一首歌。
+
     final miniPlayerSpace = bottomInset + MiniPlayer.podSize + 16;
     final theme = Theme.of(context);
     return Scaffold(
@@ -519,12 +497,10 @@ class _ArtistDetailPageState extends State<ArtistDetailPage> {
                       ),
                     )
                   else ...[
-                    // 歌手简介：数据来自首屏同一个 /artist/detail（long_intro
-                    // 优先、intro 兜底），放在头部大图与 tab 之间，默认收起。
                     if (_detail?.introText.isNotEmpty == true)
                       SliverToBoxAdapter(
                         child: Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                           child: ExpandableIntro(
                             title: '歌手简介',
                             text: _detail!.introText,
@@ -568,7 +544,9 @@ class _ArtistDetailPageState extends State<ArtistDetailPage> {
                             delegate: _ArtistTableStickyHeaderDelegate(
                               child: Container(
                                 color: theme.colorScheme.surface,
-                                padding: const EdgeInsets.symmetric(horizontal: 16),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                ),
                                 child: const DesktopSongTableHeader(
                                   selecting: false,
                                   allSelected: false,
@@ -581,47 +559,49 @@ class _ArtistDetailPageState extends State<ArtistDetailPage> {
                             padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                             sliver: SliverFixedExtentList(
                               itemExtent: DesktopSongTableRow.rowHeight,
-                              delegate: SliverChildBuilderDelegate(
-                                (context, index) {
-                                  final song = _songs[index];
-                                  return DesktopSongTableRow(
-                                    song: song,
-                                    index: index + 1,
-                                    player: widget.player,
+                              delegate: SliverChildBuilderDelegate((
+                                context,
+                                index,
+                              ) {
+                                final song = _songs[index];
+                                return DesktopSongTableRow(
+                                  song: song,
+                                  index: index + 1,
+                                  player: widget.player,
+                                  auth: widget.auth,
+                                  canDelete: false,
+                                  selecting: false,
+                                  selected: false,
+                                  isFocused: _focusedSongKey == _songKey(song),
+                                  onTap: () {
+                                    setState(
+                                      () => _focusedSongKey = _songKey(song),
+                                    );
+                                  },
+                                  onDoubleTap: () {
+                                    widget.player.playSong(
+                                      song,
+                                      queue: List<Song>.of(_songs),
+                                    );
+                                  },
+                                  onPlay: () {
+                                    widget.player.playSong(
+                                      song,
+                                      queue: List<Song>.of(_songs),
+                                    );
+                                  },
+                                  onAddToPlaylist: () => showAddToPlaylistSheet(
+                                    context: context,
                                     auth: widget.auth,
-                                    canDelete: false,
-                                    selecting: false,
-                                    selected: false,
-                                    isFocused: _focusedSongKey == _songKey(song),
-                                    onTap: () {
-                                      setState(() => _focusedSongKey = _songKey(song));
-                                    },
-                                    onDoubleTap: () {
-                                      widget.player.playSong(
-                                        song,
-                                        queue: List<Song>.of(_songs),
-                                      );
-                                    },
-                                    onPlay: () {
-                                      widget.player.playSong(
-                                        song,
-                                        queue: List<Song>.of(_songs),
-                                      );
-                                    },
-                                    onAddToPlaylist: () => showAddToPlaylistSheet(
-                                      context: context,
-                                      auth: widget.auth,
-                                      song: song,
-                                    ),
-                                    onDelete: () {},
-                                    onViewArtist: () => _openArtist(song),
-                                    onMore: () => _showSongMenu(song),
-                                    onSecondaryMore: (position) =>
-                                        _showSongMenu(song, anchor: position),
-                                  );
-                                },
-                                childCount: _songs.length,
-                              ),
+                                    song: song,
+                                  ),
+                                  onDelete: () {},
+                                  onViewArtist: () => _openArtist(song),
+                                  onMore: () => _showSongMenu(song),
+                                  onSecondaryMore: (position) =>
+                                      _showSongMenu(song, anchor: position),
+                                );
+                              }, childCount: _songs.length),
                             ),
                           ),
                         ] else ...[
@@ -629,11 +609,11 @@ class _ArtistDetailPageState extends State<ArtistDetailPage> {
                             padding: const EdgeInsets.fromLTRB(0, 0, 0, 12),
                             sliver: SliverList.separated(
                               itemCount: _songs.length,
-                              separatorBuilder: (_, _) => const SizedBox(height: 2),
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(height: 2),
                               itemBuilder: (context, index) {
                                 final song = _songs[index];
-                                // 行视觉与歌单/搜索结果统一见 AppSongRow；
-                                // 副标题带专辑名，更多菜单只留歌手页语境的两项。
+
                                 return AppSongRow(
                                   song: song,
                                   player: widget.player,
@@ -665,26 +645,24 @@ class _ArtistDetailPageState extends State<ArtistDetailPage> {
                                           song: song,
                                           actions: [
                                             SongSheetAction(
-                                              icon:
-                                                  Icons.queue_music_rounded,
+                                              icon: Icons.queue_music_rounded,
                                               title: '下一首播放',
                                               onTap: () =>
                                                   addSongToQueueWithFeedback(
-                                                context: context,
-                                                player: widget.player,
-                                                song: song,
-                                              ),
+                                                    context: context,
+                                                    player: widget.player,
+                                                    song: song,
+                                                  ),
                                             ),
                                             SongSheetAction(
-                                              icon: Icons
-                                                  .playlist_add_rounded,
+                                              icon: Icons.playlist_add_rounded,
                                               title: '添加到歌单',
                                               onTap: () =>
                                                   showAddToPlaylistSheet(
-                                                context: context,
-                                                auth: widget.auth,
-                                                song: song,
-                                              ),
+                                                    context: context,
+                                                    auth: widget.auth,
+                                                    song: song,
+                                                  ),
                                             ),
                                           ],
                                         );
@@ -728,8 +706,7 @@ class _ArtistDetailPageState extends State<ArtistDetailPage> {
                           sectionSidePadding: isDesktopFormFactor ? 18 : 16,
                         ),
                     ],
-                    // 底部留白：移动端播放中时为 MiniPlayer 预留空间，
-                    // 防止卡片遮挡导致用户点不到最底部的几首歌。
+
                     if (!isDesktopFormFactor)
                       SliverToBoxAdapter(
                         child: AnimatedBuilder(
@@ -746,8 +723,7 @@ class _ArtistDetailPageState extends State<ArtistDetailPage> {
                 ],
               ),
             ),
-            // 桌面端内容区已有常驻 DesktopPlayerBar，MiniPlayerSlot 在桌面
-            // 形态下不挂载，避免内容区底部叠两层播放条。
+
             Positioned(
               left: 0,
               right: 0,
@@ -771,8 +747,6 @@ class _ArtistHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final avatar = detail?.avatarUrl ?? fallback.avatarUrl;
 
-    // 作为 SliverAppBar 的 flexibleSpace 背景，尺寸由展开高度决定，
-    // 底部直角平铺，与下方 Tab 栏无缝衔接，无圆角裁切。
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -902,9 +876,7 @@ class _SongSectionHeader extends StatelessWidget {
           Expanded(
             child: Text(
               count == 0 ? '歌曲' : '热门歌曲 $count',
-              style: Theme.of(
-                context,
-              ).textTheme.titleMedium?.copyWith(
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 fontWeight: isDesktopFormFactor
                     ? FontWeight.w700
                     : FontWeight.w900,
@@ -1108,7 +1080,6 @@ class _ArtistDetailError extends StatelessWidget {
   }
 }
 
-/// PC 桌面端横排紧凑 Hero 头部。
 class _DesktopArtistHeroHeader extends StatelessWidget {
   const _DesktopArtistHeroHeader({
     required this.detail,
@@ -1160,18 +1131,13 @@ class _DesktopArtistHeroHeader extends StatelessWidget {
                   borderRadius: BorderRadius.circular(60),
                   boxShadow: [
                     BoxShadow(
-                      color:
-                          Colors.black.withValues(alpha: isDark ? .35 : .16),
+                      color: Colors.black.withValues(alpha: isDark ? .35 : .16),
                       blurRadius: 18,
                       offset: const Offset(0, 6),
                     ),
                   ],
                 ),
-                child: Artwork(
-                  url: avatar,
-                  size: 120,
-                  borderRadius: 60,
-                ),
+                child: Artwork(url: avatar, size: 120, borderRadius: 60),
               ),
               const SizedBox(width: 24),
               Expanded(
@@ -1208,10 +1174,10 @@ class _DesktopArtistHeroHeader extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                              color: colorScheme.primary,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 12,
-                            ),
+                          color: colorScheme.primary,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -1252,7 +1218,6 @@ class _DesktopArtistHeroHeader extends StatelessWidget {
   }
 }
 
-/// PC 桌面端表格吸顶代理。
 class _ArtistTableStickyHeaderDelegate extends SliverPersistentHeaderDelegate {
   _ArtistTableStickyHeaderDelegate({required this.child});
 
@@ -1269,15 +1234,13 @@ class _ArtistTableStickyHeaderDelegate extends SliverPersistentHeaderDelegate {
     BuildContext context,
     double shrinkOffset,
     bool overlapsContent,
-  ) =>
-      child;
+  ) => child;
 
   @override
   bool shouldRebuild(covariant _ArtistTableStickyHeaderDelegate oldDelegate) =>
       child != oldDelegate.child;
 }
 
-/// 歌手页 Tab 吸顶代理。
 class _ArtistTabHeaderDelegate extends SliverPersistentHeaderDelegate {
   const _ArtistTabHeaderDelegate({
     required this.selectedTab,
@@ -1313,7 +1276,9 @@ class _ArtistTabHeaderDelegate extends SliverPersistentHeaderDelegate {
         color: colorScheme.surface,
         border: Border(
           bottom: BorderSide(
-            color: colorScheme.outlineVariant.withValues(alpha: isDark ? .20 : .40),
+            color: colorScheme.outlineVariant.withValues(
+              alpha: isDark ? .20 : .40,
+            ),
             width: 1,
           ),
         ),
@@ -1389,8 +1354,12 @@ class _ArtistTabItemState extends State<_ArtistTabItem> {
     final badgeBgColor = widget.isSelected
         ? colorScheme.primary.withValues(alpha: isDark ? .24 : .12)
         : (_isHovered
-            ? colorScheme.onSurfaceVariant.withValues(alpha: isDark ? .18 : .08)
-            : colorScheme.onSurfaceVariant.withValues(alpha: isDark ? .12 : .06));
+              ? colorScheme.onSurfaceVariant.withValues(
+                  alpha: isDark ? .18 : .08,
+                )
+              : colorScheme.onSurfaceVariant.withValues(
+                  alpha: isDark ? .12 : .06,
+                ));
 
     final badgeTextColor = widget.isSelected
         ? colorScheme.primary
@@ -1412,8 +1381,8 @@ class _ArtistTabItemState extends State<_ArtistTabItem> {
             color: widget.isSelected
                 ? colorScheme.primary.withValues(alpha: isDark ? .16 : .08)
                 : (_isHovered
-                    ? colorScheme.onSurface.withValues(alpha: .04)
-                    : Colors.transparent),
+                      ? colorScheme.onSurface.withValues(alpha: .04)
+                      : Colors.transparent),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -1449,4 +1418,3 @@ class _ArtistTabItemState extends State<_ArtistTabItem> {
     );
   }
 }
-

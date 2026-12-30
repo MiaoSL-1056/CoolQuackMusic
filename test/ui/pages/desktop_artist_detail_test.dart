@@ -53,8 +53,7 @@ class _FakeMusicApi implements MusicApi {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _FakePlayerController extends ChangeNotifier
-    implements PlayerController {
+class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
   bool isPersonalFmActive = false;
 
@@ -85,14 +84,13 @@ class _FakePlayerController extends ChangeNotifier
   @override
   List<Song> queue = [];
 
-  // AppSongRow 的「已下载」角标会读该字段（真实控制器由 main 注入；
-  // 该页单测不涉及下载，置 null 时角标静默隐藏）。
   @override
   DownloadController? downloadController;
 
   @override
-  final ValueNotifier<Duration> positionListenable =
-      ValueNotifier(Duration.zero);
+  final ValueNotifier<Duration> positionListenable = ValueNotifier(
+    Duration.zero,
+  );
 
   Song? lastPlayedSong;
   List<Song>? lastQueue;
@@ -196,9 +194,6 @@ void main() {
     );
   }
 
-  /// PC 用例使用更大的测试表面：默认 800x600 下，专辑网格比旧横向轨道
-  /// 更高，第二行歌曲行会落在视口外（SliverFixedExtentList 不构建
-  /// 视口外条目），需要完整看到 2 行表格行。
   void useDesktopSurface(WidgetTester tester) {
     tester.view.physicalSize = const Size(1600, 1000);
     tester.view.devicePixelRatio = 1.0;
@@ -216,12 +211,10 @@ void main() {
       await tester.pumpWidget(buildSubject());
       await tester.pumpAndSettle();
 
-      // 歌手名与统计信息
       expect(find.text('周杰伦'), findsWidgets);
       expect(find.text('共 2 首热门单曲  1 张专辑'), findsOneWidget);
       expect(find.text('播放热门单曲'), findsOneWidget);
 
-      // 【播放热门单曲】按钮光标为 pointer，且在 PC 上使用 w700 规范字体权重（避免 DirectWrite 字体回退导致“门”字形变）
       final playBtn = tester.widget<FilledButton>(
         find.ancestor(
           of: find.text('播放热门单曲'),
@@ -235,16 +228,11 @@ void main() {
       final playText = tester.widget<Text>(find.text('播放热门单曲'));
       expect(playText.style?.fontWeight, FontWeight.w700);
 
-      // 【精选单曲】与【所有专辑】Tab 的 InkWell 光标为 click
       final tabInkWells = tester.widgetList<InkWell>(
-        find.ancestor(
-          of: find.text('精选单曲'),
-          matching: find.byType(InkWell),
-        ),
+        find.ancestor(of: find.text('精选单曲'), matching: find.byType(InkWell)),
       );
       expect(tabInkWells.first.mouseCursor, SystemMouseCursors.click);
 
-      // 表格表头存在
       expect(find.byType(DesktopSongTableHeader), findsOneWidget);
       expect(find.text('#'), findsOneWidget);
       expect(find.text('歌曲标题'), findsOneWidget);
@@ -252,13 +240,11 @@ void main() {
       expect(find.text('专辑'), findsWidgets);
       expect(find.text('时长'), findsOneWidget);
 
-      // 表格数据行
       expect(find.byType(DesktopSongTableRow), findsNWidgets(2));
       expect(find.text('晴天'), findsOneWidget);
       expect(find.text('叶惠美'), findsOneWidget);
       expect(find.text('七里香'), findsWidgets);
 
-      // 切换到【所有专辑】Tab，专辑区为 PC 响应式网格（不再使用横向滚轮轨道）
       await tester.tap(find.text('所有专辑'));
       await tester.pumpAndSettle();
       expect(find.text('专辑 1'), findsOneWidget);
@@ -274,11 +260,9 @@ void main() {
 
       final firstRow = find.byType(DesktopSongTableRow).first;
 
-      // 单击聚焦
       await tester.tap(firstRow);
       await tester.pump();
 
-      // 双击播放
       await tester.tap(firstRow);
       await tester.pump(const Duration(milliseconds: 50));
       await tester.tap(firstRow);
@@ -323,7 +307,9 @@ void main() {
       debugDesktopFormFactorOverride = false;
     });
 
-    testWidgets('非桌面端不渲染 DesktopSongTableHeader 与 DesktopSongTableRow', (tester) async {
+    testWidgets('非桌面端不渲染 DesktopSongTableHeader 与 DesktopSongTableRow', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1200, 1000);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -332,15 +318,13 @@ void main() {
       await tester.pumpWidget(buildSubject());
       await tester.pumpAndSettle();
 
-      // 桌面端表格组件不应存在
       expect(find.byType(DesktopSongTableHeader), findsNothing);
       expect(find.byType(DesktopSongTableRow), findsNothing);
 
-      // 移动端卡片列表及歌曲内容应正常渲染
       expect(find.text('晴天'), findsOneWidget);
       expect(find.text('七里香'), findsWidgets);
       expect(find.text('热门歌曲 2'), findsOneWidget);
-      // 移动端包含标题栏右侧的 TextButton 播放按钮
+
       expect(find.widgetWithText(TextButton, '播放'), findsOneWidget);
     });
 
@@ -355,7 +339,9 @@ void main() {
       expect(find.byType(MiniPlayer), findsOneWidget);
     });
 
-    testWidgets('移动端点击【所有专辑】Tab 渲染 AlbumSliverGridSection 竖向网格', (tester) async {
+    testWidgets('移动端点击【所有专辑】Tab 渲染 AlbumSliverGridSection 竖向网格', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);

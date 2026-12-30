@@ -6,10 +6,6 @@ import '../../services/music_api.dart';
 import '../pages/search_page.dart';
 import 'cool_widgets.dart';
 
-/// 免登录模式的根页。
-///
-/// 只保留搜索、播放器和设置入口；推荐、收藏、我的三页在壳层和侧栏里
-/// 都不构建/不显示。用户可以在本页回到登录，或从设置进入账号操作。
 class CoolGuestPage extends StatelessWidget {
   const CoolGuestPage({
     super.key,

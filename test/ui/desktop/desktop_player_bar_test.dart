@@ -14,7 +14,8 @@ import 'package:shiyin_music/ui/widgets/artwork.dart';
 import 'package:shiyin_music/ui/widgets/marquee_text.dart';
 import 'package:shiyin_music/ui/widgets/song_share.dart';
 
-class _FakeDownloadController extends ChangeNotifier implements DownloadController {
+class _FakeDownloadController extends ChangeNotifier
+    implements DownloadController {
   bool downloaded = false;
   int downloadCalls = 0;
   @override
@@ -27,11 +28,11 @@ class _FakeDownloadController extends ChangeNotifier implements DownloadControll
   }) async {
     downloadCalls++;
   }
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// 评论接口 fake：[count] 非空时返回对应评论数，为空时模拟服务不可用。
 class _FakeCommentApi implements MusicApi {
   _FakeCommentApi({this.count});
 
@@ -68,8 +69,6 @@ class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
   Song? currentSong;
 
-  /// 评论接口 fake（真实签名为 `MusicApi get api`）；
-  /// 未注入时访问抛错 → `_safeApi` 捕获后按无接口降级。
   @override
   MusicApi get api => commentApi ?? (throw Exception('api 未注入'));
   MusicApi? commentApi;
@@ -219,7 +218,6 @@ class _FakePlayerController extends ChangeNotifier implements PlayerController {
 }
 
 class _FakeAuthController extends ChangeNotifier implements AuthController {
-
   @override
   int get likedRevision => 0;
 
@@ -337,10 +335,8 @@ void main() {
         greaterThan(tester.getTopRight(nextButton).dx),
       );
 
-      // 初始未弹出
       expect(find.text('70%'), findsNothing);
 
-      // 点击打开
       await tester.tap(popoverButton);
       await tester.pump();
 
@@ -350,7 +346,6 @@ void main() {
         findsOneWidget,
       );
 
-      // 再次点击收起
       await tester.tap(popoverButton);
       await tester.pump();
       expect(find.text('70%'), findsNothing);
@@ -373,7 +368,6 @@ void main() {
       expect(player.volume, 0.0);
       expect(find.text('0%'), findsOneWidget);
 
-      // 再次点击恢复 70%
       await tester.tap(muteBtn);
       await tester.pump();
 
@@ -394,12 +388,10 @@ void main() {
       await tester.pump();
       expect(find.text('70%'), findsOneWidget);
 
-      // 点击外部的“上一首”按钮
       final prevBtn = find.byTooltip('上一首');
       await tester.tap(prevBtn);
       await tester.pump();
 
-      // 弹层已收起且上一首触发
       expect(player.previousCalls, 1);
       expect(find.text('70%'), findsNothing);
     });
@@ -440,15 +432,12 @@ void main() {
       await gesture.moveBy(const Offset(0, -30));
       await tester.pump();
 
-      // 拖拽中百分比已实时变动（不再是 20%）
       expect(find.text('20%'), findsNothing);
       expect(player.volumeChanges, isNotEmpty);
 
-      // 松手结束拖拽
       await gesture.up();
       await tester.pump();
 
-      // 弹层仍然显示当前最终音量百分比
       final currentPercent = '${(player.volume * 100).round()}%';
       expect(find.text(currentPercent), findsOneWidget);
     });
@@ -464,17 +453,14 @@ void main() {
       final pointer = TestPointer(7, PointerDeviceKind.mouse);
       pointer.hover(buttonCenter);
 
-      // 在入口按钮上向上滚 +5%
       await tester.sendEventToBinding(pointer.scroll(const Offset(0, -120)));
       await tester.pump();
       expect(player.volume, closeTo(0.85, 0.0001));
 
-      // 向下滚 -5%
       await tester.sendEventToBinding(pointer.scroll(const Offset(0, 120)));
       await tester.pump();
       expect(player.volume, closeTo(0.8, 0.0001));
 
-      // 打开弹层并在弹层卡片上向下滚
       await tester.tap(popoverButton);
       await tester.pump();
       expect(find.text('80%'), findsOneWidget);
@@ -515,7 +501,6 @@ void main() {
       final bubble = find.byKey(const ValueKey('hover_time_bubble'));
       expect(bubble, findsNothing);
 
-      // 鼠标悬停在进度条中点 → 气泡显示 01:00。
       final mouse = TestPointer(9, PointerDeviceKind.mouse);
       final trackCenter = tester.getCenter(find.byType(Slider).first);
       await tester.sendEventToBinding(mouse.hover(trackCenter));
@@ -531,17 +516,15 @@ void main() {
         '01:00',
       );
 
-      // 拖拽中：气泡隐藏。
       final drag = await tester.startGesture(trackCenter);
       await drag.moveBy(const Offset(56, 0));
       await tester.pump();
       expect(bubble, findsNothing);
       await drag.up();
       await tester.pump();
-      // 松手后鼠标仍在原处，气泡恢复显示。
+
       expect(bubble, findsOneWidget);
 
-      // 鼠标移开 → 气泡消失。
       await tester.sendEventToBinding(mouse.hover(const Offset(10, 10)));
       await tester.pump();
       expect(bubble, findsNothing);
@@ -549,9 +532,7 @@ void main() {
   });
 
   group('桌面歌词按钮', () {
-    testWidgets('桌面歌词开启且锁定时仍展示歌词图标，点击可隐藏且不改锁定状态', (
-      tester,
-    ) async {
+    testWidgets('桌面歌词开启且锁定时仍展示歌词图标，点击可隐藏且不改锁定状态', (tester) async {
       final player = _FakePlayerController()
         ..currentSong = _song
         ..isDesktopLyricsSupported = true
@@ -642,7 +623,6 @@ void main() {
         ..audioQuality = AudioQuality.standard;
       await _pumpBar(tester, player);
 
-      // 默认标准音质：短标签展示“标准”，tooltip 包含“音质”
       expect(find.text('标准'), findsOneWidget);
       final tooltipFinder = find.byWidgetPredicate(
         (w) =>
@@ -652,13 +632,11 @@ void main() {
       );
       expect(tooltipFinder, findsOneWidget);
 
-      // 高品音质
       player.audioQuality = AudioQuality.high;
       player.notifyListeners();
       await tester.pump();
       expect(find.text('高品'), findsOneWidget);
 
-      // 无损音质，显示无损与 SQ 标识
       player.audioQuality = AudioQuality.lossless;
       player.notifyListeners();
       await tester.pump();
@@ -682,7 +660,6 @@ void main() {
       );
       expect(inkWell.onTap, isNull);
 
-      // 点击禁用按钮不弹出对话框
       await tester.tap(buttonFinder);
       await tester.pump();
       expect(find.text('切换音质'), findsNothing);
@@ -701,11 +678,9 @@ void main() {
       await tester.tap(buttonFinder);
       await tester.pumpAndSettle();
 
-      // 弹出对话框
       expect(find.text('切换音质'), findsOneWidget);
       expect(find.text('高品音质'), findsOneWidget);
 
-      // 点击高品音质
       await tester.tap(find.text('高品音质'));
       await tester.pumpAndSettle();
 
@@ -720,17 +695,14 @@ void main() {
       final player = _FakePlayerController()..currentSong = _song;
       await _pumpBar(tester, player);
 
-      // 封面 48x48
       final artworkFinder = find.byType(Artwork);
       expect(artworkFinder, findsOneWidget);
       final artworkWidget = tester.widget<Artwork>(artworkFinder);
       expect(artworkWidget.size, 48);
 
-      // 单行跑马灯 MarqueeText
       expect(find.byType(MarqueeText), findsOneWidget);
       expect(find.text('测试歌曲 - 测试歌手', findRichText: true), findsOneWidget);
 
-      // 操作行包含喜欢、评论、更多操作按钮
       expect(find.byTooltip('喜欢'), findsOneWidget);
       expect(find.byTooltip('暂无评论'), findsOneWidget);
       expect(
@@ -754,9 +726,14 @@ void main() {
     });
 
     testWidgets('评论数拉取失败时静默降级为无角标气泡', (tester) async {
-      final commentApi = _FakeCommentApi(); // count 为空 → 模拟服务不可用
-      // 独立歌曲 id：避免命中上一条测试留下的评论数会话缓存
-      const song = Song(id: 'no-comment', title: '无声曲', artist: '某人', hash: 'h2');
+      final commentApi = _FakeCommentApi();
+
+      const song = Song(
+        id: 'no-comment',
+        title: '无声曲',
+        artist: '某人',
+        hash: 'h2',
+      );
       final player = _FakePlayerController()
         ..currentSong = song
         ..commentApi = commentApi;
@@ -764,7 +741,7 @@ void main() {
 
       await tester.pumpAndSettle();
       expect(find.text('169'), findsNothing);
-      // 气泡图标本体仍渲染（无缺口样式）
+
       expect(find.byType(CommentBubbleIcon), findsOneWidget);
       final bubble = tester.widget<CommentBubbleIcon>(
         find.byType(CommentBubbleIcon),
@@ -798,7 +775,7 @@ void main() {
       expect(moreBtn.onPressed, isNull);
     });
 
-    testWidgets('点击更多操作按钮（···）使用 anchorAbove 弹出菜单且包含各项操作', (tester) async {
+    testWidgets('点击更多操作按钮（      ）使用 anchorAbove 弹出菜单且包含各项操作', (tester) async {
       debugDesktopFormFactorOverride = true;
       addTearDown(() => debugDesktopFormFactorOverride = null);
 
@@ -814,8 +791,6 @@ void main() {
       await tester.tap(moreBtn);
       await tester.pumpAndSettle();
 
-      // 弹出菜单中包含全部 QQ 音乐风格扩展操作
-      // 「下一首播放」在底栏无意义（就是当前歌曲），已移除
       expect(find.text('下一首播放'), findsNothing);
       expect(find.text('添加到歌单'), findsOneWidget);
       expect(find.text('试听高潮'), findsOneWidget);
@@ -823,7 +798,7 @@ void main() {
       expect(find.text('定时播放'), findsOneWidget);
       expect(find.text('下载'), findsOneWidget);
       expect(find.text('查看歌手'), findsOneWidget);
-      // 原「复制歌曲信息」列表项已合并为菜单头部「分享歌曲」单入口。
+
       expect(find.text('复制歌曲信息'), findsNothing);
       expect(find.byTooltip('分享歌曲'), findsOneWidget);
       expect(find.byIcon(Icons.share_outlined), findsOneWidget);
@@ -878,7 +853,6 @@ void main() {
       await tester.tap(find.text('倍速播放'));
       await tester.pumpAndSettle();
 
-      // 级联：一级仍可见，右侧二级列出档位；不出现 Dialog
       expect(find.text('倍速播放'), findsWidgets);
       expect(find.text('0.5x'), findsOneWidget);
       expect(find.text('1x'), findsOneWidget);
@@ -902,20 +876,18 @@ void main() {
       addTearDown(gesture.removePointer);
 
       await gesture.moveTo(tester.getCenter(find.text('倍速播放')));
-      // 未到悬停延迟：二级尚未出现
+
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.text('0.5x'), findsNothing);
-      // Tooltip 会再挂一份同文案 Text，故用 findsWidgets
+
       expect(find.text('倍速播放'), findsWidgets);
 
-      // 越过悬停延迟：先触发定时器重建，再等一帧完成二级测量定位
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pump();
       expect(find.text('0.5x'), findsOneWidget);
       expect(find.text('倍速播放'), findsWidgets);
       expect(find.text('添加到歌单'), findsWidgets);
 
-      // 移到无二级的一级项：二级应立即收起，一级仍在
       await gesture.moveTo(tester.getCenter(find.text('添加到歌单')));
       await tester.pump();
       await tester.pump();
@@ -961,7 +933,7 @@ void main() {
 
       expect(player.updateSleepTimerOptionCalls, 1);
       expect(player.sleepFinishCurrentSongOption, isTrue);
-      // 单选项不关闭菜单，仍可接着选时长
+
       expect(find.text('15 分钟'), findsOneWidget);
       expect(find.text('到点立即暂停'), findsOneWidget);
     });
@@ -997,24 +969,16 @@ void main() {
       await tester.pump(const Duration(milliseconds: 150));
       await tester.pump();
 
-      // 与移动端/车机共用 song_share.dart 的统一文案（不含旧版「来自 时音」品牌行）。
       expect(copiedText, buildSongShareText(_song));
       expect(copiedText, contains('歌曲：《'));
     });
   });
 
-  // issue #30：进播放页的点击此前绑在整条底栏上，播控按钮之间、右侧与
-  // 进度条两侧的空白都会触发展开详情页，切歌/暂停时极容易误触。契约改为
-  // 「只有左侧歌曲信息块可点」，其余空白不响应、也不再显示手型光标。
   group('进播放页的点击范围仅限左侧信息块（issue #30）', () {
     testWidgets('点击左侧封面进入播放页（生产路径：封面 → 播放页）', (tester) async {
       int openCalls = 0;
       final player = _FakePlayerController()..currentSong = _song;
-      await _pumpBar(
-        tester,
-        player,
-        onOpenPlayerPage: () => openCalls++,
-      );
+      await _pumpBar(tester, player, onOpenPlayerPage: () => openCalls++);
 
       await tester.tap(find.byType(Artwork));
       await tester.pump();
@@ -1024,28 +988,23 @@ void main() {
     testWidgets('点击播控按钮之间的空白不再触发展开', (tester) async {
       int openCalls = 0;
       final player = _FakePlayerController()..currentSong = _song;
-      await _pumpBar(
-        tester,
-        player,
-        onOpenPlayerPage: () => openCalls++,
-      );
+      await _pumpBar(tester, player, onOpenPlayerPage: () => openCalls++);
 
-      // 「上一首」与「播放」之间的 20px 间距：旧实现整栏可点，这里必然误触。
       final previous = tester.getCenter(find.byTooltip('上一首'));
       final play = tester.getCenter(find.byTooltip('播放'));
       await tester.tapAt(Offset((previous.dx + play.dx) / 2, previous.dy));
       await tester.pump();
       expect(openCalls, 0);
 
-      // 中间列左右两侧的留白（Expanded 的 padding 区）同样不响应。
       final barCenterY = tester.getCenter(find.byType(DesktopPlayerBar)).dy;
       final leftEdge = tester.getTopRight(find.byType(SongInfo)).dx;
       await tester.tapAt(Offset(leftEdge + 8, barCenterY));
       await tester.pump();
       expect(openCalls, 0);
 
-      // 右侧功能区之前的空白。
-      await tester.tapAt(Offset(tester.view.physicalSize.width - 200, barCenterY));
+      await tester.tapAt(
+        Offset(tester.view.physicalSize.width - 200, barCenterY),
+      );
       await tester.pump();
       expect(openCalls, 0);
     });
@@ -1053,23 +1012,16 @@ void main() {
     testWidgets('点击具名控制按钮不触发进入全屏播放页', (tester) async {
       int openCalls = 0;
       final player = _FakePlayerController()..currentSong = _song;
-      await _pumpBar(
-        tester,
-        player,
-        onOpenPlayerPage: () => openCalls++,
-      );
+      await _pumpBar(tester, player, onOpenPlayerPage: () => openCalls++);
 
-      // 点击下一首
       await tester.tap(find.byTooltip('下一首'));
       await tester.pump();
       expect(openCalls, 0);
 
-      // 点击播放模式
       await tester.tap(find.byTooltip('列表循环（点击切换）'));
       await tester.pump();
       expect(openCalls, 0);
 
-      // 点击喜欢
       await tester.tap(find.byTooltip('喜欢'));
       await tester.pump();
       expect(openCalls, 0);
@@ -1078,11 +1030,7 @@ void main() {
     testWidgets('无歌曲时，点击左侧信息块也不触发', (tester) async {
       int openCalls = 0;
       final player = _FakePlayerController()..currentSong = null;
-      await _pumpBar(
-        tester,
-        player,
-        onOpenPlayerPage: () => openCalls++,
-      );
+      await _pumpBar(tester, player, onOpenPlayerPage: () => openCalls++);
 
       await tester.tap(find.byType(SongInfo));
       await tester.pump();
@@ -1090,22 +1038,17 @@ void main() {
     });
   });
 
-  // 播放页底部复用同一条底栏，靠这几个开关切换成「页内态」。
   group('播放页内嵌模式（收起 / 禁止再进播放页）', () {
     testWidgets('传 onCollapse 时最左侧渲染收起键且位于歌曲信息左侧，点击触发返回', (tester) async {
       int collapseCalls = 0;
       final player = _FakePlayerController()..currentSong = _song;
-      await _pumpBar(
-        tester,
-        player,
-        onCollapse: () => collapseCalls++,
-      );
+      await _pumpBar(tester, player, onCollapse: () => collapseCalls++);
 
       final collapseBtn = find.byTooltip('收起播放页');
       expect(collapseBtn, findsOneWidget);
-      // 播放页内嵌态不渲染封面，收起键顶替封面位置（QQ 音乐 PC 式）
+
       expect(find.byType(Artwork), findsNothing);
-      // 最左：收起键在歌曲信息（歌名跑马灯）左侧
+
       expect(
         tester.getTopLeft(collapseBtn).dx,
         lessThan(tester.getTopLeft(find.byType(MarqueeText)).dx),
@@ -1125,7 +1068,9 @@ void main() {
       expect(find.byType(Artwork), findsNothing);
     });
 
-    testWidgets('openPlayerPageEnabled=false 时点击底栏空白与歌曲信息都不再进入播放页', (tester) async {
+    testWidgets('openPlayerPageEnabled=false 时点击底栏空白与歌曲信息都不再进入播放页', (
+      tester,
+    ) async {
       int openCalls = 0;
       final player = _FakePlayerController()..currentSong = _song;
       await _pumpBar(
@@ -1140,20 +1085,14 @@ void main() {
       await tester.tap(find.byType(MarqueeText));
       await tester.pump();
       expect(openCalls, 0);
-      // 不可展开时也不再提示「展开歌曲详情页」
+
       expect(find.byTooltip('展开歌曲详情页'), findsNothing);
     });
 
     testWidgets('overlayDark 下底栏前景翻为浅色（深底可见），播放键仍点品牌色', (tester) async {
       final player = _FakePlayerController()..currentSong = _song;
-      await _pumpBar(
-        tester,
-        player,
-        onCollapse: () {},
-        overlayDark: true,
-      );
+      await _pumpBar(tester, player, onCollapse: () {}, overlayDark: true);
 
-      // 收起键：对角双直角图标（右上└ + 左下┐，QQ 音乐 PC 截图同款），白色前景
       final collapseIcon = tester.widget<ExpandDetailIcon>(
         find.descendant(
           of: find.byTooltip('收起播放页'),
@@ -1163,8 +1102,6 @@ void main() {
       expect(collapseIcon.color, Colors.white);
       expect(collapseIcon.size, 22);
 
-      // 相邻控制键：同样拿到浅色前景，证明确保局部主题覆写已下发到子部件
-      // （PlayModeButton / VolumePopoverButton 这些共用件只读 Theme）
       final prevButton = tester.widget<IconButton>(
         find.ancestor(
           of: find.byTooltip('上一首'),
@@ -1173,7 +1110,6 @@ void main() {
       );
       expect(prevButton.color, Colors.white);
 
-      // 播放键仍沿用品牌色：沉浸深色只翻承载色，不整体反转
       final playButton = tester.widget<IconButton>(
         find.ancestor(
           of: find.byTooltip('播放'),

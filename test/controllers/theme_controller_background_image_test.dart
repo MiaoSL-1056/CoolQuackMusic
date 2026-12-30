@@ -9,16 +9,13 @@ import 'package:shiyin_music/controllers/theme_controller.dart';
 import 'package:shiyin_music/ui/background_crop.dart';
 import 'package:shiyin_music/ui/form_factor.dart';
 
-/// 4×2 PNG（一张真实可解码的图），用来实测「降采样后宽高比是否还在」。
 const String _png4x2 =
     'iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAYAAAB/qH1jAAAAAXNSR0IArs4c6QAAAARnQU1BAACx'
     'jwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAALSURBVBhXY2AgBAAAIgABjjNCtQAAAABJRU5Erk'
     'Jggg==';
 
-/// 4×2 PNG 的字节（安装流程会先试解码，不能用假字节）。
 final _png4x2Bytes = base64Decode(_png4x2);
 
-/// 解析一张图并取到 [ImageInfo]（同 services/disk_cached_image_provider_test）。
 Future<ImageInfo> _resolveOnce(ImageProvider provider) async {
   final completer = Completer<ImageInfo>();
   final stream = provider.resolve(ImageConfiguration.empty);
@@ -38,15 +35,6 @@ Future<ImageInfo> _resolveOnce(ImageProvider provider) async {
   }
 }
 
-/// 自定义背景图（issue #13）单测，锁住两个回归点：
-///
-/// 1. **图片被拉伸变形**：解码必须保持宽高比。`ResizeImagePolicy.exact`
-///    （默认）会把横图硬拉成 width×height 正方形，全局背景层与设置页两处
-///    预览都会「整体拉伸」；这里用 `fit` 策略做等比例降采样，再由渲染层的
-///    `BoxFit.cover` 裁剪铺满。
-/// 2. **换图后仍显示旧图**：ImageCache 以「文件路径 + 解码尺寸」为键。此前
-///    每次选择都固定复制成 `bg_custom.jpg`，路径不变 → 直接命中上一张的
-///    解码结果；现在每次落成带时间戳的新文件名，并清掉旧文件与旧缓存。
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -67,7 +55,6 @@ void main() {
     }
   });
 
-  /// 造一个「相册里选中的临时文件」，只关心字节内容不关心是不是真图片。
   Future<File> pickedFile(String name, List<int> bytes) async {
     final file = File('${pickDir.path}/$name');
     await file.writeAsBytes(bytes);
@@ -84,7 +71,7 @@ void main() {
 
       expect(provider, isA<ResizeImage>());
       final resize = provider as ResizeImage;
-      // exact 会忽略原图宽高比（等价 BoxFit.fill），必须显式用 fit。
+
       expect(resize.policy, ResizeImagePolicy.fit);
       expect(resize.width, backgroundImageDecodeCap);
       expect(resize.height, backgroundImageDecodeCap);
@@ -128,7 +115,6 @@ void main() {
         '/tmp/bg_other.jpg',
       ).obtainKey(ImageConfiguration.empty);
 
-      // 这正是 issue #13 第 2 点的机制：路径不变 → 键不变 → 命中旧解码位图。
       expect(sameA, sameB);
       expect(other, isNot(equals(sameA)));
     });
@@ -142,8 +128,6 @@ void main() {
       );
       addTearDown(info.dispose);
 
-      // 旧实现（exact 策略）这里会得到 2×2：横图被压成正方形，正是
-      // issue #13 的「整体变形」；fit 策略必须保持 4:2 = 2:1。
       expect(info.image.width, 2);
       expect(info.image.height, 1);
     });
@@ -152,7 +136,6 @@ void main() {
       final path = '${docsDir.path}/bg_evict.jpg';
       await File(path).writeAsBytes([1, 2, 3]);
 
-      // 桌面主图、移动主图、设置页缩略图三种 cap 各占一个缓存键。
       final keys = <Object>[];
       for (final cap in <int>{
         backgroundImageDecodeCapDesktop,
@@ -164,7 +147,7 @@ void main() {
           cap: cap,
         ).obtainKey(ImageConfiguration.empty);
         keys.add(key);
-        // 放一个永不完成的 completer 占住缓存槽位，避免单测里做真实解码。
+
         imageCache.putIfAbsent(
           key,
           () => OneFrameImageStreamCompleter(Completer<ImageInfo>().future),
@@ -232,7 +215,6 @@ void main() {
       expect(prefs.getString('theme.bg_image_path'), firstPath);
       expect(prefs.getBool('theme.bg_enabled'), isTrue);
 
-      // 用户换第二张图：必须换路径，旧文件顺手清掉（不留垃圾文件）。
       final okSecond = await theme.installBackgroundImage(
         await pickedFile('second.png', _png4x2Bytes),
         targetDir: docsDir,
@@ -256,7 +238,6 @@ void main() {
       final goodPath = theme.backgroundImagePath!;
       final fileCount = docsDir.listSync().whereType<File>().length;
 
-      // Windows 的选择器允许 tif/tiff 等 Flutter 解不了的格式；损坏文件同理。
       await expectLater(
         theme.installBackgroundImage(
           await pickedFile('bad.jpg', [1, 2, 3]),
@@ -287,7 +268,7 @@ void main() {
 
       expect(theme.backgroundImagePath, isNull);
       expect(theme.backgroundEnabled, isFalse);
-      // 构图只服务于那张已不存在的图，自愈时一并清掉，避免套到下一张图上。
+
       expect(theme.backgroundCrop, BackgroundCrop.center);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('theme.bg_image_path'), isNull);
@@ -305,7 +286,6 @@ void main() {
       final path = theme.backgroundImagePath!;
       expect(await File(path).exists(), isTrue);
 
-      // 返回值是设置页提示成功/失败的依据，必须为 true。
       expect(await theme.clearBackgroundImage(), isTrue);
 
       expect(theme.backgroundImagePath, isNull);
@@ -324,7 +304,7 @@ void main() {
         targetDir: docsDir,
       );
       final path = first.backgroundImagePath;
-      // 关掉开关，避免 load() 的预缓存再解一次图（本用例只关心路径恢复）。
+
       await first.setBackgroundEnabled(false);
 
       final second = ThemeController();
@@ -334,8 +314,6 @@ void main() {
     });
   });
 
-  /// 背景构图（裁剪参数）的持久化契约：单键 JSON、坏数据自愈、与安装/清除
-  /// 联动。构图本身由 background_crop_test 锁数学，这里只关心控制器的落盘。
   group('背景构图（裁剪参数）', () {
     test('默认构图为居中 + 未放大，且不写 prefs', () async {
       final theme = ThemeController();
@@ -363,7 +341,7 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString('theme.bg_crop');
       expect(raw, isNotNull);
-      // 单键 JSON：fx/fy/z 分三个键写会「半写」（新焦点配旧缩放）。
+
       final decoded = jsonDecode(raw!) as Map<String, dynamic>;
       expect(decoded.keys, unorderedEquals(<String>['fx', 'fy', 'z']));
       expect(decoded['fx'], closeTo(0.2, 1e-9));
@@ -380,7 +358,7 @@ void main() {
         targetDir: docsDir,
         crop: crop,
       );
-      // 关掉开关，避免 load() 的预缓存再解一次图（本用例只关心构图恢复）。
+
       await first.setBackgroundEnabled(false);
 
       final second = ThemeController();
@@ -400,7 +378,6 @@ void main() {
       expect(theme.backgroundCrop.focusY, 1.0);
       expect(theme.backgroundCrop.zoom, BackgroundCrop.maxZoom);
 
-      // 模拟手改/旧版本写进 prefs 的越界值：load 同样夹紧而不是原样启用。
       SharedPreferences.setMockInitialValues({
         'theme.bg_crop': '{"fx": -3, "fy": 4, "z": 0.2}',
       });
@@ -413,13 +390,11 @@ void main() {
     });
 
     test('非法 JSON / 字段缺失 / 类型不符回落默认构图且不打断 load', () async {
-      // 完全不是 JSON。
       SharedPreferences.setMockInitialValues({'theme.bg_crop': 'not-json'});
       var theme = ThemeController();
       await theme.load();
       expect(theme.backgroundCrop, BackgroundCrop.center);
 
-      // 缺字段：不能拿解析到的部分值凑合，整体回落。
       SharedPreferences.setMockInitialValues({
         'theme.bg_crop': '{"fx": 0.2, "fy": 0.3}',
       });
@@ -427,7 +402,6 @@ void main() {
       await theme.load();
       expect(theme.backgroundCrop, BackgroundCrop.center);
 
-      // 字段类型不对（z 是字符串）。
       SharedPreferences.setMockInitialValues({
         'theme.bg_crop': '{"fx": 0.2, "fy": 0.3, "z": "2"}',
       });
@@ -435,8 +409,6 @@ void main() {
       await theme.load();
       expect(theme.backgroundCrop, BackgroundCrop.center);
 
-      // 1e999 这类溢出数值：无论解析成 Infinity 还是被解析器拒绝，都只能
-      // 回落默认，不能把非有限值带进渲染。
       SharedPreferences.setMockInitialValues({
         'theme.bg_crop': '{"fx": 1e999, "fy": -1e999, "z": 1e999}',
       });
@@ -449,9 +421,6 @@ void main() {
       final theme = ThemeController();
       await theme.load();
 
-      // 手势计算异常可能产出非有限值；jsonEncode 遇到 NaN/Infinity 会抛，
-      // 所以必须在编码前 normalize 掉。归一后等于当前默认构图 → 走「无变化
-      // 不写盘」分支：既不抛，也不会留下任何脏键。
       expect(
         await theme.setBackgroundCrop(
           const BackgroundCrop(
@@ -467,7 +436,6 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('theme.bg_crop'), isNull);
 
-      // 先有非默认构图时，NaN 输入会把它归一成 center 并真正落盘。
       expect(
         await theme.setBackgroundCrop(const BackgroundCrop(zoom: 2)),
         isTrue,
@@ -513,7 +481,6 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('theme.bg_crop'), isNull);
 
-      // 换成非默认构图仍然正常写盘并只通知一次。
       expect(
         await theme.setBackgroundCrop(const BackgroundCrop(zoom: 2)),
         isTrue,
@@ -538,7 +505,6 @@ void main() {
       var prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('theme.bg_crop'), isNull);
 
-      // path 为 null（本就没有背景图）时再次清除也不能抛，且仍返回 true。
       expect(await theme.clearBackgroundImage(), isTrue);
       expect(theme.backgroundCrop, BackgroundCrop.center);
       prefs = await SharedPreferences.getInstance();

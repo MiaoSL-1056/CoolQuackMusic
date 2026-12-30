@@ -1,8 +1,3 @@
-// 平台相关性更新选版：Release notes「适用平台」标记解析（app_version.dart）
-// 与最近若干 Release 的选版核心（app_update_service.dart）。
-//
-// 业务背景见 docs/release-process.md 的「版本适用平台标记」：发版永远是
-// 全平台单 Release，标记只用于新版客户端过滤"与本平台无关"的更新提示。
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:shiyin_music/models/app_version.dart';
@@ -76,7 +71,6 @@ void main() {
   });
 
   group('selectRelevantUpdate', () {
-    // 组合真实解析链：body → 标记 → 是否影响 Android。
     bool affectsAndroid(String body) =>
         releaseAffectsPlatform(parseApplicablePlatforms(body), 'android');
 
@@ -99,7 +93,7 @@ void main() {
       final entries = [
         const ReleaseEntrySummary(tag: 'v3.0.3', body: '> 适用平台：Windows、Linux'),
         const ReleaseEntrySummary(tag: 'v3.0.2', body: '> 适用平台：PC'),
-        // 当前版本本身在页内，证明翻页窗口覆盖了版本边界。
+
         const ReleaseEntrySummary(tag: 'v3.0.1', body: '> 适用平台：全平台'),
       ];
       expect(

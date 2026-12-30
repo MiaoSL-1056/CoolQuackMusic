@@ -18,7 +18,6 @@ const _lyrics = [
 ];
 
 class _FakePlayerController extends ChangeNotifier implements PlayerController {
-  /// 歌词样式设置（issue #42）：本文件用例不验证样式，用默认值即可。
   @override
   LyricAppearance lyricAppearance = LyricAppearance.defaults;
   @override
@@ -85,8 +84,9 @@ class _FakePlayerController extends ChangeNotifier implements PlayerController {
   bool desktopLyricsEnabled = false;
 
   @override
-  final ValueNotifier<Duration> positionListenable =
-      ValueNotifier<Duration>(Duration.zero);
+  final ValueNotifier<Duration> positionListenable = ValueNotifier<Duration>(
+    Duration.zero,
+  );
 
   @override
   Future<void> seekToAndPlay(Duration targetPosition) async {
@@ -94,7 +94,6 @@ class _FakePlayerController extends ChangeNotifier implements PlayerController {
     lastSeekPosition = targetPosition;
   }
 
-  // 歌词进度偏移（PlayerController 接口）：测试默认零偏移。
   @override
   Duration get lyricPosition => smoothPosition;
 
@@ -145,7 +144,6 @@ void main() {
   });
 
   Future<LyricController> pumpPanel(WidgetTester tester) async {
-    // 车机形态（非桌面）：LandscapeLyricPanel 走 flutter_lyric 分支
     debugDesktopFormFactorOverride = false;
     tester.view.physicalSize = const Size(1280, 800);
     tester.view.devicePixelRatio = 1.0;
@@ -170,9 +168,7 @@ void main() {
   }
 
   group('车机歌词滚动准星（与移动端对齐）', () {
-    testWidgets('未滚动时不出现时间胶囊，滚动选中时浮现并显示该行时间', (
-      tester,
-    ) async {
+    testWidgets('未滚动时不出现时间胶囊，滚动选中时浮现并显示该行时间', (tester) async {
       final controller = await pumpPanel(tester);
 
       expect(
@@ -180,7 +176,6 @@ void main() {
         findsNothing,
       );
 
-      // 模拟用户滚动：进入选区并把锚点行定到第 2 行（00:05）
       controller.selectedIndexNotifier.value = 1;
       controller.isSelectingNotifier.value = true;
       await tester.pump();
@@ -209,7 +204,7 @@ void main() {
 
       expect(player.seekCalls, 1);
       expect(player.lastSeekPosition, const Duration(seconds: 10));
-      // 点击后立即退出选区恢复跟随（与移动端胶囊一致）
+
       expect(controller.isSelectingNotifier.value, isFalse);
     });
   });

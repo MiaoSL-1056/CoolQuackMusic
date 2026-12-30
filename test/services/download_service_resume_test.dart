@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:shiyin_music/services/download_service.dart';
 
-/// 本地 Range 感知文件服务器（模拟酷狗 CDN）。
 class _RangeFileServer {
   _RangeFileServer(this.data, {required this.honorRange});
 
@@ -21,7 +20,9 @@ class _RangeFileServer {
       final range = req.headers.value(HttpHeaders.rangeHeader);
       var start = 0;
       if (range != null && honorRange) {
-        start = int.tryParse(range.replaceFirst('bytes=', '').split('-').first) ?? 0;
+        start =
+            int.tryParse(range.replaceFirst('bytes=', '').split('-').first) ??
+            0;
       }
       if (start >= data.length) {
         req.response.statusCode = 416;
@@ -32,8 +33,9 @@ class _RangeFileServer {
         await req.response.close();
         return;
       }
-      req.response.statusCode =
-          range != null && honorRange ? 206 : HttpStatus.ok;
+      req.response.statusCode = range != null && honorRange
+          ? 206
+          : HttpStatus.ok;
       if (range != null && honorRange) {
         req.response.headers.set(
           HttpHeaders.contentRangeHeader,
@@ -41,13 +43,11 @@ class _RangeFileServer {
         );
       }
       req.response.headers.contentLength = data.length - start;
-      // 分块推送：让"收到首个进度回调即取消"的用例能在中途被打断。
+
       const chunkSize = 16 * 1024;
       for (var offset = start; offset < data.length; offset += chunkSize) {
         final end = (offset + chunkSize).clamp(0, data.length);
-        req.response.add(
-          Uint8List.fromList(data.sublist(offset, end)),
-        );
+        req.response.add(Uint8List.fromList(data.sublist(offset, end)));
         await req.response.flush();
       }
       await req.response.close();
@@ -61,12 +61,12 @@ class _RangeFileServer {
 }
 
 void main() {
-  // 纯 IO 测试（本地 HttpServer + 真实 dio）：不能初始化
-  // TestWidgetsFlutterBinding——它会劫持 HttpClient 全部返回 400。
-  final dio = Dio(BaseOptions(
-    connectTimeout: const Duration(seconds: 5),
-    receiveTimeout: const Duration(seconds: 5),
-  ));
+  final dio = Dio(
+    BaseOptions(
+      connectTimeout: const Duration(seconds: 5),
+      receiveTimeout: const Duration(seconds: 5),
+    ),
+  );
 
   tearDownAll(() => dio.close());
 
@@ -74,7 +74,9 @@ void main() {
     test('已有 .part 且服务器 206 才续传', () {
       expect(
         DownloadService.resolveResumeOffset(
-            existingPartLength: 100, statusCode: 206),
+          existingPartLength: 100,
+          statusCode: 206,
+        ),
         100,
       );
     });
@@ -82,14 +84,19 @@ void main() {
     test('服务器忽略 Range 返回 200 时必须整包重写', () {
       expect(
         DownloadService.resolveResumeOffset(
-            existingPartLength: 100, statusCode: 200),
+          existingPartLength: 100,
+          statusCode: 200,
+        ),
         0,
       );
     });
 
     test('无已有 .part 一律从 0 开始', () {
       expect(
-        DownloadService.resolveResumeOffset(existingPartLength: 0, statusCode: 206),
+        DownloadService.resolveResumeOffset(
+          existingPartLength: 0,
+          statusCode: 206,
+        ),
         0,
       );
     });
@@ -122,41 +129,35 @@ void main() {
       );
 
       expect(File(partPath).readAsBytesSync(), data);
-      // 进度事件 received 单调不减。
+
       for (var i = 1; i < progresses.length; i++) {
         expect(progresses[i], greaterThanOrEqualTo(progresses[i - 1]));
       }
     });
 
-    test('中断后续传（服务器支持 Range）：最终文件与原始字节一致（回归：dio FileMode.write 截断损坏）', () async {
-      final data = List<int>.generate(128 * 1024, (i) => (i * 7) % 253);
-      final server = _RangeFileServer(data, honorRange: true);
-      final url = await server.start();
-      addTearDown(server.stop);
-      final partPath = '${tempDir.path}/b.mp3.part';
+    test(
+      '中断后续传（服务器支持 Range）：最终文件与原始字节一致（回归：dio FileMode.write 截断损坏）',
+      () async {
+        final data = List<int>.generate(128 * 1024, (i) => (i * 7) % 253);
+        final server = _RangeFileServer(data, honorRange: true);
+        final url = await server.start();
+        addTearDown(server.stop);
+        final partPath = '${tempDir.path}/b.mp3.part';
 
-      // 模拟"上次下载中断后留下半成品"：直接写入前 60KB。
-      //
-      // 原实现在第一次下载的 onProgress 里取消令牌来制造半成品，但在 CI
-      // （Linux 环回口）上 128KB 常在取消生效前就传输完毕，导致
-      // downloadWithResume 正常返回、用例偶发失败（本地 Windows 因时序不同
-      // 不复现）。半成品正是续传逻辑的输入，直接构造既确定复现又不依赖
-      // 取消时序；续传后字节必须与原始数据完全一致才是本用例要守的回归点。
-      const interruptedLength = 60 * 1024;
-      File(partPath).writeAsBytesSync(data.sublist(0, interruptedLength));
+        const interruptedLength = 60 * 1024;
+        File(partPath).writeAsBytesSync(data.sublist(0, interruptedLength));
 
-      // 续传完成后文件必须等于完整原始字节。
-      // 旧实现（dio.download + FileMode.write 截断 + Range 头）在这里产出
-      // "只有后半段"的损坏文件。
-      await DownloadService.downloadWithResume(
-        dio: dio,
-        url: url,
-        partPath: partPath,
-      );
+        await DownloadService.downloadWithResume(
+          dio: dio,
+          url: url,
+          partPath: partPath,
+        );
 
-      expect(File(partPath).lengthSync(), data.length);
-      expect(File(partPath).readAsBytesSync(), data);
-    }, timeout: const Timeout(Duration(seconds: 30)));
+        expect(File(partPath).lengthSync(), data.length);
+        expect(File(partPath).readAsBytesSync(), data);
+      },
+      timeout: const Timeout(Duration(seconds: 30)),
+    );
 
     test('服务器忽略 Range（返回 200 全量）：有脏 .part 也不追加，整包重写', () async {
       final data = List<int>.generate(32 * 1024, (i) => i % 199);
@@ -165,7 +166,6 @@ void main() {
       addTearDown(server.stop);
       final partPath = '${tempDir.path}/c.mp3.part';
 
-      // 预置脏 .part（模拟上次中断遗留）。
       File(partPath).writeAsBytesSync(List<int>.filled(4096, 9));
 
       await DownloadService.downloadWithResume(
@@ -178,10 +178,6 @@ void main() {
     });
 
     test('流中途干净断掉但字节不足：抛错且保留半成品供续传，不当成功', () async {
-      // 用拦截器桩模拟“代理提前 FIN 但流干净结束”：headers 声称 64KB，
-      //body 只给一半且正常 close（真实 HttpClient 在 contentLength 不符
-      // 时多抛 HttpException，而某些代理/分块场景会干净结束，此时靠
-      // downloadWithResume 的期望长度校验兜底）。
       final fullLength = 64 * 1024;
       final half = Uint8List.fromList(
         List<int>.generate(fullLength ~/ 2, (i) => i % 251),
@@ -218,7 +214,7 @@ void main() {
         ),
         throwsA(isA<StateError>()),
       );
-      // 半成品保留（可续传），而非被删或被当完整文件
+
       expect(File(partPath).existsSync(), isTrue);
       expect(File(partPath).lengthSync(), half.length);
     });
@@ -266,7 +262,6 @@ void main() {
       final resolved = service.resolveNonCollidingPath(target.path, partPath);
       expect(resolved, '${tempDir.path}/song (2).mp3');
 
-      // 连续碰撞继续递增。
       File(resolved).writeAsBytesSync(List<int>.filled(1, 1));
       expect(
         service.resolveNonCollidingPath(target.path, partPath),
@@ -285,7 +280,10 @@ void main() {
     });
 
     test('非法字符替换与压缩语义保持', () {
-      expect(service.sanitizeFileName('AC/DC: Back In Black'), 'AC_DC_ Back In Black');
+      expect(
+        service.sanitizeFileName('AC/DC: Back In Black'),
+        'AC_DC_ Back In Black',
+      );
       expect(service.sanitizeFileName('__x__'), 'x');
     });
 

@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
-/// 侧栏条目描述。[showDividerAbove] 为 true 时在该条目上方加分隔线
-/// （用于把"设置"与导航区隔开）。
 class DesktopNavItem {
   const DesktopNavItem({
     required this.icon,
@@ -17,9 +15,6 @@ class DesktopNavItem {
   final bool showDividerAbove;
 }
 
-/// 桌面侧栏：纯导航条目（QQ 音乐 PC 式，搜索已上移至顶栏）。
-///
-/// 纯展示组件：选中态与回调全部由父级（DesktopShell）持有。
 class DesktopSidebar extends StatelessWidget {
   const DesktopSidebar({
     super.key,
@@ -103,12 +98,9 @@ class _NavItemTileState extends State<_NavItemTile> {
       onTap: widget.onTap,
       child: InkWell(
         onTap: widget.onTap,
-        excludeFromSemantics: true, // 语义由外层 Semantics 提供，避免重复
+        excludeFromSemantics: true,
         borderRadius: BorderRadius.circular(12),
-        // 视觉全部由下方容器自绘；InkWell 的 ink 反馈全部透明，
-        // 保证既有 hover 样式不被叠加的默认色改变。
-        // InkWell 只负责：Tab 焦点可达、Enter/Space 激活（ActivateIntent）、
-        // 悬停回调与点击光标。
+
         splashColor: Colors.transparent,
         highlightColor: Colors.transparent,
         hoverColor: Colors.transparent,
@@ -125,11 +117,11 @@ class _NavItemTileState extends State<_NavItemTile> {
             color: selected
                 ? widget.colorScheme.primary.withValues(alpha: .12)
                 : _hovering
-                    ? widget.colorScheme.surfaceContainerHigh
-                    : Colors.transparent,
+                ? widget.colorScheme.surfaceContainerHigh
+                : Colors.transparent,
             borderRadius: BorderRadius.circular(12),
           ),
-          // 键盘焦点环：画在内容之上，不影响布局与 hover 样式。
+
           foregroundDecoration: CqSquircleDecoration(
             borderRadius: BorderRadius.circular(12),
             border: Border.all(

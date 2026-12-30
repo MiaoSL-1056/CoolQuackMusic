@@ -1,6 +1,3 @@
-// 顶栏搜索结果页的路由治理回归测试：
-// 连续搜索必须 replace 栈顶搜索页而非叠层（pushReplacement 下旧路由
-// popped 迟到不得误清跟踪标记），搜索页上方有其它详情页时不得误 replace。
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -52,8 +49,7 @@ class _FakeMusicApi implements MusicApi {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _FakePlayerController extends ChangeNotifier
-    implements PlayerController {
+class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
   bool isPersonalFmActive = false;
 
@@ -64,8 +60,9 @@ class _FakePlayerController extends ChangeNotifier
   Future<bool> startPersonalFm({List<Song>? initialSongs}) async => false;
 
   @override
-  final ValueNotifier<bool> openLyricsSettingsRequest =
-      ValueNotifier<bool>(false);
+  final ValueNotifier<bool> openLyricsSettingsRequest = ValueNotifier<bool>(
+    false,
+  );
 
   @override
   DesktopLyricsSettings desktopLyricsSettings = const DesktopLyricsSettings();
@@ -128,8 +125,9 @@ class _FakePlayerController extends ChangeNotifier
   Duration? sleepTimerRemaining;
 
   @override
-  final ValueNotifier<Duration> positionListenable =
-      ValueNotifier(Duration.zero);
+  final ValueNotifier<Duration> positionListenable = ValueNotifier(
+    Duration.zero,
+  );
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -224,21 +222,16 @@ void main() {
 
     expect(find.byType(SearchPage), findsNothing);
 
-    // 三连搜：第 2/3 次提交时第 1 次的路由 popped 已完成（防抖竞态窗口
-    // 已过），replace 判定必须仍准确——若用布尔标记跟踪，旧路由的
-    // whenComplete 会把标记误清，第 3 次退化为叠层 push。
     await submitSearch(tester, '第一次');
     expect(find.byType(SearchPage), findsOneWidget);
     await submitSearch(tester, '第二次');
     await submitSearch(tester, '第三次');
     expect(find.byType(SearchPage), findsOneWidget);
 
-    // 栈上只有一个搜索页：点一次返回应回到内容根，而不是露出上一轮
-    // 搜索结果页。
     await tester.tap(find.byTooltip('返回'));
     await tester.pumpAndSettle();
     expect(find.byType(SearchPage), findsNothing);
-    // 内容根仍在（侧栏可见）。
+
     expect(find.text('推荐'), findsWidgets);
   });
 }

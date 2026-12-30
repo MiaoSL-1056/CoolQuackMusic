@@ -5,7 +5,6 @@ import '../pages/about_page.dart';
 import '../pages/diagnostics_log_page.dart';
 import 'settings_widgets.dart';
 
-/// 设置页「应用」分节。
 class AboutSettingsSection extends StatelessWidget {
   const AboutSettingsSection({super.key, required this.api});
 
@@ -21,7 +20,6 @@ class AboutSettingsSection extends StatelessWidget {
         const SizedBox(height: 8),
         SettingsCard(
           children: [
-            // 运行日志与诊断：用户侧自助导出/复制日志，反馈问题时可直接附上。
             SettingsTile(
               icon: Icons.receipt_long_rounded,
               title: '运行日志与诊断',

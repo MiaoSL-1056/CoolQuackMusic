@@ -7,7 +7,6 @@ import '../player/player_route.dart';
 import 'artwork.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
-/// 触屏侧栏条目描述。
 class TouchSidebarItem {
   const TouchSidebarItem({
     required this.icon,
@@ -20,13 +19,6 @@ class TouchSidebarItem {
   final String label;
 }
 
-/// 平板触屏侧栏：移动形态宽屏（≥ [AdaptiveLayout.kTouchSidebarStartWidth]）
-/// 的左侧导航，替代原 80dp NavigationRail。
-///
-/// 结构（QQ 音乐平板式）：顶部搜索入口胶囊 → 导航条目（推荐/排行榜/
-/// 电台/我的，把首页三个子 tab 提升为一级）→ 底部停靠迷你播放器。
-/// 条目视觉与桌面侧栏（DesktopSidebar）同语言：44 高、12 圆角、选中
-/// primary@.12 底。纯展示组件，选中态与回调全部由父级（AppShell）持有。
 class TouchSidebar extends StatelessWidget {
   const TouchSidebar({
     super.key,
@@ -59,7 +51,6 @@ class TouchSidebar extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 搜索入口胶囊：样式与车机顶栏搜索药丸同语言（描边浅底胶囊）。
           Padding(
             padding: EdgeInsets.fromLTRB(12, topInset + 8, 12, 4),
             child: GestureDetector(
@@ -108,10 +99,7 @@ class TouchSidebar extends StatelessWidget {
           ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 4,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               children: [
                 for (final (index, item) in items.indexed)
                   _TouchSidebarTile(
@@ -195,12 +183,6 @@ class _TouchSidebarTile extends StatelessWidget {
   }
 }
 
-/// 侧栏底部停靠的迷你播放器：封面 + 歌名/歌手 + 上一首/播放/下一首。
-///
-/// 与悬浮胶囊 [MiniPlayer] 同为 player 响应体，沿用其两处防护：
-/// 车机模式由外层保证不渲染（本组件只挂在普通宽屏分支）；
-/// Windows 引擎 AXTree 竞态用 [ExcludeSemantics] 规避。
-/// 未播放时收起为空白，不占侧栏高度。
 class SidebarMiniPlayer extends StatelessWidget {
   const SidebarMiniPlayer({
     super.key,
@@ -243,11 +225,7 @@ class SidebarMiniPlayer extends StatelessWidget {
                     borderRadius: BorderRadius.circular(8),
                     child: Row(
                       children: [
-                        Artwork(
-                          url: song.coverUrl,
-                          size: 44,
-                          borderRadius: 8,
-                        ),
+                        Artwork(url: song.coverUrl, size: 44, borderRadius: 8),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Column(

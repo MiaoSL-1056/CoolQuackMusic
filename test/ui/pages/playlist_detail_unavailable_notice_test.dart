@@ -1,6 +1,3 @@
-// 歌单详情页「元信息 count 与可播放条数不一致」的解释提示（issue #6-1）：
-// 530 首收藏里有 16 首无 hash（下架/无版权）被客户端过滤；全量加载完成后
-// 列表上方必须显式告知，避免用户误以为「只加载了 514 首」。
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -14,17 +11,15 @@ import 'package:shiyin_music/ui/form_factor.dart';
 import 'package:shiyin_music/ui/pages/playlist_detail_page.dart';
 
 List<Song> _playableSongs(int count) => List.generate(
-      count,
-      (index) => Song(
-        id: 'song_$index',
-        title: '歌曲$index',
-        artist: '歌手',
-        hash: 'hash_$index',
-      ),
-    );
+  count,
+  (index) => Song(
+    id: 'song_$index',
+    title: '歌曲$index',
+    artist: '歌手',
+    hash: 'hash_$index',
+  ),
+);
 
-/// 分页 fake：首页 50 条原始数据（2 条无 hash 被过滤），全量返回 514 首
-/// 可播放曲目、原始条数 530（= 514 + 16 首下架/无版权）。
 class _FakeMusicApi implements MusicApi {
   _FakeMusicApi({required this.songCount, required this.unavailableCount});
 
@@ -66,8 +61,7 @@ class _FakeMusicApi implements MusicApi {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _FakePlayerController extends ChangeNotifier
-    implements PlayerController {
+class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
   bool showUnavailableSongs = false;
 
@@ -105,8 +99,9 @@ class _FakePlayerController extends ChangeNotifier
   DownloadController? downloadController;
 
   @override
-  final ValueNotifier<Duration> positionListenable =
-      ValueNotifier<Duration>(Duration.zero);
+  final ValueNotifier<Duration> positionListenable = ValueNotifier<Duration>(
+    Duration.zero,
+  );
 
   @override
   Future<void> togglePlay() async {}
@@ -166,39 +161,25 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    // 全量预加载由 post-frame 回调启动，内部是多段 await 链（缓存读写 +
-    // 网络 + 分片落盘）；pumpAndSettle 只等帧，不再多放几帧的话断言会
-    // 落在「已加载 50 首」的中途状态上。
+
     for (var i = 0; i < 8; i++) {
       await tester.pump(const Duration(milliseconds: 20));
     }
   }
 
   testWidgets('530 首元信息 / 514 首可播放：列表上方解释 16 首已下架', (tester) async {
-    await pumpPage(
-      tester,
-      _FakeMusicApi(songCount: 530, unavailableCount: 16),
-    );
+    await pumpPage(tester, _FakeMusicApi(songCount: 530, unavailableCount: 16));
 
     expect(find.text('514 首歌曲'), findsOneWidget);
-    expect(
-      find.text('16 首歌曲已下架或暂无版权，未在列表中显示'),
-      findsOneWidget,
-    );
-    // 列表只展示可播放曲目：头部数量显示可播放条数（514），不再显示 530。
+    expect(find.text('16 首歌曲已下架或暂无版权，未在列表中显示'), findsOneWidget);
+
     expect(find.textContaining('530 首'), findsNothing);
   });
 
   testWidgets('count 与可播放条数相等时不出现多余提示', (tester) async {
-    await pumpPage(
-      tester,
-      _FakeMusicApi(songCount: 514, unavailableCount: 0),
-    );
+    await pumpPage(tester, _FakeMusicApi(songCount: 514, unavailableCount: 0));
 
     expect(find.text('514 首歌曲'), findsOneWidget);
-    expect(
-      find.textContaining('已下架或暂无版权'),
-      findsNothing,
-    );
+    expect(find.textContaining('已下架或暂无版权'), findsNothing);
   });
 }

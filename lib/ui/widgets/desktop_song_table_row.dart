@@ -14,7 +14,6 @@ import 'now_playing_badge.dart';
 import 'song_action_sheets.dart' show toggleLikeWithFeedback;
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
-/// PC 桌面端专业歌曲表格行通用粘性表头委托（表头高度 36px）。
 class DesktopSongTableStickyHeaderDelegate
     extends SliverPersistentHeaderDelegate {
   DesktopSongTableStickyHeaderDelegate({required this.child});
@@ -40,7 +39,6 @@ class DesktopSongTableStickyHeaderDelegate
   ) => child != oldDelegate.child;
 }
 
-/// 自定义精致圆形勾选框，用于表格表头「全选」和歌曲行勾选。
 class MusicCircleCheckbox extends StatelessWidget {
   const MusicCircleCheckbox({super.key, required this.value, this.onChanged});
 
@@ -87,10 +85,6 @@ class MusicCircleCheckbox extends StatelessWidget {
   }
 }
 
-/// PC 桌面端专业歌曲表格表头（高度 36px）。
-///
-/// 列宽契约与 [DesktopSongTableRow] 一致：
-/// 52px 序号列 / flex4 歌曲 / flex3 歌手 / flex3 专辑 / 140px 时长。
 class DesktopSongTableHeader extends StatelessWidget {
   const DesktopSongTableHeader({
     super.key,
@@ -190,9 +184,7 @@ class DesktopSongTableHeader extends StatelessWidget {
   }
 }
 
-/// PC 桌面端紧凑高密度表格数据行（固定行高 48px，包含 36px 封面缩略图）。
 class DesktopSongTableRow extends StatefulWidget {
-  /// 表格行基准高度（48px 为桌面密集型表格规范，为 36px 封面上下各留 6px 呼吸间距）。
   static const double rowHeight = 48.0;
 
   const DesktopSongTableRow({
@@ -224,10 +216,6 @@ class DesktopSongTableRow extends StatefulWidget {
   final PlayerController player;
   final AuthController auth;
 
-  /// 无 hash（下架/无版权）：整行置灰、隐藏悬浮操作、点击不播放。
-  ///
-  /// 仅由歌单/专辑详情页在「显示已下架歌曲」设置开启时传入；不能按
-  /// `hash.isEmpty` 自动推断——本地/云盘等列表可能存在 hash 为空但可播放的歌。
   final bool unavailable;
   final bool canDelete;
   final bool selecting;
@@ -241,23 +229,12 @@ class DesktopSongTableRow extends StatefulWidget {
   final VoidCallback onViewArtist;
   final VoidCallback onMore;
 
-  /// PC 右键 / `...` 按钮触发"更多"时的位置回调（全局坐标），
-  /// 用于把歌曲操作菜单锚定到触发点；为空时回退到 [onMore]（无坐标）。
   final void Function(Offset globalPosition)? onSecondaryMore;
 
-  /// 是否在悬停时显示行内操作图标列（播放/收藏/加入歌单/更多）。
-  ///
-  /// 外部平台歌曲（如网易云）仅支持播放，与移动端卡片行为保持一致：
-  /// 悬停时只显示时长、不显示操作图标（右键菜单仍由页面自行决定内容）。
   final bool showHoverActions;
 
-  /// 是否在歌曲标题前展示封面缩略图（36×36，hover 时支持单击播放）。
   final bool showCover;
 
-  /// 标题后附加的徽标（如已下载页的 128K/320K/FLAC 档位微标）；null 不占位。
-  ///
-  /// 与按标题猜的 Hi-Res/SQ/VIP 微标互不影响：后者来自歌曲元数据，
-  /// 本参数由页面按业务状态（实际下载档位）传入，两者可以同时出现。
   final Widget? trailingBadge;
 
   @override
@@ -291,22 +268,17 @@ class _DesktopSongTableRowState extends State<DesktopSongTableRow> {
     final unavailable = widget.unavailable;
     final mutedColor = colorScheme.onSurface.withValues(alpha: 0.45);
 
-    // 指针约定：行主体是双击播放 → hover 用默认箭头；单击子元素
-    // （封面播放键 / 歌手链接 / 悬浮操作钮）各自覆盖为手型。
     return MouseRegion(
       cursor: SystemMouseCursors.basic,
       onEnter: (_) => setState(() => _hovering = true),
       onExit: (_) => setState(() => _hovering = false),
       child: ExcludeSemantics(
-        // 高频重建 + 桌面平台才排除（Windows AXTree 竞态）；注意原 `!isWindows`
-        // 写反了（在 Windows 上保留、在移动端排除），现按注释意图修正
         excluding: isDesktopPlatform,
         child: AnimatedBuilder(
           animation: Listenable.merge([player, auth]),
           builder: (context, _) {
-            // hash 非空守卫：本地/占位歌曲可能 hash 为空，空 == 空 会把
-            // 所有空 hash 行误判为正在播放（整列表“加粗高亮”假象）。
-            final active = !selecting &&
+            final active =
+                !selecting &&
                 !unavailable &&
                 song.hash.isNotEmpty &&
                 player.currentSong?.hash == song.hash;
@@ -352,15 +324,11 @@ class _DesktopSongTableRowState extends State<DesktopSongTableRow> {
                 ? song.albumName!
                 : '-';
             final titleStyle = TextStyle(
-              // 非播放行用 w400 Regular（系统字体原生字重）：w500 在
-              // Windows 微软雅黑等仅有 Regular/Bold 的字体上按字形回退合成，
-              // 不同汉字合成路径不同，肉眼即“有的细浅、有的粗黑”。
-              // 播放行用 w700 Bold（原生粗体）+ 主色高亮，区分明确且渲染一致。
               color: unavailable
                   ? mutedColor
                   : active
-                      ? activeColor
-                      : colorScheme.onSurface,
+                  ? activeColor
+                  : colorScheme.onSurface,
               fontSize: 13.5,
               fontWeight: active ? FontWeight.w700 : FontWeight.w400,
             );
@@ -395,11 +363,11 @@ class _DesktopSongTableRowState extends State<DesktopSongTableRow> {
                       borderRadius: BorderRadius.circular(6),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(6),
-                        // InkWell 默认 hover 手型，会把外层行的默认箭头盖回去。
+
                         mouseCursor: SystemMouseCursors.basic,
                         onTap: widget.onTap,
                         onDoubleTap: widget.onDoubleTap,
-                        // PC 右键：在按下时取全局坐标，把菜单锚定到点击处。
+
                         onSecondaryTapDown: (details) =>
                             _invokeMore(details.globalPosition),
                       ),
@@ -407,7 +375,6 @@ class _DesktopSongTableRowState extends State<DesktopSongTableRow> {
                   ),
                   Row(
                     children: [
-                      // 序号 / 复选框列（52px 居中）
                       SizedBox(
                         width: 52,
                         child: IgnorePointer(
@@ -441,12 +408,7 @@ class _DesktopSongTableRowState extends State<DesktopSongTableRow> {
                           ),
                         ),
                       ),
-                      // 歌曲标题列（flex: 4）
-                      //
-                      // 标题与专辑列不再整列 IgnorePointer：截断提示需要
-                      // 接收悬停事件。点击穿透由 _HoverTipText 内部的
-                      // MouseRegion(opaque:false)+IgnorePointer 保证，
-                      // 音质微标单独 IgnorePointer 透传行级手势。
+
                       Expanded(
                         flex: 4,
                         child: Padding(
@@ -458,7 +420,8 @@ class _DesktopSongTableRowState extends State<DesktopSongTableRow> {
                                   dimension: 36,
                                   child: CoverPlayOverlay(
                                     enabled: !unavailable,
-                                    isHovered: !selecting &&
+                                    isHovered:
+                                        !selecting &&
                                         !unavailable &&
                                         _hovering &&
                                         widget.showHoverActions,
@@ -492,7 +455,7 @@ class _DesktopSongTableRowState extends State<DesktopSongTableRow> {
                                 const SizedBox(width: 6),
                                 IgnorePointer(child: badge),
                               ],
-                              // 下架/无版权微标：明确告诉用户这不是加载失败。
+
                               if (unavailable) ...[
                                 const SizedBox(width: 6),
                                 IgnorePointer(
@@ -519,8 +482,7 @@ class _DesktopSongTableRowState extends State<DesktopSongTableRow> {
                                   ),
                                 ),
                               ],
-                              // 页面传入的业务徽标（如实际下载档位），排在
-                              // 标题猜出来的属性微标之后，两者语义不重叠。
+
                               if (widget.trailingBadge != null) ...[
                                 const SizedBox(width: 6),
                                 IgnorePointer(child: widget.trailingBadge!),
@@ -529,7 +491,7 @@ class _DesktopSongTableRowState extends State<DesktopSongTableRow> {
                           ),
                         ),
                       ),
-                      // 歌手列（flex: 3）
+
                       Expanded(
                         flex: 3,
                         child: Padding(
@@ -543,7 +505,7 @@ class _DesktopSongTableRowState extends State<DesktopSongTableRow> {
                           ),
                         ),
                       ),
-                      // 专辑列（flex: 3）
+
                       Expanded(
                         flex: 3,
                         child: Padding(
@@ -554,7 +516,7 @@ class _DesktopSongTableRowState extends State<DesktopSongTableRow> {
                           ),
                         ),
                       ),
-                      // 时长 / 悬浮操作列（140px）
+
                       SizedBox(
                         width: 140,
                         child:
@@ -589,11 +551,9 @@ class _DesktopSongTableRowState extends State<DesktopSongTableRow> {
                                         ? Colors.redAccent
                                         : null,
                                     tooltip: isLiked ? '取消收藏' : '收藏',
-                                    // toggleLike 失败会 rethrow，helper 内兜底提示避免未处理的异步错误。
-                                    onTap: () => toggleLikeWithFeedback(
-                                      auth,
-                                      song,
-                                    ),
+
+                                    onTap: () =>
+                                        toggleLikeWithFeedback(auth, song),
                                   ),
                                   const SizedBox(width: 2),
                                   _DesktopRowIconButton(
@@ -652,13 +612,6 @@ class _DesktopSongTableRowState extends State<DesktopSongTableRow> {
   }
 }
 
-/// 截断文本的悬停完整提示。
-///
-/// 与 [Tooltip] 的区别：
-/// 1. 文本未被截断（单行能完整放下）时不显示提示；
-/// 2. 命中测试对上层表格行的 InkWell 透明（`MouseRegion.opaque: false`
-///    + `IgnorePointer`），行级单击/双击/右键手势不受影响，
-///    这是 Tooltip 无法做到的（会吞掉同层 InkWell 的点击）。
 class _HoverTipText extends StatefulWidget {
   const _HoverTipText({required this.text, required this.style});
 
@@ -670,7 +623,6 @@ class _HoverTipText extends StatefulWidget {
 }
 
 class _HoverTipTextState extends State<_HoverTipText> {
-  // 与全局 tooltip 悬停等待时长保持一致（桌面 500ms token）。
   static final Duration _showDelay = AppDesktopTheme.tooltipWaitDuration;
 
   final _layerLink = LayerLink();
@@ -688,12 +640,6 @@ class _HoverTipTextState extends State<_HoverTipText> {
     _hideTip();
   }
 
-  /// 按**用户实际字体缩放**单行排版的自然宽度超出实际可用宽度
-  /// => 被省略号截断。
-  ///
-  /// 必须把 `MediaQuery.textScalerOf` 传给 TextPainter，否则
-  /// fontScale > 1.0 时测宽偏小，截断文本会被误判为未截断，
-  /// 恰好在最需要提示的场景失效。
   bool _isTruncated() {
     final box = context.findRenderObject();
     if (box is! RenderBox || !box.hasSize) return false;
@@ -715,7 +661,7 @@ class _HoverTipTextState extends State<_HoverTipText> {
     final boxTop = (context.findRenderObject() as RenderBox)
         .localToGlobal(Offset.zero)
         .dy;
-    // 贴近窗口顶部时改为向下弹出，避免气泡被裁掉。
+
     final showBelow = boxTop < 90;
 
     _entry = OverlayEntry(
@@ -767,8 +713,6 @@ class _HoverTipTextState extends State<_HoverTipText> {
   @override
   Widget build(BuildContext context) {
     return MouseRegion(
-      // opaque: false —— 悬停侦测不拦截本层之外的点击命中，
-      // 行级 InkWell（Stack 下层）手势保持与纯 Text 时一致。
       opaque: false,
       onEnter: (_) => _handleEnter(),
       onExit: (_) => _handleExit(),
@@ -787,7 +731,6 @@ class _HoverTipTextState extends State<_HoverTipText> {
   }
 }
 
-/// 歌手链接组件：支持悬停变色与点击跳转歌手主页。
 class _ArtistLinkText extends StatefulWidget {
   const _ArtistLinkText({
     required this.artistName,
@@ -816,7 +759,7 @@ class _ArtistLinkTextState extends State<_ArtistLinkText> {
               alpha: widget.enabled ? 0.85 : 0.45,
             ),
       fontSize: 13,
-      // 与标题列同理：用原生 Regular，避免 w500 合成导致深浅不一。
+
       fontWeight: FontWeight.w400,
       decoration: _hovering && widget.enabled
           ? TextDecoration.underline
@@ -847,7 +790,6 @@ class _ArtistLinkTextState extends State<_ArtistLinkText> {
   }
 }
 
-/// 桌面端表格行悬浮微型操作图标按钮。
 class _DesktopRowIconButton extends StatelessWidget {
   const _DesktopRowIconButton({
     required this.icon,
@@ -888,7 +830,6 @@ class _DesktopRowIconButton extends StatelessWidget {
   }
 }
 
-/// 歌曲音质/属性微标生成。
 Widget? _buildQualityBadge(BuildContext context, Song song) {
   final raw = (song.rawTitle ?? '').toUpperCase();
   final title = song.title.toUpperCase();

@@ -1,7 +1,3 @@
-// 搜索页联想视图回归：
-//   1. 输入未提交时展示联想列表（首行「搜索 <关键词>」+ 命中高亮）；
-//   2. 提交后展示结果；改词未提交不再显示上一轮结果，回到联想；
-//   3. 右上角按钮有输入时「搜索」、清空后「取消」。
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -36,8 +32,9 @@ class _FakeApi implements MusicApi {
   }
 
   @override
-  Future<List<String>> searchSuggest(String keywords) async =>
-      ['$keywords 告白气球'];
+  Future<List<String>> searchSuggest(String keywords) async => [
+    '$keywords 告白气球',
+  ];
 
   @override
   Future<List<SearchHotCategory>> searchHotKeywords() async => const [];
@@ -109,7 +106,6 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // 1) 输入未提交：联想列表 + 首行「搜索 <kw>」
     await tester.enterText(find.byType(TextField), '周杰伦');
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
@@ -117,22 +113,18 @@ void main() {
     expect(find.text('搜索 周杰伦'), findsOneWidget);
     expect(find.text('周杰伦 告白气球'), findsOneWidget);
 
-    // 命中片段被拆成多个 span（高亮）
     final suggestionWidget = tester.widget<Text>(find.text('周杰伦 告白气球'));
     final span = suggestionWidget.textSpan! as TextSpan;
     expect(span.children, isNotNull);
     expect(span.children!.length, greaterThanOrEqualTo(2));
 
-    // 有输入时按钮是「搜索」
     expect(find.widgetWithText(FilledButton, '搜索'), findsOneWidget);
 
-    // 2) 提交后展示结果
     await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pumpAndSettle();
     expect(find.text('结果-周杰伦'), findsWidgets);
     expect(find.text('搜索 周杰伦'), findsNothing);
 
-    // 3) 改词未提交：旧结果不再显示，回到联想视图
     await tester.enterText(find.byType(TextField), '林俊杰');
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
@@ -141,10 +133,9 @@ void main() {
     expect(find.text('搜索 林俊杰'), findsOneWidget);
     expect(find.text('林俊杰 告白气球'), findsOneWidget);
 
-    // 4) 清空后按钮变回「取消」
     await tester.enterText(find.byType(TextField), '');
     await tester.pumpAndSettle();
-    // 「取消」已由返回按钮承担（全局搜索框内只有「搜索」主按钮）。
+
     expect(find.widgetWithText(FilledButton, '搜索'), findsOneWidget);
   });
 }

@@ -62,8 +62,7 @@ class _FakeMusicApi implements MusicApi {
   Future<List<RankCategory>> rankList({int withSong = 0}) async => const [];
 
   @override
-  Future<List<Song>> newSongs({int rankId = 0, int page = 1}) async =>
-      const [];
+  Future<List<Song>> newSongs({int rankId = 0, int page = 1}) async => const [];
 
   @override
   Future<List<FmStation>> fmRecommendedStations() async => const [];
@@ -78,8 +77,7 @@ class _FakeMusicApi implements MusicApi {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _FakePlayerController extends ChangeNotifier
-    implements PlayerController {
+class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
   bool isPersonalFmActive = false;
 
@@ -117,8 +115,9 @@ class _FakePlayerController extends ChangeNotifier
   bool hasRestoredPlaybackState = false;
 
   @override
-  final ValueNotifier<Duration> positionListenable =
-      ValueNotifier(Duration.zero);
+  final ValueNotifier<Duration> positionListenable = ValueNotifier(
+    Duration.zero,
+  );
 
   int playCalls = 0;
   Song? lastPlayedSong;
@@ -198,15 +197,10 @@ class _FakeLocalMusicController extends ChangeNotifier
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-Song _song(int i) => Song(
-      id: 'id_$i',
-      title: '新歌$i',
-      artist: '歌手$i',
-      hash: 'hash_$i',
-    );
+Song _song(int i) =>
+    Song(id: 'id_$i', title: '新歌$i', artist: '歌手$i', hash: 'hash_$i');
 
 void main() {
-  // _RecommendHeader / ThemeController.instance 读取车机开关，默认 false。
   ThemeController();
 
   Future<(_FakeMusicApi, _FakePlayerController)> pumpHome(
@@ -216,7 +210,6 @@ void main() {
     debugDesktopFormFactorOverride = desktop;
     addTearDown(() => debugDesktopFormFactorOverride = null);
 
-    // 桌面端窗口宽度须过网格起点（840），覆盖 _TopSongRail 网格分支。
     tester.view.physicalSize = desktop
         ? const Size(1200, 900)
         : const Size(800, 600);
@@ -237,10 +230,7 @@ void main() {
       ..playlists = const [
         PlaylistSummary(id: 'pl_1', title: '歌单一', coverUrl: null),
       ]
-      ..playlistSongsData = [
-        _song(201),
-        _song(202),
-      ];
+      ..playlistSongsData = [_song(201), _song(202)];
     final player = _FakePlayerController();
 
     await tester.pumpWidget(
@@ -266,8 +256,7 @@ void main() {
     await pumpHome(tester, desktop: true);
 
     expect(find.byType(RefreshIndicator), findsNothing);
-    // 桌面 slim 工具条只保留分区标题，刷新入口统一收敛到双击首页按钮
-    // （见 home_scroll_to_top_test.dart）。
+
     expect(find.byTooltip('刷新'), findsNothing);
   });
 
@@ -276,10 +265,9 @@ void main() {
 
     final topSongTitle = find.text('新歌101');
     expect(topSongTitle, findsOneWidget);
-    final topSongCard = find.ancestor(
-      of: topSongTitle,
-      matching: find.byType(InkWell),
-    ).first;
+    final topSongCard = find
+        .ancestor(of: topSongTitle, matching: find.byType(InkWell))
+        .first;
     final topSongOverlay = find.descendant(
       of: topSongCard,
       matching: find.byType(CoverPlayOverlay),
@@ -289,15 +277,11 @@ void main() {
     double overlayOpacity(Finder finder) => tester
         .widget<AnimatedOpacity>(
           find
-              .ancestor(
-                of: finder,
-                matching: find.byType(AnimatedOpacity),
-              )
+              .ancestor(of: finder, matching: find.byType(AnimatedOpacity))
               .first,
         )
         .opacity;
 
-    // 未 hover：新歌速递封面播放按钮隐藏（透明度 0）
     final unhoveredTopSongPlayIcon = find.descendant(
       of: topSongOverlay,
       matching: find.byIcon(Icons.play_arrow_rounded),
@@ -307,8 +291,11 @@ void main() {
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: Offset.zero);
     addTearDown(mouse.removePointer);
-    await tester.scrollUntilVisible(topSongOverlay, 200,
-        scrollable: find.byType(Scrollable).last);
+    await tester.scrollUntilVisible(
+      topSongOverlay,
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.pumpAndSettle();
     await mouse.moveTo(tester.getCenter(topSongOverlay));
     await tester.pumpAndSettle();
@@ -323,23 +310,22 @@ void main() {
     await tester.tap(playIcon);
     await tester.pumpAndSettle();
     expect(player.lastPlayedSong?.hash, 'hash_101');
-    expect(player.lastQueue?.map((s) => s.hash), api.topSongsData.map((s) => s.hash));
+    expect(
+      player.lastQueue?.map((s) => s.hash),
+      api.topSongsData.map((s) => s.hash),
+    );
   });
 
   testWidgets('桌面端：推荐歌单卡片 hover 右下角浮现播放按钮，点击直接播放歌单', (tester) async {
     final (api, player) = await pumpHome(tester, desktop: true);
 
-    // 找到推荐歌单卡片（标题为 '歌单一'）
     final playlistTitle = find.text('歌单一');
     expect(playlistTitle, findsOneWidget);
 
-    // 找到包含该卡片的 InkWell
-    final cardFinder = find.ancestor(
-      of: playlistTitle,
-      matching: find.byType(InkWell),
-    ).first;
+    final cardFinder = find
+        .ancestor(of: playlistTitle, matching: find.byType(InkWell))
+        .first;
 
-    // 未 hover 时，卡片上播放按钮透明度为 0
     final unhoveredCardPlayIcon = find.descendant(
       of: cardFinder,
       matching: find.byIcon(Icons.play_arrow_rounded),
@@ -347,53 +333,48 @@ void main() {
     double cardPlayOpacity(Finder finder) => tester
         .widget<AnimatedOpacity>(
           find
-              .ancestor(
-                of: finder,
-                matching: find.byType(AnimatedOpacity),
-              )
+              .ancestor(of: finder, matching: find.byType(AnimatedOpacity))
               .first,
         )
         .opacity;
     expect(cardPlayOpacity(unhoveredCardPlayIcon), 0);
 
-    // 鼠标悬停到歌单卡片上
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: Offset.zero);
     addTearDown(mouse.removePointer);
     await mouse.moveTo(tester.getCenter(cardFinder));
     await tester.pumpAndSettle();
 
-    // 悬停后右下角浮现播放按钮
     final playBtnFinder = find.descendant(
       of: cardFinder,
       matching: find.byIcon(Icons.play_arrow_rounded),
     );
     expect(playBtnFinder, findsOneWidget);
 
-    // 验证播放按钮底色使用项目主题色 primary（而非硬编码的 QQ 音乐绿）
-    final playMaterial = tester.widgetList<Material>(
-      find.descendant(of: cardFinder, matching: find.byType(Material)),
-    ).firstWhere((m) => m.shape is CircleBorder && m.elevation == 2);
+    final playMaterial = tester
+        .widgetList<Material>(
+          find.descendant(of: cardFinder, matching: find.byType(Material)),
+        )
+        .firstWhere((m) => m.shape is CircleBorder && m.elevation == 2);
     final theme = Theme.of(tester.element(cardFinder));
     expect(playMaterial.color, theme.colorScheme.primary);
 
-    // 单击右下角播放按钮直接播放该歌单曲目
     await tester.tap(playBtnFinder);
     await tester.pumpAndSettle();
 
     expect(player.lastPlayedSong?.hash, 'hash_201');
-    expect(player.lastQueue?.map((s) => s.hash), api.playlistSongsData.map((s) => s.hash));
+    expect(
+      player.lastQueue?.map((s) => s.hash),
+      api.playlistSongsData.map((s) => s.hash),
+    );
   });
 
   testWidgets('移动端：保留下拉刷新，无页头刷新按钮、无悬浮播放蒙层', (tester) async {
     await pumpHome(tester, desktop: false);
 
-    // 自制下拉头：全端无 Material 小圆圈，下拉反馈只用顶部均衡器。
-    // 这里不断言具体下拉 widget，只保证桌面专属入口在移动端不存在。
     expect(find.byType(RefreshIndicator), findsNothing);
     expect(find.byTooltip('刷新'), findsNothing);
-    // 封面播放蒙层在移动端不渲染（用图标判定，避免误伤 M3 标题动画的
-    // AnimatedOpacity）。
+
     expect(find.byIcon(Icons.play_circle_fill_rounded), findsNothing);
   });
 }

@@ -16,7 +16,6 @@ import '../widgets/artwork.dart';
 import '../widgets/account_switcher_sheet.dart';
 import 'cool_widgets.dart';
 
-/// CoolQuack 全新「我的」：头像卡 + 四宫格鸭子入口 + 歌单分组。
 class CoolLibraryPage extends StatefulWidget {
   const CoolLibraryPage({
     super.key,
@@ -103,11 +102,7 @@ class _CoolLibraryPageState extends State<CoolLibraryPage> {
                                     size: 30,
                                   ),
                                 )
-                              : Artwork(
-                                  url: avatar,
-                                  size: 54,
-                                  borderRadius: 0,
-                                ),
+                              : Artwork(url: avatar, size: 54, borderRadius: 0),
                         ),
                       ),
                       const SizedBox(width: 14),
@@ -134,8 +129,9 @@ class _CoolLibraryPageState extends State<CoolLibraryPage> {
                                     shape: BoxShape.circle,
                                     color: loggedIn
                                         ? const Color(0xFF4CAF50)
-                                        : scheme.onSurfaceVariant
-                                            .withValues(alpha: .45),
+                                        : scheme.onSurfaceVariant.withValues(
+                                            alpha: .45,
+                                          ),
                                   ),
                                 ),
                                 const SizedBox(width: 6),
@@ -225,7 +221,10 @@ class _CoolLibraryPageState extends State<CoolLibraryPage> {
             Padding(
               padding: const EdgeInsets.fromLTRB(22, 18, 22, 0),
               child: CoolCard(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(
                     builder: (_) => CloudDrivePage(
@@ -240,34 +239,42 @@ class _CoolLibraryPageState extends State<CoolLibraryPage> {
                     Icon(Icons.cloud_rounded, size: 22, color: scheme.primary),
                     const SizedBox(width: 12),
                     const Expanded(
-                      child: Text('我的云盘',
-                          style: TextStyle(
-                              fontSize: 15, fontWeight: FontWeight.w600)),
+                      child: Text(
+                        '我的云盘',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
-                    Icon(Icons.chevron_right_rounded,
-                        size: 18, color: scheme.onSurfaceVariant),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 18,
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ],
                 ),
               ),
             ),
             if (created.isNotEmpty) ...[
-              CoolSectionTitle(title: '我创建的歌单',
-                  subtitle: '${created.length} 个'),
+              CoolSectionTitle(
+                title: '我创建的歌单',
+                subtitle: '${created.length} 个',
+              ),
               for (final p in created) _playlistRow(p),
             ],
             if (collected.isNotEmpty) ...[
-              CoolSectionTitle(title: '我收藏的歌单',
-                  subtitle: '${collected.length} 个'),
+              CoolSectionTitle(
+                title: '我收藏的歌单',
+                subtitle: '${collected.length} 个',
+              ),
               for (final p in collected) _playlistRow(p),
             ],
             if (albums.isNotEmpty) ...[
-              CoolSectionTitle(title: '收藏的专辑',
-                  subtitle: '${albums.length} 张'),
+              CoolSectionTitle(title: '收藏的专辑', subtitle: '${albums.length} 张'),
               for (final a in albums) _playlistRow(a),
             ],
-            if (!widget.auth.isLoggedIn &&
-                created.isEmpty &&
-                collected.isEmpty)
+            if (!widget.auth.isLoggedIn && created.isEmpty && collected.isEmpty)
               const Padding(
                 padding: EdgeInsets.only(top: 30),
                 child: CoolEmpty(message: '登录后显示你的歌单和收藏'),
@@ -320,8 +327,11 @@ class _CoolLibraryPageState extends State<CoolLibraryPage> {
       ),
       coverSize: 52,
       onTap: () => _openPlaylist(p),
-      trailing: Icon(Icons.chevron_right_rounded,
-          size: 16, color: scheme.onSurfaceVariant),
+      trailing: Icon(
+        Icons.chevron_right_rounded,
+        size: 16,
+        color: scheme.onSurfaceVariant,
+      ),
     );
   }
 }

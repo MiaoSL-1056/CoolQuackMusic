@@ -57,11 +57,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: CoolCollectionPage(
-            api: api,
-            auth: auth,
-            player: _FakePlayer(),
-          ),
+          body: CoolCollectionPage(api: api, auth: auth, player: _FakePlayer()),
         ),
       ),
     );
@@ -69,7 +65,6 @@ void main() {
     expect(api.calls, 1);
     expect(find.text('第一首'), findsOneWidget);
 
-    // toggleLike 不改变 likedPlaylist.id；只改变红心内容修订号。
     api.songs
       ..clear()
       ..add(const Song(id: '2', title: '第二首', artist: '歌手', hash: 'h2'));

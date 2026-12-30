@@ -7,7 +7,7 @@
 <p align="center">
   <strong>一个第三方音乐客户端</strong>
   <br />
-  Material 3 / 液态玻璃（CoolQuack）双主题 · 多端适配 · 本地 Rust 引擎 · 低内存占用
+  Material 3 / 液态玻璃（CoolQuack）双主题  多端适配  本地 Rust 引擎  低内存占用
 </p>
 
 ---
@@ -24,14 +24,13 @@
 
 ## 更新日志
 
-当前版本：**v2.1.0**
+当前版本：**v2.2.0**
 
-- 修复：播放页开始/暂停按钮点击后不随状态变化
-- 修复：更新弹窗更新内容未按 Markdown 渲染（现支持标题/列表/粗体/链接/表格/HTML 片段）
-- 修复：更新提示不再启动后自动弹出，只在「关于 → 检查更新」手动触发
-- 优化：更新弹窗更新内容框上下边缘淡出；外链按钮保留圆底、图标改为细箭头，点击打开网页版更新说明
-- 优化：播放页下载弹窗改为简洁列表样式；B 站下载弹层「视频」改为「视频下载」
-- 优化：更新日志与 README 不使用 emoji
+- 字体：默认字体改为 Poppins 负责拉丁与数字，中文由思源黑体兜底；汉仪文黑调整为更温和的双字重并修复字母 i 的点
+- 优化：底部弹层圆角跟随手机屏幕圆角自动匹配；弹窗按钮与面板圆角一致
+- 优化：播放页封面、标题与歌词上移；右划到歌词页时背景继续旋转；B 站播放页支持下滑收起与全屏隐藏状态栏
+- 优化：页面切换时底层显示真实页面；根页签切换加入非线性淡入上移动效
+- 调整：移除 A-B 复读；播放页更多菜单移除音效、下载入口；播放列表长按菜单移除分享入口
 
 更早版本的完整更新内容见 [update.md](update.md)。
 
@@ -65,13 +64,12 @@
 
 - **双主题**：Material 3（悬浮胶囊底栏、整页平移切换）与 CoolQuack 液态玻璃主题（暖纸/夜间底、超椭圆大圆角、折射玻璃）；深浅色自适应
 - **播放界面**：海报封面 + 歌词双页横滑、亮暗双段进度条、歌词点击定位 / 长按调偏移、播放页下拉收起手势
-- **A-B 复读**：在歌曲上打 A/B 两个时间点循环播放片段（练歌 / 循环副歌 / 语言学习），切歌自动失效
 - **睡眠定时**：倒计时最后 30 秒音量渐弱，到点自然安静；支持「播完当前曲再停」
 - **下载与缓存**：播放页底部上滑选择下载音质（标准 / 高品 / 无损）、断点续传、收藏/歌词/封面本地缓存
 - **B站支持**：视频 / 传统音乐样式切换、清晰度、弹幕、选集、评论、视频与音频下载（下载弹层一屏全部展示），全部直连 B 站官方接口
 - **歌词**：内嵌歌词 + 外部音源歌词源、逐字时间戳卡拉 OK、Apple Music 灵动样式、翻译/音译
-- **主题与字体**：默认蓝 + 纯色预设（可切换 Material You 动态取色）、自定义背景图与裁剪、全局字体大小；字体可选思源黑体 / 汉仪文黑 85W（双字重 Regular/Bold）/ 系统字体
-- **更新检测**：启动后静默检查 GitHub Release（24 小时一次，失败不打扰）；关于页可手动检查、展示更新日志并支持「以后不弹出」；Android 应用内下载并自动拉起安装器
+- **主题与字体**：默认蓝 + 纯色预设（可切换 Material You 动态取色）、自定义背景图与裁剪、全局字体大小；字体可选 Poppins（默认）/ 汉仪文黑 85W / 系统字体
+- **更新检测**：关于页手动检查 GitHub Release、展示更新日志并支持应用内下载与安装
 - **音效**：均衡器（16 项预设）/ 低音增强 / 响度增强 / 虚拟环绕
 - **多端适配**：手机 / 车机（沉浸与分栏版式、方向盘媒体键、车机显示缩放与留白）/ 平板 / 桌面（托盘、全局快捷键、桌面歌词悬浮窗）
 - **自定义音源**：内置 bilibili（直连：搜索 / 音频 / 视频 / 弹幕 / 选集 / 评论）与网易云（搜索 / 播放 / 歌词 / 封面）；脚本音源导入为实验性功能
@@ -80,13 +78,13 @@
 
 ## 下载
 
-最新版本：**v2.1.0**
+最新版本：**v2.2.0**
 
 | 架构 | 文件 | 说明 |
 |---|---|---|
-| arm64 | [shiyin-v2.1.0-impeller-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v2.1.0/shiyin-v2.1.0-impeller-arm64.apk) | **推荐**，Impeller 渲染（新设备） |
-| arm64 | [shiyin-v2.1.0-skia-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v2.1.0/shiyin-v2.1.0-skia-arm64.apk) | Skia 渲染（Impeller 闪屏 / 花屏的老 GPU 机型） |
-| arm32 | [shiyin-v2.1.0-skia-arm32.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v2.1.0/shiyin-v2.1.0-skia-arm32.apk) | 32 位老设备 / 车机 |
+| arm64 | [shiyin-v2.2.0-impeller-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v2.2.0/shiyin-v2.2.0-impeller-arm64.apk) | **推荐**，Impeller 渲染（新设备） |
+| arm64 | [shiyin-v2.2.0-skia-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v2.2.0/shiyin-v2.2.0-skia-arm64.apk) | Skia 渲染（Impeller 闪屏 / 花屏的老 GPU 机型） |
+| arm32 | [shiyin-v2.2.0-skia-arm32.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v2.2.0/shiyin-v2.2.0-skia-arm32.apk) | 32 位老设备 / 车机 |
 
 Windows（便携 zip / 安装版 exe）、Linux（deb / 便携 tar.gz）、iOS（未签名侧载 IPA）产物与历史版本见 [Releases](https://github.com/MiaoSL-1056/CoolQuackMusic/releases)。
 

@@ -10,11 +10,6 @@ import '../widgets/desktop_song_table_row.dart';
 import '../widgets/song_action_sheets.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
-/// 搜索结果（歌曲）列表。
-///
-/// 桌面端：复用 [DesktopSongTableRow] 表格（歌曲/歌手/专辑/时长），
-/// 单击选中占位、双击播放、右键 anchored 操作菜单（对齐 PC 惯例）；
-/// 移动端/车机端：保持原有卡片行（单击即播）逐字节不变。
 class SearchSongResults extends StatelessWidget {
   const SearchSongResults({
     super.key,
@@ -55,10 +50,9 @@ class SearchSongResults extends StatelessWidget {
             if (index == songs.length) return footer!;
             final song = songs[index];
             final liked = isLiked(song);
-            // 非酷狗歌曲仅支持播放，不支持收藏等操作
+
             final isExternal = song.source != SongSource.kugou;
-            // 行视觉与歌单/歌手页统一见 AppSongRow；这里只组装
-            // 红心、外部来源标与更多菜单（播中态/律动标由组件内管）。
+
             return AppSongRow(
               song: song,
               player: player,
@@ -73,9 +67,7 @@ class SearchSongResults extends StatelessWidget {
                       liked
                           ? Icons.favorite_rounded
                           : Icons.favorite_border_rounded,
-                      color: liked
-                          ? Colors.redAccent
-                          : colorScheme.outline,
+                      color: liked ? Colors.redAccent : colorScheme.outline,
                       size: 22,
                     ),
                   ),
@@ -99,9 +91,7 @@ class SearchSongResults extends StatelessWidget {
                         vertical: 3,
                       ),
                       decoration: CqSquircleDecoration(
-                        color: colorScheme.outlineVariant.withValues(
-                          alpha: .5,
-                        ),
+                        color: colorScheme.outlineVariant.withValues(alpha: .5),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
@@ -121,8 +111,6 @@ class SearchSongResults extends StatelessWidget {
     );
   }
 
-  /// 歌曲操作菜单：桌面端右键 / `...` 按钮共用；[anchor] 为空时由
-  /// showSongActionSheet 自行定位。外部平台歌曲仅保留播放类操作。
   void _showSongMenu(BuildContext context, Song song, {Offset? anchor}) {
     final isExternal = song.source != SongSource.kugou;
     showSongActionSheet(
@@ -172,8 +160,6 @@ class SearchSongResults extends StatelessWidget {
     );
   }
 
-  /// 桌面端表格：粘性表头（36px）+ 固定行高 44px 数据行，
-  /// 几何契约与排行/歌手页完全一致。
   Widget _buildDesktopTable(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     return CustomScrollView(

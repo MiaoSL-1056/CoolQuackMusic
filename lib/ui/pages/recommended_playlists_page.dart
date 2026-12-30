@@ -12,7 +12,6 @@ import '../widgets/mini_player.dart';
 import 'playlist_detail_page.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
-/// 推荐歌单二级卡片网格流页面。
 class RecommendedPlaylistsPage extends StatefulWidget {
   const RecommendedPlaylistsPage({
     super.key,
@@ -43,8 +42,6 @@ class _RecommendedPlaylistsPageState extends State<RecommendedPlaylistsPage> {
   bool _loadMoreFailed = false;
   String? _loadError;
 
-  /// 加载代数：下拉刷新开启新代数后，在途的 _loadMore 响应整体作废，
-  /// 避免旧分页数据混入刷新后的列表、页码错位导致整页内容被跳过。
   int _generation = 0;
 
   @override
@@ -101,7 +98,7 @@ class _RecommendedPlaylistsPageState extends State<RecommendedPlaylistsPage> {
       if (!mounted || generation != _generation) return;
       setState(() {
         _isLoading = false;
-        // 已有内容时保留列表不闪错误页；只有彻底没数据才进入错误态。
+
         _loadFailed = _playlists.isEmpty;
         _loadError = '加载失败，请稍后重试';
       });
@@ -116,7 +113,6 @@ class _RecommendedPlaylistsPageState extends State<RecommendedPlaylistsPage> {
       final list = await widget.api.recommendedPlaylists(page: _page);
       if (!mounted) return;
       if (generation != _generation) {
-        // 等待期间发生了下拉刷新：新列表由刷新流程负责，本响应丢弃。
         setState(() => _isLoadingMore = false);
         return;
       }
@@ -189,15 +185,14 @@ class _RecommendedPlaylistsPageState extends State<RecommendedPlaylistsPage> {
     final colorScheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
     final screenSize = MediaQuery.sizeOf(context);
-    // 车机横屏才走车机专属列数/字号，普通横屏与竖屏保持原样。
+
     final isCarMode =
         screenSize.width > screenSize.height &&
         ThemeController.instance.carModeEnabled;
     final hasGlobalBackground =
         ThemeController.instance.backgroundEnabled &&
         ThemeController.instance.backgroundImagePath != null;
-    final bodyBg = (ThemeController.instance.isCoolQuack ||
-            hasGlobalBackground)
+    final bodyBg = (ThemeController.instance.isCoolQuack || hasGlobalBackground)
         ? Colors.transparent
         : (isDark ? colorScheme.surface : const Color(0xFFF7F8FA));
 
@@ -205,9 +200,6 @@ class _RecommendedPlaylistsPageState extends State<RecommendedPlaylistsPage> {
       backgroundColor: bodyBg,
       body: Stack(
         children: [
-          // 列数取决于网格区宽度（视口减左右 16 padding），在视口层级解析后
-          // 直接使用 SliverGrid 懒构建：旧实现 GridView(shrinkWrap) 塞在
-          // SliverToBoxAdapter 里会一次性构建全部卡片，翻页后越来越卡。
           LayoutBuilder(
             builder: (context, constraints) {
               final crossAxisCount = _resolveCrossAxisCount(
@@ -221,8 +213,6 @@ class _RecommendedPlaylistsPageState extends State<RecommendedPlaylistsPage> {
                   controller: _scrollController,
                   physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [
-                    // 清新浅色头：顶部淡蓝渐变底部直接收进 bodyBg，
-                    // 与下方内容同底色、无圆角纸片接缝，滚动收起后仍是同一底色。
                     SliverAppBar(
                       pinned: true,
                       expandedHeight: isCarMode ? 148 : 120,
@@ -333,7 +323,6 @@ class _RecommendedPlaylistsPageState extends State<RecommendedPlaylistsPage> {
                         ),
                       ),
 
-                    // 加载更多进度条或已到底提示
                     SliverToBoxAdapter(
                       child: Container(
                         color: bodyBg,
@@ -367,8 +356,6 @@ class _RecommendedPlaylistsPageState extends State<RecommendedPlaylistsPage> {
                       ),
                     ),
 
-                    // 底部防 MiniPlayer 遮挡留白：MiniPlayer 仅在非车机横屏、
-                    // 非桌面形态且正在播放时显示，其余场景退化为普通收尾间距。
                     SliverToBoxAdapter(
                       child: AnimatedBuilder(
                         animation: widget.player,
@@ -390,9 +377,6 @@ class _RecommendedPlaylistsPageState extends State<RecommendedPlaylistsPage> {
             },
           ),
 
-          // 悬浮 MiniPlayer：抬高到底部安全区之上（与 playlist_detail_page
-          // 一致），避免压进 Android 手势/三键导航区。桌面形态下
-          // MiniPlayerSlot 自动不挂载（内容区底部已有 DesktopPlayerBar）。
           Positioned(
             left: 0,
             right: 0,
@@ -413,7 +397,7 @@ class _RecommendedPlaylistsPageState extends State<RecommendedPlaylistsPage> {
   }) {
     final playCountText = _formatPlayCount(playlist.playCount);
     final cardRadius = isDesktopFormFactor ? 8.0 : 12.0;
-    // 车机字号整体放大一级，保证驾驶距离可读。
+
     final titleFontSize = isCarMode ? 15.5 : 13.5;
     final subtitleFontSize = isCarMode ? 13.0 : 11.5;
     final badgeFontSize = isCarMode ? 12.0 : 10.5;
@@ -425,7 +409,6 @@ class _RecommendedPlaylistsPageState extends State<RecommendedPlaylistsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 封面 + 播放量角标
           AspectRatio(
             aspectRatio: 1,
             child: Stack(

@@ -1,8 +1,3 @@
-// 播放状态快照的回归测试：
-//   1. 长队列（>200）保存时以当前歌为中心取窗口，重启后仍恢复到同一首；
-//   2. 旧格式快照（无 queueBaseIndex/currentSongHash、只存前 200 首）仍能恢复，
-//      且不会越界（沿用旧语义退化到窗口内最后一首）；
-//   3. 短队列（<=200）行为不变。
 import 'dart:async';
 import 'dart:convert';
 
@@ -93,8 +88,8 @@ class _FakeAudioHandler extends Fake implements MusicAudioHandler {
     required Song song,
     required String url,
     required List<Song> queueSongs,
-    required int queueIndex,    Map<String, String>? headers,
-
+    required int queueIndex,
+    Map<String, String>? headers,
   }) async {}
   @override
   Future<void> setSongQueue({
@@ -199,15 +194,11 @@ void main() {
     final controller = buildController();
     await settle();
     expect(controller.queue.length, 200);
-    // 旧语义：绝对下标越界时收敛到最后一首，不抛异常。
+
     expect(controller.currentIndex, 199);
   });
 
   test('窗口快照 + 当前歌 hash 为空：按窗口相对下标恢复，不得漂到窗口末尾', () async {
-    // 复现修复前的索引 bug：base>0 的快照里 currentIndex 已经是「相对窗口」
-    // 的下标，回退分支却把它当绝对下标再加一次 base（200+100=300），而队列
-    // 只有 200 首 → clamp 到 199 → 恢复成原队列第 399 首，且下次保存把错位置
-    // 固化。触发条件是 hash 找回失败（当前歌 hash 为空，如云盘来源）。
     final window = <Song>[
       for (var i = 200; i < 400; i++)
         i == 300
@@ -289,7 +280,7 @@ void main() {
     final first = buildController();
     await settle();
     first.queue = List<Song>.generate(250, _song);
-    // 当前歌不在队列中（例如从搜索点歌但队列仍是旧歌单）。
+
     first.currentSong = Song(
       id: 'outsider',
       title: '队列外',
@@ -308,7 +299,7 @@ void main() {
 
     final second = buildController();
     await settle();
-    // 旧语义：越界/找不到时收敛到队首。
+
     expect(second.currentSong?.hash, 'hash0');
     expect(second.queue.length, lessThanOrEqualTo(200));
   });

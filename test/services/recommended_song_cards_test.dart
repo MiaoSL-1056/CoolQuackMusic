@@ -1,21 +1,17 @@
-// 首页「推荐歌曲」6 组 API 层（MusicApi.recommendedSongCards）：
-// - 6 组并发请求 Rust 引擎 `/top/card`（card_id 1..6），不允许串行；
-// - 每组独立 try/catch：单组失败只丢该组，不拖垮首页；
-// - 空 song_list 组过滤；`rec_desc` 进入卡片 description。
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/core/api_client_interface.dart';
 import 'package:shiyin_music/services/music_api.dart';
 
 class _FakeTopCardClient implements ApiClientInterface {
-  _FakeTopCardClient({this.failCardIds = const {}, this.emptyCardIds = const {}});
+  _FakeTopCardClient({
+    this.failCardIds = const {},
+    this.emptyCardIds = const {},
+  });
 
-  /// 请求即抛错的组（模拟单组接口失败）。
   final Set<int> failCardIds;
 
-  /// 返回空 song_list 的组。
   final Set<int> emptyCardIds;
 
-  /// 记录实际请求过的 card_id（含顺序，用 set 断言并发 6 组全覆盖）。
   final List<int> requestedCardIds = [];
 
   @override
@@ -54,6 +50,7 @@ class _FakeTopCardClient implements ApiClientInterface {
       ],
     };
   }
+
   @override
   Future<dynamic> post(
     String path, {
@@ -84,14 +81,11 @@ void main() {
         '潮流尝鲜',
         'VIP 专属推荐',
       ]);
-      // 单组响应解析：歌曲 hash/标题与小数秒时长。
+
       final first = cards.first;
       expect(first.songs.single.hash, 'HASH_1');
       expect(first.songs.single.title, '歌曲1');
-      expect(
-        first.songs.single.duration,
-        const Duration(milliseconds: 100500),
-      );
+      expect(first.songs.single.duration, const Duration(milliseconds: 100500));
       expect(first.coverUrl, 'http://img.kugou.com/480/1.jpg');
     });
 
@@ -132,9 +126,7 @@ void main() {
     });
 
     test('全部失败时返回空列表（首页整体降级，不抛错）', () async {
-      final client = _FakeTopCardClient(
-        failCardIds: {1, 2, 3, 4, 5, 6},
-      );
+      final client = _FakeTopCardClient(failCardIds: {1, 2, 3, 4, 5, 6});
       final api = MusicApi(client);
 
       expect(await api.recommendedSongCards(), isEmpty);

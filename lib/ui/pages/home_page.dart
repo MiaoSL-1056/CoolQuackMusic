@@ -68,10 +68,8 @@ class HomePage extends StatefulWidget {
   final int sectionIndex;
   final ValueChanged<int>? onTabSwitch;
 
-  /// 壳层固定标题/设置时隐藏页内标题行（独立使用时保留）。
   final bool fixedHeaderInShell;
 
-  /// CQ 推荐页：去掉搜索与分区页签，整页纵向依次展示推荐、排行榜、电台。
   final bool flatCq;
 
   @override
@@ -80,142 +78,87 @@ class HomePage extends StatefulWidget {
 
 class HomePageState extends SwrSectionState<HomePage, HomeData>
     with TickerProviderStateMixin {
-  /// 首页数据的内存缓存 + **它属于哪个账号**。
-  ///
-  /// 归属必须一起存：`_cachedData` 是 static（跨 HomePage 实例保活——登出会
-  /// 把整棵 AppShell 换成登录页、再登录又是新实例），只看「有没有值」判命中，
-  /// 切号后就会把上一个账号的每日推荐/推荐歌单/推荐卡片直接画给新账号。
   static HomeData? _cachedData;
   static String? _cachedOwnerUid;
 
-  /// 当前屏幕上这份数据属于哪个账号（内存写入时的账号，或磁盘 payload 的
-  /// ownerUid）。用来区分「冷启动恢复同一账号」与「真的换了个人」。
   String? _loadedDataOwnerUid;
 
   static bool _hasAutoPlayed = false;
 
-  /// 测试专用：复位进程级状态（开机自启一次性机会 + SWR 内存缓存）。
-  ///
-  /// 两者都是进程级（首页可能因版式切换重建），同一测试进程里的多个用例
-  /// 必须显式复位：否则只有第一个用例能走到自启，后续用例还会读到上一条
-  /// 用例留下的内存缓存。
   @visibleForTesting
   static void resetForTest() {
     _hasAutoPlayed = false;
     _cachedData = null;
   }
 
-  /// 最近一次到达的首页数据（磁盘缓存或网络刷新）。
-  ///
-  /// 自启消费要等启动恢复，期间可能先到缓存、后到网络：消费时必须用
-  /// 最新数据判断，否则会把昨天的缓存每日推荐当成今天的播出去。
   HomeData? _latestHomeData;
 
-  /// 上一次看到的账号身份（null = 未登录/匿名）。
-  ///
-  /// 用来把 auth 通知分成两类：「身份变了」（切号/登出/新登录 → 整块重载）与
-  /// 「同一账号的其它通知」（点赞翻转、资料刷新、VIP 领取回调 → 绝不能重拉
-  /// 首页，否则每点一次红心就刷一次首页）。
   String? _accountUid;
 
-  /// 上一次看到的身份修订号（见 [AuthController.identityRevision]）。
-  ///
-  /// 只比 [_accountUid] 会漏掉**切号失败回滚**：A→B 的中间窗口里客户端已经
-  /// 在用 B 的凭证，期间落地过以 B 身份请求来的首页数据；回滚后 userId 又变回
-  /// A，只比 uid 的 UI 永远察觉不到这次「脏窗口」，会把 B 的个性化推荐继续挂
-  /// 在 A 的界面上。修订号在回滚时也会 +1，于是这里能重新同步回原账号。
   int _identityRevision = 0;
 
-  /// 开机自启消费中（await 启动恢复期间的重入闸，见 [_checkAndAutoPlay]）。
   bool _autoPlayPending = false;
 
   final ScrollController _scrollController = ScrollController();
-  // 非车机三 tab 内容列表各自的滚动控制器。顶栏（搜索栏 + 标签栏）是
-  // 页面层固定组件（Stack 覆盖在 PageView 之上，见 build）：横向切页时
-  // 顶栏纹丝不动，只有内容区随页面切换；顶栏收折进度由各 tab 的内容
-  // 滚动 offset 派生（见 _updateHeaderShrink），不再需要 NestedScrollView
-  // 外层 offset 镜像。
+
   final List<ScrollController> _tabControllers = List.generate(
     3,
     (_) => ScrollController(),
   );
-  // 首页三 tab PageView 的跨形态搬运锚点：竖屏 ↔ 宽壳（平板侧栏/桌面）
-  // 切换重构父链时，靠 GlobalKey 原样搬运整个滚动子树，避免
-  // PageController/_tabControllers 在同一帧内附着新旧两套滚动视图
-  // （'ScrollController attached to multiple scroll views'）。
-  final GlobalKey<State<StatefulWidget>> _homeTabsPageViewHostKey =
-      GlobalKey(debugLabel: 'home_tabs_page_view_host');
-  // 顶栏收折进度（0 = 完全展开，_headerCollapseRange = 完全收折）：
-  // 只驱动顶栏自身的重绘，切页/滚动都不触发整页 setState。
+
+  final GlobalKey<State<StatefulWidget>> _homeTabsPageViewHostKey = GlobalKey(
+    debugLabel: 'home_tabs_page_view_host',
+  );
+
   final ValueNotifier<double> _headerShrink = ValueNotifier<double>(0.0);
-  // 头部区间同步中的重入保护：把某个 tab 的头部进度镜像到其它 tab 时
-  // 会触发它们的 listener 回调，用此标志避免递归同步。
+
   bool _syncingHeaderOffsets = false;
-  // 各 tab 上一帧的内容 offset：静止态下顶栏跟手（floating）需要按
-  // “本次 offset - 上次 offset”的增量驱动收折，而不是按绝对 offset，
-  // 否则深滚时必须滑回顶部才能展开（见 _updateHeaderShrink）。
+
   final List<double> _prevTabOffsets = <double>[0.0, 0.0, 0.0];
-  // 深滚时顶栏半收折的吸附动画（0<shrink<48 且 offset>48 时松手吸附到端点，
-  // 只动顶栏不动内容）。滚动重新开始时取消，避免与跟手增量打架。
+
   AnimationController? _headerSnapController;
-  // 移动端三 tab 自制下拉刷新的下拉距离（px）：顶部下拉时内容顶出空白并
-  // 出现均衡器，松手达阈值触发对应页刷新。全程不用 Material 小圆圈，
-  // 与桌面/车机/双击的均衡器反馈统一。下标 0/1/2 对应推荐/排行/电台。
+
   final List<ValueNotifier<double>> _pullExtents = <ValueNotifier<double>>[
     ValueNotifier<double>(0.0),
     ValueNotifier<double>(0.0),
     ValueNotifier<double>(0.0),
   ];
-  // 下拉释放后的收合/吸附动画（同一时间只有一个 tab 在下拉，用单个控制器复用）。
+
   AnimationController? _pullAnimController;
-  // 下拉触发的刷新在途保护：避免一次下拉重复触发、也避免下拉与双击刷新并发。
+
   final List<bool> _pullBusy = <bool>[false, false, false];
 
-  /// 下拉触发阈值 / 最大下拉距离 / 刷新时指示器高度（均衡器 26px）。
   static const double _pullTriggerDistance = 60.0;
   static const double _pullMaxDistance = 90.0;
   static const double _pullRefreshHeight = 26.0;
-  // 点按/外部切页的飞行目标：PageView 动画落定、onPageChanged 处理完之前，
-  // 顶栏收折态冻结不变，落地页压到当前收折量防空白（见 _updateHeaderShrink）。
-  // 手势滑动不需要它（落地时 page 与 _sectionIndex 不一致即可识别）。
+
   int? _switchTarget;
 
-  /// 顶栏完全收折所需的滚动距离：等于 delegate 默认参数下
-  /// maxExtent - minExtent = topMargin 8 + searchBarHeight 36 + spacing 8
-  /// - pinnedTopOffset 4 = 48。
-  /// 若调整 HomeCollapsibleHeaderDelegate 的默认尺寸需同步更新
-  ///（home_collapsible_header_test.dart 也断言了该值）。
   static const double _headerCollapseRange = 48.0;
-  // 排行榜 / 电台的刷新入口：双击首页按钮时调用（标题栏刷新按钮已移除）。
+
   final GlobalKey<RankPageState> _rankKey = GlobalKey<RankPageState>();
   final GlobalKey<_RadioSectionState> _radioKey =
       GlobalKey<_RadioSectionState>();
 
   var _sectionIndex = 0;
   late PageController _pageController;
-  // 车机/竖屏形态切换记忆：车机模式下 PageView 离树，PageController 会丢失
-  // 当前页（重建时回退到 initialPage=0 即推荐页）。记录上帧形态，
-  // 车机切回竖屏时用 _sectionIndex 重建控制器，保证回到对应 tab。
+
   bool? _lastIsCarMode;
 
-  // 猜你喜欢（酷狗官方「红心 Radio」私人 FM）预览与启动态：登录后预取一批
-  // 推荐作为卡片预览，点按即播不再等一次网络；未登录不请求。
   var _isStartingPersonalFm = false;
   var _isLoadingPersonalFmPreview = false;
   var _hasRequestedPersonalFmPreview = false;
-  // 预览批次序号：切号时自增以作废在途批次（见 _loadPersonalFmPreview）。
+
   var _previewRequestSerial = 0;
   List<Song> _personalFmPreviewSongs = const [];
 
   @override
   void initState() {
     super.initState();
-    // widget.sectionIndex 是 shellIndex（0=我的，1/2/3=分区+1），
-    // 本页内部一律用 0 起的 _sectionIndex。
+
     _sectionIndex = _effectiveSection;
     _selectedSection = _sectionIndex;
-    // 身份快照必须早于任何 await：基类 initState 会立刻按 [cacheKey] 读缓存，
-    // 而 cacheKey 依赖当前账号，快照只用于「之后的变化检测」。
+
     _accountUid = widget.auth.currentUserId;
     _identityRevision = widget.auth.identityRevision;
     _pageController = PageController(initialPage: _sectionIndex);
@@ -224,24 +167,18 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
       controller.addListener(_updateHeaderShrink);
     }
     widget.auth.addListener(_handleAuthChanged);
-    // 首页「猜你喜欢」= 私人 FM 预览：登录态就绪后拉一批做卡片展示。
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadPersonalFmPreview();
     });
-    // 更新检测已移除：本仓库为自维护构建，不再检查原项目的版本发布。
   }
 
-  /// shellIndex（0=我的，1=推荐，2=排行榜，3=电台）→ 本页分区（0=推荐…）。
-  ///
-  /// 「我的」为 0 时沿用 [HomePage.sectionIndex]：从其它分区切到「我的」
-  /// 再回来，必须回到离开前的分区，而不是被重置成推荐。
   int get _effectiveSection {
     final shell = widget.sectionIndex;
     if (shell == 0) return _selectedSection;
     return (shell - 1).clamp(0, 2);
   }
 
-  /// 当前分区（退出首页壳层时保留，供返回时恢复）。
   int _selectedSection = 0;
 
   @override
@@ -256,8 +193,6 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
   void didUpdateWidget(HomePage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.sectionIndex != widget.sectionIndex) {
-      // 外部切换 tab（如侧栏/底部导航）：移动端保持顶栏三 tab 统一行动主体，
-      // 先对齐目标页头部；桌面端无吸顶头，跳过对齐避免引入偏移。
       if (!isDesktopFormFactor) {
         _alignTabToShrink(
           widget.sectionIndex,
@@ -294,15 +229,6 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     super.dispose();
   }
 
-  /// 车机/竖屏形态切换时同步 PageView 到 [_sectionIndex]。
-  ///
-  /// 根因：竖屏三 tab 靠 PageView + PageController 承载，车机模式下
-  /// PageView 离树（改用单 CustomScrollView + _PersistentTabPane），
-  /// controller 失活；切回竖屏时新 PageView 会用创建时的 initialPage
-  ///（多为 0=推荐）重建，而不是当前 [_sectionIndex]（如 1=排行榜），
-  /// 于是从排行榜进车机再缩回会闪回推荐页。
-  /// 此处在车机→竖屏的首帧同步重建控制器（无闪烁），已挂载的极端
-  /// 情况降级为 post-frame jumpToPage。
   void _syncPageControllerForMode(bool isCarMode) {
     if (_lastIsCarMode == null) {
       _lastIsCarMode = isCarMode;
@@ -311,17 +237,14 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     if (_lastIsCarMode == isCarMode) return;
     final wasCarMode = _lastIsCarMode!;
     _lastIsCarMode = isCarMode;
-    // 仅处理车机→竖屏：竖屏→车机时 PageView 即将离树，无需动 controller。
+
     if (!wasCarMode || isCarMode) return;
     if (!_pageController.hasClients &&
         _pageController.initialPage != _sectionIndex) {
-      // 首帧同步重建：新 PageView 直接落在对应 tab，无“推荐闪一下”；
-      // 旧 controller 无挂载，dispose 安全。
       _pageController.dispose();
       _pageController = PageController(initialPage: _sectionIndex);
       _pageController.addListener(_updateHeaderShrink);
-      // 旧 controller 上的切页飞行已随销毁终止，飞行目标一并作废，
-      // 否则残留标记会在切回竖屏后一直把落地分支顶在地板高度。
+
       _switchTarget = null;
       return;
     }
@@ -335,38 +258,15 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     });
   }
 
-  /// 由当前 tab 的内容滚动增量驱动顶栏收折进度（floating 跟手语义）。
-  ///
-  /// 顶栏是页面层固定组件，不再随 PageView 横向平移，是三个 tab 共用的
-  /// 同一个行动主体：收折态全局统一，切页不重置——推荐页下滑收起搜索框
-  /// 后切到排行榜/电台时搜索框保持收起，反之亦然。
-  ///
-  /// 规则（对齐 QQ 音乐 / 网易云等常用软件）：
-  /// - 静止单页内：顶栏跟手增量驱动——下滑（offset 增大）等量收起，
-  ///   上滑（offset 减小）等量展开。上滑 48px 即可完全展开，无需回到顶部；
-  ///   下滑 48px 再次完全收起。深滚中途同样生效。
-  /// - 为避免内容与顶栏之间出现空白，恒保持 shrink <= offset：
-  ///   顶部 offset=0 时顶栏强制完全展开。
-  /// - 切页途中（点按动画/手势滑动）与刚落地时：顶栏收折态冻结不变，
-  ///   切 tab 与顶栏展示互不影响——展开就保持展开、收起就保持收起
-  ///   （旧逻辑按相邻页 offset 插值联动，深滚页会把展开态顶栏拽关，
-  ///   用户没滚动却看到搜索框消失）。内容侧只做防空白对齐：非中心页/
-  ///   落地页被压到当前收折量（收起态下内容停在顶部会露出空白带），
-  ///   深滚页不动（offset 已大于收折量，无空白）。
-  /// 任一 tab 滚动或 PageView 翻页都会触发本函数（listener），只更新
-  /// ValueNotifier，不 setState（镜像 jumpTo 期间用 [_syncingHeaderOffsets]
-  /// 防重入；[_prevTabOffsets] 记录各 tab 上一帧 offset 用于求增量）。
   void _updateHeaderShrink() {
     if (!mounted || _syncingHeaderOffsets) return;
-    // 桌面端无移动端吸顶头（搜索+胶囊 tab 已上移顶栏/侧栏）：收折进度恒为 0，
-    // 且不再做跨 tab 的地板对齐，避免把内容推到 48px 偏移。
+
     if (isDesktopFormFactor) {
       if (_headerShrink.value != 0.0) _headerShrink.value = 0.0;
       return;
     }
     var page = _sectionIndex.toDouble();
-    if (_pageController.hasClients &&
-        _pageController.position.haveDimensions) {
+    if (_pageController.hasClients && _pageController.position.haveDimensions) {
       page = (_pageController.page ?? page).clamp(0.0, 2.0);
     }
     final i = page.floor().clamp(0, 2);
@@ -378,17 +278,13 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
         if (controller.hasClients) {
           try {
             _prevTabOffsets[k] = controller.offset;
-          } catch (_) {
-            // 布局未就绪时保持旧值，下一帧继续对齐。
-          }
+          } catch (_) {}
         }
       }
     }
 
     final settled = (page - page.round()).abs() < 0.02;
     if (!settled) {
-      // 切页飞行中：顶栏收折态冻结——切 tab 本身不改变顶栏展示。只把
-      // 非中心页压到当前收折量，防止收起态下飞行途中露出空白带。
       final dominant = page.round().clamp(0, 2);
       final keep = _headerShrink.value;
       if (i != dominant) _alignTabToShrink(i, keep);
@@ -400,19 +296,14 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     if (_switchTarget != null &&
         arrived != _switchTarget &&
         arrived == _sectionIndex) {
-      // 飞行被打断后停在了别的页：点按目标永远不会到达，作废飞行标记。
-      // 否则残留标记让下方落地分支永久生效，落地页被一直 jumpTo 顶在
-      // 地板高度，用户上滑展不开顶栏（正常落地由 _alignTargetPostFrame 清）。
       _switchTarget = null;
     }
     if (arrived != _sectionIndex || _switchTarget != null) {
-      // 刚落地、状态还没对齐（手势 index 滞后 / 点按目标刚挂载还顶着 0）：
-      // 只把落地页压到当前收折量（防收起态空白），顶栏保持不变。
       _alignTabToShrink(arrived, _headerShrink.value);
       rememberOffsets();
       return;
     }
-    // 静止单页：跟手增量驱动顶栏（floating），深滚同样上滑即现。
+
     final controller = _tabControllers[arrived];
     if (!controller.hasClients) {
       rememberOffsets();
@@ -427,7 +318,7 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     final prevOffset = _prevTabOffsets[arrived];
     final delta = currentOffset - prevOffset;
     _prevTabOffsets[arrived] = currentOffset;
-    // 其它 tab 的记忆同步刷新，避免切页后用陈旧值算出跳变增量。
+
     for (var k = 0; k < _tabControllers.length; k++) {
       if (k == arrived) continue;
       final other = _tabControllers[k];
@@ -438,18 +329,17 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
       }
     }
     if (delta.abs() < 0.01) return;
-    // 用户重新开始滚动：取消深滚吸附动画，避免打架。
+
     _cancelHeaderSnap();
     var next = (_headerShrink.value + delta).clamp(0.0, _headerCollapseRange);
-    // 防空白钳制：顶栏高度不能超过内容已滚走的距离。
+
     final ceiling = currentOffset.clamp(0.0, _headerCollapseRange);
     if (next > ceiling) next = ceiling;
     if (currentOffset <= 0.5) next = 0.0;
     if ((_headerShrink.value - next).abs() > 0.1) {
       _headerShrink.value = next;
     }
-    // 浅区其它页只许往上推到地板（防切页空白），不往下拉（保留各自进度）；
-    // 深滚页不动。
+
     if (delta > 0) {
       _syncingHeaderOffsets = true;
       try {
@@ -475,14 +365,12 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
           }
           final target = next.clamp(min, max);
           if ((otherOffset - target).abs() <= 0.5) continue;
-          // 内容不够高顶不到地板：不硬推，等数据撑高后由切页对齐处理。
+
           if (target < next - 0.5) continue;
           try {
             other.jumpTo(target);
             _prevTabOffsets[k] = target;
-          } catch (_) {
-            // 滚动中或布局未就绪时忽略，下次滚动/切页会再次对齐。
-          }
+          } catch (_) {}
         }
       } finally {
         _syncingHeaderOffsets = false;
@@ -490,7 +378,6 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     }
   }
 
-  /// 取消深滚顶栏吸附动画（用户重新滚动 / dispose 前调用）。
   void _cancelHeaderSnap() {
     final snap = _headerSnapController;
     if (snap != null) {
@@ -502,7 +389,6 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     }
   }
 
-  /// 深滚松手后顶栏半收折时吸附到最近端点（只动顶栏不动内容）。
   void _snapHeaderDeep() {
     if (!mounted) return;
     final current = _headerShrink.value;
@@ -535,8 +421,6 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     unawaited(snap.forward());
   }
 
-  /// 取消下拉收合动画（用户重新开始下拉时调用，避免与跟手打架）。
-  /// 会同步完成等待中的 [_animatePullTo]，避免 await 悬挂导致刷新不触发。
   Completer<void>? _pullAnimCompleter;
 
   void _cancelPullAnim() {
@@ -555,7 +439,6 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     }
   }
 
-  /// 把指定 tab 的下拉距离动画到 [target]，完成后返回（可 await）。
   Future<void> _animatePullTo(int tabIndex, double target) {
     if (!mounted) {
       _pullExtents[tabIndex].value = target;
@@ -597,30 +480,24 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     return completer.future;
   }
 
-  /// 下拉松手后的统一出口：达阈值触发对应页刷新并保持指示器，
-  /// 未达阈值收合取消。桌面/车机不走这里（无下拉手势）。
   void _releasePull(int tabIndex, Future<void> Function() onRefresh) {
     final pull = _pullExtents[tabIndex].value;
     if (pull <= 0.5) return;
     if (_pullBusy[tabIndex]) {
-      // 刷新在途中的新下拉：不重复触发，只把预览收合，避免卡住。
       unawaited(_animatePullTo(tabIndex, 0.0));
       return;
     }
     if (pull < _pullTriggerDistance) {
-      // 未达阈值：收合取消。
       unawaited(_animatePullTo(tabIndex, 0.0));
       return;
     }
     _pullBusy[tabIndex] = true;
     if (tabIndex == 0) {
-      // 推荐页：下拉指示器与刷新均衡器是同一个 widget，先把下拉吸附到
-      // 刷新高度再起刷新，高度 70→26 有动画，不会“直接出现”。
       unawaited(() async {
         try {
           await _animatePullTo(tabIndex, _pullRefreshHeight);
           if (!mounted) return;
-          // 吸附到位后再发请求：高度已是 26，刷新均衡器接管无跳变。
+
           await onRefresh();
         } finally {
           if (mounted) await _animatePullTo(tabIndex, 0.0);
@@ -628,8 +505,6 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
         }
       }());
     } else {
-      // 排行/电台：下拉预览收合的同时子页内部均衡器展开（都是 250ms 级），
-      // 总高度单调 70→26，不会出现双均衡器叠出 52px。
       unawaited(_animatePullTo(tabIndex, 0.0));
       unawaited(() async {
         try {
@@ -641,15 +516,6 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     }
   }
 
-  /// 落页 post-frame 对齐：等目标页懒加载挂载、内容撑高后再推到地板高度。
-  ///
-  /// 根因有两层：
-  /// 1. PageView 的 onPageChanged 按四舍五入触发，跨页跳转（如推荐 0 →
-  ///    电台 2）时 page≈1.5 就报了 2，此时电台页往往还没挂载对齐不上；
-  /// 2. 电台首访先渲染骨架屏（内容矮、maxScrollExtent 很小），对齐会被
-  ///    钳到 0 附近，看起来“成功”了，但真数据把内容撑高后仍顶着 0。
-  /// 因此没真正对上就下一帧重试（pending 的回调不生产新帧，不会空转；
-  /// 有上限，超限后回落到内容真实高度），只在成功对齐后清 [_switchTarget]。
   void _alignTargetPostFrame(int index, int attemptsLeft) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -661,21 +527,12 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
       } else if (attemptsLeft > 0) {
         _alignTargetPostFrame(index, attemptsLeft - 1);
       } else {
-        // 一直没对上（内容本身就比头部区间矮，滚不上去）：清掉标记，
-        // 并把顶栏收起量直接压到该页真实滚动偏移。不能只调
-        // _updateHeaderShrink 重算——其静态分支对静止页有 delta==0
-        // 早退，防空白钳制永远走不到，顶栏会卡在收起态留出空白带。
         if (_switchTarget == index) _switchTarget = null;
         _clampHeaderShrinkToTab(index);
       }
     });
   }
 
-  /// 把顶栏收起量下压到 [index] 页当前滚动偏移（防空白钳制的直接版）。
-  ///
-  /// 收起量不得超过该页已滚走的距离：目标页内容比头部区间矮、永远滚
-  /// 不到地板高度时（如空态/错误态的电台页），顶栏若停在收起态会和
-  /// 未滚到位的内容之间留出一条空白带。
   void _clampHeaderShrinkToTab(int index) {
     if (index < 0 || index >= _tabControllers.length) return;
     final controller = _tabControllers[index];
@@ -692,11 +549,6 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     }
   }
 
-  /// 尝试把目标 tab 的头部进度推高到 [shrink]，返回是否已落定无需重试。
-  ///
-  /// - 未挂载、还没 layout（无 dimensions）、内容仍是骨架（max 顶不到
-  ///   shrink）：返回 false，调用方下一帧重试。
-  /// - 已在地板高度或深滚（保留内容进度）：返回 true。
   bool _tryAlignTabToShrink(int index, double shrink) {
     if (index < 0 || index >= _tabControllers.length) return true;
     final controller = _tabControllers[index];
@@ -711,12 +563,10 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
       min = controller.position.minScrollExtent;
       max = controller.position.maxScrollExtent;
     } catch (_) {
-      // 还没 layout，读不到滚动范围，下一帧重试。
       return false;
     }
     final target = shrink.clamp(min, max);
-    // 内容还不够高顶不到地板（如骨架屏）：不是“对上了”，继续等数据。
-    // 注意判在前：骨架态 target 会被钳到 offset 附近，先判差值会误判落定。
+
     if (target < shrink - 0.5) return false;
     if ((controller.offset - target).abs() <= 0.5) return true;
     _syncingHeaderOffsets = true;
@@ -730,10 +580,7 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     }
     return true;
   }
-  /// 把目标 tab 的头部进度至少推高到 [shrink]（深滚不动）。
-  ///
-  /// 用于切页前/切页后对齐：目标还在头部区间顶部（如 offset 0）而顶栏
-  /// 已收起时，把它推到与顶栏一致的位置，避免切页后搜索框突然冒出来。
+
   void _alignTabToShrink(int index, double shrink) {
     if (index < 0 || index >= _tabControllers.length) return;
     final controller = _tabControllers[index];
@@ -746,7 +593,6 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
       min = controller.position.minScrollExtent;
       max = controller.position.maxScrollExtent;
     } catch (_) {
-      // 还没 layout，读不到滚动范围：跳过，动画中的后续帧会继续对齐。
       return;
     }
     final target = shrink.clamp(min, max);
@@ -756,13 +602,11 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
       controller.jumpTo(target);
       _prevTabOffsets[index] = target;
     } catch (_) {
-      // 滚动中或布局未就绪时忽略，动画中的后续帧会继续对齐。
     } finally {
       _syncingHeaderOffsets = false;
     }
   }
 
-  /// 当前子 tab 对应的刷新入口：双击首页与桌面头部刷新按钮共用同一语义。
   Future<void> _refreshCurrentSection() {
     return switch (_sectionIndex) {
       1 => _rankKey.currentState?.refresh() ?? Future<void>.value(),
@@ -771,27 +615,19 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     };
   }
 
-  /// 判定滚动的阈值（px）：超过即认为用户已在本页下滑。
   static const double _tapRefreshScrollThreshold = 8.0;
 
-  /// 顶部胶囊 tab 点击：点到其它 tab 只切换（各 tab 内容状态靠 KeepAlive
-  /// 保留，不刷新）；点中当前 tab 则无条件回顶刷新（含顶部均衡器动画）。
   void _handleSectionTap(int value, {required bool animatePage}) {
     if (value == _sectionIndex) {
       unawaited(scrollToTopAndRefresh());
       return;
     }
-    // 排行榜 / 电台两个页面的封面图量大：切换离开时释放已解码位图，
-    // 避免来回切页把图片缓存堆满导致掉帧。
+
     final heavyPages = {1, 2};
-    if (heavyPages.contains(_sectionIndex) ||
-        heavyPages.contains(value)) {
+    if (heavyPages.contains(_sectionIndex) || heavyPages.contains(value)) {
       PaintingBinding.instance.imageCache.clear();
     }
-    // 切页前先把目标页头部对齐到当前顶栏收折态（仅移动端）：顶栏是三 tab 共用的
-    // 同一个行动主体，收起/展开切页不重置。深滚的目标页不动。
-    // 桌面端无吸顶头，跳过对齐。未懒加载的目标页此处对齐不上（无挂载），
-    // 靠 _switchTarget 在飞行途中/落定帧继续对齐（顶栏只收不展）。
+
     if (!isDesktopFormFactor) {
       _alignTabToShrink(
         value,
@@ -802,24 +638,12 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     _selectedSection = value;
     widget.onTabSwitch?.call(value + 1);
     if (animatePage && _pageController.hasClients) {
-      // 必须用 jumpToPage（而非 animateToPage）：跨页滚动时 PageView 会在
-      // 途中逐页触发 onPageChanged，推荐→电台会先经过排行榜——于是标题
-      // 闪一下「排行榜」、页签也闪过中间项。跳转后 onPageChanged 只回调
-      // 一次最终页，切换动画由 M3 页签 / 标题自己的过渡承担。
       _switchTarget = null;
       _pageController.jumpToPage(value);
     }
   }
 
-  /// 双击底部首页按钮：回到当前 tab 顶部并且刷新对应内容。
-  /// 推荐 tab 刷新推荐流，排行榜 / 电台 tab 刷新各自内容（标题栏刷新按钮已移除，
-  /// 统一收敛到这里）。车机顶栏点中当前 tab 同样走这里（含均衡器动画）。
-  /// 回顶并刷新对应内容。移动端（双击首页按钮/点中当前 tab）先回顶后刷新；
-  /// 桌面侧栏双击传 [refreshInParallel]：立即起刷新让均衡器当帧出现，
-  /// 回顶动画并行进行，不等滚动完成。
   Future<void> scrollToTopAndRefresh({bool refreshInParallel = false}) async {
-    // 用户显式要求回顶：作废未完成的点按飞行对齐，避免落地帧把本页
-    // 又推回顶栏地板高度（飞行中重按目标 tab / 对齐重试未完时双击）。
     _switchTarget = null;
     final size = MediaQuery.sizeOf(context);
     final isCarMode =
@@ -828,7 +652,6 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
       unawaited(_refreshCurrentSection());
     }
     if (isCarMode) {
-      // 车机单滚动容器：直接回顶。
       if (_scrollController.hasClients) {
         await _scrollController.animateTo(
           0.0,
@@ -837,7 +660,6 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
         );
       }
     } else {
-      // 内容回顶；顶栏收折进度由内容 offset 派生，随动画自动展开。
       final controller = _tabControllers[_sectionIndex];
       if (controller.hasClients) {
         try {
@@ -846,9 +668,7 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
             duration: const Duration(milliseconds: 300),
             curve: Curves.easeOutCubic,
           );
-        } catch (_) {
-          // 滚动中页面已销毁时忽略。
-        }
+        } catch (_) {}
       }
     }
     if (!mounted) return;
@@ -857,8 +677,6 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     }
   }
 
-  /// 车机模式是否已滚动（单滚动容器偏离顶部即算）。
-  /// 供车机顶栏点中当前 tab 时判断，未滚动则什么都不做。
   bool get isCarScrolled {
     if (!mounted) return false;
     return _scrollController.hasClients &&
@@ -866,28 +684,18 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
   }
 
   void _handleAuthChanged() {
-    // 先把「身份变了」与「同一账号的其它通知」分开。auth 的 notify 来源很杂：
-    // 点赞翻转、refreshProfile 完成、VIP 领取回调、loading 翻转……这些都必须
-    // 保持原样（尤其不能顺手重拉首页），只有「身份被改写」才走重载。
-    //
-    // 判据是 userId + identityRevision 两者之一变化：
-    // - userId 变 → 真的换了个人（含 restore 窗口 null→A、登出 A→null）；
-    // - 修订号变而 userId 没变 → 切号失败回滚。中间那段窗口里客户端已用新
-    //   账号凭证跑过请求，落地的数据属于新账号，必须重新同步回原账号。
     final uid = widget.auth.currentUserId;
     final revision = widget.auth.identityRevision;
     final uidChanged = uid != _accountUid;
     final revisionChanged = revision != _identityRevision;
     final identityChanged = uidChanged || revisionChanged;
-    // 两个快照都必须无条件更新：只改触发分支里的那个，会让下一次普通通知
-    // 被误判成「身份变化」而多刷一次首页。
+
     _accountUid = uid;
     _identityRevision = revision;
     if (identityChanged) {
       _onAccountIdentityChanged(uidChanged: uidChanged);
     }
-    // 登录/登出即时同步「猜你喜欢」预览：登录后拉一批，登出清空并允许
-    // 下次登录重新请求。
+
     if (!widget.auth.isRestoring) {
       if (widget.auth.isLoggedIn) {
         _loadPersonalFmPreview();
@@ -904,96 +712,51 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     if (widget.auth.isRestoring || !widget.auth.isLoggedIn) {
       return;
     }
-    // 身份刚变过：整块重载已由 [_onAccountIdentityChanged] 发起（它已同步把
-    // `_future` 置空并会重新装载）。这里再调 [loadIfNeverLoaded] 会看到
-    // 「没有 future」而立刻多发一轮请求，与重载撞在一起。
+
     if (identityChanged) return;
-    // 首次加载（无缓存）或 auth 恢复完成后触发加载（已有数据则基类忽略）。
-    // 注意它**不是**重载入口：`_future` 有值时它是 no-op。切号/换人一律走
-    // [_onAccountIdentityChanged] → reloadForIdentityChange()（见那边的注释）。
+
     loadIfNeverLoaded();
   }
 
-  /// 账号身份变化（切号 / 登出 / 新登录 / 切号回滚）后的首页清理与重载。
-  ///
-  /// 三件事必须一起做，缺一个都会留下「上一个账号的痕迹」：
-  /// 1. **私人 FM 预览批次**（首页「猜你喜欢」卡片）是上一个账号的口味，
-  ///    清空歌曲并把「已请求」闸门打开——只清歌曲不重置闸门的话，新账号永远
-  ///    不会重新预取，卡片会一直停在旧账号那批（或退回空态）；
-  /// 2. **磁盘首页缓存**（单槽）要先删：不删的话重载时的磁盘读取会把上一个
-  ///    账号的个性化推荐当成新账号的数据读出来；
-  /// 3. **首页四个板块**整块重载。注意这里不能用 `loadIfNeverLoaded()`——切号时
-  ///    `_future` 有值，它是 no-op，那正是「切号后首页不刷新」的根因。
-  ///
-  /// [uidChanged] 区分「真的换了个人」与「切号失败回滚（userId 没变）」：
-  /// 回滚时用户还是原账号，私人 FM 会话不该被无端结束，但数据仍要重新同步
-  /// （窗口内可能已用新账号凭证拉过数据）。
   void _onAccountIdentityChanged({required bool uidChanged}) {
     final uid = widget.auth.currentUserId;
 
-    // 冷启动 restore 窗口（null → 上次的活动账号）：内存/磁盘里那份数据本来
-    // 就是这个账号写的（磁盘 payload 带 ownerUid，见 [decodeCache]），属于
-    // 「同一个人的数据」，不能作废重载——否则每次冷启动都要先闪一次骨架。
-    // initState 采纳缓存时已经发起过静默刷新，会自行校验新鲜度。
     if (uidChanged &&
         uid != null &&
         uid.isNotEmpty &&
         _loadedDataOwnerUid == uid) {
       _resetPreviewForIdentity();
       widget.player.resetPersonalFmForAccountSwitch();
-      // 冷启动期间发起的那次静默刷新，落地时会因 dataOwnerToken 变化被丢弃
-      // （当时 uid 还是 null）。这里补一次带新身份的静默校验：不闪骨架、
-      // 不动横轨，只是把缓存换成网络真值。
+
       unawaited(revalidateSilently());
       return;
     }
 
-    // ① 先**同步**作废在途响应（自增代数、清标记、丢内存缓存、回骨架屏）。
-    //    必须早于下面任何 await：删磁盘缓存是异步的，那段时间里上一账号的
-    //    响应仍在路上，代数没动它就能通过校验把旧数据写回内存缓存（setter
-    //    会按写入时的身份打标签，于是旧数据被标成新账号的）并重新落盘。
     invalidateForIdentityChange();
-    // ② 作废在途的预览批次（详见 [_resetPreviewForIdentity]）。
+
     _resetPreviewForIdentity();
-    // ③ 私人 FM 会话只在**真的换了人**时退（幂等——main.dart 的身份监听也调过；
-    //    不能只依赖 main 的注册顺序，否则「预览重取」会被 isPersonalFmActive
-    //    的早退挡住，卡片停在旧账号那首歌上）。
+
     if (uidChanged) {
       widget.player.resetPersonalFmForAccountSwitch();
     }
 
-    // 登出（uid → null）：根路由马上换成登录页，这里再拉一轮匿名首页纯属浪费，
-    // 而且那份响应的 ownerUid 是空串，会被下一个账号当成自己的缓存读走。
     if (uid == null || uid.isEmpty) return;
 
     unawaited(_wipeHomeCacheAndReload());
   }
 
-  /// 清空「猜你喜欢」的预览批次并把「已请求」闸门打开（换人时调用）。
   void _resetPreviewForIdentity() {
-    // 序号自增：旧账号的响应回来时对不上，不会把它的歌写进卡片，也不会踩掉
-    // 新账号那批的 loading 闸门。
     _previewRequestSerial++;
     _hasRequestedPersonalFmPreview = false;
     _personalFmPreviewSongs = const [];
     _isLoadingPersonalFmPreview = false;
   }
 
-  /// 换人后：先删掉磁盘上的首页缓存，再整块重载。
-  ///
-  /// 顺序不能反——缓存是单槽（见 [cacheKey]），不先删的话
-  /// [SwrSectionState.reloadForIdentityChange] 里的磁盘读取会把**上一个账号**
-  /// 的每日推荐/推荐歌单当成新账号的数据读出来上屏；同理，删晚一步则冷启动
-  /// （进程重启后）还会再读到它。
-  ///
-  /// 删除失败时不能退化成「照常读盘」：盘上那份仍是旧账号的，读出来就是串号。
-  /// 这种情况直接走网络（[SwrSectionState.reloadForIdentityChange] 的 skipDisk）。
   Future<void> _wipeHomeCacheAndReload() async {
     var wiped = true;
     try {
       await widget.cache.remove(cacheKey);
     } catch (error) {
-      // 删缓存失败（平台异常）不影响重载：内存态已清、网络会覆盖写。
       debugPrint('[KGGM][home] 清理首页缓存失败: $error');
       wiped = false;
     }
@@ -1002,70 +765,40 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
 
   Future<void> _checkAndAutoPlay() async {
     if (!widget.player.autoPlayOnStartupEnabled || _hasAutoPlayed) return;
-    // 重入闸：await 期间首页数据可能再次到达（静默刷新/手动刷新）而再次
-    // 触发本方法，两路都会消费掉这次自启机会并重复起播。
+
     if (_autoPlayPending) return;
     _autoPlayPending = true;
     try {
-      // 必须先等两路启动恢复（设置 / 播放状态）收尾再读状态、再起播：
-      // 冷启动磁盘繁忙时 prefs 首次加载可能慢于首页首帧，若每日推荐先
-      // 起播、_restorePlaybackState 晚到，恢复会用上次队列整队覆盖在播
-      // 会话，在途的地址解析/曲末切歌被「已切歌」守卫放弃——表现为开机
-      // 自启静默失败、或播完第一首停在曲尾。
-      //
-      // 3s 超时兜底：prefs 平台卡死时不能让「开机自启」永久不触发（机会
-      // 是一次性的，_hasAutoPlayed 置位后就没了）。超时后按「恢复未完成」
-      // 处理，与旧行为一致。
       await widget.player.startupRestored.timeout(
         const Duration(seconds: 3),
         onTimeout: () {},
       );
       if (!mounted) return;
-      // 等待期间用户可能已关掉开关、或上一次机会已被别的路径消费。
+
       if (!widget.player.autoPlayOnStartupEnabled || _hasAutoPlayed) return;
 
-      // 用**最新**到达的数据判断：等启动恢复期间可能先到磁盘缓存、后到
-      // 网络刷新；拿旧缓存里的每日推荐去起播就会播成昨天的。
       final data = _latestHomeData;
       if (data == null) return;
 
-      // 启动播放来源（issue #43）：默认上次播放，保持旧行为；用户也可
-      // 指定歌单/榜单/每日推荐/猜你喜欢。
       final selection = widget.player.startupPlaySelection;
       final hasRestored = widget.player.hasRestoredPlaybackState;
       final songs = data.daily.songs;
-      // 「每日推荐」来源只认今天拉取的数据：缓存里昨天的推荐不能当成
-      // 今天的播。不消费本次机会，等网络刷新后的 onDataArrived 再触发。
+
       if (selection.source == StartupPlaySource.dailyRecommend &&
           !data.daily.isForToday) {
         debugPrint('[KGGM][home] 开机自启待今日每日推荐：当前数据非今日拉取');
         return;
       }
-      // 数据未就绪（无恢复状态且每日推荐为空，如上次会话接口失败留下的
-      // 缓存）时不消费本次机会，等后续网络数据到达再触发。
-      // 只有「上次播放」依赖这份数据；指定了具体来源时等接口即可。
+
       if (selection.source == StartupPlaySource.lastSession &&
           !hasRestored &&
           songs.isEmpty) {
-        // 只在启动窗口打几次：实机排查「自启不播」时，必须先能分清
-        // 「自启没触发」和「触发了但起播被状态机拒绝」（后者见 player 的
-        // 「起播被拒绝: …」日志）。
         debugPrint('[KGGM][home] 开机自启待数据：恢复未完成且每日推荐为空');
         return;
       }
       _hasAutoPlayed = true;
       debugPrint('[KGGM][home] 开机自启消费本次机会: ${selection.summary}');
 
-      // 必须推迟到首帧构建完成后执行：_checkAndAutoPlay 会在 initState
-      // 阶段被同步调用，此时直接调用 playSong 会触发 notifyListeners()，
-      // 违反 Flutter "build 阶段不能触发 setState/notifyListeners" 规则。
-      // 叠加 Windows 平台 just_audio 的 WinRT MediaPlayer COM 线程在应用
-      // 启动早期尚未完全就绪，立即 setUrl()/play() 会与 UI 渲染竞争，
-      // 导致 "Lost connection to device" 进程崩溃。
-      // Windows 上额外延迟 300ms 让 native 层完全稳定后再启动播放。
-      // 注册前显式排一帧：这里已经不在 initState 的首帧里（前面 await 过），
-      // addPostFrameCallback 本身只入队不调度帧，没有别的重建触发时自启就
-      // 永远不会执行——而 _hasAutoPlayed 已经置位，本次会话彻底不播。
       WidgetsBinding.instance.ensureVisualUpdate();
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
@@ -1088,10 +821,6 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     }
   }
 
-  /// 按用户选择解析启动播放来源（issue #43），失败回退旧行为。
-  ///
-  /// 回退顺序与改动前一致：有恢复快照就续播上次会话，否则播每日推荐。
-  /// 任何来源拉取失败/为空/未登录都不让启动静默失败。
   Future<void> _startStartupPlayback({
     required StartupPlaySelection selection,
     required bool hasRestored,
@@ -1145,20 +874,14 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     }
     if (started) return;
 
-    // 等待接口期间用户可能已经手动起播：回退分支同样不能顶掉用户操作。
     if (widget.player.isPlaying) {
       debugPrint('[KGGM][home] 用户已起播，放弃启动来源回退');
       return;
     }
 
     if (hasRestored) {
-      // 启动自播不是用户意图：不能借它解除「蓝牙断开停止播放」的保护
-      // （上游 3.3.0 `c7ba1e6`：蓝牙没连上时开机自播会直接外放）。
       unawaited(widget.player.resumePlayback(userInitiated: false));
     } else if (dailySongs.isNotEmpty) {
-      // 防御拷贝（对齐上游 PR #156）：songs 取自 data.daily，是首页模型
-      // 持有的可复用列表；playSong 会接管并持有队列引用，拷贝一份再交给
-      // 播放器，避免后续刷新/重置首页数据时与播放队列共用同一 List。
       unawaited(
         widget.player.playSong(
           dailySongs.first,
@@ -1169,10 +892,9 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     }
   }
 
-  /// 起播一整队；空列表返回 false 交给调用方回退。
   bool _playStartupSongs(List<Song> songs) {
     if (songs.isEmpty) return false;
-    // 等接口期间用户可能已手动起播：不要用启动来源顶掉用户的操作。
+
     if (widget.player.isPlaying) return false;
     unawaited(
       widget.player.playSong(
@@ -1184,10 +906,6 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     return true;
   }
 
-  /// 等身份恢复落地（最多 3s）：歌单/红心/猜你喜欢来源依赖登录态与账号数据。
-  ///
-  /// AuthController 只有 [AuthController.isRestoring] 标志、没有完成信号：
-  /// 这里监听一次变化，超时按未就绪处理（随后按未登录/空数据回退）。
   Future<void> _waitAuthRestored() async {
     final auth = widget.auth;
     if (!auth.isRestoring) return;
@@ -1209,7 +927,6 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     }
   }
 
-  /// 新歌速递失败时返回空列表，不阻塞首页其他板块。
   Future<List<Song>> _loadTopSongsSafe() async {
     try {
       return await widget.api.topSongs();
@@ -1218,10 +935,6 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     }
   }
 
-  /// 推荐歌曲 6 组失败/未登录返回空列表，不阻塞首页其他板块。
-  ///
-  /// 6 组请求在 [MusicApi.recommendedSongCards] 内并发且每组独立降级；
-  /// 这里再兜一层，保证旧缓存/整体异常时首页照常。
   Future<List<RecommendedSongCard>> _loadRecommendedSongCardsSafe() async {
     try {
       return await widget.api.recommendedSongCards();
@@ -1230,13 +943,9 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     }
   }
 
-  // ---------------- SWR 数据钩子（骨架见 SwrSectionState） ----------------
-
   @override
   CacheService get cache => widget.cache;
 
-  /// 命中条件里带上归属账号：别的账号留下的内存数据一律视同「没有缓存」，
-  /// 让基类照常走磁盘（单槽，换人时已被删）→ 网络，而不是把旧账号的数据上屏。
   @override
   HomeData? get cachedData =>
       _cachedOwnerUid == widget.auth.currentUserId ? _cachedData : null;
@@ -1251,19 +960,9 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     _cachedData = value;
   }
 
-  /// 首页缓存的 key（单槽，见 [CacheService.homeCacheKey] 的取舍说明）。
-  ///
-  /// 个性化内容与账号绑定，但 key 不按 uid 分——身份要等 `restore()` 走完
-  /// 网络才落定，分键会让冷启动首帧读不到自己的槽（先闪错误页或空等）。
-  /// 取而代之：**身份一变就删掉这份缓存再重载**（[_onAccountIdentityChanged]），
-  /// 槽里永远只有当前账号写的数据。
   @override
   String get cacheKey => CacheService.homeCacheKey;
 
-  /// 数据归属令牌 = 当前账号：装载期间换了人（或登出），响应一律不落地。
-  ///
-  /// 覆盖「首页已被桌面骨架淘汰、旧响应在切号后才回来」这条路径——那条路径
-  /// 上 widget 树已经属于新账号，写进静态缓存/磁盘就会把 A 的数据标成 B 的。
   @override
   Object? get dataOwnerToken => widget.auth.currentUserId;
 
@@ -1272,25 +971,16 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
 
   @override
   HomeData decodeCache(Map<String, dynamic> json) {
-    // 归属校验（最后一道防线）：单槽缓存理论上在换人时就被删掉了，但
-    // 「提交点删除失败」「进程被杀在写会话与删缓存之间」仍可能留下上一个
-    // 账号的数据。盘上那份的 ownerUid 与当前账号不符时按「无缓存」处理
-    // ——抛出的异常由 CacheService.read 兜住并返回 null。
     final owner = (json['ownerUid'] as String?)?.trim() ?? '';
     final current = widget.auth.currentUserId?.trim() ?? '';
     if (owner.isEmpty) {
-      // 老版本写的 payload 没有归属戳：身份已确定时一律按未命中处理（宁可多拉
-      // 一次，也不去猜它属于谁）；身份未定（restore 窗口）时放行，保住冷启动
-      // 秒显。
       if (current.isNotEmpty) {
         throw StateError('首页缓存缺少归属信息，按未命中处理');
       }
     } else if (current.isNotEmpty && owner != current) {
       throw StateError('首页缓存属于另一个账号（$owner ≠ $current）');
     }
-    // 记录「屏幕上这份数据属于谁」：restore 窗口里 uid 还是 null，只有 payload
-    // 里的 ownerUid 能说明它是即将恢复的那个账号写的（见
-    // _onAccountIdentityChanged 的冷启动分支）。
+
     if (owner.isNotEmpty) _loadedDataOwnerUid = owner;
     return HomeData(
       daily: DailyRecommend.fromCache(json['daily'] as Map<String, dynamic>),
@@ -1303,28 +993,25 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
           .map(Song.fromCache)
           .where((song) => song.hash.isNotEmpty)
           .toList(),
-      recommendedSongCards:
-          (json['recommendedSongCards'] as List? ?? const [])
-              .whereType<Map<String, dynamic>>()
-              .map(RecommendedSongCard.fromCache)
-              .where((card) => card.cardId > 0 && card.songs.isNotEmpty)
-              .toList(),
+      recommendedSongCards: (json['recommendedSongCards'] as List? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(RecommendedSongCard.fromCache)
+          .where((card) => card.cardId > 0 && card.songs.isNotEmpty)
+          .toList(),
     );
   }
 
   @override
   Map<String, dynamic> encodeCache(HomeData data) => {
-        // 写入时的账号身份（见 decodeCache 的归属校验）。
-        'ownerUid': widget.auth.currentUserId ?? '',
-        'daily': data.daily.toCache(),
-        'playlists': data.playlists.map((p) => p.toCache()).toList(),
-        'topSongs': data.topSongs.map((song) => song.toCache()).toList(),
-        'recommendedSongCards':
-            data.recommendedSongCards.map((card) => card.toCache()).toList(),
-      };
+    'ownerUid': widget.auth.currentUserId ?? '',
+    'daily': data.daily.toCache(),
+    'playlists': data.playlists.map((p) => p.toCache()).toList(),
+    'topSongs': data.topSongs.map((song) => song.toCache()).toList(),
+    'recommendedSongCards': data.recommendedSongCards
+        .map((card) => card.toCache())
+        .toList(),
+  };
 
-  /// 四个板块是否至少有一个非空：全空说明多半是接口异常的静默空数据，
-  /// 不应写入/覆盖内存与磁盘缓存。
   @override
   bool hasContent(HomeData data) =>
       data.daily.songs.isNotEmpty ||
@@ -1354,7 +1041,6 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     unawaited(_checkAndAutoPlay());
   }
 
-  /// 点「今日份的音乐推荐」卡片空白处：进入今日推荐播放列表。
   Future<void> _openPersonalFmList() async {
     if (widget.player.queue.isEmpty) {
       await _startPersonalFm();
@@ -1363,7 +1049,6 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     showQueueSheet(context, widget.player);
   }
 
-  /// 点卡片播放按钮：只开始播放，不再自动弹出播放页。
   Future<void> _playPersonalFm() async {
     await _startPersonalFm();
   }
@@ -1419,8 +1104,6 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     }
   }
 
-  /// 手动刷新（下拉/双击/桌面按钮）时联动刷新「猜你喜欢」预览：
-  /// 正在播私人 FM 时不动会话（用户在看当前推荐），否则重新预取一批。
   @override
   void onManualRefreshStart() {
     if (!widget.player.isPersonalFmActive) {
@@ -1432,11 +1115,9 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     if (force) {
       _hasRequestedPersonalFmPreview = false;
     }
-    // FM 会话进行中不需要预览批次（卡片展示的是当前 FM 歌曲）；后台预取
-    // 只该服务「点按即播」，不能反过来拖住正在播放的卡片交互。
+
     if (widget.player.isPersonalFmActive) return;
-    // 身份在**发请求前**快照：响应回来时若账号已经变了，这批歌属于上一个
-    // 账号，绝不能写进卡片（否则切号后「猜你喜欢」还是上一个人的口味）。
+
     final uid = widget.auth.currentUserId;
     if (!mounted ||
         widget.auth.isRestoring ||
@@ -1448,25 +1129,21 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     }
 
     _hasRequestedPersonalFmPreview = true;
-    // 批次序号：切号时自增作废在途批次，也防止「旧批次晚到」把新批次的
-    // loading 闸门/歌曲覆盖掉（两批并发时后到的才算数）。
+
     final serial = ++_previewRequestSerial;
     setState(() => _isLoadingPersonalFmPreview = true);
     List<Song>? songs;
     try {
       songs = await widget.api.personalFm();
     } catch (_) {
-      // 预览失败静默：卡片保留「红心 Radio  根据口味」文案，点按时再拉。
       if (serial == _previewRequestSerial) {
         _hasRequestedPersonalFmPreview = false;
       }
     }
-    // 已被更新的一批（切号后的新账号预取）接管：本批一律不落地、不动闸门。
+
     if (!mounted || serial != _previewRequestSerial) return;
     final sameAccount = widget.auth.currentUserId == uid;
     if (!sameAccount) {
-      // 期间切号：丢弃这批并放开闸门。不放开的话新账号的预取会被
-      // 「已请求」挡死，卡片永远是空的；不丢弃就会把旧账号的口味画上去。
       _hasRequestedPersonalFmPreview = false;
     }
     setState(() {
@@ -1508,9 +1185,6 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     }
   }
 
-  /// 「每日推荐」歌单页入口：主卡片已改为私人 FM，这里作为卡片内的次级
-  /// 入口保留每日推荐歌单（上游同样移除了首页主入口，但本 fork 用户仍有
-  /// 每日推荐的使用习惯，故降级为次级动作而不是直接删除）。
   void _openDailyRecommend(DailyRecommend daily) {
     final playlist = PlaylistSummary(
       id: 'daily_recommend',
@@ -1551,7 +1225,7 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
             songCount: card.songs.length,
           ),
           initialSongs: card.songs,
-          // 推荐卡片是服务端生成的一次性歌单：只读，不提供收藏/编辑入口。
+
           readOnly: true,
         ),
       ),
@@ -1585,7 +1259,6 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
   }
 
   void _playSong(Song song, List<Song> queue) {
-    // 点到当前歌：打开播放页，绝不重头播放（主流移动端一致行为）。
     if (openPlayerIfSameSong(
       context,
       player: widget.player,
@@ -1594,13 +1267,9 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     )) {
       return;
     }
-    // 防御拷贝（对齐上游 PR #156）：调用方传入的是 data.topSongs 等首页模型
-    // 持有的可复用列表，playSong 会接管并持有队列引用；拷贝一份，避免播放器
-    // 队列与页面状态列表跨所有权共享同一 List。
+
     widget.player.playSong(song, queue: List<Song>.of(queue));
   }
-
-
 
   void _openSettings() {
     Navigator.of(context).push(
@@ -1623,33 +1292,23 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     return FutureBuilder<HomeData>(
       future: sectionFuture,
       builder: (context, snapshot) {
-        // 必须走 [cachedData] getter（它按账号校验归属），不能直接读静态字段
-        // `_cachedData`：桌面骨架把首页放进 LazyIndexedStack 淘汰后，新实例
-        // 首帧 `_future` 还是 null，直接读静态字段会把上一个账号的数据画出来
-        // ——而且网络失败时会一直显示它（`data != null` 就不走错误页）。
         final data = snapshot.data ?? cachedData;
-        // 桌面端：无下拉刷新手势（PC 无此惯例），滚动物理用桌面常规；
-        // 数据重载入口改为页头刷新按钮（复用 refresh 同一逻辑）。
-        // 移动端：三 tab 各自 RefreshIndicator + AlwaysScrollable（见 tabScrollView）。
-        // 车机端：无 RefreshIndicator 小圆圈，刷新统一走顶栏点中当前 tab，
-        // 反馈与移动端一致用顶部均衡器动画（RefreshEqualizer）。
+
         final isDesktop = isDesktopFormFactor;
         final size = MediaQuery.sizeOf(context);
         final topPadding = MediaQuery.paddingOf(context).top;
         final isLandscape = size.width > size.height;
-        final isCarMode = isLandscape && ThemeController.instance.carModeEnabled;
-        // 平板形态：移动形态宽屏（触屏侧栏）下内容区走桌面式布局
-        // （分区标题 + 无吸顶头——导航与搜索都提升到了左侧触屏侧栏）。
-        // 与 AppShell 的侧栏阈值保持同源。
-        final tabletShell = !isCarMode &&
+        final isCarMode =
+            isLandscape && ThemeController.instance.carModeEnabled;
+
+        final tabletShell =
+            !isCarMode &&
             !isDesktop &&
             AdaptiveLayout.isTouchSidebarWidth(size.width);
         final wideShell = isDesktop || tabletShell;
-        // 车机↔竖屏切换时把 PageView 对齐到当前子 tab，避免缩回时掉回推荐页。
+
         _syncPageControllerForMode(isCarMode);
 
-        // CQ：推荐、排行榜、电台在同一纵向页面内依次排列，不再使用分区页签。
-        // 数据未就绪时同样走无头壳层，避免首帧闪出搜索框与分区按钮。
         if (widget.flatCq && !isCarMode) {
           final bottomInset = MediaQuery.paddingOf(context).bottom;
           final flatBody = data == null
@@ -1745,18 +1404,6 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
             );
           }
         } else if (!isCarMode) {
-          // 非车机：三 tab PageView 横向切换，只有下方内容区随页面切换。
-          // 移动端顶栏（搜索栏 + 标签栏）是页面层固定组件：Stack 覆盖在 PageView
-          // 之上，横向切页时顶栏纹丝不动，只有下方内容区随页面切换。
-          // 桌面端无移动端吸顶头（搜索上移顶栏、切换走左侧栏），内容区顶部只放
-          // slim 工具条（标题 + 刷新），见下方的 isDesktop 分支。
-          // 各 tab 内容列表顶部留白 headerMaxExtent，滚动时内容从顶栏底下
-          // 穿过；顶栏收折进度由当前 tab 的内容 offset 派生（切页动画中按
-          // 页面位置在相邻 tab 间插值，见 _updateHeaderShrink）。
-          // 移动端强制 Clamping：自制下拉刷新靠 OverscrollNotification 累计
-          // 下拉量，iOS 默认的 BouncingScrollPhysics 从不产生该通知（下拉
-          // 变纯回弹、刷新失效），且负 pixels 与占位 spacer 会双重计距。
-          // 外层 AlwaysScrollableScrollPhysics 保证短内容页也能下拉刷新。
           final tabPhysics = isDesktop
               ? const ClampingScrollPhysics()
               : const AlwaysScrollableScrollPhysics(
@@ -1772,10 +1419,7 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
             bool combinedRefreshIndicator = false,
           }) {
             final pullNotifier = _pullExtents[tabIndex];
-            // 下拉指示器：顶在内容最顶部（箭头所指的缝隙处）。下拉时高度跟手
-            // 顶出空白并渐现均衡器，松手达阈值吸附到 26 再刷新，全程无小圆圈。
-            // 推荐页下拉与刷新共用同一个（combinedRefreshIndicator），
-            // 排行/电台下拉只是预览、刷新由子页内部均衡器接管。
+
             Widget pullSpacer() {
               if (isDesktop || isCarMode) return const SizedBox.shrink();
               return ValueListenableBuilder<double>(
@@ -1792,10 +1436,7 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
                       height: height,
                       child: Center(
                         child: showBars
-                            ? const RefreshEqualizer(
-                                visible: true,
-                                height: 20,
-                              )
+                            ? const RefreshEqualizer(visible: true, height: 20)
                             : const SizedBox.shrink(),
                       ),
                     );
@@ -1805,10 +1446,7 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
                     height: pull,
                     child: Center(
                       child: pull > 12.0
-                          ? const RefreshEqualizer(
-                              visible: true,
-                              height: 20,
-                            )
+                          ? const RefreshEqualizer(visible: true, height: 20)
                           : const SizedBox.shrink(),
                     ),
                   );
@@ -1818,12 +1456,11 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
 
             return NotificationListener<ScrollNotification>(
               onNotification: (notification) {
-                // 内层横向滑轨（歌单/新歌横滚）的通知不上报，只处理最外层纵向。
                 if (notification.depth != 0 ||
                     notification.metrics.axis != Axis.vertical) {
                   return false;
                 }
-                // 自制下拉跟手：仅移动端在顶部下拉时累计，离开顶部即取消。
+
                 if (!isDesktop && !isCarMode) {
                   if (notification is ScrollStartNotification) {
                     if ((notification.metrics.extentBefore) <= 0.5) {
@@ -1833,8 +1470,11 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
                     if (notification.metrics.extentBefore <= 0.5 &&
                         notification.overscroll < 0) {
                       _cancelPullAnim();
-                      final next = (pullNotifier.value - notification.overscroll)
-                          .clamp(0.0, _pullMaxDistance);
+                      final next =
+                          (pullNotifier.value - notification.overscroll).clamp(
+                            0.0,
+                            _pullMaxDistance,
+                          );
                       pullNotifier.value = next;
                     }
                   } else if (notification is ScrollUpdateNotification) {
@@ -1845,11 +1485,6 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
                   }
                 }
                 if (notification is ScrollEndNotification) {
-                  // 收折吸附分两段，对齐 floating + snap 手感：
-                  // - 浅区（0..48）：内容 offset 本身即顶栏进度，动画内容到端点；
-                  // - 深滚（>48）：顶栏半收折时只吸附顶栏不动内容，上滑一点即现、
-                  //   下滑继续隐藏的手感不受影响。
-                  // 顶部下拉中（pull>0）不做顶栏吸附，避免跟下拉收合打架。
                   if (pullNotifier.value <= 0.5 && controller.hasClients) {
                     final offset = controller.offset;
                     if (offset > 0 && offset < _headerCollapseRange) {
@@ -1873,7 +1508,7 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
                       _snapHeaderDeep();
                     }
                   }
-                  // 下拉松手：达阈值触发刷新并保持指示器，未达收合。
+
                   if (!isDesktop && !isCarMode) {
                     _releasePull(tabIndex, onRefresh);
                   }
@@ -1885,7 +1520,6 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
                 controller: controller,
                 physics: tabPhysics,
                 slivers: [
-                  // 顶部不再留白：旧吸顶头已移除，页头由 M3HomeScaffold 承担。
                   SliverToBoxAdapter(child: pullSpacer()),
                   ...slivers,
                 ],
@@ -1893,174 +1527,146 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
             );
           }
 
-          // 跨形态整树搬运：竖屏(Stack+吸顶头) ↔ 宽壳(分区标题) 切换会
-          // 重构 PageView 的父链，若子树随之销毁重建，PageController 与
-          // 三个 _tabControllers 会在同一帧内短暂附着新旧两套滚动视图
-          // （旧视图帧末才卸载），'ScrollController attached to multiple
-          // scroll views' 断言必现（Windows 自由拉伸窗口跨 720 阈值即
-          // 触发）。外层 GlobalKey 让 PageView 子树原样换父，滚动位置与
-          // 附着关系全程保留。
           final pageView = KeyedSubtree(
             key: _homeTabsPageViewHostKey,
             child: PageView(
               key: const Key('home_tabs_page_view'),
               controller: _pageController,
-              // 分区之间只能点页签切换：禁用横向手势，
-              // 把左右滑留给「首页 ↔ 我的」整页切换。
+
               physics: const NeverScrollableScrollPhysics(),
-                onPageChanged: (index) {
-                  setState(() {
-                    _sectionIndex = index;
-                  });
-                  widget.onTabSwitch?.call(index + 1);
-                  // 飞行结束：等目标页懒加载挂载后对齐（带重试），成功后
-                  // 才清点按标记回到静止镜像逻辑，见 _alignTargetPostFrame。
-                  // 桌面端无吸顶头，对齐目标恒为 0，直接清标记即可。
-                  if (isDesktopFormFactor) {
-                    _switchTarget = null;
-                  } else {
-                    _alignTargetPostFrame(index, 60);
-                  }
-                },
-                children: [
-              // Tab 0: 推荐
-              _HomeTabKeepAlive(
-                child: tabScrollView(
-                  controller: _tabControllers[0],
-                  bodyKey:
-                      const PageStorageKey<String>('home_tab_recommend'),
-                  onRefresh: refresh,
-                  tabIndex: 0,
-                  // 下拉与刷新共用顶部的自制指示器（替代旧的独立均衡器 sliver，
-                  // 下拉跟手顶出空白、松手吸附到 26 再刷新，无小圆圈）。
-                  combinedRefreshIndicator: true,
-                  slivers: [
-                    // 桌面端推荐 pane 的均衡器：刷新在途时出现在内容最顶部，
-                    // 与排行/电台 pane 内部自带的均衡器对齐（侧栏双击当前
-                    // 分区刷新时可见）。移动端不挂——下拉指示器与刷新均衡器
-                    // 共用 pullSpacer，再挂一份会出现双均衡器。
-                    ..._recommendSlivers(
-                      data,
-                      isDesktop: isDesktop,
-                      tabletShell: tabletShell,
-                      wideShell: wideShell,
-                    ),
-                    SliverToBoxAdapter(
-                      child: SizedBox(
-                        height: wideShell
-                            ? 24
-                            : 96 + MediaQuery.paddingOf(context).bottom,
+              onPageChanged: (index) {
+                setState(() {
+                  _sectionIndex = index;
+                });
+                widget.onTabSwitch?.call(index + 1);
+
+                if (isDesktopFormFactor) {
+                  _switchTarget = null;
+                } else {
+                  _alignTargetPostFrame(index, 60);
+                }
+              },
+              children: [
+                _HomeTabKeepAlive(
+                  child: tabScrollView(
+                    controller: _tabControllers[0],
+                    bodyKey: const PageStorageKey<String>('home_tab_recommend'),
+                    onRefresh: refresh,
+                    tabIndex: 0,
+
+                    combinedRefreshIndicator: true,
+                    slivers: [
+                      ..._recommendSlivers(
+                        data,
+                        isDesktop: isDesktop,
+                        tabletShell: tabletShell,
+                        wideShell: wideShell,
                       ),
-                    ),
-                  ],
+                      SliverToBoxAdapter(
+                        child: SizedBox(
+                          height: wideShell
+                              ? 24
+                              : 96 + MediaQuery.paddingOf(context).bottom,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              // Tab 1: 排行榜
-              _HomeTabKeepAlive(
-                child: tabScrollView(
-                  controller: _tabControllers[1],
-                  bodyKey: const PageStorageKey<String>('home_tab_rank'),
-                  onRefresh: () =>
-                      _rankKey.currentState?.refresh() ??
-                      Future<void>.value(),
-                  tabIndex: 1,
-                  slivers: [
-                    SliverToBoxAdapter(
-                      child: RankPage(
-                        key: _rankKey,
-                        api: widget.api,
-                        auth: widget.auth,
-                        player: widget.player,
-                        cache: widget.cache,
+
+                _HomeTabKeepAlive(
+                  child: tabScrollView(
+                    controller: _tabControllers[1],
+                    bodyKey: const PageStorageKey<String>('home_tab_rank'),
+                    onRefresh: () =>
+                        _rankKey.currentState?.refresh() ??
+                        Future<void>.value(),
+                    tabIndex: 1,
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: RankPage(
+                          key: _rankKey,
+                          api: widget.api,
+                          auth: widget.auth,
+                          player: widget.player,
+                          cache: widget.cache,
+                        ),
                       ),
-                    ),
-                    SliverToBoxAdapter(
-                      child: SizedBox(
-                        height: wideShell
-                            ? 24
-                            : 96 + MediaQuery.paddingOf(context).bottom,
+                      SliverToBoxAdapter(
+                        child: SizedBox(
+                          height: wideShell
+                              ? 24
+                              : 96 + MediaQuery.paddingOf(context).bottom,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              // Tab 2: 电台
-              _HomeTabKeepAlive(
-                child: tabScrollView(
-                  controller: _tabControllers[2],
-                  bodyKey: const PageStorageKey<String>('home_tab_radio'),
-                  onRefresh: () =>
-                      _radioKey.currentState?.refresh() ??
-                      Future<void>.value(),
-                  tabIndex: 2,
-                  slivers: [
-                    SliverToBoxAdapter(
-                      child: _RadioSection(
-                        key: _radioKey,
-                        api: widget.api,
-                        player: widget.player,
-                        cache: widget.cache,
+
+                _HomeTabKeepAlive(
+                  child: tabScrollView(
+                    controller: _tabControllers[2],
+                    bodyKey: const PageStorageKey<String>('home_tab_radio'),
+                    onRefresh: () =>
+                        _radioKey.currentState?.refresh() ??
+                        Future<void>.value(),
+                    tabIndex: 2,
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: _RadioSection(
+                          key: _radioKey,
+                          api: widget.api,
+                          player: widget.player,
+                          cache: widget.cache,
+                        ),
                       ),
-                    ),
-                    SliverToBoxAdapter(
-                      child: SizedBox(
-                        height: wideShell
-                            ? 24
-                            : 96 + MediaQuery.paddingOf(context).bottom,
+                      SliverToBoxAdapter(
+                        child: SizedBox(
+                          height: wideShell
+                              ? 24
+                              : 96 + MediaQuery.paddingOf(context).bottom,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-                ],
+              ],
+            ),
+          );
+          if (wideShell) {
+            const sectionTitles = ['推荐', '排行榜', '电台'];
+            content = Column(
+              children: [
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    18,
+                    (isDesktop ? 12 : 12 + topPadding),
+                    12,
+                    4,
+                  ),
+                  child: Row(
+                    children: [
+                      Text(
+                        sectionTitles[_sectionIndex.clamp(0, 2).toInt()],
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              );
-              if (wideShell) {
-                // 宽壳形态（桌面 / 平板侧栏，QQ 音乐 PC 式）：无移动端吸顶
-                // 搜索+胶囊 tab（平板时导航与搜索都在左侧触屏侧栏），切换
-                // 只走侧栏；内容区顶部只保留分区标题（刷新走双击推荐项/
-                // 下拉，不再放刷新按钮）。平板无窗口标题栏，标题行上方补
-                // 状态栏高度。
-                const sectionTitles = ['推荐', '排行榜', '电台'];
-                content = Column(
-                  children: [
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        18,
-                        (isDesktop ? 12 : 12 + topPadding),
-                        12,
-                        4,
-                      ),
-                      child: Row(
-                        children: [
-                          Text(
-                            sectionTitles[_sectionIndex.clamp(0, 2).toInt()],
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleLarge
-                                ?.copyWith(fontWeight: FontWeight.w800),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Expanded(child: pageView),
-                  ],
-                );
-              } else {
-                // 旧的覆盖式可收折头（含重复的 推荐/排行榜/电台 胶囊栏与
-                // 搜索框）已移除：分区切换统一由 M3HomeScaffold 的页签承担，
-                // 搜索框统一由底部 M3SearchCapsule 承担。
-                content = pageView;
-              }
+                Expanded(child: pageView),
+              ],
+            );
+          } else {
+            content = pageView;
+          }
         } else {
-          // 车机模式：保留原有车机定制滚动与卡片布局
           content = CustomScrollView(
             controller: _scrollController,
             physics: isDesktop
                 ? const ClampingScrollPhysics()
                 : const AlwaysScrollableScrollPhysics(),
             slivers: [
-              // 车机内容顶部均衡器（旧头部已移除，刷新反馈在这里承载）。
               SliverToBoxAdapter(
                 child: RefreshEqualizer(visible: showRefreshEqualizer),
               ),
@@ -2071,7 +1677,7 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
                   showRefreshEqualizer: false,
                   onSectionChanged: (value) {
                     if (value == -1) {
-                      widget.onTabSwitch?.call(0); // Switch to My tab
+                      widget.onTabSwitch?.call(0);
                     } else {
                       _handleSectionTap(value, animatePage: false);
                     }
@@ -2086,7 +1692,7 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
                       : () => _openDailyRecommend(data.daily),
                   api: widget.api,
                   player: widget.player,
-                  // 更新检测已移除：不再传入版本横幅。
+
                   onRefresh: isDesktop ? refresh : null,
                 ),
               ),
@@ -2097,8 +1703,6 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
                       visible: _sectionIndex == 0,
                       child: Column(
                         children: [
-                          // 首页「推荐歌曲」6 组（车机 Column 形态）：
-                          // 与移动端同位置，紧跟「大家都在听」。
                           if (data.recommendedSongCards.isNotEmpty)
                             _RecommendedSongCardRail(
                               key: ValueKey(
@@ -2119,10 +1723,8 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
                             _TopSongRail(
                               key: ValueKey('car_topsong_rail_$railResetEpoch'),
                               songs: data.topSongs,
-                              onPlay: (song) =>
-                                  _playSong(song, data.topSongs),
-                              onTapTitle: () =>
-                                  _openTopSongs(data.topSongs),
+                              onPlay: (song) => _playSong(song, data.topSongs),
+                              onTapTitle: () => _openTopSongs(data.topSongs),
                             ),
                         ],
                       ),
@@ -2165,20 +1767,13 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
           child: content,
         );
 
-        // 移动端下拉刷新由各 tab 自制下拉头承载（见 tabScrollView 的 pullSpacer，
-        // 推荐/排行/电台各刷各页）：顶部下拉时内容顶出空白并渐现均衡器，
-        // 松手达阈值吸附到 26 再刷新，全程无 Material 小圆圈。
-        // 外层不再包任何刷新 widget——外层 child 是横向 PageView，
-        // 纵向下拉到不了它，且只能刷推荐一页，在排行/电台页会刷错页。
-        // 桌面/车机无下拉手势：桌面走页头刷新按钮，车机走顶栏点中当前 tab，
-        // 反馈都用顶部均衡器动画。
         return M3HomeScaffold(
           title: _m3SectionTitle(_effectiveSection),
           sectionIndex: _effectiveSection,
           onSectionSelected: (i) => _handleSectionTap(i, animatePage: true),
           onSearch: _openSearch,
           onSettings: _openSettings,
-          // 设计稿搜索胶囊里的「♫」：支持识曲的平台才渲染入口。
+
           onIdentify: IdentifyService.isSupported ? _openIdentify : null,
           onSearchWithQuery: _openSearch,
           showTitleRow: !widget.fixedHeaderInShell,
@@ -2188,7 +1783,6 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     );
   }
 
-  /// 顶栏标题随当前子分区变化（M3 large app bar 的 active 标题）。
   List<Widget> _recommendSlivers(
     HomeData data, {
     required bool isDesktop,
@@ -2196,67 +1790,59 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     required bool wideShell,
   }) {
     return [
-                    if (isDesktop)
-                      SliverToBoxAdapter(
-                        child: RefreshEqualizer(
-                          visible: showRefreshEqualizer,
-                        ),
-                      ),
-                    // 猜你喜欢：推荐页首屏第一块内容（随内容滚动）。
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        // 与分类栏拉开一点距离（原来贴太近）。
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxWidth:
-                                isDesktop || tabletShell ? 620 : double.infinity,
-                          ),
-                          child: _FeatureShelf(
-                            player: widget.player,
-                            onPersonalFmPlay: _startPersonalFm,
-                            onOpenPersonalFmList: _openPersonalFmList,
-                            onPlayAndOpenPlayer: _playPersonalFm,
-                            isPersonalFmLoading: _isStartingPersonalFm,
-                            personalFmPreviewSong: _personalFmPreviewSongs.isEmpty
-                                ? null
-                                : _personalFmPreviewSongs.first,
-                            onDailyRecommendTap: data.daily.songs.isEmpty
-                                ? null
-                                : () => _openDailyRecommend(data.daily),
-                          ),
-                        ),
-                      ),
-                    ),
-                    // 首页「推荐歌曲」6 组：紧邻「大家都在听」下方（上游
-                    // f230444 同位置）。空数据不挂，避免空 sliver 混入。
-                    if (data.recommendedSongCards.isNotEmpty)
-                      _RecommendedSongCardRail(
-                        key: ValueKey(
-                          'recommend_card_rail_$railResetEpoch',
-                        ),
-                        asSlivers: true,
-                        cards: data.recommendedSongCards,
-                        onTap: _openRecommendedSongCard,
-                      ),
-                    // 同上：推荐歌单网格桌面端转懒构建 SliverGrid。
-                    _PlaylistRail(
-                      key: ValueKey('playlist_rail_$railResetEpoch'),
-                      asSlivers: true,
-                      playlists: data.playlists,
-                      onTap: _openPlaylist,
-                      onPlay: _playPlaylist,
-                      onTapTitle: () =>
-                          _openRecommendedPlaylists(data.playlists),
-                    ),
-                    if (data.topSongs.isNotEmpty)
-                      _TopSongRail(
-                        key: ValueKey('topsong_rail_$railResetEpoch'),
-                        asSlivers: true,
-                        songs: data.topSongs,
-                        onPlay: (song) => _playSong(song, data.topSongs),
-                        onTapTitle: () => _openTopSongs(data.topSongs),
-                      ),
+      if (isDesktop)
+        SliverToBoxAdapter(
+          child: RefreshEqualizer(visible: showRefreshEqualizer),
+        ),
+
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: isDesktop || tabletShell ? 620 : double.infinity,
+            ),
+            child: _FeatureShelf(
+              player: widget.player,
+              onPersonalFmPlay: _startPersonalFm,
+              onOpenPersonalFmList: _openPersonalFmList,
+              onPlayAndOpenPlayer: _playPersonalFm,
+              isPersonalFmLoading: _isStartingPersonalFm,
+              personalFmPreviewSong: _personalFmPreviewSongs.isEmpty
+                  ? null
+                  : _personalFmPreviewSongs.first,
+              onDailyRecommendTap: data.daily.songs.isEmpty
+                  ? null
+                  : () => _openDailyRecommend(data.daily),
+            ),
+          ),
+        ),
+      ),
+
+      if (data.recommendedSongCards.isNotEmpty)
+        _RecommendedSongCardRail(
+          key: ValueKey('recommend_card_rail_$railResetEpoch'),
+          asSlivers: true,
+          cards: data.recommendedSongCards,
+          onTap: _openRecommendedSongCard,
+        ),
+
+      _PlaylistRail(
+        key: ValueKey('playlist_rail_$railResetEpoch'),
+        asSlivers: true,
+        playlists: data.playlists,
+        onTap: _openPlaylist,
+        onPlay: _playPlaylist,
+        onTapTitle: () => _openRecommendedPlaylists(data.playlists),
+      ),
+      if (data.topSongs.isNotEmpty)
+        _TopSongRail(
+          key: ValueKey('topsong_rail_$railResetEpoch'),
+          asSlivers: true,
+          songs: data.topSongs,
+          onPlay: (song) => _playSong(song, data.topSongs),
+          onTapTitle: () => _openTopSongs(data.topSongs),
+        ),
     ];
   }
 
@@ -2271,7 +1857,6 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     }
   }
 
-  /// 设计稿搜索胶囊内的识曲入口（防抖与全屏路由与搜索页一致）。
   void _openIdentify() {
     if (!IdentifyService.tryConsumeEntry()) return;
     final navigator = ThemeController.instance.isCoolQuack
@@ -2289,12 +1874,9 @@ class HomePageState extends SwrSectionState<HomePage, HomeData>
     );
   }
 
-  /// 打开搜索页。首页胶囊里直接输入了关键词时带上 [initialQuery]，
-  /// 结果页会立即按该词搜索。
   void _openSearch([String? initialQuery]) {
     final query = initialQuery?.trim();
     Navigator.of(context).push(
-      // 搜索页统一淡入 + 上浮 + 缩放过渡。
       searchPageRoute(
         builder: (_) => SearchPage(
           api: widget.api,
@@ -2349,31 +1931,27 @@ class _RecommendHeader extends StatelessWidget {
   final bool isPersonalFmLoading;
   final Song? personalFmPreviewSong;
 
-  /// 卡片内「每日推荐」次级入口（null = 无每日推荐数据，不展示）。
   final VoidCallback? onDailyRecommendTap;
   final MusicApi api;
   final PlayerController player;
 
-  /// 顶部刷新均衡器动画可见性（车机模式推荐页与电台/排行榜间距保持一致）。
   final bool showRefreshEqualizer;
 
-  /// 桌面端下拉刷新的替代入口（页头刷新按钮）；移动端 / 车机端不传。
   final Future<void> Function()? onRefresh;
 
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final isLandscape = size.width > size.height;
-    // 车机模式专属样式仅在开启时生效，普通横屏不受影响。
+
     final isCarMode = isLandscape && ThemeController.instance.carModeEnabled;
-    // 车机宽屏：三个快捷入口在卡片右侧；车机非宽屏：入口在卡片下方。
+
     final isUltraWide =
         isCarMode &&
         size.width >= 1150 &&
         size.height >= 600 &&
         (size.width / size.height) > 2.0;
 
-    // 清新淡雅：与我的页面一致，无大面积渐变，靠白卡与留白区分层次
     return ColoredBox(
       color: Theme.of(context).scaffoldBackgroundColor,
       child: SafeArea(
@@ -2383,7 +1961,6 @@ class _RecommendHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // 更新横幅已移除（更新检测不再存在）。
               if (sectionIndex == 0) ...[
                 const SizedBox(height: 12),
                 RefreshEqualizer(visible: showRefreshEqualizer),
@@ -2402,8 +1979,7 @@ class _RecommendHeader extends StatelessWidget {
                           onPlayAndOpenPlayer: onPersonalFmPlay,
                         ),
                       ),
-                      // 猜你喜欢与统计 pills 之间留出明确呼吸间距，
-                      // 避免五张卡挤成一排的局促感。
+
                       const SizedBox(width: 16),
                       Expanded(
                         flex: 4,
@@ -2458,13 +2034,6 @@ class _PersistentTabPane extends StatelessWidget {
   }
 }
 
-
-/// 推荐区特性卡：新碟上架下线后只剩「猜你喜欢」一张，全宽独占一行。
-/// 手机/车机/宽窄屏统一为单卡，不再需要双卡并排与窄屏竖排逻辑。
-///
-/// 「猜你喜欢」= 酷狗官方猜你喜欢（红心 Radio + 口味私人 FM），不是每日
-/// 推荐歌单：卡片展示当前 FM 歌曲（未开播时展示预取首曲），点按开始/暂停
-/// 私人 FM 会话，会话进行中随播放状态实时更新图标与文案。
 class _FeatureShelf extends StatelessWidget {
   const _FeatureShelf({
     required this.player,
@@ -2481,14 +2050,10 @@ class _FeatureShelf extends StatelessWidget {
   final bool isPersonalFmLoading;
   final Song? personalFmPreviewSong;
 
-  /// 点卡片空白处：进入今日推荐播放列表。
   final VoidCallback onOpenPersonalFmList;
 
-  /// 点播放按钮：开始播放（不自动弹出播放页）。
-  /// 字段名为历史兼容保留，行为已改为仅播放。
   final VoidCallback onPlayAndOpenPlayer;
 
-  /// 卡片内「每日推荐」次级入口；null = 无每日推荐数据。
   final VoidCallback? onDailyRecommendTap;
 
   @override
@@ -2501,26 +2066,22 @@ class _FeatureShelf extends StatelessWidget {
             ? player.currentSong
             : personalFmPreviewSong;
         final isPlayingFm = fmActive && player.isPlaying;
-        // 只有「真正在起播且还没出声」时才把播放键换成转圈：
-        // - 预览批次的后台预取（isPersonalFmLoading 里的 preview 部分）已经
-        //   在父级剥离，不再参与；
-        // - 播放器 FM 拉取（首播/续批）在已经出声后也不再转圈。否则会出现
-        //   「明明已经在播了，右上角还转很久」且按钮被禁用点不动的问题。
+
         final loading =
             (isPersonalFmLoading || player.isLoadingPersonalFm) && !isPlayingFm;
         return _FeatureCard(
           title: '今日份的音乐推荐！',
-          // 主标题：当前音乐名。
+
           subtitle: currentFmSong?.title ?? '私人 FM',
-          // 第三行：音乐作者（原「今日推荐」按钮的位置）。
+
           trailing: currentFmSong?.artist.isNotEmpty == true
               ? currentFmSong!.artist
               : null,
           imageUrl: currentFmSong?.coverUrl,
           gradient: const [Color(0xFFFFD88E), Color(0xFFFF8DA2)],
-          // 点框内其它区域：进入播放列表。
+
           onTap: onOpenPersonalFmList,
-          // 点播放按钮：只开始播放，不自动弹出播放页。
+
           onPlay: onPlayAndOpenPlayer,
           loading: loading,
           icon: isPlayingFm ? Icons.pause_rounded : Icons.play_arrow_rounded,
@@ -2550,16 +2111,10 @@ class _FeatureCard extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onPlay;
 
-  /// 推荐拉取中：卡片禁用点按，右侧播放键换成转圈。
   final bool loading;
 
-  /// 右侧播放键图标（播放中显示暂停）。
   final IconData icon;
 
-  /// 卡片底部提示文案。
-
-  /// 卡片内次级入口（如「每日推荐」）；null 时不展示。
-  /// 第三行文字（如作者）；null 时不显示。
   final String? trailing;
 
   @override
@@ -2580,14 +2135,12 @@ class _FeatureCard extends StatelessWidget {
     final tagFontSize = isCarMode ? 14.0 : 12.0;
     final titleFontSize = isCarMode ? 19.0 : 16.0;
     final hintFontSize = isCarMode ? 14.0 : 12.5;
-    // 上下右都取 14，与卡片内边距一致（视觉等距）。
+
     final cardPadding = isCarMode
         ? const EdgeInsets.all(16)
         : const EdgeInsets.all(14);
 
     return Container(
-      // M3 大卡片：surfaceContainerHigh 底 + 28 圆角（shape scale 最大档），
-      // 不再用白底细描边 + 阴影（层级改用色阶表达）。
       decoration: CqSquircleDecoration(
         color: colorScheme.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(24),
@@ -2656,7 +2209,9 @@ class _FeatureCard extends StatelessWidget {
                           color: colorScheme.primary.withValues(
                             alpha: isDark ? .18 : .10,
                           ),
-                          borderRadius: BorderRadius.circular(isCarMode ? 8 : 7),
+                          borderRadius: BorderRadius.circular(
+                            isCarMode ? 8 : 7,
+                          ),
                         ),
                         child: Text(
                           title,
@@ -2672,20 +2227,20 @@ class _FeatureCard extends StatelessWidget {
                         ),
                       ),
                       SizedBox(height: titleGap),
-                      // 音乐名：单行省略（不走马灯）。
+
                       Text(
                         subtitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         softWrap: false,
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              fontSize: titleFontSize,
-                              height: 1.2,
-                            ),
+                          fontWeight: FontWeight.w800,
+                          fontSize: titleFontSize,
+                          height: 1.2,
+                        ),
                       ),
                       SizedBox(height: titleGap),
-                      // 第三行：音乐作者（原「今日推荐」位置）。
+
                       if (trailing != null && trailing!.isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.only(top: 2),
@@ -2743,9 +2298,6 @@ class _SongSection extends StatefulWidget {
     required this.onViewArtist,
   }) : asSlivers = false;
 
-  /// 桌面宽窗下由 tab 级 CustomScrollView 直接承接：本体输出懒构建 sliver
-  /// 组（见 _buildDesktopSlivers），非桌面形态则包 SliverToBoxAdapter 挂入。
-  /// 默认 false 时返回普通盒子（车机 Column 宿主沿用）。
   final bool asSlivers;
 
   final String title;
@@ -2780,8 +2332,6 @@ class _SongSectionState extends State<_SongSection> {
   @override
   Widget build(BuildContext context) {
     if (widget.songs.isEmpty) {
-      // 桌面懒构建形态本体是 sliver：空数据也返回空 sliver，避免盒子混进
-      // tab 的 slivers 列表。
       if (widget.asSlivers) {
         return const SliverToBoxAdapter(child: SizedBox.shrink());
       }
@@ -2791,8 +2341,6 @@ class _SongSectionState extends State<_SongSection> {
     return AnimatedBuilder(
       animation: widget.auth,
       builder: (context, _) {
-        // 桌面宽窗：宿主是 tab 的 CustomScrollView，标题 + 网格整体转为
-        // 懒构建 sliver 组（只有滚动可见的行才实例化）。
         if (widget.asSlivers && isDesktopFormFactor) {
           return _buildDesktopSlivers();
         }
@@ -2806,17 +2354,14 @@ class _SongSectionState extends State<_SongSection> {
                   tooltip: '播放',
                   size: 38,
                   iconSize: 22,
-                  onTap: () =>
-                      widget.onPlay(widget.songs.first, widget.songs),
+                  onTap: () => widget.onPlay(widget.songs.first, widget.songs),
                 ),
               ),
               const SizedBox(height: 8),
               LayoutBuilder(
                 builder: (context, constraints) {
                   final maxWidth = constraints.maxWidth;
-                  // 盒子宿主统一走分页懒加载（PageView.builder 只构建可见
-                  // 页）：桌面网格懒构建在 _buildDesktopSlivers（sliver
-                  // 宿主），此处不保留桌面全量 eager 分支。
+
                   final int crossAxisCount;
                   final int itemsPerPage;
                   if (maxWidth >= 1050) {
@@ -2830,10 +2375,6 @@ class _SongSectionState extends State<_SongSection> {
                     itemsPerPage = 3;
                   }
 
-                  // 行高必须随字号一起长：封面固定 48，两行文字超过封面时
-                  // 会把整行撑高，而这个区块的高度是写死的（PageView 需要
-                  // 有界高度）。历史上字号「特大」(1.2) 在 1280x720 上就会
-                  // 溢出 6px，车机模式再补档到 1.23 时更明显。
                   final textScale = MediaQuery.textScalerOf(context).scale(1.0);
                   final double rowHeight = math.max(
                     60.0,
@@ -2842,8 +2383,6 @@ class _SongSectionState extends State<_SongSection> {
                   final rowCount = (itemsPerPage / crossAxisCount).ceil();
                   final pageCount = (widget.songs.length / itemsPerPage).ceil();
 
-                  // 刷新后歌曲变少（或换页容量变化）时当前页可能越界：
-                  // 圆点先按钳制后的页码显示，布局完成后把 PageView 跳回最后一页。
                   final effectivePage = _page.clamp(0, pageCount - 1);
                   if (_pageController.hasClients &&
                       _pageController.position.haveDimensions &&
@@ -2872,7 +2411,10 @@ class _SongSectionState extends State<_SongSection> {
                                 0,
                                 widget.songs.length,
                               );
-                              final pageSongs = widget.songs.sublist(start, end);
+                              final pageSongs = widget.songs.sublist(
+                                start,
+                                end,
+                              );
 
                               return Padding(
                                 padding: const EdgeInsets.only(right: 12),
@@ -2900,8 +2442,8 @@ class _SongSectionState extends State<_SongSection> {
                                                 isLiked: widget.isLiked(
                                                   pageSongs[i],
                                                 ),
-                                                onLikeTap: () =>
-                                                    widget.onLikeTap(pageSongs[i]),
+                                                onLikeTap: () => widget
+                                                    .onLikeTap(pageSongs[i]),
                                                 auth: widget.auth,
                                                 player: widget.player,
                                                 onViewArtist: () => widget
@@ -2947,8 +2489,7 @@ class _SongSectionState extends State<_SongSection> {
             ],
           ),
         );
-        // 非桌面形态（asSlivers 挂进 tab slivers）：与改造前调用处的
-        // SliverToBoxAdapter 包装等价，仅挪到本体内部；盒子宿主原样返回。
+
         if (widget.asSlivers) {
           return SliverToBoxAdapter(child: section);
         }
@@ -2957,22 +2498,10 @@ class _SongSectionState extends State<_SongSection> {
     );
   }
 
-  /// 桌面宽窗懒构建形态（宿主为 tab 级 CustomScrollView）。
-  ///
-  /// 原桌面分支在 LayoutBuilder 里一次性全量实例化全部 HomeSongRow（Row +
-  /// 按列 Expanded(Column)），歌曲多时首页峰值内存高；改为 SliverGrid +
-  /// SliverChildBuilderDelegate 后只构建滚动可见的行。视觉口径不变：
-  /// 列数断点 ≥1050=3 / ≥650=2、列距 16、行高 54——桌面旧行高为自然
-  /// 54（44 封面 + 上下 2×5 padding，见 home_song_row.dart），mainAxisExtent
-  /// 54 与旧视觉逐像素一致；60 是移动/车机分页分支的 rowCount * 60.0
-  /// 口径，勿混淆。左右 18 边距、底部 24。旧实现按"列主序
-  /// 填充 + 按列展示"，第 r 行第 c 格恰为 songs[r*列数+c]，SliverGrid
-  /// 行主序 child i → songs[i] 视觉完全一致，无需任何置换。
   Widget _buildDesktopSlivers() {
     return SliverMainAxisGroup(
       slivers: [
         SliverToBoxAdapter(
-          // 8 = 原 header 与网格之间的 SizedBox(8)。
           child: Padding(
             padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
             child: _SectionHeader(
@@ -2987,8 +2516,6 @@ class _SongSectionState extends State<_SongSection> {
           ),
         ),
         SliverPadding(
-          // 左右 18 与标题对齐，底部 24 = 原区块底部留白；列距 16 =
-          // 原 Row 列间 SizedBox(16)。
           padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
           sliver: SliverLayoutBuilder(
             builder: (context, constraints) {
@@ -3005,27 +2532,22 @@ class _SongSectionState extends State<_SongSection> {
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: crossAxisCount,
                   crossAxisSpacing: 16,
-                  // 桌面旧行高为自然 54（44 封面 + 上下 2×5 padding），
-                  // mainAxisExtent 54 与旧视觉逐像素一致；60 是移动/车机
-                  // 分页分支口径，勿混淆。
+
                   mainAxisExtent: 54,
                 ),
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) {
-                    final song = widget.songs[index];
-                    return HomeSongRow(
-                      song: song,
-                      queue: widget.songs,
-                      onPlay: widget.onPlay,
-                      isLiked: widget.isLiked(song),
-                      onLikeTap: () => widget.onLikeTap(song),
-                      auth: widget.auth,
-                      player: widget.player,
-                      onViewArtist: () => widget.onViewArtist(song),
-                    );
-                  },
-                  childCount: widget.songs.length,
-                ),
+                delegate: SliverChildBuilderDelegate((context, index) {
+                  final song = widget.songs[index];
+                  return HomeSongRow(
+                    song: song,
+                    queue: widget.songs,
+                    onPlay: widget.onPlay,
+                    isLiked: widget.isLiked(song),
+                    onLikeTap: () => widget.onLikeTap(song),
+                    auth: widget.auth,
+                    player: widget.player,
+                    onViewArtist: () => widget.onViewArtist(song),
+                  );
+                }, childCount: widget.songs.length),
               );
             },
           ),
@@ -3035,7 +2557,6 @@ class _SongSectionState extends State<_SongSection> {
   }
 }
 
-/// 新歌速递横向区块。
 class _TopSongRail extends StatelessWidget {
   const _TopSongRail({
     super.key,
@@ -3049,16 +2570,10 @@ class _TopSongRail extends StatelessWidget {
   final ValueChanged<Song> onPlay;
   final VoidCallback? onTapTitle;
 
-  /// 桌面宽窗下由 tab 级 CustomScrollView 直接承接：本体输出懒构建 sliver
-  /// 组（网格改 SliverGrid，姿势同 recommended_playlists_page）。
-  /// asSlivers=true 时桌面与非桌面均走本 sliver 懒构建路径（网格/横轨参数
-  /// 与旧盒子路径逐字等价，移动端网格也因此懒构建）；盒子路径仅供车机
-  /// Column 宿主（asSlivers=false，默认值）。
   final bool asSlivers;
 
   @override
   Widget build(BuildContext context) {
-    // 车机首页只是二级页面的入口，只预览一行（6 首），与推荐歌单保持一致。
     final size = MediaQuery.sizeOf(context);
     final isCarMode =
         size.width > size.height && ThemeController.instance.carModeEnabled;
@@ -3083,12 +2598,11 @@ class _TopSongRail extends StatelessWidget {
               physics: const NeverScrollableScrollPhysics(),
               padding: const EdgeInsets.symmetric(horizontal: 18),
               itemCount: preview.length,
-              gridDelegate:
-                  const SliverGridDelegateWithMaxCrossAxisExtent(
+              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                 maxCrossAxisExtent: 180,
                 mainAxisSpacing: 16,
                 crossAxisSpacing: 14,
-                // 正方形封面 + 两行文字 ≈ 宽:高 = 0.72。
+
                 childAspectRatio: 0.72,
               ),
               itemBuilder: (context, index) => _TopSongCard(
@@ -3100,11 +2614,7 @@ class _TopSongRail extends StatelessWidget {
         ),
       );
     }
-    // 桌面宽窗（宿主为 tab 级 CustomScrollView）：标题 + 网格整体转为懒构建
-    // sliver 组，旧 GridView(shrinkWrap) 会一次性构建全部卡片；窄内容区
-    // 仍回退横轨（与下方盒子分支同口径，只是宿主换成 sliver）。注意横轨
-    // 自带分区标题（AppHorizontalRail 内部渲染），与旧结构一致只在网格
-    // 分支额外挂 _SectionHeader。
+
     if (asSlivers) {
       return SliverLayoutBuilder(
         builder: (context, constraints) {
@@ -3113,8 +2623,6 @@ class _TopSongRail extends StatelessWidget {
               slivers: [
                 SliverToBoxAdapter(
                   child: Padding(
-                    // 20 = 原区块顶部留白，12 = 原 header 与网格之间的
-                    // SizedBox(12)。
                     padding: const EdgeInsets.fromLTRB(18, 20, 18, 12),
                     child: _SectionHeader(
                       title: '新歌速递',
@@ -3128,12 +2636,12 @@ class _TopSongRail extends StatelessWidget {
                   sliver: SliverGrid(
                     gridDelegate:
                         const SliverGridDelegateWithMaxCrossAxisExtent(
-                      maxCrossAxisExtent: 160,
-                      mainAxisSpacing: 16,
-                      crossAxisSpacing: 14,
-                      // 正方形封面 + 两行文字 ≈ 宽:高 = 0.72。
-                      childAspectRatio: 0.72,
-                    ),
+                          maxCrossAxisExtent: 160,
+                          mainAxisSpacing: 16,
+                          crossAxisSpacing: 14,
+
+                          childAspectRatio: 0.72,
+                        ),
                     delegate: SliverChildBuilderDelegate(
                       (context, index) => MouseRegion(
                         cursor: SystemMouseCursors.click,
@@ -3164,9 +2672,7 @@ class _TopSongRail extends StatelessWidget {
         },
       );
     }
-    // 宽内容区（桌面宽窗 / 平板侧栏形态）：转网格并让封面撑满格宽
-    // （此前复用横轨的固定 110 封面，格子比图大一圈，hover 时大片空白，
-    // 见新歌速递截图箭头处）。
+
     return LayoutBuilder(
       builder: (context, constraints) {
         if (AdaptiveLayout.isGridWidth(constraints.maxWidth)) {
@@ -3189,12 +2695,11 @@ class _TopSongRail extends StatelessWidget {
                   physics: const NeverScrollableScrollPhysics(),
                   padding: const EdgeInsets.symmetric(horizontal: 18),
                   itemCount: songs.length,
-                  gridDelegate:
-                      const SliverGridDelegateWithMaxCrossAxisExtent(
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                     maxCrossAxisExtent: 160,
                     mainAxisSpacing: 16,
                     crossAxisSpacing: 14,
-                    // 正方形封面 + 两行文字 ≈ 宽:高 = 0.72。
+
                     childAspectRatio: 0.72,
                   ),
                   itemBuilder: (context, index) => MouseRegion(
@@ -3243,15 +2748,12 @@ class _TopSongCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(cardRadius),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          // 横轨下外层定宽 110；桌面网格下撑满格宽做正方形封面。
           final coverWidth = constraints.maxWidth.isFinite
               ? constraints.maxWidth
               : 110.0;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // 桌面端：hover 封面浮现播放蒙层，点击 = 直接播放（与单击同义）；
-              // 移动端 / 车机端 enabled=false，结构与接入前一致。
               CoverPlayOverlay(
                 enabled: isDesktop,
                 onPlay: onTap,
@@ -3266,7 +2768,9 @@ class _TopSongCard extends StatelessWidget {
                     border: Border.all(
                       color: isDark
                           ? Colors.white.withValues(alpha: .08)
-                          : Colors.black.withValues(alpha: isDesktop ? .06 : .08),
+                          : Colors.black.withValues(
+                              alpha: isDesktop ? .06 : .08,
+                            ),
                       width: 1,
                     ),
                     boxShadow: isDesktop
@@ -3292,7 +2796,10 @@ class _TopSongCard extends StatelessWidget {
                 song.title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                ),
               ),
               Text(
                 song.artist,
@@ -3311,18 +2818,6 @@ class _TopSongCard extends StatelessWidget {
   }
 }
 
-/// 首页「推荐歌曲」6 组卡（酷狗 `/top/card`，上游 f230444）。
-///
-/// 三种宿主形态，与「推荐歌单」/「新歌速递」同口径：
-/// - 桌面宽窗（asSlivers=true，宿主为 tab 级 CustomScrollView）：内容宽 ≥840
-///   时标题 + 懒构建 SliverGrid，封面随格宽撑满、列宽与下方「推荐歌单」网格
-///   一致；窄内容区回退横轨；
-/// - 手机/平板窄内容区（asSlivers=true）：与改造前完全一致的横轨；
-/// - 车机 Column 宿主（asSlivers=false）：预览网格（最多取前 6 张），列宽/列距
-///   与「推荐歌单」车机网格一致，宽高比同「新歌速递」车机网格。
-///
-/// 空数据不渲染。此前桌面/车机都直接复用 [AppHorizontalRail] 的通用网格，
-/// 格子按 2×itemWidth 放宽而封面固定 120，出现「图小格大」的大片留白。
 class _RecommendedSongCardRail extends StatelessWidget {
   const _RecommendedSongCardRail({
     super.key,
@@ -3335,15 +2830,12 @@ class _RecommendedSongCardRail extends StatelessWidget {
   final ValueChanged<RecommendedSongCard> onTap;
   final bool asSlivers;
 
-  /// 桌面宽窗网格：列宽 160、列距 14、方形封面 + 两行文字按 0.72 宽高比
-  /// 留位，与「新歌速递」桌面网格逐字一致。
-  static const _desktopGridDelegate =
-      SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 160,
-        mainAxisSpacing: 16,
-        crossAxisSpacing: 14,
-        childAspectRatio: 0.72,
-      );
+  static const _desktopGridDelegate = SliverGridDelegateWithMaxCrossAxisExtent(
+    maxCrossAxisExtent: 160,
+    mainAxisSpacing: 16,
+    crossAxisSpacing: 14,
+    childAspectRatio: 0.72,
+  );
 
   Widget _sectionHeader() {
     return const Padding(
@@ -3352,7 +2844,6 @@ class _RecommendedSongCardRail extends StatelessWidget {
     );
   }
 
-  /// 桌面宽窗懒构建：标题 + SliverGrid；窄内容区回退横轨。
   Widget _buildSliver() {
     return SliverLayoutBuilder(
       builder: (context, constraints) {
@@ -3381,7 +2872,6 @@ class _RecommendedSongCardRail extends StatelessWidget {
     );
   }
 
-  /// 横轨形态（手机/平板窄内容区）：与改造前完全一致。
   Widget _buildRail() {
     return AppHorizontalRail<RecommendedSongCard>(
       title: '推荐歌曲',
@@ -3389,16 +2879,11 @@ class _RecommendedSongCardRail extends StatelessWidget {
       height: 172,
       itemWidth: 120,
       topPadding: 6,
-      itemBuilder: (context, card) => _RecommendedSongCardTile(
-        card: card,
-        onTap: () => onTap(card),
-      ),
+      itemBuilder: (context, card) =>
+          _RecommendedSongCardTile(card: card, onTap: () => onTap(card)),
     );
   }
 
-  /// 车机 Column 宿主：预览网格（最多取前 6 张）。列宽 180 / 列距 14 与
-  /// 「推荐歌单」车机网格一致；0.72 宽高比同「新歌速递」车机网格
-  /// （同为方形封面 + 两行文字）。
   Widget _buildBoxGrid() {
     final preview = cards.length > 6 ? cards.sublist(0, 6) : cards;
     return Padding(
@@ -3442,8 +2927,7 @@ class _RecommendedSongCardRail extends StatelessWidget {
     }
 
     if (asSlivers) return _buildSliver();
-    // 宿主形态仅由调用处 asSlivers 决定：当前 false 只来自车机 Column 宿主
-    // （见 home_page 车机分支）。未来新增非车机盒子宿主时需同步调整本分支。
+
     return _buildBoxGrid();
   }
 }
@@ -3463,10 +2947,9 @@ class _RecommendedSongCardTile extends StatelessWidget {
       borderRadius: BorderRadius.circular(radius),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          // 横轨下外层定宽 120；桌面/车机网格下封面撑满格宽（此前固定 120，
-          // 格子比图宽一圈，桌面「推荐歌曲」网格出现大片留白）。
-          final coverWidth =
-              constraints.maxWidth.isFinite ? constraints.maxWidth : 120.0;
+          final coverWidth = constraints.maxWidth.isFinite
+              ? constraints.maxWidth
+              : 120.0;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -3475,7 +2958,7 @@ class _RecommendedSongCardTile extends StatelessWidget {
                 child: Artwork(url: card.coverUrl, size: coverWidth),
               ),
               const SizedBox(height: 6),
-              // 副标题与主标题重复，按设计要求去掉，只留放大的标题。
+
               Text(
                 card.title,
                 maxLines: 1,
@@ -3508,18 +2991,11 @@ class _PlaylistRail extends StatelessWidget {
   final ValueChanged<PlaylistSummary>? onPlay;
   final VoidCallback? onTapTitle;
 
-  /// 桌面宽窗下由 tab 级 CustomScrollView 直接承接：本体输出懒构建 sliver
-  /// 组（网格改 SliverGrid，姿势同 recommended_playlists_page）。
-  /// asSlivers=true 时桌面与非桌面均走本 sliver 懒构建路径（网格/横轨参数
-  /// 与旧盒子路径逐字等价，移动端网格也因此懒构建）；盒子路径仅供车机
-  /// Column 宿主（asSlivers=false，默认值）。
   final bool asSlivers;
 
   @override
   Widget build(BuildContext context) {
     if (playlists.isEmpty) {
-      // 桌面懒构建形态本体是 sliver：空数据也返回空 sliver，避免盒子混进
-      // tab 的 slivers 列表。
       if (asSlivers) {
         return const SliverToBoxAdapter(child: SizedBox.shrink());
       }
@@ -3528,12 +3004,13 @@ class _PlaylistRail extends StatelessWidget {
 
     final size = MediaQuery.sizeOf(context);
     final isLandscape = size.width > size.height;
-    // 推荐歌单网格布局是车机专属，普通横屏用横向列表。
+
     final isCarMode = isLandscape && ThemeController.instance.carModeEnabled;
 
     if (isCarMode) {
-      // 车机首页只是二级页面的入口，只预览一行（6 张），避免一次铺满全量。
-      final preview = playlists.length > 6 ? playlists.sublist(0, 6) : playlists;
+      final preview = playlists.length > 6
+          ? playlists.sublist(0, 6)
+          : playlists;
       return Padding(
         padding: const EdgeInsets.only(top: 12),
         child: Column(
@@ -3573,15 +3050,11 @@ class _PlaylistRail extends StatelessWidget {
       );
     }
 
-    // 桌面宽窗（宿主为 tab 级 CustomScrollView）：标题 + 网格整体转为懒构建
-    // sliver 组，旧 GridView(shrinkWrap) 会一次性构建全部卡片；窄内容区
-    // 仍回退横轨（与下方盒子分支同口径，只是宿主换成 sliver）。
     if (asSlivers) {
       return SliverMainAxisGroup(
         slivers: [
           SliverToBoxAdapter(
             child: Padding(
-              // 12 = 原区块顶部留白 = 原 header 与网格之间的 SizedBox(12)。
               padding: const EdgeInsets.fromLTRB(18, 6, 18, 8),
               child: _SectionHeader(
                 title: '推荐歌单',
@@ -3598,23 +3071,19 @@ class _PlaylistRail extends StatelessWidget {
                   sliver: SliverGrid(
                     gridDelegate:
                         const SliverGridDelegateWithMaxCrossAxisExtent(
-                      maxCrossAxisExtent: 160,
-                      mainAxisSpacing: 16,
-                      crossAxisSpacing: 14,
-                      childAspectRatio: 0.60,
-                    ),
-                    delegate: SliverChildBuilderDelegate(
-                      (context, index) {
-                        final playlist = playlists[index];
-                        return _PlaylistCard(
-                          playlist: playlist,
-                          onTap: () => onTap(playlist),
-                          onPlay:
-                              onPlay == null ? null : () => onPlay!(playlist),
-                        );
-                      },
-                      childCount: playlists.length,
-                    ),
+                          maxCrossAxisExtent: 160,
+                          mainAxisSpacing: 16,
+                          crossAxisSpacing: 14,
+                          childAspectRatio: 0.60,
+                        ),
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      final playlist = playlists[index];
+                      return _PlaylistCard(
+                        playlist: playlist,
+                        onTap: () => onTap(playlist),
+                        onPlay: onPlay == null ? null : () => onPlay!(playlist),
+                      );
+                    }, childCount: playlists.length),
                   ),
                 );
               }
@@ -3633,8 +3102,9 @@ class _PlaylistRail extends StatelessWidget {
                         return _PlaylistCard(
                           playlist: playlist,
                           onTap: () => onTap(playlist),
-                          onPlay:
-                              onPlay == null ? null : () => onPlay!(playlist),
+                          onPlay: onPlay == null
+                              ? null
+                              : () => onPlay!(playlist),
                           width: 128,
                         );
                       },
@@ -3661,8 +3131,7 @@ class _PlaylistRail extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          // 门控统一读内容宽度（constraints.maxWidth），与其他分区一致；
-          // 纯宽度阈值：桌面宽窗与平板侧栏形态都转网格，窄内容区保持横轨。
+
           LayoutBuilder(
             builder: (context, constraints) {
               if (AdaptiveLayout.isGridWidth(constraints.maxWidth)) {
@@ -3768,8 +3237,6 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-/// 全局统一的淡雅圆形播放按钮：primary@.12 圆底 + primary 图标。
-/// 用于推荐区头、猜你喜欢/新碟、自建歌单等所有列表播放入口。
 class _CirclePlayButton extends StatelessWidget {
   const _CirclePlayButton({
     required this.onTap,
@@ -3796,21 +3263,14 @@ class _CirclePlayButton extends StatelessWidget {
         color: colorScheme.primary.withValues(alpha: isDark ? .18 : .12),
         shape: BoxShape.circle,
       ),
-      child: (icon == Icons.play_arrow_rounded ||
-              icon == Icons.pause_rounded)
+      child: (icon == Icons.play_arrow_rounded || icon == Icons.pause_rounded)
           ? CqIcon(
-              icon == Icons.pause_rounded
-                  ? CqIconKind.pause
-                  : CqIconKind.play,
+              icon == Icons.pause_rounded ? CqIconKind.pause : CqIconKind.play,
               icon: icon,
               color: colorScheme.primary,
               size: iconSize,
             )
-          : Icon(
-              icon,
-              color: colorScheme.primary,
-              size: iconSize,
-            ),
+          : Icon(icon, color: colorScheme.primary, size: iconSize),
     );
     final ink = Material(
       color: Colors.transparent,
@@ -3964,16 +3424,10 @@ class _PlaylistCardState extends State<_PlaylistCard> {
     );
 
     if (widget.width != null) {
-      return SizedBox(
-        width: widget.width,
-        child: mouseCard,
-      );
+      return SizedBox(width: widget.width, child: mouseCard);
     }
 
-    return Align(
-      alignment: Alignment.topCenter,
-      child: mouseCard,
-    );
+    return Align(alignment: Alignment.topCenter, child: mouseCard);
   }
 }
 
@@ -4014,7 +3468,8 @@ class _RadioSectionState extends SwrSectionState<_RadioSection, _RadioData> {
   Duration get cacheTtl => AppConfig.radioCacheTtl;
 
   @override
-  _RadioData decodeCache(Map<String, dynamic> json) => _RadioData.fromCache(json);
+  _RadioData decodeCache(Map<String, dynamic> json) =>
+      _RadioData.fromCache(json);
 
   @override
   Map<String, dynamic> encodeCache(_RadioData data) => data.toCache();
@@ -4031,13 +3486,12 @@ class _RadioSectionState extends SwrSectionState<_RadioSection, _RadioData> {
     ]);
     final recommended = results[0] as List<FmStation>;
     final groups = results[1] as List<FmClassGroup>;
-    // 只为首屏可见的部分补图：推荐位 + 每组前 2 个。
-    // 之前把全部电台 id 一次性塞进请求，首帧会明显卡顿。
+
     final imageIds =
         [
-          ...recommended.take(8),
-          ...groups.expand((group) => group.stations.take(2)),
-        ]
+              ...recommended.take(8),
+              ...groups.expand((group) => group.stations.take(2)),
+            ]
             .where((station) => station.artworkUrl == null)
             .map((station) => station.id)
             .toList();
@@ -4078,8 +3532,7 @@ class _RadioSectionState extends SwrSectionState<_RadioSection, _RadioData> {
         Toast.info('这个电台暂时没有可播放歌曲');
         return;
       }
-      // 防御拷贝：queue 可能取自 station.previewSongs（电台模型持有的可复用
-      // 列表），playSong 会接管并持有队列引用；统一拷贝后再交给播放器。
+
       widget.player.playSong(queue.first, queue: List<Song>.of(queue));
     } catch (error) {
       if (!mounted) {
@@ -4097,10 +3550,9 @@ class _RadioSectionState extends SwrSectionState<_RadioSection, _RadioData> {
   Widget build(BuildContext context) {
     final screenSize = MediaQuery.sizeOf(context);
     final isLandscape = screenSize.width > screenSize.height;
-    // 电台双卡+网格布局是车机专属，普通横屏用原布局。
+
     final isCarMode = isLandscape && ThemeController.instance.carModeEnabled;
 
-    // 磁盘恢复中（主数据 Future 尚未确定）：显示骨架，避免闪现空态。
     final future = sectionFuture;
     if (future == null) {
       return const _RadioSkeleton();
@@ -4108,7 +3560,6 @@ class _RadioSectionState extends SwrSectionState<_RadioSection, _RadioData> {
     return FutureBuilder<_RadioData>(
       future: future,
       builder: (context, snapshot) {
-        // 与推荐页/排行榜一致：优先显示内存/磁盘缓存，无缓存才走骨架/错误态。
         final data = snapshot.data ?? _cachedData;
         if (snapshot.connectionState == ConnectionState.waiting &&
             data == null) {
@@ -4128,7 +3579,6 @@ class _RadioSectionState extends SwrSectionState<_RadioSection, _RadioData> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // 顶部均衡器刷新动画：刷新在途时出现，平时收起不占位。
                 RefreshEqualizer(visible: showRefreshEqualizer),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
@@ -4141,7 +3591,6 @@ class _RadioSectionState extends SwrSectionState<_RadioSection, _RadioData> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 18),
                     child: radio.recommended.length >= 2
-                        // 有两个及以上推荐时，并排展示两张横卡
                         ? Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -4171,10 +3620,8 @@ class _RadioSectionState extends SwrSectionState<_RadioSection, _RadioData> {
                         : _RadioHeroCard(
                             station: radio.recommended.first,
                             loading:
-                                _loadingStationId ==
-                                radio.recommended.first.id,
-                            onTap: () =>
-                                _playStation(radio.recommended.first),
+                                _loadingStationId == radio.recommended.first.id,
+                            onTap: () => _playStation(radio.recommended.first),
                           ),
                   ),
                 if (radio.recommended.length > 2) ...[
@@ -4214,12 +3661,8 @@ class _RadioSectionState extends SwrSectionState<_RadioSection, _RadioData> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // 顶部均衡器刷新动画：刷新在途时出现，平时收起不占位。
               RefreshEqualizer(visible: showRefreshEqualizer),
-              _RadioSectionTitle(
-                title: '推荐电台',
-                icon: Icons.radio_rounded,
-              ),
+              _RadioSectionTitle(title: '推荐电台', icon: Icons.radio_rounded),
               const SizedBox(height: 12),
               if (radio.recommended.isNotEmpty)
                 _RadioHeroCard(
@@ -4261,7 +3704,6 @@ class _RadioSectionState extends SwrSectionState<_RadioSection, _RadioData> {
   }
 }
 
-/// 电台统一小节标题：32 主色图标底 + 17 粗标题，与排行榜/首页白卡语言一致。
 class _RadioSectionTitle extends StatelessWidget {
   const _RadioSectionTitle({
     required this.title,
@@ -4275,7 +3717,6 @@ class _RadioSectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // M3 统一分组标题（见 m3/m3_section_header.dart），不再各处手写字号。
     return M3SectionHeader(
       title: title,
       icon: icon,
@@ -4283,6 +3724,7 @@ class _RadioSectionTitle extends StatelessWidget {
     );
   }
 }
+
 class _RadioHeroCard extends StatelessWidget {
   const _RadioHeroCard({
     required this.station,
@@ -4303,7 +3745,9 @@ class _RadioHeroCard extends StatelessWidget {
     final isCarMode = isLandscape && ThemeController.instance.carModeEnabled;
 
     final artworkSize = isCarMode ? 84.0 : 72.0;
-    final cardPadding = isCarMode ? const EdgeInsets.all(14) : const EdgeInsets.all(12);
+    final cardPadding = isCarMode
+        ? const EdgeInsets.all(14)
+        : const EdgeInsets.all(12);
     final gap = isCarMode ? 14.0 : 12.0;
     final titleGap = isCarMode ? 7.0 : 6.0;
     final subtitleGap = isCarMode ? 4.0 : 3.0;
@@ -4313,13 +3757,14 @@ class _RadioHeroCard extends StatelessWidget {
     final titleFontSize = isCarMode ? 18.0 : 15.0;
     final subtitleFontSize = isCarMode ? 14.0 : 12.0;
 
-    // 与首页白卡统一：白底 16 圆角 + 描边 + 轻阴影，左侧封面 + 右侧信息 + 主色圆播钮。
     return Container(
       decoration: CqSquircleDecoration(
         color: isDark ? Colors.white.withValues(alpha: .06) : Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isDark ? Colors.white.withValues(alpha: .10) : Colors.white.withValues(alpha: .92),
+          color: isDark
+              ? Colors.white.withValues(alpha: .10)
+              : Colors.white.withValues(alpha: .92),
           width: 1.1,
         ),
         boxShadow: [
@@ -4350,7 +3795,6 @@ class _RadioHeroCard extends StatelessWidget {
                   child: CqClipRRect(
                     borderRadius: BorderRadius.circular(12),
                     child: Artwork(
-                      // 无图或未加载完时用默认音符占位，避免空白闪烁。
                       url: station.artworkUrl ?? station.bannerUrl,
                       size: artworkSize,
                       borderRadius: 12,
@@ -4370,8 +3814,12 @@ class _RadioHeroCard extends StatelessWidget {
                           vertical: tagVPadding,
                         ),
                         decoration: CqSquircleDecoration(
-                          color: colorScheme.primary.withValues(alpha: isDark ? .18 : .10),
-                          borderRadius: BorderRadius.circular(isCarMode ? 8 : 7),
+                          color: colorScheme.primary.withValues(
+                            alpha: isDark ? .18 : .10,
+                          ),
+                          borderRadius: BorderRadius.circular(
+                            isCarMode ? 8 : 7,
+                          ),
                         ),
                         child: Text(
                           '推荐电台',
@@ -4391,10 +3839,10 @@ class _RadioHeroCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              fontSize: titleFontSize,
-                              height: 1.2,
-                            ),
+                          fontWeight: FontWeight.w800,
+                          fontSize: titleFontSize,
+                          height: 1.2,
+                        ),
                       ),
                       SizedBox(height: subtitleGap),
                       Text(
@@ -4402,10 +3850,10 @@ class _RadioHeroCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
-                              fontWeight: FontWeight.w500,
-                              fontSize: subtitleFontSize,
-                            ),
+                          color: colorScheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w500,
+                          fontSize: subtitleFontSize,
+                        ),
                       ),
                     ],
                   ),
@@ -4418,7 +3866,7 @@ class _RadioHeroCard extends StatelessWidget {
         ),
       ),
     );
-}
+  }
 }
 
 class _RadioStationRail extends StatelessWidget {
@@ -4440,8 +3888,6 @@ class _RadioStationRail extends StatelessWidget {
     }
     return LayoutBuilder(
       builder: (context, constraints) {
-        // 宽内容区（桌面宽窗 / 平板侧栏形态）直接复用车机网格组件
-        // （同参数、同卡片），保持视觉一致。
         if (AdaptiveLayout.isGridWidth(constraints.maxWidth)) {
           return _RadioStationGrid(
             stations: stations,
@@ -4449,7 +3895,7 @@ class _RadioStationRail extends StatelessWidget {
             onTap: onTap,
           );
         }
-        // 卡片内容高度充足（封面116 + 标题 + 副标题），轨道188彻底杜绝底部溢出且呼吸感匀称。
+
         return SizedBox(
           height: 188,
           child: HorizontalWheelScroll(
@@ -4490,7 +3936,7 @@ class _RadioStationGrid extends StatelessWidget {
     if (stations.isEmpty) {
       return const SizedBox.shrink();
     }
-    // 格子纵横比给足文字与留白空间，避免在大屏网格下溢出。
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final maxWidth = constraints.maxWidth;
@@ -4534,119 +3980,124 @@ class _RadioStationCard extends StatelessWidget {
   final FmStation station;
   final bool loading;
   final VoidCallback onTap;
-  /// 横滑轨道传固定宽；网格传 null 让卡片撑满格子，封面随格宽自适应。
+
   final double? width;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    // 与排行榜新歌卡统一的白卡：圆角 16 + 描边 + 轻阴影，封面圆角 + 右下淡蓝播钮。
+
     final card = Container(
-        decoration: CqSquircleDecoration(
-          color: isDark ? Colors.white.withValues(alpha: .06) : Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isDark ? Colors.white.withValues(alpha: .10) : Colors.white.withValues(alpha: .92),
-            width: 1.1,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? .18 : .06),
-              blurRadius: 10,
-              offset: const Offset(0, 3),
-            ),
-          ],
+      decoration: CqSquircleDecoration(
+        color: isDark ? Colors.white.withValues(alpha: .06) : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDark
+              ? Colors.white.withValues(alpha: .10)
+              : Colors.white.withValues(alpha: .92),
+          width: 1.1,
         ),
-        child: Material(
-          color: Colors.transparent,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? .18 : .06),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
           borderRadius: BorderRadius.circular(16),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: loading ? null : onTap,
-            mouseCursor: loading
-                ? SystemMouseCursors.basic
-                : SystemMouseCursors.click,
-            child: Padding(
-              padding: const EdgeInsets.all(8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      final side = constraints.maxWidth.isFinite
-                          ? constraints.maxWidth
-                          : 116.0;
-                      return Stack(
-                        children: [
-                          Container(
-                            decoration: CqSquircleDecoration(
-                              borderRadius: BorderRadius.circular(12),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: .08),
-                                  blurRadius: 6,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
-                            ),
-                            child: CqClipRRect(
-                              borderRadius: BorderRadius.circular(12),
-                              child: SizedBox.square(
-                                dimension: side,
-                                child: Artwork(
-                                  url: station.artworkUrl,
-                                  size: side,
-                                  borderRadius: 12,
-                                  icon: Icons.radio_rounded,
-                                ),
+          onTap: loading ? null : onTap,
+          mouseCursor: loading
+              ? SystemMouseCursors.basic
+              : SystemMouseCursors.click,
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final side = constraints.maxWidth.isFinite
+                        ? constraints.maxWidth
+                        : 116.0;
+                    return Stack(
+                      children: [
+                        Container(
+                          decoration: CqSquircleDecoration(
+                            borderRadius: BorderRadius.circular(12),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: .08),
+                                blurRadius: 6,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: CqClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: SizedBox.square(
+                              dimension: side,
+                              child: Artwork(
+                                url: station.artworkUrl,
+                                size: side,
+                                borderRadius: 12,
+                                icon: Icons.radio_rounded,
                               ),
                             ),
                           ),
-                          Positioned(
-                            right: 6,
-                            bottom: 6,
-                            child: _RadioPlayBadge(loading: loading, compact: true),
+                        ),
+                        Positioned(
+                          right: 6,
+                          bottom: 6,
+                          child: _RadioPlayBadge(
+                            loading: loading,
+                            compact: true,
                           ),
-                        ],
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 8),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 2),
-                    child: Text(
-                      station.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 13,
-                            height: 1.2,
-                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+                const SizedBox(height: 8),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: Text(
+                    station.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
+                      height: 1.2,
                     ),
                   ),
-                  const SizedBox(height: 3),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 2),
-                    child: Text(
-                      station.subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                            fontSize: 11.5,
-                            height: 1.2,
-                          ),
+                ),
+                const SizedBox(height: 3),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: Text(
+                    station.subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                      fontSize: 11.5,
+                      height: 1.2,
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
-      );
+      ),
+    );
     final width = this.width;
     if (width == null) return card;
     return SizedBox(width: width, child: card);
@@ -4667,7 +4118,6 @@ class _RadioPlayBadge extends StatelessWidget {
     final isLandscape = screenSize.width > screenSize.height;
     final isCarMode = isLandscape && ThemeController.instance.carModeEnabled;
 
-    // 与全局/推荐页圆形播钮统一：清爽淡蓝底 + 主色图标。大卡小卡统一实底淡蓝，杜绝泛灰。
     final size = compact ? 30.0 : (isCarMode ? 46.0 : 38.0);
     final iconSize = compact ? 18.0 : (isCarMode ? 26.0 : 22.0);
     return Container(
@@ -4728,11 +4178,7 @@ class _RadioSkeleton extends StatelessWidget {
               itemCount: 3,
               separatorBuilder: (_, _) => const SizedBox(width: 12),
               itemBuilder: (context, index) {
-                return _SkeletonBox(
-                  width: 132,
-                  height: 190,
-                  radius: 16,
-                );
+                return _SkeletonBox(width: 132, height: 190, radius: 16);
               },
             ),
           ),
@@ -4838,7 +4284,10 @@ class _HomeSkeleton extends StatelessWidget {
             const SizedBox(height: 14),
             LayoutBuilder(
               builder: (context, constraints) {
-                final cardSize = ((constraints.maxWidth - 10) / 2).clamp(0.0, double.infinity);
+                final cardSize = ((constraints.maxWidth - 10) / 2).clamp(
+                  0.0,
+                  double.infinity,
+                );
                 return Row(
                   children: [
                     _SkeletonBox(width: cardSize, height: cardSize, radius: 12),
@@ -4918,7 +4367,6 @@ class _ErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 绝不把 ApiException / URL 等原始异常透出到页面：统一转成可行动的友好文案。
     final friendly = friendlyServiceErrorMessage(message);
     final colorScheme = Theme.of(context).colorScheme;
     return Padding(
@@ -4955,9 +4403,6 @@ class _ErrorView extends StatelessWidget {
   }
 }
 
-/// 首页推荐 tab 的组合数据模型（每日推荐 + 推荐歌单 + 新歌速递）。
-/// 公开可见是 [HomePageState] 作为 `SwrSectionState<HomePage, HomeData>`
-/// 的泛型参数所需；仅在首页内部使用。
 class HomeData {
   const HomeData({
     required this.daily,
@@ -5053,7 +4498,6 @@ class _CarQuickStatsPillsState extends State<_CarQuickStatsPills> {
 
   @override
   Widget build(BuildContext context) {
-    // 外层已有左右 18 留白，这里只留顶部间距，保证与上方特征卡左右对齐。
     const padding = EdgeInsets.only(top: 20);
     return Padding(
       padding: widget.isSideBySide ? EdgeInsets.zero : padding,
@@ -5132,7 +4576,9 @@ class _PillCard extends StatelessWidget {
         color: isDark ? Colors.white.withValues(alpha: .06) : Colors.white,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: isDark ? Colors.white.withValues(alpha: .10) : Colors.white.withValues(alpha: .92),
+          color: isDark
+              ? Colors.white.withValues(alpha: .10)
+              : Colors.white.withValues(alpha: .92),
           width: 1.1,
         ),
         boxShadow: [
@@ -5156,35 +4602,35 @@ class _PillCard extends StatelessWidget {
             child: Row(
               children: [
                 _CirclePlayButton(size: 36, iconSize: 20, onTap: onTap),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: colorScheme.onSurfaceVariant,
-                        fontSize: 15,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: colorScheme.onSurfaceVariant,
+                          fontSize: 15,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      value,
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.w900,
-                        color: colorScheme.onSurface,
-                        fontSize: 18,
+                      const SizedBox(height: 2),
+                      Text(
+                        value,
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          fontWeight: FontWeight.w900,
+                          color: colorScheme.onSurface,
+                          fontSize: 18,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
             ),
           ),
         ),
@@ -5193,7 +4639,6 @@ class _PillCard extends StatelessWidget {
   }
 }
 
-/// CoolQuack 新首页复用的电台分区入口（包装私有的 _RadioSection）。
 class CoolRadioSection extends StatelessWidget {
   const CoolRadioSection({
     super.key,

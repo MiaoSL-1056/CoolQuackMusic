@@ -3,10 +3,6 @@ import 'package:flutter/material.dart';
 import '../design_tokens.dart';
 import '../form_factor.dart';
 
-/// 外观模式档位：值 + 展示文案 + 图标。
-///
-/// [label]/[subtitle] 同时供个性化页三卡片选择器与设置页弹窗复用，
-/// 保证两处文案完全一致。
 class ThemeModeOption {
   const ThemeModeOption({
     required this.mode,
@@ -15,20 +11,15 @@ class ThemeModeOption {
     required this.icon,
   });
 
-  /// 该档位对应的 [ThemeMode]。
   final ThemeMode mode;
 
-  /// 档位名称（如「跟随系统」「浅色模式」）。
   final String label;
 
-  /// 档位说明，用于弹窗副标题。
   final String subtitle;
 
-  /// 档位图标。
   final IconData icon;
 }
 
-/// 外观模式三档选项，顺序即 UI 展示顺序。
 const themeModeOptions = <ThemeModeOption>[
   ThemeModeOption(
     mode: ThemeMode.system,
@@ -50,10 +41,6 @@ const themeModeOptions = <ThemeModeOption>[
   ),
 ];
 
-/// 外观模式三卡片选择器（跟随系统 / 浅色 / 深色）。
-///
-/// 选中态用 [ColorScheme.primaryContainer] 底 + primary 描边，未选中态用
-/// 低透明度 surfaceContainerHighest 底，深浅两套主题下均有足够对比度。
 class ThemeModeSelector extends StatelessWidget {
   const ThemeModeSelector({
     super.key,
@@ -61,10 +48,8 @@ class ThemeModeSelector extends StatelessWidget {
     required this.onChanged,
   });
 
-  /// 当前生效的外观模式。
   final ThemeMode currentMode;
 
-  /// 点击某一档位时回调；由调用方负责持久化。
   final ValueChanged<ThemeMode> onChanged;
 
   @override
@@ -89,7 +74,6 @@ class ThemeModeSelector extends StatelessWidget {
   }
 }
 
-/// 单个外观模式卡片。
 class _ThemeModeCard extends StatelessWidget {
   const _ThemeModeCard({
     required this.option,

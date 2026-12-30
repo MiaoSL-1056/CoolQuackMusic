@@ -1,8 +1,3 @@
-// 导入面板（ImportPlaylistSheet）UI 流程：
-// 输入 → 解析 → 选择目标歌单（新建 / 已有）→ 导入进度（可停止）→ 完成统计；
-// 未登录时提示先登录且禁用写操作；解析失败保留输入；失败/未匹配清单展示。
-//
-// 通过 fake MusicApi + fake AuthController 驱动，不联网、不写真实歌单。
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -153,7 +148,9 @@ Future<void> _pumpSheet(
 }) async {
   await tester.pumpWidget(
     MaterialApp(
-      home: Scaffold(body: ImportPlaylistSheet(api: api, auth: auth)),
+      home: Scaffold(
+        body: ImportPlaylistSheet(api: api, auth: auth),
+      ),
     ),
   );
   await tester.pump();
@@ -185,10 +182,12 @@ void main() {
 
     await _parse(tester, 'https://y.qq.com/n/ryqq/playlist/123');
 
-    // 已解析：平台/歌单名/曲目数 + 默认选中「新建歌单」并带出名称。
     expect(find.text('2 首曲目  QQ 音乐'), findsOneWidget);
     expect(find.text('新建歌单'), findsOneWidget);
-    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, '测试歌单');
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      '测试歌单',
+    );
 
     await tester.tap(find.text('开始导入'));
     await tester.pumpAndSettle();
@@ -196,7 +195,7 @@ void main() {
     expect(auth.createCalls, 1);
     expect(auth.lastCreatedName, '测试歌单');
     expect(api.playlistSongsIds, ['global-new']);
-    // 服务逐首写入（每首一次 addSongsToPlaylist），便于失败分类。
+
     expect(api.requestedListIds.toSet(), {'local-new'});
     expect(api.added.map((song) => song.hash), ['HASH', 'HASH2']);
     expect(auth.refreshes, 1);
@@ -207,8 +206,7 @@ void main() {
   });
 
   testWidgets('选择已有歌单导入时跳过目标歌单已有歌曲', (tester) async {
-    final api = FakeImportApi()
-      ..existingSongs = const [_firstCandidate];
+    final api = FakeImportApi()..existingSongs = const [_firstCandidate];
     final auth = FakeAuth(
       playlists: const [
         PlaylistSummary(
@@ -289,7 +287,7 @@ void main() {
 
     expect(find.text('新增 1  已存在 0  未匹配 1  失败 0'), findsOneWidget);
     expect(find.text('未匹配的歌曲（1）'), findsOneWidget);
-    // 折叠时不渲染清单内容。
+
     expect(find.textContaining('无名氏 - 找不到的歌'), findsNothing);
     await tester.tap(find.text('未匹配的歌曲（1）'));
     await tester.pumpAndSettle();
@@ -310,7 +308,6 @@ void main() {
     await tester.pump();
     expect(find.text('当前请求结束后停止…'), findsOneWidget);
 
-    // 让在途搜索返回，服务在写入前检测到取消，不再新增。
     search.complete(const [_firstCandidate]);
     await tester.pumpAndSettle();
     expect(find.text('已停止导入'), findsOneWidget);
@@ -329,7 +326,6 @@ void main() {
     expect(find.text('新增 0  已存在 0  未匹配 0  失败 2'), findsOneWidget);
     expect(find.text('重新导入（跳过已有歌曲）'), findsOneWidget);
 
-    // 修复写入后重新导入：已成功的部分不会重复（本次全部失败，两首重新写入）。
     api.failAdd = false;
     await tester.tap(find.text('重新导入（跳过已有歌曲）'));
     await tester.pumpAndSettle();

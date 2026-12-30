@@ -31,40 +31,41 @@ void main() {
       );
     });
 
-    test('calculates correct scroll offset when textWidth > availableWidth', () {
-      // textWidth = 1000, availableWidth = 700
-      // maxScroll = 1000 - 700 + 32 = 332.0
-      const textWidth = 1000.0;
-      const availableWidth = 700.0;
-      const expectedMaxScroll = 332.0;
+    test(
+      'calculates correct scroll offset when textWidth > availableWidth',
+      () {
+        const textWidth = 1000.0;
+        const availableWidth = 700.0;
+        const expectedMaxScroll = 332.0;
 
-      expect(
-        calculateMarqueeOffset(
-          textWidth: textWidth,
-          availableWidth: availableWidth,
-          progress: 0.0,
-        ),
-        0.0,
-      );
+        expect(
+          calculateMarqueeOffset(
+            textWidth: textWidth,
+            availableWidth: availableWidth,
+            progress: 0.0,
+          ),
+          0.0,
+        );
 
-      expect(
-        calculateMarqueeOffset(
-          textWidth: textWidth,
-          availableWidth: availableWidth,
-          progress: 0.5,
-        ),
-        -expectedMaxScroll * 0.5,
-      );
+        expect(
+          calculateMarqueeOffset(
+            textWidth: textWidth,
+            availableWidth: availableWidth,
+            progress: 0.5,
+          ),
+          -expectedMaxScroll * 0.5,
+        );
 
-      expect(
-        calculateMarqueeOffset(
-          textWidth: textWidth,
-          availableWidth: availableWidth,
-          progress: 1.0,
-        ),
-        -expectedMaxScroll,
-      );
-    });
+        expect(
+          calculateMarqueeOffset(
+            textWidth: textWidth,
+            availableWidth: availableWidth,
+            progress: 1.0,
+          ),
+          -expectedMaxScroll,
+        );
+      },
+    );
 
     test('clamps progress below 0.0 and above 1.0', () {
       const textWidth = 1000.0;
@@ -92,19 +93,31 @@ void main() {
   });
 
   group('ProgressClipper unit tests', () {
-    test('clips correctly at 0.0, 0.5, and 1.0 progress with vertical glow extension', () {
-      const clipper0 = ProgressClipper(progress: 0.0, textWidth: 200.0);
-      expect(clipper0.getClip(const Size(200, 40)), const Rect.fromLTWH(0, -20.0, 0.0, 80.0));
-      expect(clipper0.getClip(const Size(200, 40)).width, 0.0);
+    test(
+      'clips correctly at 0.0, 0.5, and 1.0 progress with vertical glow extension',
+      () {
+        const clipper0 = ProgressClipper(progress: 0.0, textWidth: 200.0);
+        expect(
+          clipper0.getClip(const Size(200, 40)),
+          const Rect.fromLTWH(0, -20.0, 0.0, 80.0),
+        );
+        expect(clipper0.getClip(const Size(200, 40)).width, 0.0);
 
-      const clipperHalf = ProgressClipper(progress: 0.5, textWidth: 200.0);
-      expect(clipperHalf.getClip(const Size(200, 40)), const Rect.fromLTWH(0, -20.0, 100.0, 80.0));
-      expect(clipperHalf.getClip(const Size(200, 40)).width, 100.0);
+        const clipperHalf = ProgressClipper(progress: 0.5, textWidth: 200.0);
+        expect(
+          clipperHalf.getClip(const Size(200, 40)),
+          const Rect.fromLTWH(0, -20.0, 100.0, 80.0),
+        );
+        expect(clipperHalf.getClip(const Size(200, 40)).width, 100.0);
 
-      const clipperFull = ProgressClipper(progress: 1.0, textWidth: 200.0);
-      expect(clipperFull.getClip(const Size(200, 40)), const Rect.fromLTWH(0, -20.0, 200.0, 80.0));
-      expect(clipperFull.getClip(const Size(200, 40)).width, 200.0);
-    });
+        const clipperFull = ProgressClipper(progress: 1.0, textWidth: 200.0);
+        expect(
+          clipperFull.getClip(const Size(200, 40)),
+          const Rect.fromLTWH(0, -20.0, 200.0, 80.0),
+        );
+        expect(clipperFull.getClip(const Size(200, 40)).width, 200.0);
+      },
+    );
 
     test('shouldReclip responds to changes in progress and textWidth', () {
       const clipper1 = ProgressClipper(progress: 0.3, textWidth: 100.0);
@@ -119,30 +132,35 @@ void main() {
   });
 
   group('LyricsKaraokeLine widget tests', () {
-    testWidgets('renders text with decoration none without yellow double underlines', (tester) async {
-      await tester.pumpWidget(
-        const Directionality(
-          textDirection: TextDirection.ltr,
-          child: LyricsKaraokeLine(
-            text: 'Hello World',
-            fontSize: 24,
-            playedColor: Colors.amber,
-            unplayedColor: Colors.white,
-            progress: 0.0,
-            availableWidth: 500,
+    testWidgets(
+      'renders text with decoration none without yellow double underlines',
+      (tester) async {
+        await tester.pumpWidget(
+          const Directionality(
+            textDirection: TextDirection.ltr,
+            child: LyricsKaraokeLine(
+              text: 'Hello World',
+              fontSize: 24,
+              playedColor: Colors.amber,
+              unplayedColor: Colors.white,
+              progress: 0.0,
+              availableWidth: 500,
+            ),
           ),
-        ),
-      );
+        );
 
-      final texts = tester.widgetList<Text>(find.byType(Text)).toList();
-      // 每层 = 描边 + 填充 两个 Text，双层共 4 个
-      expect(texts.length, 4);
-      for (final t in texts) {
-        expect(t.style?.decoration, TextDecoration.none);
-      }
-    });
+        final texts = tester.widgetList<Text>(find.byType(Text)).toList();
 
-    testWidgets('renders both unplayed base layer and played highlight layer', (tester) async {
+        expect(texts.length, 4);
+        for (final t in texts) {
+          expect(t.style?.decoration, TextDecoration.none);
+        }
+      },
+    );
+
+    testWidgets('renders both unplayed base layer and played highlight layer', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         const Directionality(
           textDirection: TextDirection.ltr,
@@ -158,7 +176,7 @@ void main() {
       );
 
       final texts = tester.widgetList<Text>(find.byType(Text)).toList();
-      // 每层 = 描边 + 填充 两个 Text：[未播放描边, 未播放填充, 已播放描边, 已播放填充]
+
       expect(texts.length, 4);
 
       final baseStroke = texts[0];
@@ -166,23 +184,23 @@ void main() {
       final highlightStroke = texts[2];
       final highlightFill = texts[3];
 
-      // Base unplayed text
       expect(baseFill.data, '双层歌词测试');
       expect(baseFill.style?.color, const Color(0xFFFFFFFF));
-      // 描边层：stroke 绘制 + 同色系深色 + 附带 1 层轻投影
+
       expect(baseStroke.style?.foreground?.style, PaintingStyle.stroke);
-      expect(baseStroke.style?.foreground?.strokeWidth, closeTo(28 * 0.075, 0.01));
+      expect(
+        baseStroke.style?.foreground?.strokeWidth,
+        closeTo(28 * 0.075, 0.01),
+      );
       expect((baseStroke.style!.foreground!.color.a * 255).round(), 255);
       expect(baseStroke.style?.shadows, isNotNull);
       expect(baseStroke.style!.shadows!.length, 1);
 
-      // Highlight played text
       expect(highlightFill.data, '双层歌词测试');
       expect(highlightFill.style?.color, const Color(0xFF00FFCC));
       expect(highlightStroke.style?.foreground?.style, PaintingStyle.stroke);
       expect(highlightFill.style?.shadows, isNull);
 
-      // ClipRect wraps highlight text with ProgressClipper
       final clipFinder = find.descendant(
         of: find.byType(Stack),
         matching: find.byType(ClipRect),
@@ -216,7 +234,9 @@ void main() {
       expect(clipper.getClip(const Size(300, 30)).width, 0.0);
     });
 
-    testWidgets('at progress 1.0 highlight layer width is 100% of textWidth', (tester) async {
+    testWidgets('at progress 1.0 highlight layer width is 100% of textWidth', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         const Directionality(
           textDirection: TextDirection.ltr,
@@ -241,7 +261,9 @@ void main() {
       expect(clipper.textWidth, greaterThan(0.0));
     });
 
-    testWidgets('aligns text according to alignment when not overflow', (tester) async {
+    testWidgets('aligns text according to alignment when not overflow', (
+      tester,
+    ) async {
       for (final align in [TextAlign.center, TextAlign.left, TextAlign.right]) {
         await tester.pumpWidget(
           Directionality(
@@ -272,7 +294,9 @@ void main() {
       }
     });
 
-    testWidgets('smooth marquee translate when textWidth > availableWidth', (tester) async {
+    testWidgets('smooth marquee translate when textWidth > availableWidth', (
+      tester,
+    ) async {
       const longText = '这是一段非常非常非常非常非常长的桌面歌词，肯定会超出容器的可用宽度';
       await tester.pumpWidget(
         const Directionality(
@@ -283,7 +307,7 @@ void main() {
             playedColor: Colors.amber,
             unplayedColor: Colors.white,
             progress: 0.5,
-            availableWidth: 200, // Small available width to force overflow
+            availableWidth: 200,
           ),
         ),
       );
@@ -293,7 +317,7 @@ void main() {
       final transform = tester.widget<Transform>(transformFinder);
       final matrix = transform.transform;
       final translationX = matrix.getTranslation().x;
-      // Scroll offset should be negative
+
       expect(translationX, lessThan(0.0));
     });
 
@@ -314,7 +338,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       final texts = tester.widgetList<Text>(find.byType(Text));
-      // 每层 = 描边 + 填充 两个 Text，双层共 4 个
+
       expect(texts.length, 4);
     });
 
@@ -358,89 +382,89 @@ void main() {
       final baseFill = texts[1];
       final highlightFill = texts[3];
 
-      // Base unplayed text opacity（textOpacity 与颜色 alpha 相乘）
       expect(baseFill.style?.color?.a, closeTo(0.5, 0.01));
-      // Highlight played text opacity
+
       expect(highlightFill.style?.color?.a, closeTo(0.5, 0.01));
-      // 描边层 alpha 同样跟随 textOpacity
+
       expect(baseStroke.style?.foreground?.color.a, closeTo(0.5, 0.01));
-      // 投影浓度随 textOpacity 缩放
+
       final shadow = baseStroke.style!.shadows!.single;
       expect(shadow.color.a, closeTo(0.30 * 0.5, 0.01));
     });
 
-    testWidgets('updates smoothly when progress changes and re-measures on text/fontSize changes', (tester) async {
-      await tester.pumpWidget(
-        const Directionality(
-          textDirection: TextDirection.ltr,
-          child: LyricsKaraokeLine(
-            text: 'Karaoke Text',
-            fontSize: 24,
-            playedColor: Colors.blue,
-            unplayedColor: Colors.white,
-            progress: 0.2,
-            availableWidth: 500,
+    testWidgets(
+      'updates smoothly when progress changes and re-measures on text/fontSize changes',
+      (tester) async {
+        await tester.pumpWidget(
+          const Directionality(
+            textDirection: TextDirection.ltr,
+            child: LyricsKaraokeLine(
+              text: 'Karaoke Text',
+              fontSize: 24,
+              playedColor: Colors.blue,
+              unplayedColor: Colors.white,
+              progress: 0.2,
+              availableWidth: 500,
+            ),
           ),
-        ),
-      );
+        );
 
-      var clipFinder = find.descendant(
-        of: find.byType(Stack),
-        matching: find.byType(ClipRect),
-      );
-      var clipRect = tester.widget<ClipRect>(clipFinder);
-      var clipper = clipRect.clipper as ProgressClipper;
-      final initialWidth = clipper.textWidth;
-      expect(clipper.progress, 0.2);
+        var clipFinder = find.descendant(
+          of: find.byType(Stack),
+          matching: find.byType(ClipRect),
+        );
+        var clipRect = tester.widget<ClipRect>(clipFinder);
+        var clipper = clipRect.clipper as ProgressClipper;
+        final initialWidth = clipper.textWidth;
+        expect(clipper.progress, 0.2);
 
-      // Update progress only
-      await tester.pumpWidget(
-        const Directionality(
-          textDirection: TextDirection.ltr,
-          child: LyricsKaraokeLine(
-            text: 'Karaoke Text',
-            fontSize: 24,
-            playedColor: Colors.blue,
-            unplayedColor: Colors.white,
-            progress: 0.8,
-            availableWidth: 500,
+        await tester.pumpWidget(
+          const Directionality(
+            textDirection: TextDirection.ltr,
+            child: LyricsKaraokeLine(
+              text: 'Karaoke Text',
+              fontSize: 24,
+              playedColor: Colors.blue,
+              unplayedColor: Colors.white,
+              progress: 0.8,
+              availableWidth: 500,
+            ),
           ),
-        ),
-      );
+        );
 
-      clipFinder = find.descendant(
-        of: find.byType(Stack),
-        matching: find.byType(ClipRect),
-      );
-      clipRect = tester.widget<ClipRect>(clipFinder);
-      clipper = clipRect.clipper as ProgressClipper;
-      expect(clipper.progress, 0.8);
-      // Measured textWidth remains unchanged
-      expect(clipper.textWidth, initialWidth);
+        clipFinder = find.descendant(
+          of: find.byType(Stack),
+          matching: find.byType(ClipRect),
+        );
+        clipRect = tester.widget<ClipRect>(clipFinder);
+        clipper = clipRect.clipper as ProgressClipper;
+        expect(clipper.progress, 0.8);
 
-      // Update fontSize to trigger re-measurement in didUpdateWidget
-      await tester.pumpWidget(
-        const Directionality(
-          textDirection: TextDirection.ltr,
-          child: LyricsKaraokeLine(
-            text: 'Karaoke Text',
-            fontSize: 48,
-            playedColor: Colors.blue,
-            unplayedColor: Colors.white,
-            progress: 0.8,
-            availableWidth: 500,
+        expect(clipper.textWidth, initialWidth);
+
+        await tester.pumpWidget(
+          const Directionality(
+            textDirection: TextDirection.ltr,
+            child: LyricsKaraokeLine(
+              text: 'Karaoke Text',
+              fontSize: 48,
+              playedColor: Colors.blue,
+              unplayedColor: Colors.white,
+              progress: 0.8,
+              availableWidth: 500,
+            ),
           ),
-        ),
-      );
+        );
 
-      clipFinder = find.descendant(
-        of: find.byType(Stack),
-        matching: find.byType(ClipRect),
-      );
-      clipRect = tester.widget<ClipRect>(clipFinder);
-      clipper = clipRect.clipper as ProgressClipper;
-      // textWidth should now be approximately double
-      expect(clipper.textWidth, greaterThan(initialWidth * 1.5));
-    });
+        clipFinder = find.descendant(
+          of: find.byType(Stack),
+          matching: find.byType(ClipRect),
+        );
+        clipRect = tester.widget<ClipRect>(clipFinder);
+        clipper = clipRect.clipper as ProgressClipper;
+
+        expect(clipper.textWidth, greaterThan(initialWidth * 1.5));
+      },
+    );
   });
 }

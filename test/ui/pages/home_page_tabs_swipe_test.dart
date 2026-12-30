@@ -25,8 +25,7 @@ class _FakeMusicApi implements MusicApi {
   Future<List<PlaylistSummary>> recommendedPlaylists({
     int categoryId = 0,
     int page = 1,
-  }) async =>
-      playlists;
+  }) async => playlists;
 
   @override
   Future<List<Song>> topSongs({int type = 21608, int page = 1}) async =>
@@ -54,8 +53,7 @@ class _FakeMusicApi implements MusicApi {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _FakePlayerController extends ChangeNotifier
-    implements PlayerController {
+class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
   bool isPersonalFmActive = false;
 
@@ -84,8 +82,9 @@ class _FakePlayerController extends ChangeNotifier
   @override
   bool hasRestoredPlaybackState = false;
   @override
-  final ValueNotifier<Duration> positionListenable =
-      ValueNotifier(Duration.zero);
+  final ValueNotifier<Duration> positionListenable = ValueNotifier(
+    Duration.zero,
+  );
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -129,8 +128,7 @@ class _FakeCache implements CacheService {
     String key, {
     required T Function(Map<String, dynamic> json) decode,
     Duration ttl = const Duration(hours: 24),
-  }) async =>
-      null;
+  }) async => null;
 
   @override
   Future<void> write(String key, Map<String, dynamic> payload) async {}
@@ -157,12 +155,8 @@ class _FakeLocalMusicController extends ChangeNotifier
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-Song _song(int i) => Song(
-      id: 'id_$i',
-      title: '歌曲_$i',
-      artist: '歌手_$i',
-      hash: 'hash_$i',
-    );
+Song _song(int i) =>
+    Song(id: 'id_$i', title: '歌曲_$i', artist: '歌手_$i', hash: 'hash_$i');
 
 void main() {
   ThemeController();
@@ -205,26 +199,22 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('PageView 禁用横向手势：拖动不切换分区（左右滑留给首页↔我的）', (
-    tester,
-  ) async {
+  testWidgets('PageView 禁用横向手势：拖动不切换分区（左右滑留给首页↔我的）', (tester) async {
     await pumpHomePage(tester);
 
-    // Initial state: 推荐 is displayed
     expect(find.text('推荐歌单'), findsOneWidget);
 
     final pageViewFinder = find.byKey(const Key('home_tabs_page_view'));
     expect(pageViewFinder, findsOneWidget);
     final pageView = tester.widget<PageView>(pageViewFinder);
     expect(pageView.controller?.page, 0.0);
-    // 产品已改为分区只走页签点击（横向手势留给整页「首页↔我的」切换）。
+
     expect(pageView.physics, isA<NeverScrollableScrollPhysics>());
 
     await tester.drag(pageViewFinder, const Offset(-300, 0));
     await tester.pumpAndSettle();
     expect(pageView.controller?.page, 0.0);
 
-    // 切分区走页签点击
     await tester.tap(find.byKey(const ValueKey('section_tab_1')));
     await tester.pumpAndSettle();
     expect(pageView.controller?.page, 1.0);
@@ -238,13 +228,11 @@ void main() {
     final pageView = tester.widget<PageView>(pageViewFinder);
     expect(pageView.controller?.page, 0.0);
 
-    // Tap on '电台' tab
     await tester.tap(find.byKey(const ValueKey('section_tab_2')));
     await tester.pumpAndSettle();
 
     expect(pageView.controller?.page, 2.0);
 
-    // Tap on '推荐' tab
     await tester.tap(find.byKey(const ValueKey('section_tab_0')));
     await tester.pumpAndSettle();
 
@@ -258,15 +246,12 @@ void main() {
     final pageView = tester.widget<PageView>(pageViewFinder);
     expect(pageView.controller?.page, 0.0);
 
-    // Find first playlist item
     final firstPlaylistItem = find.text('歌单0');
     expect(firstPlaylistItem, findsOneWidget);
 
-    // Drag horizontally on the playlist rail
     await tester.drag(firstPlaylistItem, const Offset(-120, 0));
     await tester.pumpAndSettle();
 
-    // PageView must still remain on page 0: 推荐
     expect(pageView.controller?.page, 0.0);
     expect(find.text('推荐歌单'), findsOneWidget);
   });

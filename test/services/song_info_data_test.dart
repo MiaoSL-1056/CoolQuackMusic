@@ -27,13 +27,13 @@ class _FakeAlbumClient implements ApiClientInterface {
     }
     throw ArgumentError('Unexpected path: $path');
   }
+
   @override
   Future<dynamic> post(
     String path, {
     Map<String, Object?> query = const {},
     Map<String, Object?>? body,
-  }) async =>
-      throw UnimplementedError();
+  }) async => throw UnimplementedError();
 
   @override
   void close() {}
@@ -53,16 +53,10 @@ void main() {
     });
 
     test('无署名行返回空，有多条时取第一条', () {
-      final empty = extractLyricCredits([
-        _line('抓不住爱情的我'),
-        _line('总是眼睁睁看它溜走'),
-      ]);
+      final empty = extractLyricCredits([_line('抓不住爱情的我'), _line('总是眼睁睁看它溜走')]);
       expect(empty.isEmpty, isTrue);
 
-      final first = extractLyricCredits([
-        _line('作词：甲'),
-        _line('作词：乙'),
-      ]);
+      final first = extractLyricCredits([_line('作词：甲'), _line('作词：乙')]);
       expect(first.lyricist, '甲');
     });
 

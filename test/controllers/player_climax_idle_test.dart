@@ -74,9 +74,7 @@ class _FakeAudioPlayer extends Fake implements AudioPlayer {
 
   void setPlaying(bool playing) {
     _playing = playing;
-    _playerStateController.add(
-      PlayerState(playing, _processingState),
-    );
+    _playerStateController.add(PlayerState(playing, _processingState));
   }
 
   void disposeStreams() {
@@ -132,8 +130,8 @@ class _RecordingAudioHandler extends Fake implements MusicAudioHandler {
     required Song song,
     required String url,
     required List<Song> queueSongs,
-    required int queueIndex,    Map<String, String>? headers,
-
+    required int queueIndex,
+    Map<String, String>? headers,
   }) async {
     callLogs.add('loadSong');
     if (onLoadSong != null) {
@@ -174,7 +172,10 @@ class _MockMusicApi extends Fake implements MusicApi {
     AudioQuality quality = AudioQuality.standard,
     bool hashOnly = false,
   }) async {
-    return PlayUrl(url: 'https://example.com/${song.hash}.mp3', hash: song.hash);
+    return PlayUrl(
+      url: 'https://example.com/${song.hash}.mp3',
+      hash: song.hash,
+    );
   }
 
   @override
@@ -213,7 +214,7 @@ void main() {
       mockApi.climaxMap[testSong.hash] = testClimax;
 
       controller = PlayerController(mockApi, recordingAudioHandler);
-      // 模拟冷启动或未播放状态：已恢复 currentSong 与 queue，但底层 audioPlayer 处于 idle 状态
+
       controller.currentSong = testSong;
       controller.queue = [testSong];
     });
@@ -233,14 +234,11 @@ void main() {
 
         expect(success, isTrue);
 
-        // 1. 保留 _climaxEndTime 等于 climax.endTime
         expect(controller.climaxEndTime, equals(const Duration(seconds: 75)));
         expect(controller.climax, equals(testClimax));
 
-        // 2. 播放器位置设置为 climax.startTime，而不是 0
         expect(controller.position, equals(const Duration(seconds: 45)));
 
-        // 3. 底层音频引擎起播序列：必须在 loadSong 之后、play 之前 seek 到 climax.startTime
         final loadIndex = recordingAudioHandler.callLogs.indexOf('loadSong');
         final seekIndex = recordingAudioHandler.callLogs.lastIndexOf('seek:45');
         final playIndex = recordingAudioHandler.callLogs.indexOf('play');
@@ -256,41 +254,39 @@ void main() {
       },
     );
 
+    test('当 audioPlayer 处于 ready 状态且未播放时调用 playClimaxPreview'
+        '应当 seek 到高潮点并调用 togglePlay 恢复播放', () async {
+      fakeAudioPlayer.setProcessingState(ProcessingState.ready);
+      fakeAudioPlayer.setPlaying(false);
+
+      final success = await controller.playClimaxPreview();
+
+      expect(success, isTrue);
+      expect(controller.climaxEndTime, equals(const Duration(seconds: 75)));
+      expect(controller.climax, equals(testClimax));
+      expect(recordingAudioHandler.callLogs, contains('seek:45'));
+      expect(recordingAudioHandler.callLogs, contains('play'));
+    });
+
     test(
-      '当 audioPlayer 处于 ready 状态且未播放时调用 playClimaxPreview'
-      '应当 seek 到高潮点并调用 togglePlay 恢复播放',
+      '当未设置 preserveClimax 调用 playSong 时，重置 climax 与 _climaxEndTime 为 null',
       () async {
-        fakeAudioPlayer.setProcessingState(ProcessingState.ready);
-        fakeAudioPlayer.setPlaying(false);
+        await controller.playClimaxPreview();
+        expect(controller.climaxEndTime, isNotNull);
+        expect(controller.climax, isNotNull);
 
-        final success = await controller.playClimaxPreview();
+        const nextSong = Song(
+          id: 'next_song',
+          title: '下一首',
+          artist: '测试歌手',
+          hash: 'next_hash',
+        );
+        await controller.playSong(nextSong);
 
-        expect(success, isTrue);
-        expect(controller.climaxEndTime, equals(const Duration(seconds: 75)));
-        expect(controller.climax, equals(testClimax));
-        expect(recordingAudioHandler.callLogs, contains('seek:45'));
-        expect(recordingAudioHandler.callLogs, contains('play'));
+        expect(controller.climaxEndTime, isNull);
+        expect(controller.climax, isNull);
       },
     );
-
-    test('当未设置 preserveClimax 调用 playSong 时，重置 climax 与 _climaxEndTime 为 null', () async {
-      // 先武装高潮
-      await controller.playClimaxPreview();
-      expect(controller.climaxEndTime, isNotNull);
-      expect(controller.climax, isNotNull);
-
-      // 普通切歌/播放
-      const nextSong = Song(
-        id: 'next_song',
-        title: '下一首',
-        artist: '测试歌手',
-        hash: 'next_hash',
-      );
-      await controller.playSong(nextSong);
-
-      expect(controller.climaxEndTime, isNull);
-      expect(controller.climax, isNull);
-    });
 
     test('当接口未返回高潮信息 (null) 时，playClimaxPreview 返回 false 且不改变播放位置', () async {
       mockApi.climaxMap.clear();
@@ -333,7 +329,6 @@ void main() {
           recordedPositions.add(controller.positionListenable.value);
         });
 
-        // 启动 seekToAndPlay，并在加载中途模拟底层 audioPlayer 发射 0 秒位置
         final playFuture = controller.seekToAndPlay(targetPos);
         fakeAudioPlayer.setPosition(Duration.zero);
         await playFuture;
@@ -358,8 +353,6 @@ void main() {
           recordedPositions.add(controller.positionListenable.value);
         });
 
-        // 模拟真实 just_audio 行为：loadSong 加载新音频源时引擎 position 归 0，
-        // 且 playerStateStream 发射 (playing=false, 加载中) 状态事件
         recordingAudioHandler.onLoadSong = () async {
           fakeAudioPlayer.setPosition(Duration.zero);
           fakeAudioPlayer.setPlaying(false);
@@ -371,7 +364,8 @@ void main() {
         expect(
           recordedPositions.contains(Duration.zero),
           isFalse,
-          reason: 'playerStateStream 在加载期间用引擎 0 秒位置重建平滑基线，'
+          reason:
+              'playerStateStream 在加载期间用引擎 0 秒位置重建平滑基线，'
               '会让歌词列表与进度条先闪回开头、加载完成后再跳回目标位置',
         );
       },
@@ -386,12 +380,13 @@ void main() {
         await controller.seek(targetPos);
         expect(controller.position, equals(targetPos));
 
-        // 点击播放
         await controller.togglePlay();
 
         expect(controller.position, equals(targetPos));
         final loadIndex = recordingAudioHandler.callLogs.indexOf('loadSong');
-        final seekIndex = recordingAudioHandler.callLogs.lastIndexOf('seek:131');
+        final seekIndex = recordingAudioHandler.callLogs.lastIndexOf(
+          'seek:131',
+        );
         final playIndex = recordingAudioHandler.callLogs.indexOf('play');
 
         expect(loadIndex, isNot(-1));

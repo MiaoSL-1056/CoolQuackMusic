@@ -4,10 +4,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/music_models.dart';
 
-/// 播放统计数据。
-///
-/// 包含累计播放次数、累计听歌时长、最常听歌手/歌曲 Top 10、首次播放时间。
-/// 通过 [toJson]/[fromJson] 持久化到 SharedPreferences。
 class PlaybackStats {
   const PlaybackStats({
     this.totalPlays = 0,
@@ -17,19 +13,14 @@ class PlaybackStats {
     this.firstPlayDate,
   });
 
-  /// 累计播放次数（每次调用 recordPlay +1）。
   final int totalPlays;
 
-  /// 累计听歌时长。
   final Duration totalListenTime;
 
-  /// 歌手名 -> 播放次数。
   final Map<String, int> artistPlayCount;
 
-  /// 歌曲标题 -> 播放次数。
   final Map<String, int> songPlayCount;
 
-  /// 首次播放时间（本地统计）。
   final DateTime? firstPlayDate;
 
   factory PlaybackStats.fromJson(Map<String, dynamic> json) {
@@ -58,10 +49,6 @@ class PlaybackStats {
     'firstPlayDate': firstPlayDate?.millisecondsSinceEpoch,
   };
 
-  /// 格式化听歌时长为 "x小时y分钟" / "y分钟" / "z秒"。
-  ///
-  /// 不足 1 分钟时显示秒数而不是统一「不足1分钟」：刚听几秒也能看到统计
-  /// 在动（上游 c113193）。
   String get formattedListenTime {
     final h = totalListenTime.inHours;
     final m = totalListenTime.inMinutes.remainder(60);
@@ -71,14 +58,12 @@ class PlaybackStats {
     return s > 0 ? '$s秒' : '0秒';
   }
 
-  /// 最常听歌手 Top 10。
   List<MapEntry<String, int>> get topArtists {
     final entries = artistPlayCount.entries.toList();
     entries.sort((a, b) => b.value.compareTo(a.value));
     return entries.take(10).toList();
   }
 
-  /// 最常听歌曲 Top 10。
   List<MapEntry<String, int>> get topSongs {
     final entries = songPlayCount.entries.toList();
     entries.sort((a, b) => b.value.compareTo(a.value));
@@ -86,14 +71,9 @@ class PlaybackStats {
   }
 }
 
-/// 播放统计服务。
-///
-/// 提供本地播放统计的记录与查询：每次播放记 +1，每上报一次听歌时长同步累加。
 class PlaybackStatsService {
   static const _key = 'playback_stats';
 
-  /// 读改写互斥链：recordPlay / addListenTime 的 get→mutate→save 串行执行，
-  /// 避免并发交错时后写覆盖前写丢更新。链上吞掉错误，保证后续任务不被卡死。
   Future<void> _mutationLock = Future.value();
 
   Future<void> _enqueueMutation(Future<void> Function() task) {
@@ -102,7 +82,6 @@ class PlaybackStatsService {
     return result;
   }
 
-  /// 读取当前统计；无数据时返回空的 [PlaybackStats]。
   Future<PlaybackStats> getStats() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_key);
@@ -116,7 +95,6 @@ class PlaybackStatsService {
     return const PlaybackStats();
   }
 
-  /// 记录一次播放：累加播放次数，统计歌手/歌曲计数。
   Future<void> recordPlay(Song song) {
     return _enqueueMutation(() async {
       final stats = await getStats();
@@ -139,7 +117,6 @@ class PlaybackStatsService {
     });
   }
 
-  /// 累加听歌时长。
   Future<void> addListenTime(Duration duration) {
     return _enqueueMutation(() async {
       if (duration <= Duration.zero) return;
@@ -155,8 +132,6 @@ class PlaybackStatsService {
     });
   }
 
-  /// 清空统计（同样进互斥链：与在途 recordPlay/addListenTime 并发时，
-  /// 锁外直接删会丢更新或让已清空的数据被旧读改写复活）。
   Future<void> clear() {
     return _enqueueMutation(() async {
       final prefs = await SharedPreferences.getInstance();

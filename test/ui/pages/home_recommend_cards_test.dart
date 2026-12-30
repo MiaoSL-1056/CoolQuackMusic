@@ -1,7 +1,3 @@
-// 首页「推荐歌曲」横轨（/top/card，上游 f230444）与 HomeData 缓存 roundtrip：
-// - 有数据时展示「推荐歌曲」标题与卡片文案；空列表不渲染（不占位）。
-// - encodeCache/decodeCache 必须带上 recommendedSongCards（缓存 key 同名），
-//   且只保留 cardId>0 且有歌的卡片。
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/controllers/auth_controller.dart';
@@ -41,8 +37,7 @@ class _FakeMusicApi implements MusicApi {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _FakePlayerController extends ChangeNotifier
-    implements PlayerController {
+class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
   bool isPersonalFmActive = false;
 
@@ -80,8 +75,9 @@ class _FakePlayerController extends ChangeNotifier
   bool hasRestoredPlaybackState = false;
 
   @override
-  final ValueNotifier<Duration> positionListenable =
-      ValueNotifier(Duration.zero);
+  final ValueNotifier<Duration> positionListenable = ValueNotifier(
+    Duration.zero,
+  );
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -137,12 +133,8 @@ class _FakeLocalMusicController extends ChangeNotifier
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-Song _song(int i) => Song(
-      id: 'id_$i',
-      title: '歌曲$i',
-      artist: '歌手$i',
-      hash: 'hash_$i',
-    );
+Song _song(int i) =>
+    Song(id: 'id_$i', title: '歌曲$i', artist: '歌手$i', hash: 'hash_$i');
 
 RecommendedSongCard _card(int cardId, String title, {String? description}) {
   return RecommendedSongCard(
@@ -155,7 +147,6 @@ RecommendedSongCard _card(int cardId, String title, {String? description}) {
 }
 
 void main() {
-  // _RecommendHeader / ThemeController.instance 读取车机开关，默认 false。
   ThemeController();
 
   Future<(_FakeMusicApi, HomePageState)> pumpHome(
@@ -200,10 +191,9 @@ void main() {
 
     expect(find.text('推荐歌曲'), findsOneWidget);
     expect(find.text('私人专属好歌'), findsOneWidget);
-    // 有 rec_desc 用描述；无描述回退首曲 songSummary。
-    // 产品已按设计去掉卡片副标题（描述与 songSummary 都不再展示），只留标题。
+
     expect(find.text('根据你的口味精选'), findsNothing);
-    expect(find.text('歌曲2 · 歌手2'), findsNothing);
+    expect(find.text('歌曲2  歌手2'), findsNothing);
   });
 
   testWidgets('推荐卡片为空时不渲染该横轨', (tester) async {
@@ -212,7 +202,9 @@ void main() {
     expect(find.text('推荐歌曲'), findsNothing);
   });
 
-  testWidgets('HomeData 缓存 roundtrip：recommendedSongCards 写入并还原', (tester) async {
+  testWidgets('HomeData 缓存 roundtrip：recommendedSongCards 写入并还原', (
+    tester,
+  ) async {
     final (_, state) = await pumpHome(tester, cards: const []);
 
     final data = HomeData(
@@ -251,11 +243,8 @@ void main() {
     expect(card.description, '热门推荐语');
     expect(card.coverUrl, 'http://img.kugou.com/480/c.jpg');
     expect(card.songs.single.hash, 'HASH_3');
-    expect(
-      card.songs.single.duration,
-      const Duration(milliseconds: 259160),
-    );
-    // 只有推荐卡片时也算有内容，避免被当成接口异常的空数据丢弃。
+    expect(card.songs.single.duration, const Duration(milliseconds: 259160));
+
     expect(state.hasContent(decoded), isTrue);
   });
 }

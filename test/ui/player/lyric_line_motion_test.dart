@@ -1,5 +1,3 @@
-// 行级歌词包装：标准/灵动直接透传（灵动由整页 Apple 组件接管），
-// 只有景深样式按行距加高斯模糊，且不做 ±3 行截断。
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/models/music_models.dart';

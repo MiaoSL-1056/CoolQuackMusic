@@ -32,7 +32,6 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
-    // 转场中：新页从右侧滑入，旧页向左移出（不再原地残留）。
     final midSecond = tester.getTopLeft(find.text('Second Page'));
     await tester.pumpAndSettle();
     final settledSecond = tester.getTopLeft(find.text('Second Page'));
@@ -43,14 +42,14 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('Second Page'), findsOneWidget);
-    // 退出时页面反向向右滑走。
+
     expect(
       tester.getTopLeft(find.text('Second Page')).dx,
       greaterThan(settledSecond.dx),
     );
     await tester.pumpAndSettle();
     expect(find.text('Second Page'), findsNothing);
-    // 旧页回到原位。
+
     expect(tester.getTopLeft(find.text('Open')), openBefore);
   });
 }

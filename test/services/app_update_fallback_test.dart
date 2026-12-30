@@ -55,7 +55,7 @@ void main() {
         pickUpdateAssetUrl(assets, renderer: 'impeller'),
         'https://dl/impeller.apk',
       );
-      // 老客户端行为：渲染器不认识时取第一个 apk（发版时 impeller 在前）。
+
       expect(
         pickUpdateAssetUrl(assets, renderer: 'unknown'),
         'https://dl/impeller.apk',
@@ -68,17 +68,17 @@ void main() {
         ('shiyin-v3.0.2-skia-arm64.apk', 'https://dl/skia-arm64.apk'),
         ('shiyin-v3.0.2-skia-arm32.apk', 'https://dl/skia-arm32.apk'),
       ];
-      // 64 位默认变体。
+
       expect(
         pickUpdateAssetUrl(triAssets, renderer: 'impeller', abi: 'arm64'),
         'https://dl/impeller-arm64.apk',
       );
-      // 64 位 skia：不得误吞 arm32 包（-arm64 与 -arm32 互不 contains）。
+
       expect(
         pickUpdateAssetUrl(triAssets, renderer: 'skia', abi: 'arm64'),
         'https://dl/skia-arm64.apk',
       );
-      // 32 位老车机：必须拿到 arm32 包，拿到 arm64 包无法安装。
+
       expect(
         pickUpdateAssetUrl(triAssets, renderer: 'skia', abi: 'arm32'),
         'https://dl/skia-arm32.apk',
@@ -90,18 +90,21 @@ void main() {
         ('shiyin-v3.0.1-impeller-arm64.apk', 'https://dl/old-impeller.apk'),
         ('shiyin-v3.0.1-skia-arm64.apk', 'https://dl/old-skia.apk'),
       ];
-      // v3.0.2 前只发过 arm64：32 位客户端按渲染器回退（历史上不存在
-      // 32 位正式用户，可接受）。
+
       expect(
         pickUpdateAssetUrl(legacyAssets, renderer: 'skia', abi: 'arm32'),
         'https://dl/old-skia.apk',
       );
-      // ABI 附件存在但渲染段缺失：按 ABI 匹配。
+
       expect(
-        pickUpdateAssetUrl(const [
-          ('shiyin-v9.0.0-arm32.apk', 'https://dl/arm32.apk'),
-          ('shiyin-v9.0.0-arm64.apk', 'https://dl/arm64.apk'),
-        ], renderer: 'skia', abi: 'arm32'),
+        pickUpdateAssetUrl(
+          const [
+            ('shiyin-v9.0.0-arm32.apk', 'https://dl/arm32.apk'),
+            ('shiyin-v9.0.0-arm64.apk', 'https://dl/arm64.apk'),
+          ],
+          renderer: 'skia',
+          abi: 'arm32',
+        ),
         'https://dl/arm32.apk',
       );
     });
@@ -132,8 +135,8 @@ void main() {
 
 | 产物 | 说明 |
 |------|------|
-| `shiyin-v3.0.2-impeller-arm64.apk` | Android 64 位 · 默认渲染 |
-| `shiyin-v3.0.2-skia-arm32.apk` | Android 32 位 · 老车机 |
+| `shiyin-v3.0.2-impeller-arm64.apk` | Android 64 位  默认渲染 |
+| `shiyin-v3.0.2-skia-arm32.apk` | Android 32 位  老车机 |
 ''';
       final stripped = stripReleaseDownloadSection(body);
       expect(stripped, contains('平板形态'));
@@ -279,8 +282,6 @@ void main() {
     });
 
     test('链接缺失且 title 是自由文本（非版本 tag）时不采用，跳过该条目', () {
-      // Release 标题是发版者自由填写的文本：含中文/空格的标题直接当 tag
-      // 会污染文件名与版本比较，必须跳过。
       const feed =
           '<feed><entry><title>v2.5.2 夏日版发布</title>'
           '<content type="html">x</content></entry>'
@@ -337,7 +338,6 @@ void main() {
     });
 
     test('历史脏 tag（版本号 + 构建号/尾随点号）可解析', () {
-      // 真实仓库里的历史 tag：v1.1.5(33)、v1.1.4.33.
       expect(parseStableVersionFromTag('v1.1.5(33)'), '1.1.5');
       expect(parseStableVersionFromTag('v1.1.4.33.'), '1.1.4.33');
       expect(parseStableVersionFromTag('v1.31'), '1.31');
@@ -358,14 +358,13 @@ void main() {
       expect(unescapeHtml('&lt;h2&gt;x&lt;/h2&gt;'), '<h2>x</h2>');
       expect(unescapeHtml('&quot;q&quot; &#39;&#65;&#x42;'), '"q" \'AB');
       expect(unescapeHtml('&nbsp;'), ' ');
-      // 未知实体原样保留
+
       expect(unescapeHtml('&unknown;'), '&unknown;');
     });
   });
 
   group('htmlReleaseBodyToMarkdown', () {
     test('标题/列表/加粗/行内码映射，悬空列表标记合并', () {
-      // 模拟 Atom content 反转义后的真实结构（li 内容被 p 包裹）。
       const html =
           '<h2>更新内容</h2>\n<h3>Added</h3>\n<ul>\n<li>\n<p>'
           '<strong>深色模式</strong>：支持<code>三态切换</code>。</p>\n</li>\n</ul>';
@@ -480,17 +479,15 @@ void main() {
 
     test('超时 / 限流 / 未知错误分别归类', () {
       expect(friendlyUpdateError('TimeoutException: 请求超时'), '检查更新超时，请稍后重试');
-      expect(
-        friendlyUpdateError('GitHub 接口限流（403）'),
-        '检查频繁触发 GitHub 限流，请稍后再试',
-      );
+      expect(friendlyUpdateError('GitHub 接口限流（403）'), '检查频繁触发 GitHub 限流，请稍后再试');
       expect(friendlyUpdateError('something weird'), '检查更新失败，请稍后重试');
     });
 
     test('超长原始错误不会原样进提示', () {
       final msg = friendlyUpdateError(
         'ClientException with SocketException: Connection reset by peer, '
-        'uri=https://api.github.com/repos/MiaoSL-1056/CoolQuackMusic/releases' * 3,
+                'uri=https://api.github.com/repos/MiaoSL-1056/CoolQuackMusic/releases' *
+            3,
       );
       expect(msg.length, lessThan(40));
       expect(msg, isNot(contains('uri=')));

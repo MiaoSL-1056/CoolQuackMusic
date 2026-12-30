@@ -26,13 +26,13 @@ class _FakeApiClient implements ApiClientInterface {
       'timelength': 100,
     };
   }
+
   @override
   Future<dynamic> post(
     String path, {
     Map<String, Object?> query = const {},
     Map<String, Object?>? body,
-  }) async =>
-      throw UnimplementedError();
+  }) async => throw UnimplementedError();
 
   @override
   void close() {}

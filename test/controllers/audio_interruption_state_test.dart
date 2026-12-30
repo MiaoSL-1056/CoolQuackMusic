@@ -9,11 +9,6 @@ import 'package:shiyin_music/models/music_models.dart';
 import 'package:shiyin_music/services/music_api.dart';
 import 'package:shiyin_music/services/music_audio_handler.dart';
 
-/// 打断 / 断连状态机的回归用例（上游 3.3.0 `56d0c9f` + `9426621` + `c7ba1e6`）。
-///
-/// 这里直接驱动 `handleInterruptionEvent` / `handleBecomingNoisy`：
-/// `AudioSession` 是私有构造的单例，单测无法伪造，而容易错的恰恰是
-/// 「要不要暂停、要不要恢复」这些决策；真实事件流只是把它们转接过来。
 class _FakeAudioPlayer extends Fake implements AudioPlayer {
   final _positionController = StreamController<Duration>.broadcast();
   final _playerStateController = StreamController<PlayerState>.broadcast();
@@ -21,8 +16,7 @@ class _FakeAudioPlayer extends Fake implements AudioPlayer {
       StreamController<ProcessingState>.broadcast();
   final _durationController = StreamController<Duration?>.broadcast();
   final _errorController = StreamController<PlayerException>.broadcast();
-  final _androidAudioSessionIdController =
-      StreamController<int?>.broadcast();
+  final _androidAudioSessionIdController = StreamController<int?>.broadcast();
 
   bool _playing = false;
 
@@ -120,8 +114,8 @@ class _RecordingAudioHandler extends Fake implements MusicAudioHandler {
     required Song song,
     required String url,
     required List<Song> queueSongs,
-    required int queueIndex,    Map<String, String>? headers,
-
+    required int queueIndex,
+    Map<String, String>? headers,
   }) async {}
 
   @override
@@ -150,16 +144,12 @@ class _RecordingAudioHandler extends Fake implements MusicAudioHandler {
 }
 
 class _MockMusicApi extends Fake implements MusicApi {
-  /// 非空时 `songUrl` 挂起，直到测试自己 complete（模拟弱网解析）。
   Completer<void>? gate;
 
-  /// 非空时 `personalFm` 挂起（模拟 FM 首批还在拉取）。
   Completer<void>? fmGate;
 
-  /// `songUrl` 对这些 hash 抛网络错误（模拟首次解析失败，验证重试路径）。
   final Set<String> failSongUrlHashes = <String>{};
 
-  /// `songUrl` 对这些 hash 返回空地址（模拟确定性无音源）。
   final Set<String> emptyUrlHashes = <String>{};
 
   @override
@@ -176,7 +166,10 @@ class _MockMusicApi extends Fake implements MusicApi {
     }
     final pending = gate;
     if (pending != null) await pending.future;
-    return PlayUrl(url: 'https://example.com/${song.hash}.mp3', hash: song.hash);
+    return PlayUrl(
+      url: 'https://example.com/${song.hash}.mp3',
+      hash: song.hash,
+    );
   }
 
   @override
@@ -219,16 +212,11 @@ void main() {
     controller = PlayerController(api, handler);
   });
 
-  /// 用例体内显式收尾：`_verifyInvariants` 早于 tearDown 执行，
-  /// 定时器（播后缓存的 15s 表、自动恢复的 500ms 表）必须在用例体内取消。
   void finish() {
     controller.dispose();
     fakeAudioPlayer.disposeStreams();
   }
 
-  /// 点播放/暂停并推进测试时钟：暂停路径的 `_fadeEngineTo` 有 6×25ms 的
-  /// Future.delayed 淡出，testWidgets 的 FakeAsync 只靠 await 不会推进
-  /// 定时器（会永久挂起），这里边 pump 边等它完成。
   Future<void> togglePlayAndSettle(WidgetTester tester) async {
     var done = false;
     final future = controller.togglePlay().whenComplete(() => done = true);
@@ -238,7 +226,6 @@ void main() {
     await future;
   }
 
-  /// 让 controller 进入「真的有歌在播」的状态。
   Future<void> startPlaying(WidgetTester tester) async {
     controller.queue = [_song(1), _song(2)];
     await controller.playSong(_song(1));
@@ -258,7 +245,6 @@ void main() {
       expect(handler.autoPaused, isTrue, reason: '这是流程暂停，不是用户意图');
       expect(controller.isPlaying, isFalse);
 
-      // 关键：断开之后的「打断结束」不得把声音放回扬声器。
       handler.playCallCount = 0;
       controller.handleInterruptionEvent(
         AudioInterruptionEvent(true, AudioInterruptionType.pause),
@@ -287,8 +273,6 @@ void main() {
     });
 
     testWidgets('私人 FM 启动拉取期间断开：拉取完成后不得外放起播', (tester) async {
-      // 弱网下 FM 首批可能拉几秒：期间拔耳机建立的保护，不得被拉取完成后
-      // 的起播以「用户意图」自居解掉（上游 3.3.0 `9426621` 的 FM 入口处理）。
       api.fmGate = Completer<void>();
       final started = controller.startPersonalFm();
       await tester.pump();
@@ -300,16 +284,11 @@ void main() {
       await started;
       await tester.pump();
 
-      expect(
-        handler.playCallCount,
-        0,
-        reason: '断连保护必须拦下拉取后才完成的起播，否则从扬声器外放',
-      );
+      expect(handler.playCallCount, 0, reason: '断连保护必须拦下拉取后才完成的起播，否则从扬声器外放');
       expect(controller.isPlaying, isFalse);
-      // 被保护拦下不是播放失败，不得弹错误态。
+
       expect(controller.errorMessage, isNull);
 
-      // 用户随后显式点播放仍能正常起播（保护出口不受影响）。
       await togglePlayAndSettle(tester);
       await tester.pump();
       expect(controller.isPlaying, isTrue, reason: '显式播放应解除保护正常起播');
@@ -334,44 +313,34 @@ void main() {
 
   group('自动跳过与重试的意图边界', () {
     testWidgets('断连保护期间自动跳过不得起播', (tester) async {
-      await startPlaying(tester); // 队列 [歌曲1, 歌曲2]，歌曲1 在播
+      await startPlaying(tester);
       handler.playCallCount = 0;
-      controller.handleBecomingNoisy(); // 断连保护 + 暂停
+      controller.handleBecomingNoisy();
       await tester.pump();
       expect(controller.isPlaying, isFalse);
 
-      // 自动路径（重试/网络恢复重播）取到一首确定性无音源的歌：失败后
-      // 自动跳过会推进队列。旧实现走 next()，会把断连保护当成用户点了
-      // 「下一首」解除掉；自动跳过必须只推进队列、不登记用户意图。
       api.emptyUrlHashes.add('hash_2');
       await controller.playSong(
         _song(2),
         queue: controller.queue,
         userInitiated: false,
       );
-      await tester.pump(const Duration(milliseconds: 10)); // 自动跳过零延迟触发
+      await tester.pump(const Duration(milliseconds: 10));
       await tester.pump(const Duration(milliseconds: 10));
 
-      expect(
-        handler.playCallCount,
-        0,
-        reason: '断连保护只能由用户显式播放解除，自动跳过不得起播',
-      );
+      expect(handler.playCallCount, 0, reason: '断连保护只能由用户显式播放解除，自动跳过不得起播');
       expect(controller.isPlaying, isFalse);
 
       finish();
     });
 
     testWidgets('普通起播的 2s 重试必须沿用入口代次', (tester) async {
-      // 普通入口（不传 expectedIntent）：首次解析失败 → 2s 后自动重试。
-      // 若重试重新取当前代次，等待期间「打断结束」推进的代次就白推了。
       handler.playCallCount = 0;
       api.failSongUrlHashes.add('hash_5');
       final pending = controller.playSong(_song(5));
       await tester.pump();
       expect(controller.errorMessage, '播放失败，正在重试...');
 
-      // 重试等待期间来电、挂断（默认不自动恢复 → 结束会推进代次）。
       controller.handleInterruptionEvent(
         AudioInterruptionEvent(true, AudioInterruptionType.pause),
       );
@@ -385,11 +354,7 @@ void main() {
       await pending;
       await tester.pump();
 
-      expect(
-        handler.playCallCount,
-        0,
-        reason: '重试必须沿用本次起播的入口代次，不能捡回起播权',
-      );
+      expect(handler.playCallCount, 0, reason: '重试必须沿用本次起播的入口代次，不能捡回起播权');
       expect(controller.isPlaying, isFalse);
       expect(controller.errorMessage, isNull);
 
@@ -399,8 +364,6 @@ void main() {
 
   group('私人 FM 启动拉取期间的意图', () {
     testWidgets('拉取期间用户暂停：完成后不得起播，队列预载且显式播放可续', (tester) async {
-      // 弱网下 FM 首批要在点按之后才拉回来：期间用户按了暂停，拉取完成
-      // 不能把「用户意图」捡回来自己起播。
       await startPlaying(tester);
       handler.playCallCount = 0;
       api.fmGate = Completer<void>();
@@ -408,7 +371,6 @@ void main() {
       await tester.pump();
       expect(controller.isLoadingPersonalFm, isTrue);
 
-      // 用户暂停：推进企图代次。
       await togglePlayAndSettle(tester);
       await tester.pump();
       expect(controller.isPlaying, isFalse);
@@ -418,14 +380,10 @@ void main() {
       await tester.pump();
 
       expect(success, isTrue, reason: '被状态机拦下不是加载失败');
-      expect(
-        handler.playCallCount,
-        0,
-        reason: '用户已经暂停，拉取完成不得自动起播',
-      );
+      expect(handler.playCallCount, 0, reason: '用户已经暂停，拉取完成不得自动起播');
       expect(controller.isPlaying, isFalse);
       expect(controller.errorMessage, isNull);
-      // 队列与音源仍装载：用户按播放能直接从这一首继续。
+
       expect(controller.currentSong?.hash, 'hash_9');
 
       await togglePlayAndSettle(tester);
@@ -443,9 +401,9 @@ void main() {
       final started = controller.startPersonalFm();
       await tester.pump();
 
-      await togglePlayAndSettle(tester); // 暂停
+      await togglePlayAndSettle(tester);
       await tester.pump();
-      // 恢复播放：比点按 FM 更晚的用户意图。
+
       await togglePlayAndSettle(tester);
       await tester.pump();
       expect(controller.isPlaying, isTrue);
@@ -474,7 +432,6 @@ void main() {
       final started = controller.startPersonalFm();
       await tester.pump();
 
-      // 打完电话：默认「打断结束不自动恢复」会撤销在途起播。
       controller.handleInterruptionEvent(
         AudioInterruptionEvent(true, AudioInterruptionType.pause),
       );
@@ -488,11 +445,7 @@ void main() {
       await started;
       await tester.pump();
 
-      expect(
-        handler.playCallCount,
-        0,
-        reason: '打断结束已撤销在途起播，拉取完成不得自己开始',
-      );
+      expect(handler.playCallCount, 0, reason: '打断结束已撤销在途起播，拉取完成不得自己开始');
       expect(controller.isPlaying, isFalse);
       expect(controller.errorMessage, isNull);
 
@@ -500,13 +453,11 @@ void main() {
     });
 
     testWidgets('自动重试不得绕过错期的企图代次', (tester) async {
-      // 首次解析失败 → 2s 后 playSong 自动重试。重试若重新取当前代次，
-      // 就会绕过入口登记（私人 FM 拉取期间暂停/断连正是这条路径）。
       handler.playCallCount = 0;
       api.failSongUrlHashes.add('hash_5');
       final pending = controller.playSong(
         _song(5),
-        // 比任何真实代次都早、必然过期：模拟入口登记后已被推进。
+
         expectedIntent: -1,
         userInitiated: false,
       );
@@ -518,17 +469,12 @@ void main() {
         reason: '前置：首次解析失败并进入 2s 自动重试',
       );
 
-      // 让重试的解析成功：重试若丢掉入口代次就会起播。
       api.failSongUrlHashes.clear();
       await tester.pump(const Duration(seconds: 2));
       await pending;
       await tester.pump();
 
-      expect(
-        handler.playCallCount,
-        0,
-        reason: '自动重试必须沿用入口代次，不能捡回起播权',
-      );
+      expect(handler.playCallCount, 0, reason: '自动重试必须沿用入口代次，不能捡回起播权');
       expect(controller.isPlaying, isFalse);
       expect(controller.errorMessage, isNull);
 
@@ -563,7 +509,6 @@ void main() {
       await startPlaying(tester);
       await controller.setAutoResumeAfterInterruption(true);
 
-      // 用户自己暂停。
       await togglePlayAndSettle(tester);
       await tester.pump();
       expect(controller.isPlaying, isFalse);
@@ -577,11 +522,7 @@ void main() {
       );
       await tester.pump(const Duration(seconds: 1));
 
-      expect(
-        handler.playCallCount,
-        0,
-        reason: '打断前本来就没播，结束后不得自动开始播',
-      );
+      expect(handler.playCallCount, 0, reason: '打断前本来就没播，结束后不得自动开始播');
       expect(controller.isPlaying, isFalse);
 
       finish();
@@ -591,27 +532,20 @@ void main() {
       controller.queue = [_song(1)];
       api.gate = Completer<void>();
 
-      // 地址解析挂起中发起播放。
       final pending = controller.playSong(_song(1));
       await tester.pump();
 
-      // 解析还没回来时来电。
       controller.handleInterruptionEvent(
         AudioInterruptionEvent(true, AudioInterruptionType.pause),
       );
       await tester.pump();
       handler.playCallCount = 0;
 
-      // 解析完成：这次起播已经没有授权。
       api.gate!.complete();
       await pending;
       await tester.pump();
 
-      expect(
-        handler.playCallCount,
-        0,
-        reason: '打断期间完成的在途请求不能自己把声音放出来',
-      );
+      expect(handler.playCallCount, 0, reason: '打断期间完成的在途请求不能自己把声音放出来');
       expect(controller.isPlaying, isFalse);
 
       finish();
@@ -625,7 +559,7 @@ void main() {
       controller.handleInterruptionEvent(
         AudioInterruptionEvent(true, AudioInterruptionType.pause),
       );
-      // 阻止打断模式下我们不主动暂停，但系统仍会把引擎停掉：这里模拟那一下。
+
       fakeAudioPlayer.emitPlaying(false);
       await tester.pump(const Duration(milliseconds: 400));
 
@@ -637,7 +571,6 @@ void main() {
     testWidgets('打断结束事件漏发时，用户显式播放仍能出声（闩锁自愈）', (tester) async {
       await startPlaying(tester);
 
-      // 只收到 begin，永远收不到 end（部分 ROM / 通话被打断的路径会漏发）。
       controller.handleInterruptionEvent(
         AudioInterruptionEvent(true, AudioInterruptionType.pause),
       );
@@ -684,7 +617,7 @@ void main() {
         reloadCurrent: true,
       );
       await tester.pump();
-      // 重载还在解析时拔耳机/蓝牙断开。
+
       controller.handleBecomingNoisy();
       await tester.pump();
       handler.playCallCount = 0;
@@ -733,7 +666,10 @@ void main() {
     testWidgets('设置值会持久化', (tester) async {
       await controller.setAutoPauseOnDeviceDisconnect(false);
       final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getBool('settings.auto_pause_on_device_disconnect'), isFalse);
+      expect(
+        prefs.getBool('settings.auto_pause_on_device_disconnect'),
+        isFalse,
+      );
       finish();
     });
   });

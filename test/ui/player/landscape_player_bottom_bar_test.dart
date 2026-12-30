@@ -81,10 +81,10 @@ class _FakePlayerController extends ChangeNotifier implements PlayerController {
   DownloadController? downloadController;
 
   @override
-  final ValueNotifier<Duration> positionListenable =
-      ValueNotifier<Duration>(Duration.zero);
+  final ValueNotifier<Duration> positionListenable = ValueNotifier<Duration>(
+    Duration.zero,
+  );
 
-  // 歌词进度偏移（PlayerController 接口）：测试默认零偏移。
   @override
   Duration get lyricPosition => smoothPosition;
 
@@ -165,13 +165,12 @@ void main() {
 
       expect(find.byType(DesktopPlayerBar), findsOneWidget);
       expect(find.byTooltip('收起播放页'), findsOneWidget);
-      // 收起键在曲目信息左侧（QQ 音乐 PC 正在播放页的最左位）
+
       expect(
         tester.getTopLeft(find.byTooltip('收起播放页')).dx,
         lessThan(tester.getTopLeft(find.byType(DesktopPlayerBar)).dx + 60),
       );
 
-      // 底栏落在内容区下方：其顶边在歌词/封面区域之下
       final barRect = tester.getRect(find.byType(DesktopPlayerBar));
       expect(barRect.bottom, closeTo(800, 1));
       expect(barRect.height, 80);
@@ -182,7 +181,7 @@ void main() {
 
       expect(find.byType(Progress), findsNothing);
       expect(find.byType(Controls), findsNothing);
-      // 但控制能力没丢：底栏里播放模式/上一首/下一首/队列都在
+
       expect(find.byTooltip('列表循环（点击切换）'), findsOneWidget);
       expect(find.byTooltip('上一首'), findsOneWidget);
       expect(find.byTooltip('下一首'), findsOneWidget);
@@ -200,7 +199,6 @@ void main() {
     testWidgets('桌面形态：点底栏不再叠第二层播放页（不触发任何 push）', (tester) async {
       await pumpContent(tester, desktop: true);
 
-      // openPlayerPageEnabled=false：点空白处应无任何导航/异常
       await tester.tapAt(const Offset(4, 760));
       await tester.pump();
       expect(find.byType(DesktopPlayerBar), findsOneWidget);

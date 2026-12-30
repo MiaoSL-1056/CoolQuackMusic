@@ -6,14 +6,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../adapter/audio_source_adapter.dart';
 import '../models.dart';
 
-/// 花濑音乐（music.api.hoilai.cn）内置源。
-///
-/// 纯 Dart 实现，不依赖脚本引擎：
-/// - 搜索：`GET /search?keywords=`
-/// - 播放：`GET /song/url?hash=`
-///
-/// 该服务的播放接口对部分出口 IP 会返回「本次请求需要验证」
-/// （errcode 20028，酷狗风控），此时给出明确提示。
 class HoilaiSource implements AudioSourceAdapter {
   HoilaiSource({HttpClient? client}) : _client = client ?? HttpClient();
 
@@ -27,8 +19,6 @@ class HoilaiSource implements AudioSourceAdapter {
 
   SourceHealth _health = SourceHealth.unknown;
 
-  /// 花濑音乐的访问凭证：登录后由 `/login/qr/check` 与 `/login/token` 给出。
-  /// 取播放地址必须带这两个头，否则返回「本次请求需要验证」。
   static String token = '';
   static String t1 = '';
   static String sessionId = '';
@@ -40,13 +30,12 @@ class HoilaiSource implements AudioSourceAdapter {
   static Future<void> loadAuth() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      // 优先用花濑自己的登录态；没有则复用 KGGM 已登录的酷狗凭证
-      // （两者都是酷狗 token / t1），用户无需再扫码。
-      token = prefs.getString(_tokenKey) ??
-          prefs.getString('shiyin_token') ??
-          '';
+
+      token =
+          prefs.getString(_tokenKey) ?? prefs.getString('shiyin_token') ?? '';
       t1 = prefs.getString(_t1Key) ?? prefs.getString('shiyin_t1') ?? '';
-      sessionId = prefs.getString(_sessionKey) ??
+      sessionId =
+          prefs.getString(_sessionKey) ??
           prefs.getString('shiyin_session_id') ??
           '';
     } catch (_) {}
@@ -117,7 +106,6 @@ class HoilaiSource implements AudioSourceAdapter {
     }
   }
 
-  /// 搜索返回的 `FileName` 形如「歌手 - 歌名」，优先用 `OriSongName`。
   static String _songName(Map e) {
     final ori = (e['OriSongName'] ?? '').toString().trim();
     if (ori.isNotEmpty) return ori;
@@ -132,27 +120,29 @@ class HoilaiSource implements AudioSourceAdapter {
       '/search?keywords=${Uri.encodeQueryComponent(keyword)}',
     );
     if (data is! List) return const [];
-    return data.whereType<Map>().map((e) {
-      return SongResult(
-        id: (e['FileHash'] ?? '').toString(),
-        name: _songName(e),
-        artist: (e['SingerName'] ?? '').toString(),
-        album: (e['AlbumName'] ?? '').toString(),
-        sourceId: sourceId,
-        coverUrl: (e['Image'] ?? e['AlbumImage'] ?? '')
-            .toString()
-            .replaceFirst('http://', 'https://'),
-        duration: _duration(e['Duration']),
-        raw: e,
-      );
-    }).where((s) => s.id.isNotEmpty).toList();
+    return data
+        .whereType<Map>()
+        .map((e) {
+          return SongResult(
+            id: (e['FileHash'] ?? '').toString(),
+            name: _songName(e),
+            artist: (e['SingerName'] ?? '').toString(),
+            album: (e['AlbumName'] ?? '').toString(),
+            sourceId: sourceId,
+            coverUrl: (e['Image'] ?? e['AlbumImage'] ?? '')
+                .toString()
+                .replaceFirst('http://', 'https://'),
+            duration: _duration(e['Duration']),
+            raw: e,
+          );
+        })
+        .where((s) => s.id.isNotEmpty)
+        .toList();
   }
 
   static Duration? _duration(Object? raw) {
     final seconds = int.tryParse('${raw ?? ''}');
-    return seconds == null || seconds <= 0
-        ? null
-        : Duration(seconds: seconds);
+    return seconds == null || seconds <= 0 ? null : Duration(seconds: seconds);
   }
 
   @override
@@ -176,14 +166,12 @@ class HoilaiSource implements AudioSourceAdapter {
   @override
   Future<String?> lyric(SongResult song) async => null;
 
-  /// 申请二维码（返回 `qrcode` key 与 `qrcode_img` data URI）。
   Future<Map<String, dynamic>> requestQr() async {
     final data = await _getJson('/login/qr/key');
     if (data is Map<String, dynamic>) return data;
     throw SourceException(sourceId, '二维码获取失败');
   }
 
-  /// 轮询扫码状态。返回 `status` / `token` / `nickname` 等。
   Future<Map<String, dynamic>> checkQr(String key) async {
     final data = await _getJson(
       '/login/qr/check?key=${Uri.encodeComponent(key)}',
@@ -192,7 +180,6 @@ class HoilaiSource implements AudioSourceAdapter {
     throw SourceException(sourceId, '扫码状态查询失败');
   }
 
-  /// 扫码成功后调用：刷新拿到 `t1`（部分接口需要）。
   Future<Map<String, dynamic>> refreshToken() async {
     final req = await _client
         .postUrl(Uri.parse('$base/login/token'))

@@ -5,13 +5,7 @@ import '../form_factor.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
 import '../cool/cool_sheet.dart';
-/// 「歌词样式」弹层：字重 / 对齐 / 行距（issue #42）。
-///
-/// 车机用户反馈歌词只能吃死样式——字太粗、行距改不了、想居中也不行。三项
-/// 做成互斥预设：点选只改本地值，点「完成」才把整份外观随 pop 返回，避免
-/// 拖动/连点时把播放页歌词重排好几遍。
-///
-/// 移动端/车机走底部弹层，PC 走居中对话框（与「歌词动效」选择弹层同款）。
+
 Future<LyricAppearance?> showLyricStyleSheet({
   required BuildContext context,
   required LyricAppearance selected,
@@ -104,9 +98,6 @@ class _LyricStyleFormState extends State<_LyricStyleForm> {
           ],
         ),
         Text(
-          // 灵动样式走 Apple 歌词渲染器，字重/行距/对齐由它自己那套动效参数
-          // 决定（LyricPreferences，本 App 未开放入口）；这里写清边界，
-          // 免得用户切到灵动后以为设置失效。
           '播放页歌词的字重、对齐与行距；标准/景深样式下车机分栏与手机歌词页生效，'
           '灵动样式沿用其动效参数',
           style: Theme.of(
@@ -125,7 +116,7 @@ class _LyricStyleFormState extends State<_LyricStyleForm> {
         const SizedBox(height: 16),
         _StyleOptionRow<LyricTextAlignment>(
           title: '对齐',
-          // PC 分栏歌词的准星线与时间胶囊锚在左侧，只随字重/行距，不跟随对齐。
+
           hint: isDesktopFormFactor ? 'PC 分栏歌词固定左对齐' : null,
           values: LyricTextAlignment.values,
           selected: _value.alignment,
@@ -155,7 +146,6 @@ class _LyricStyleFormState extends State<_LyricStyleForm> {
   }
 }
 
-/// 一行互斥预设（标题 + 若干等宽选项）。
 class _StyleOptionRow<T> extends StatelessWidget {
   const _StyleOptionRow({
     required this.title,

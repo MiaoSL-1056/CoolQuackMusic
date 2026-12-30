@@ -9,10 +9,6 @@ import '../pages/keyboard_shortcuts_page.dart';
 import '../widgets/toast.dart';
 import 'settings_widgets.dart';
 
-/// 设置页「桌面」分节（仅桌面形态：托盘关闭行为 + 开机自启 + 窗口重置）。
-///
-/// 「下载位置」已移到所有平台共用的「存储与下载」分节
-/// （`storage_settings_section.dart`），Android 同样可以改下载目录。
 class DesktopSettingsSection extends StatelessWidget {
   const DesktopSettingsSection({super.key});
 
@@ -49,19 +45,13 @@ class DesktopSettingsSection extends StatelessWidget {
             ),
           ],
         ),
-        // 与下一节（缓存）的间距：放在门控内，
-        // 避免移动端桌面块被跳过时间距 20→40 翻倍。
+
         const SizedBox(height: 20),
       ],
     );
   }
 }
 
-/// "关闭时最小化到托盘"开关（桌面形态专属）。
-///
-/// settings_page 整页为 StatelessWidget，为避免整页改造，
-/// 该开关独立成小组件，自行读写 prefs 键
-/// [DesktopWindow.kCloseToTrayPrefKey]（默认 true）。
 class CloseToTraySwitch extends StatefulWidget {
   const CloseToTraySwitch({super.key});
 
@@ -70,7 +60,6 @@ class CloseToTraySwitch extends StatefulWidget {
 }
 
 class _CloseToTraySwitchState extends State<CloseToTraySwitch> {
-  /// 默认开启，与关闭行为默认值一致，prefs 读取完成后覆盖。
   bool _closeToTray = true;
 
   @override
@@ -105,12 +94,6 @@ class _CloseToTraySwitchState extends State<CloseToTraySwitch> {
   }
 }
 
-/// "开机自启"开关（桌面形态专属）。
-///
-/// 与 [CloseToTraySwitch] 同模式：独立小组件避免整页改 Stateful。
-/// 切换即 register/unregister（[autoStartManager]，可注入测试 fake）；
-/// 失败或注册表实际状态与预期不符时回滚 UI 并提示，
-/// 保证开关始终反映 OS 真实状态。
 class AutoStartSwitch extends StatefulWidget {
   const AutoStartSwitch({super.key});
 
@@ -119,7 +102,6 @@ class AutoStartSwitch extends StatefulWidget {
 }
 
 class _AutoStartSwitchState extends State<AutoStartSwitch> {
-  /// 默认关；OS 实际状态读取完成后覆盖。
   bool _enabled = false;
 
   @override
@@ -133,17 +115,14 @@ class _AutoStartSwitchState extends State<AutoStartSwitch> {
       final enabled = await autoStartManager.isEnabled();
       if (!mounted) return;
       setState(() => _enabled = enabled);
-    } on Exception {
-      // 读取失败保持默认关（与开关初值一致），不影响页面其余功能。
-    }
+    } on Exception {}
   }
 
   Future<void> _onChanged(bool value) async {
-    // 乐观更新：立即反馈点击。
     setState(() => _enabled = value);
     try {
       await autoStartManager.setEnabled(value);
-      // 以 OS 实际状态为准（如注册表写入被组策略拦截时 enable 静默失败）。
+
       final actual = await autoStartManager.isEnabled();
       if (!mounted) return;
       if (actual != value) {

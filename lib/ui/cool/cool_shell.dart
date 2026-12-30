@@ -26,14 +26,6 @@ import 'cool_guest_page.dart';
 import 'cool_library_page.dart';
 import 'cool_widgets.dart';
 
-/// CoolQuack 壳层。
-///
-/// - 默认开屏：极简「收藏」页（可切到「下载」）；
-/// - 顶部：悬浮玻璃胶囊（菜单 / 标题 / 搜索）；
-/// - 底部：悬浮玻璃迷你播放器；
-/// - 侧边栏：主页 / 我的 / 推荐（上）+ 设置 / 关于（下）；
-///   左边缘右滑只轻量露出（peek），继续拖或点击展开；
-///   展开时页面被整体右推，页面左边缘紧贴侧边栏右边缘，不改暗。
 class CoolShell extends StatefulWidget {
   const CoolShell({
     super.key,
@@ -58,29 +50,26 @@ class CoolShell extends StatefulWidget {
   final LocalMusicController localMusic;
   final StartupPage startupPage;
 
-  /// 免登录进入：根内容换成游客本地页/游客首页，收藏/我的/推荐页面与入口都不构建。
   final bool guestMode;
 
-  /// 游客页点「登录」时由 main 退出免登录态、显示登录页。
   final VoidCallback? onRequestLogin;
 
   @override
   State<CoolShell> createState() => _CoolShellState();
 }
 
-class _CoolShellState extends State<CoolShell>
-    with SingleTickerProviderStateMixin {
-  /// 0 = 主页（收藏），1 = 我的，2 = 推荐。
+class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
   late int _tab = widget.startupPage.coolTab;
   late bool _homeDownloads = widget.startupPage.coolDownload;
   bool _homeLocal = false;
-  // 免登录默认进入本地音乐，而不是游客首页。
+
   bool _guestShowLocal = true;
   final GlobalKey<CoolCollectionPageState> _collectionKey =
       GlobalKey<CoolCollectionPageState>();
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
-  late final _CoolNavigatorObserver _routeObserver =
-      _CoolNavigatorObserver(_onNestedRouteDepthChanged);
+  late final _CoolNavigatorObserver _routeObserver = _CoolNavigatorObserver(
+    _onNestedRouteDepthChanged,
+  );
   int _nestedRouteDepth = 1;
   final ValueNotifier<int> _rootRevision = ValueNotifier(0);
   final GlobalKey _miniOriginKey = GlobalKey();
@@ -89,11 +78,22 @@ class _CoolShellState extends State<CoolShell>
 
   static const double _sideW = 182;
 
-  /// 侧边栏进度：0 关闭，~0.085 轻量露出（peek），1 展开。
   late final AnimationController _side = AnimationController.unbounded(
     vsync: this,
     value: 0,
   );
+
+  late final AnimationController _tabSwitch = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 240),
+    value: 1,
+  );
+
+  void _playTabSwitch() {
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
+    _tabSwitch.forward(from: 0);
+  }
+
   double _dragStartValue = 0;
   double _dragAccum = 0;
   bool _overscrollOpenGuard = false;
@@ -136,17 +136,17 @@ class _CoolShellState extends State<CoolShell>
     if (_dragStartValue > .01 && leftSwipe) {
       _animateSide(0);
     } else if (rightSwipe && v > .15) {
-        _animateSide(1, bouncy: true);
+      AppHaptics.lightImpact(HapticCategory.navigation);
+      _animateSide(1, bouncy: true);
     } else if (v > .45) {
+      AppHaptics.lightImpact(HapticCategory.navigation);
       _animateSide(1, bouncy: true);
     } else {
-      // 不展开就完全收回，停在 peek 会露出半条边卡住。
       _animateSide(0);
     }
     _dragAccum = 0;
   }
 
-  /// 侧栏露出时，透明区域接收轻点关闭和左右拖动；不添加变暗遮罩。
   Widget _closeLayer() {
     return AnimatedBuilder(
       animation: _side,
@@ -168,9 +168,10 @@ class _CoolShellState extends State<CoolShell>
 
   void _goTab(int t) {
     _navigatorKey.currentState?.popUntil((route) => route.isFirst);
+    _playTabSwitch();
     setState(() {
       _tab = t;
-      // 点侧栏「收藏」回到收藏列表；启动页为「下载」时也能切回来。
+
       if (t == 0) {
         _homeDownloads = false;
         _homeLocal = false;
@@ -224,12 +225,12 @@ class _CoolShellState extends State<CoolShell>
   @override
   void dispose() {
     _side.dispose();
+    _tabSwitch.dispose();
     _miniLift.dispose();
     _rootRevision.dispose();
     super.dispose();
   }
 
-  /// 底部胶囊在屏幕上的静止矩形，用于播放页整框展开/收回动画的起点。
   Rect? _miniOrigin() {
     final box = _miniOriginKey.currentContext?.findRenderObject();
     if (box is! RenderBox || !box.hasSize) return null;
@@ -251,15 +252,16 @@ class _CoolShellState extends State<CoolShell>
   }
 
   void _onMiniDragUpdate(DragUpdateDetails details) {
-    // 阻尼跟手：手指移动幅度打折，避免胶囊一滑就飞太远。
-    final next = (_miniLift.value - (details.primaryDelta ?? 0) * .35)
-        .clamp(0.0, 36.0);
+    final next = (_miniLift.value - (details.primaryDelta ?? 0) * .35).clamp(
+      0.0,
+      36.0,
+    );
     _miniLift.value = next;
   }
 
   void _onMiniDragEnd(DragEndDetails details) {
     final velocity = details.primaryVelocity ?? 0;
-    // 只有快速上划才进入播放页；慢速上划/下滑只做回弹。
+
     final shouldOpen = velocity < -650;
     _miniDragging = false;
     if (shouldOpen) {
@@ -267,19 +269,18 @@ class _CoolShellState extends State<CoolShell>
       _openPlayerFromMini();
       return;
     }
-    // 向下滑动/下滑松手：不做弹动，直接归位。
+
     if (velocity >= 0) {
       _miniLift.value = 0;
       return;
     }
-    // 慢速上滑松手：轻微回弹一下再归位。
+
     _miniLift.value = 0;
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // 透明以露出全局 CQ 底色，供标题栏/侧栏/胶囊的玻璃折射。
       backgroundColor: Colors.transparent,
       body: Stack(
         children: [
@@ -307,9 +308,6 @@ class _CoolShellState extends State<CoolShell>
     return _homeDownloads ? '下载' : '收藏';
   }
 
-  /// 内容优先：横向歌单/推荐卡先滚动；到达左边缘后继续右滑（Overscroll）
-  /// 才打开侧栏，避免横向列表被拖偏一半又划出侧栏。竖向页面仍由外层
-  /// GestureDetector 正常打开。
   bool _onEdgeScroll(ScrollNotification notification) {
     final metrics = notification.metrics;
     if (metrics.axis != Axis.horizontal) return false;
@@ -355,8 +353,6 @@ class _CoolShellState extends State<CoolShell>
     final topInset = MediaQuery.paddingOf(context).top;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     return Stack(
-      // 内容、标题栏、迷你播放器和定位按钮全部是 Positioned；没有
-      // 非定位子项时 Stack 在松约束下会收缩为 0，必须显式铺满。
       fit: StackFit.expand,
       children: [
         Positioned.fill(
@@ -375,7 +371,7 @@ class _CoolShellState extends State<CoolShell>
             ),
           ),
         ),
-        // 标题栏只在 CQ 根页显示；二级页面保留自己的标题栏。
+
         if (_nestedRouteDepth <= 1)
           Positioned(
             key: const ValueKey('cq-top-bar'),
@@ -384,7 +380,7 @@ class _CoolShellState extends State<CoolShell>
             right: 12,
             child: _topBar(context),
           ),
-        // 全局播放控制框由壳层常驻，不跟着二级页面重建/消失。
+
         Positioned(
           key: const ValueKey('cq-mini-player'),
           left: 12,
@@ -392,7 +388,7 @@ class _CoolShellState extends State<CoolShell>
           bottom: 12 + bottomInset,
           child: RepaintBoundary(child: _miniPlayer(context)),
         ),
-        // 根主页的定位按钮：与长播放框右缘对齐。
+
         if (!widget.guestMode && _nestedRouteDepth <= 1)
           AnimatedBuilder(
             key: const ValueKey('cq-locate'),
@@ -408,8 +404,9 @@ class _CoolShellState extends State<CoolShell>
                   size: 40,
                   onPressed: () {
                     if (_tab != 0 || _homeDownloads || _homeLocal) {
-                      _navigatorKey.currentState
-                          ?.popUntil((route) => route.isFirst);
+                      _navigatorKey.currentState?.popUntil(
+                        (route) => route.isFirst,
+                      );
                       setState(() {
                         _tab = 0;
                         _homeDownloads = false;
@@ -453,52 +450,65 @@ class _CoolShellState extends State<CoolShell>
             onRequestLogin: widget.onRequestLogin,
           );
         }
-        return IndexedStack(
-          index: _tab,
-          children: [
-            _homeLocal
-                ? CoolLocalSongsPage(
-                    player: widget.player,
-                    auth: widget.auth,
-                    localMusic: widget.localMusic,
-                    topPadding: pagePad.toDouble(),
-                  )
-                : _homeDownloads
-                ? CoolDownloadsPage(
-                    auth: widget.auth,
-                    player: widget.player,
-                    downloads: widget.downloads,
-                    topPadding: pagePad.toDouble(),
-                  )
-                : CoolCollectionPage(
-                    key: _collectionKey,
-                    api: widget.api,
-                    auth: widget.auth,
-                    player: widget.player,
-                    topPadding: pagePad.toDouble(),
-                  ),
-            CoolLibraryPage(
-              api: widget.api,
-              auth: widget.auth,
-              player: widget.player,
-              downloads: widget.downloads,
-              localMusic: widget.localMusic,
-              topPadding: pagePad.toDouble(),
-            ),
-            HomePage(
-              key: const ValueKey('cool-md3-recommend-home'),
-              api: widget.api,
-              auth: widget.auth,
-              player: widget.player,
-              cache: widget.cache,
-              theme: widget.theme,
-              downloads: widget.downloads,
-              localMusic: widget.localMusic,
-              sectionIndex: 1,
-              fixedHeaderInShell: true,
-              flatCq: true,
-            ),
-          ],
+        return AnimatedBuilder(
+          animation: _tabSwitch,
+          child: IndexedStack(
+            index: _tab,
+            children: [
+              _homeLocal
+                  ? CoolLocalSongsPage(
+                      player: widget.player,
+                      auth: widget.auth,
+                      localMusic: widget.localMusic,
+                      topPadding: pagePad.toDouble(),
+                    )
+                  : _homeDownloads
+                  ? CoolDownloadsPage(
+                      auth: widget.auth,
+                      player: widget.player,
+                      downloads: widget.downloads,
+                      topPadding: pagePad.toDouble(),
+                    )
+                  : CoolCollectionPage(
+                      key: _collectionKey,
+                      api: widget.api,
+                      auth: widget.auth,
+                      player: widget.player,
+                      topPadding: pagePad.toDouble(),
+                    ),
+              CoolLibraryPage(
+                api: widget.api,
+                auth: widget.auth,
+                player: widget.player,
+                downloads: widget.downloads,
+                localMusic: widget.localMusic,
+                topPadding: pagePad.toDouble(),
+              ),
+              HomePage(
+                key: const ValueKey('cool-md3-recommend-home'),
+                api: widget.api,
+                auth: widget.auth,
+                player: widget.player,
+                cache: widget.cache,
+                theme: widget.theme,
+                downloads: widget.downloads,
+                localMusic: widget.localMusic,
+                sectionIndex: 1,
+                fixedHeaderInShell: true,
+                flatCq: true,
+              ),
+            ],
+          ),
+          builder: (context, child) {
+            final t = Curves.easeOutCubic.transform(_tabSwitch.value);
+            return Opacity(
+              opacity: 0.55 + 0.45 * t,
+              child: Transform.translate(
+                offset: Offset(0, (1 - t) * 10),
+                child: child,
+              ),
+            );
+          },
         );
       },
     );
@@ -530,21 +540,18 @@ class _CoolShellState extends State<CoolShell>
             ),
           ),
           GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () {
-                            _openSearch();
-              },
-              child: SizedBox(
-                width: 46,
-                height: 46,
-                child: Center(
-                  child: _CqSearchGlyph(
-                    size: 25,
-                    color: scheme.onSurface,
-                  ),
-                ),
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              _openSearch();
+            },
+            child: SizedBox(
+              width: 46,
+              height: 46,
+              child: Center(
+                child: _CqSearchGlyph(size: 25, color: scheme.onSurface),
               ),
             ),
+          ),
         ],
       ),
     );
@@ -575,15 +582,20 @@ class _CoolShellState extends State<CoolShell>
                     Hero(
                       tag: kPlayerCoverHeroTag,
                       flightShuttleBuilder:
-                          (flightContext, animation, direction, fromContext, toContext) =>
-                              buildPlayerCoverFlightShuttle(
-                                flightContext,
-                                animation,
-                                direction,
-                                fromContext,
-                                toContext,
-                                song.coverUrl,
-                              ),
+                          (
+                            flightContext,
+                            animation,
+                            direction,
+                            fromContext,
+                            toContext,
+                          ) => buildPlayerCoverFlightShuttle(
+                            flightContext,
+                            animation,
+                            direction,
+                            fromContext,
+                            toContext,
+                            song.coverUrl,
+                          ),
                       child: ClipPath(
                         clipper: ShapeBorderClipper(
                           shape: const CircleBorder(),
@@ -651,7 +663,7 @@ class _CoolShellState extends State<CoolShell>
           );
           return ValueListenableBuilder<double>(
             valueListenable: _miniLift,
-            // 拖动/回弹只改位移，玻璃面板（child 缓存）不重建，动画更顺滑。
+
             child: panel,
             builder: (context, lift, child) => AnimatedContainer(
               duration: _miniDragging
@@ -687,7 +699,7 @@ class _CoolShellState extends State<CoolShell>
         child: SizedBox(
           width: _sideW,
           height: double.infinity,
-          // 侧栏与正常界面同底色，不做单独的玻璃板/边框。
+
           child: Container(
             color: Colors.transparent,
             child: SafeArea(
@@ -714,21 +726,23 @@ class _CoolShellState extends State<CoolShell>
                           Transform.translate(
                             offset: const Offset(8, 0),
                             child: CoolGlassIconButton(
-                            semanticLabel: '切换深浅色',
-                            icon: Theme.of(context).brightness == Brightness.dark
-                                ? Icons.light_mode_rounded
-                                : Icons.dark_mode_rounded,
-                            onPressed: () {
-                              final dark =
+                              semanticLabel: '切换深浅色',
+                              icon:
                                   Theme.of(context).brightness ==
-                                  Brightness.dark;
-                              widget.theme.setThemeMode(
-                                dark ? ThemeMode.light : ThemeMode.dark,
-                              );
-                              if (mounted) setState(() {});
-                            },
-                            size: 38,
-                          ),
+                                      Brightness.dark
+                                  ? Icons.light_mode_rounded
+                                  : Icons.dark_mode_rounded,
+                              onPressed: () {
+                                final dark =
+                                    Theme.of(context).brightness ==
+                                    Brightness.dark;
+                                widget.theme.setThemeMode(
+                                  dark ? ThemeMode.light : ThemeMode.dark,
+                                );
+                                if (mounted) setState(() {});
+                              },
+                              size: 38,
+                            ),
                           ),
                         ],
                       ),
@@ -739,8 +753,9 @@ class _CoolShellState extends State<CoolShell>
                         label: '本地',
                         selected: _guestShowLocal,
                         onTap: () {
-                          _navigatorKey.currentState
-                              ?.popUntil((route) => route.isFirst);
+                          _navigatorKey.currentState?.popUntil(
+                            (route) => route.isFirst,
+                          );
                           setState(() => _guestShowLocal = true);
                           _rootRevision.value++;
                           _closeSidebar();
@@ -752,8 +767,9 @@ class _CoolShellState extends State<CoolShell>
                         label: '首页',
                         selected: !_guestShowLocal,
                         onTap: () {
-                          _navigatorKey.currentState
-                              ?.popUntil((route) => route.isFirst);
+                          _navigatorKey.currentState?.popUntil(
+                            (route) => route.isFirst,
+                          );
                           setState(() => _guestShowLocal = false);
                           _rootRevision.value++;
                           _closeSidebar();
@@ -772,8 +788,9 @@ class _CoolShellState extends State<CoolShell>
                         label: '本地',
                         selected: _tab == 0 && _homeLocal,
                         onTap: () {
-                          _navigatorKey.currentState
-                              ?.popUntil((route) => route.isFirst);
+                          _navigatorKey.currentState?.popUntil(
+                            (route) => route.isFirst,
+                          );
                           setState(() {
                             _tab = 0;
                             _homeDownloads = false;
@@ -893,7 +910,6 @@ class _CoolShellState extends State<CoolShell>
   }
 }
 
-/// CQ 标题栏放大镜：圆环与手柄统一 2.2px 笔画，避免 Material 图标粗细不一。
 class _CoolNavigatorObserver extends NavigatorObserver {
   _CoolNavigatorObserver(this.onDepthChanged);
 
@@ -904,8 +920,6 @@ class _CoolNavigatorObserver extends NavigatorObserver {
 
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
-    // 初始路由 previousRoute 为空，仍视为根页（depth=1）；后续页每推一层
-    // +1，避免依赖初始 didPush 是否上报导致顶栏显隐错位。
     _depth = previousRoute == null ? 1 : (_depth + 1).clamp(1, 1000);
     _emit();
   }
@@ -964,7 +978,11 @@ class _CqSearchPainter extends CustomPainter {
     final center = Offset(size.width * 0.425, size.height * 0.425);
     canvas.drawCircle(center, radius, paint);
     final start = center + Offset(radius * .70, radius * .70);
-    canvas.drawLine(start, Offset(size.width * .865, size.height * .865), paint);
+    canvas.drawLine(
+      start,
+      Offset(size.width * .865, size.height * .865),
+      paint,
+    );
   }
 
   @override

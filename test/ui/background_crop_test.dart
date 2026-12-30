@@ -4,13 +4,6 @@ import 'dart:ui';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/ui/background_crop.dart';
 
-/// 背景图裁剪几何的纯函数单测。
-///
-/// 锁死三件事：
-/// 1. 源矩形宽高比恒等于视口宽高比 —— 渲染时 `drawImageRect` 是纯等比缩放，
-///    这是「背景永不变形」的数学保证；
-/// 2. 源矩形永远落在原图内 —— 不会画出透明/黑边；
-/// 3. 平移/缩放的夹紧与锚点行为 —— 手势手感与越界保护。
 void main() {
   const image = Size(4000, 3000);
   const portraitBox = Size(1080, 2400);
@@ -60,15 +53,12 @@ void main() {
     });
 
     test('1.25×0.8 的浮点尾数会被吸附回 1，重置按钮不会常亮', () {
-      // 1.25 * 0.8 == 1.0000000000000002：不吸附的话 isDefault 永远是 false，
-      // 「重置」会一直可点，落盘 JSON 也会带尾数。
       final restored = const BackgroundCrop(
         zoom: 1.25,
       ).copyWith(zoom: 1.25 * 0.8).normalized();
       expect(restored.zoom, 1);
       expect(restored.isDefault, isTrue);
 
-      // 与 1 明显有差别的缩放不能被误吸附。
       expect(const BackgroundCrop(zoom: 1.2).normalized().zoom, 1.2);
     });
   });
@@ -131,7 +121,7 @@ void main() {
         boxSize: portraitBox,
         crop: BackgroundCrop.center,
       );
-      // 可见宽 = 0.3375 * 4000 = 1350，高 = 3000，居中 → 左边 1325。
+
       expect(rect.width, closeTo(1350, 1e-6));
       expect(rect.height, closeTo(3000, 1e-6));
       expect(rect.left, closeTo(1325, 1e-6));
@@ -225,7 +215,7 @@ void main() {
         imageSize: image,
         boxSize: portraitBox,
       );
-      // 可见宽 0.3375：拖过 1/10 视口宽 = 0.03375 图像比例。
+
       expect(moved.focusX, closeTo(0.5 - 0.03375, 1e-9));
       expect(moved.focusY, closeTo(0.5, 1e-9));
       expect(moved.zoom, 1);
@@ -239,7 +229,7 @@ void main() {
         boxSize: portraitBox,
       );
       expect(moved.focusX, closeTo(0.3375 / 2, 1e-9));
-      // 高度方向已铺满，聚焦点只能居中。
+
       expect(moved.focusY, closeTo(0.5, 1e-9));
     });
 
@@ -286,8 +276,7 @@ void main() {
         boxSize: portraitBox,
         focal: Offset.zero,
       );
-      // 缩放前左上角对应图像点 (0.5 - 0.3375/2, 0.5 - 0.5) = (0.33125, 0)，
-      // 缩放后可见高 0.5，焦点 = (0.33125 + 0.5*0.16875, 0 + 0.25)。
+
       expect(zoomed.focusX, closeTo(0.33125 + 0.084375, 1e-6));
       expect(zoomed.focusY, closeTo(0.25, 1e-6));
       expect(zoomed.zoom, 2);
@@ -357,7 +346,6 @@ void main() {
   });
 
   test('数学不变量：任意组合的源矩形都不会被非等比拉伸', () {
-    // 用随机组合扫一遍，防止某个分支漏掉比例保持。
     final random = math.Random(20261105);
     for (var i = 0; i < 200; i++) {
       final imageSize = Size(

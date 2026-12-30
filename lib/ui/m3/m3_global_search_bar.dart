@@ -8,18 +8,6 @@ import '../cool/cool_theme.dart';
 import '../cool/cool_widgets.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
-/// 全局搜索框（唯一实现，全站复用）。
-///
-/// 视觉与首页完全一致（设计稿）：
-/// - 胶囊 48 高，`surface` 底 + `primary` 3px 描边，圆角 full；
-/// - 占位文案 20px / w400 / `primary`（如「你所寻找的……」）；
-/// - 左侧 38dp 圆形「♫」入口（可选，需要识曲）；
-/// - 右侧 61×38 实心「搜索」胶囊，16px/w600。
-///
-/// 交互：
-/// - [M3GlobalSearchBar.tap] 只做「点击入口」：点按触发 [onTap]，并把自身
-///   向上抬起 24dp 再淡出（见 [M3SearchLaunchOverlay]），返回时复位；
-/// - [M3GlobalSearchBar.input] 是可输入形态（搜索页内使用）。
 class M3GlobalSearchBar extends StatefulWidget {
   const M3GlobalSearchBar.tap({
     super.key,
@@ -64,7 +52,6 @@ class M3GlobalSearchBar extends StatefulWidget {
 
 class _M3GlobalSearchBarState extends State<M3GlobalSearchBar>
     with SingleTickerProviderStateMixin {
-  /// 点击上移的位移（负值=向上）。
   static const double _liftDistance = 24;
 
   late final AnimationController _lift = AnimationController(
@@ -112,11 +99,11 @@ class _M3GlobalSearchBarState extends State<M3GlobalSearchBar>
   Future<void> _handleTap() async {
     final handler = widget.onTap;
     if (handler == null) return;
-    // 先上移淡出，动画结束后再进搜索页，避免「闪一下才跳」。
+
     await _lift.forward();
     if (!mounted) return;
     handler();
-    // 返回后复位（下一帧起恢复原位）。
+
     _lift.reverse();
   }
 
@@ -154,8 +141,7 @@ class _M3GlobalSearchBarState extends State<M3GlobalSearchBar>
               children: [
                 if (widget.onIdentify != null) ...[
                   const SizedBox(width: 5),
-                  // 圆形主题色底 + 内部音符与弯声波（听歌识曲，非搜索按钮）。
-                  // 包一层 Tooltip：长按提示 + 读屏语义（按钮本身无文字）。
+
                   Tooltip(
                     message: '听歌识曲',
                     child: GestureDetector(
@@ -181,7 +167,6 @@ class _M3GlobalSearchBarState extends State<M3GlobalSearchBar>
 
                 Expanded(
                   child: GestureDetector(
-                    // 无水波纹：入口形态点按只做上移动画 + 跳转。
                     behavior: HitTestBehavior.opaque,
                     onTap: widget._input ? null : _handleTap,
                     child: Padding(
@@ -194,7 +179,7 @@ class _M3GlobalSearchBarState extends State<M3GlobalSearchBar>
                                 focusNode: widget.focusNode,
                                 autofocus: widget.autofocus,
                                 textInputAction: TextInputAction.search,
-                                // 文字在输入区内垂直居中（修「输入文字偏上」）。
+
                                 textAlignVertical: TextAlignVertical.center,
                                 onChanged: widget.onChanged,
                                 onSubmitted: (_) => _submit(),
@@ -209,16 +194,14 @@ class _M3GlobalSearchBarState extends State<M3GlobalSearchBar>
                                   border: InputBorder.none,
                                   enabledBorder: InputBorder.none,
                                   focusedBorder: InputBorder.none,
-                                  // 文字垂直居中：交给 textAlignVertical，
-                                  // 不再用固定 contentPadding（会因字高不同偏上）。
+
                                   contentPadding: EdgeInsets.zero,
                                   hintText: widget.hintText,
                                   hintStyle: textTheme.bodyLarge?.copyWith(
                                     fontSize: 20,
                                     color: scheme.primary,
                                   ),
-                                  // 空态也保留后缀槽位：空/输入态装饰器等高，
-                                  // 文字才会稳定垂直居中，不会输入后整条变高。
+
                                   suffixIcon: SizedBox.square(
                                     dimension: 36,
                                     child: _hasText
@@ -254,7 +237,6 @@ class _M3GlobalSearchBarState extends State<M3GlobalSearchBar>
                   ),
                 ),
                 if (ThemeController.instance.isCoolQuack)
-                  // CoolQuack：普通放大镜，不带圆框与图案。
                   Padding(
                     padding: const EdgeInsets.only(right: 2),
                     child: IconButton(
@@ -299,8 +281,6 @@ class _M3GlobalSearchBarState extends State<M3GlobalSearchBar>
   }
 }
 
-/// 搜索框表面：CoolQuack 为主题色/白色半透明液态玻璃 + 背景模糊，
-/// 默认主题保持透明底 + 描边。
 class _SearchCapsuleSurface extends StatelessWidget {
   const _SearchCapsuleSurface({
     required this.scheme,
@@ -336,7 +316,6 @@ class _SearchCapsuleSurface extends StatelessWidget {
   }
 }
 
-/// 3px 主色胶囊描边（随主题重绘）。
 class _CapsuleOutlinePainter extends CustomPainter {
   _CapsuleOutlinePainter({required this.color, required this.width});
 
@@ -368,25 +347,15 @@ class _CapsuleOutlinePainter extends CustomPainter {
       oldDelegate.color != color || oldDelegate.width != width;
 }
 
-/// 全局间距规范（8dp 基准）。
-///
-/// 全站间距只从这里取值，避免「贴边 / 太挤 / 左右不对称」：
-/// - [xs] 8：同一组内元素之间；
-/// - [md] 16：页面左右边距、区块之间；
-/// - [lg] 24：大区块之间、页面顶部。
-/// 全局间距规范：8dp 基准（8 / 16 / 24），左右对称。
 abstract final class M3Spacing {
   static const double xs = 8;
   static const double sm = 12;
   static const double md = 16;
   static const double lg = 24;
 
-  /// 页面左右统一内边距（左右对称）。
   static const EdgeInsets page = EdgeInsets.symmetric(horizontal: md);
 
-  /// 页面左右 + 顶部。
   static const EdgeInsets pageTop = EdgeInsets.fromLTRB(md, lg, md, 0);
 
-  /// 内容区块之间。
   static const EdgeInsets block = EdgeInsets.fromLTRB(md, md, md, 0);
 }

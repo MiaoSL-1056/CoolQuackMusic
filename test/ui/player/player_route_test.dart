@@ -11,8 +11,7 @@ import 'package:shiyin_music/ui/form_factor.dart';
 import 'package:shiyin_music/ui/pages/player_page.dart';
 import 'package:shiyin_music/ui/player/player_route.dart';
 
-class _FakePlayerController extends ChangeNotifier
-    implements PlayerController {
+class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
   bool isPersonalFmActive = false;
 
@@ -22,7 +21,6 @@ class _FakePlayerController extends ChangeNotifier
   @override
   Future<bool> startPersonalFm({List<Song>? initialSongs}) async => false;
 
-  /// PlayerPage 的 KEEP_SCREEN_ON 门控会读写这两个成员。
   @override
   bool keepScreenOnEnabled = true;
 
@@ -78,7 +76,7 @@ void main() {
       expect(route.barrierColor, Colors.black45);
       expect(route.barrierDismissible, isFalse);
       expect(route.transitionDuration, const Duration(milliseconds: 300));
-      // v2.0.8 起收起时长缩短到 220ms（更快离开，不拖沓）。
+
       expect(
         route.reverseTransitionDuration,
         const Duration(milliseconds: 220),
@@ -122,84 +120,76 @@ void main() {
       );
     });
 
-    testWidgets(
-      'slides up from bottom and keeps background route rendered',
-      (tester) async {
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Builder(
-              builder: (context) {
-                return Scaffold(
-                  body: Center(
-                    child: ElevatedButton(
-                      onPressed: () {
-                        Navigator.of(context).push(
-                          PlayerPageRoute<void>(
-                            builder: (_) => const Scaffold(
-                              backgroundColor: Colors.transparent,
-                              body: Center(child: Text('Player Content')),
-                            ),
+    testWidgets('slides up from bottom and keeps background route rendered', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) {
+              return Scaffold(
+                body: Center(
+                  child: ElevatedButton(
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        PlayerPageRoute<void>(
+                          builder: (_) => const Scaffold(
+                            backgroundColor: Colors.transparent,
+                            body: Center(child: Text('Player Content')),
                           ),
-                        );
-                      },
-                      child: const Text('Background Page'),
-                    ),
+                        ),
+                      );
+                    },
+                    child: const Text('Background Page'),
                   ),
-                );
-              },
-            ),
+                ),
+              );
+            },
           ),
-        );
+        ),
+      );
 
-        expect(find.text('Background Page'), findsOneWidget);
-        expect(find.text('Player Content'), findsNothing);
+      expect(find.text('Background Page'), findsOneWidget);
+      expect(find.text('Player Content'), findsNothing);
 
-        // 点击按钮触发入场
-        await tester.tap(find.text('Background Page'));
-        await tester.pump();
+      await tester.tap(find.text('Background Page'));
+      await tester.pump();
 
-        // 动画进行到一半（150ms / 300ms）
-        await tester.pump(const Duration(milliseconds: 150));
+      await tester.pump(const Duration(milliseconds: 150));
 
-        final slideFinder = find.ancestor(
-          of: find.text('Player Content'),
-          matching: find.byType(SlideTransition),
-        );
-        expect(slideFinder, findsOneWidget);
+      final slideFinder = find.ancestor(
+        of: find.text('Player Content'),
+        matching: find.byType(SlideTransition),
+      );
+      expect(slideFinder, findsOneWidget);
 
-        final slideWidget = tester.widget<SlideTransition>(slideFinder);
-        expect(slideWidget.position.value.dy, greaterThan(0.0));
-        expect(slideWidget.position.value.dy, lessThan(1.0));
+      final slideWidget = tester.widget<SlideTransition>(slideFinder);
+      expect(slideWidget.position.value.dy, greaterThan(0.0));
+      expect(slideWidget.position.value.dy, lessThan(1.0));
 
-        // 动画完全结束
-        await tester.pumpAndSettle();
+      await tester.pumpAndSettle();
 
-        expect(find.text('Player Content'), findsOneWidget);
-        // 底层页面未被销毁或 offstage，依然在树中且已挂载
-        expect(find.text('Background Page'), findsOneWidget);
-        final bgElement = tester.element(find.text('Background Page'));
-        expect(bgElement.renderObject?.attached, isTrue);
+      expect(find.text('Player Content'), findsOneWidget);
 
-        // 最终完全到达目标位置 Offset.zero
-        final finishedSlide = tester.widget<SlideTransition>(slideFinder);
-        expect(finishedSlide.position.value, Offset.zero);
+      expect(find.text('Background Page'), findsOneWidget);
+      final bgElement = tester.element(find.text('Background Page'));
+      expect(bgElement.renderObject?.attached, isTrue);
 
-        // 退出路由退场
-        final nav = tester.state<NavigatorState>(find.byType(Navigator));
-        nav.pop();
-        await tester.pump();
+      final finishedSlide = tester.widget<SlideTransition>(slideFinder);
+      expect(finishedSlide.position.value, Offset.zero);
 
-        // 退场动画进行中（125ms / 250ms）
-        await tester.pump(const Duration(milliseconds: 125));
-        final reverseSlide = tester.widget<SlideTransition>(slideFinder);
-        expect(reverseSlide.position.value.dy, greaterThan(0.0));
+      final nav = tester.state<NavigatorState>(find.byType(Navigator));
+      nav.pop();
+      await tester.pump();
 
-        // 退场完全结束
-        await tester.pumpAndSettle();
-        expect(find.text('Player Content'), findsNothing);
-        expect(find.text('Background Page'), findsOneWidget);
-      },
-    );
+      await tester.pump(const Duration(milliseconds: 125));
+      final reverseSlide = tester.widget<SlideTransition>(slideFinder);
+      expect(reverseSlide.position.value.dy, greaterThan(0.0));
+
+      await tester.pumpAndSettle();
+      expect(find.text('Player Content'), findsNothing);
+      expect(find.text('Background Page'), findsOneWidget);
+    });
 
     group('PlayerPageRoute.open', () {
       testWidgets('pushes PlayerPageRoute on mobile form factor', (
@@ -423,8 +413,6 @@ void main() {
   });
 
   group('popPlayerRouteIfTop', () {
-    // 播放页是整屏路由会盖住宿主页（无法 hit-test），故压栈前先保存
-    // 宿主页 context，直接调用辅助函数验证行为。
     Future<BuildContext> pumpHost(WidgetTester tester) async {
       BuildContext? captured;
       await tester.pumpWidget(
@@ -449,10 +437,13 @@ void main() {
       final homeContext = await pumpHost(tester);
       final nav = tester.state<NavigatorState>(find.byType(Navigator));
 
-      // 注意：push 的 Future 要到路由 pop 时才完成，不能 await，否则死等。
-      unawaited(nav.push(DesktopPlayerPageRoute<void>(
-        builder: (_) => const Scaffold(body: Text('Player')),
-      )));
+      unawaited(
+        nav.push(
+          DesktopPlayerPageRoute<void>(
+            builder: (_) => const Scaffold(body: Text('Player')),
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.text('Player'), findsOneWidget);
 
@@ -465,9 +456,13 @@ void main() {
       final homeContext = await pumpHost(tester);
       final nav = tester.state<NavigatorState>(find.byType(Navigator));
 
-      unawaited(nav.push(PlayerPageRoute<void>(
-        builder: (_) => const Scaffold(body: Text('Player')),
-      )));
+      unawaited(
+        nav.push(
+          PlayerPageRoute<void>(
+            builder: (_) => const Scaffold(body: Text('Player')),
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.text('Player'), findsOneWidget);
 
@@ -480,9 +475,13 @@ void main() {
       final homeContext = await pumpHost(tester);
       final nav = tester.state<NavigatorState>(find.byType(Navigator));
 
-      unawaited(nav.push(MaterialPageRoute<void>(
-        builder: (_) => const Scaffold(body: Text('Other Page')),
-      )));
+      unawaited(
+        nav.push(
+          MaterialPageRoute<void>(
+            builder: (_) => const Scaffold(body: Text('Other Page')),
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.text('Other Page'), findsOneWidget);
 
@@ -494,12 +493,18 @@ void main() {
 
   group('PlayerSlidePosition', () {
     test('收起位移曲线：起点 0，终点 1，单调递增', () {
-      expect(PlayerSlidePosition.dismissOffsetForValue(1.0), closeTo(0.0, 1e-9));
-      expect(PlayerSlidePosition.dismissOffsetForValue(0.0), closeTo(1.0, 1e-6));
+      expect(
+        PlayerSlidePosition.dismissOffsetForValue(1.0),
+        closeTo(0.0, 1e-9),
+      );
+      expect(
+        PlayerSlidePosition.dismissOffsetForValue(0.0),
+        closeTo(1.0, 1e-6),
+      );
       var prev = 2.0;
       for (final t in [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]) {
         final dy = PlayerSlidePosition.dismissOffsetForValue(t);
-        // 动画值 t 越大、位移越小（t=1 在原位、t=0 完全滑出）。
+
         expect(dy, lessThanOrEqualTo(prev));
         prev = dy;
       }
@@ -513,7 +518,6 @@ void main() {
     });
 
     test('收起曲线比 easeOut 反放更早离开（不拖沓）', () {
-      // t=0.5 时收起位移应已过半（0.75）；旧实现（1 - easeOutCubic(0.5)）只有 0.125。
       expect(PlayerSlidePosition.dismissOffsetForValue(0.5), greaterThan(0.7));
     });
   });

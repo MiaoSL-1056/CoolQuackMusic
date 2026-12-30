@@ -1,12 +1,3 @@
-// 音效页卡片化的两条控制器语义：
-//   1. applyEqualizerPreset 即点即响：无论此前 EQ 开关状态，应用预设后
-//      EQ 自动开启并立即生效（卡片化主界面点预设卡必须听得见变化；
-//      启动恢复不走这里，不受影响）；
-//   2. disableAllAudioEffects 一键全关：EQ/低音/环绕三个开关同时关闭，
-//      曲线与强度保留记忆（重新点任一效果卡即恢复）。
-//
-// fake api/audioHandler 搭建照搬 audio_effect_profile_apply_test.dart
-// （_FakeAudioPlayer/_RecordingAudioHandler/_MockMusicApi）。
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -113,8 +104,8 @@ class _RecordingAudioHandler extends Fake implements MusicAudioHandler {
     required Song song,
     required String url,
     required List<Song> queueSongs,
-    required int queueIndex,    Map<String, String>? headers,
-
+    required int queueIndex,
+    Map<String, String>? headers,
   }) async {
     callLogs.add('loadSong:${song.hash}');
   }
@@ -159,8 +150,6 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('applyEqualizerPreset 即点即开：EQ 自动开启并立即应用', () async {
-    // 平台 override windows：桌面分支 _applyDesktopAudioFilters 在单测里
-    // 无 MediaKitPlayer 登记（空表 no-op），不触达任何通道。
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     addTearDown(() {
       debugDefaultTargetPlatformOverride = null;
@@ -176,22 +165,20 @@ void main() {
       fakeAudioPlayer.disposeStreams();
     });
 
-    // 构造函数 unawaited 发起 _restoreSettings：先等恢复落定（与
-    // audio_effect_profile_apply_test 同款轮询）。
     for (var i = 0; i < 50; i++) {
       await Future<void>.delayed(Duration.zero);
     }
     expect(controller.equalizerEnabled, isFalse);
 
-    final preset = PlayerController.equalizerPresets
-        .firstWhere((p) => p.name == '流行');
+    final preset = PlayerController.equalizerPresets.firstWhere(
+      (p) => p.name == '流行',
+    );
     await controller.applyEqualizerPreset(preset);
 
     expect(controller.equalizerEnabled, isTrue);
     expect(controller.equalizerPresetName, '流行');
     expect(controller.equalizerLevels, preset.levels);
 
-    // 清理持久化，避免污染其它用例。
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
   });
@@ -216,9 +203,9 @@ void main() {
       await Future<void>.delayed(Duration.zero);
     }
 
-    // 先开一个档案：EQ/低音/环绕全开且带非零强度和档案曲线。
-    final profile = PlayerController.audioEffectProfiles
-        .firstWhere((p) => p.name == '全景环绕');
+    final profile = PlayerController.audioEffectProfiles.firstWhere(
+      (p) => p.name == '全景环绕',
+    );
     await controller.applyAudioEffectProfile(profile);
     expect(controller.equalizerEnabled, isTrue);
 
@@ -227,12 +214,11 @@ void main() {
     expect(controller.equalizerEnabled, isFalse);
     expect(controller.bassBoostEnabled, isFalse);
     expect(controller.surroundEnabled, isFalse);
-    // 记忆保留：曲线仍是档案曲线，强度未被清零（重开即恢复）。
+
     expect(controller.equalizerLevels, profile.eqLevels);
     expect(controller.bassBoostStrength, closeTo(0.3, 0.001));
     expect(controller.surroundStrength, closeTo(0.85, 0.001));
 
-    // 全关后再点任一预设，EQ 自动恢复开启（卡片点选即生效闭环）。
     final flat = PlayerController.equalizerPresets.first;
     await controller.applyEqualizerPreset(flat);
     expect(controller.equalizerEnabled, isTrue);

@@ -6,11 +6,6 @@ import '../cool/cool_glass_scope.dart';
 import '../cool/cool_theme.dart';
 import '../cool/cool_widgets.dart';
 
-/// 「定位到当前播放」圆形悬浮按钮（歌单/列表页右下角）。
-///
-/// 纯外观组件：可见性与点击行为由宿主页面控制。圆形（[CircleBorder]），
-/// 配色走主题 token（surfaceContainerHigh + 阴影），悬停/长按显示
-/// Tooltip，语义标签「定位到当前播放」（桌面 hover 与读屏均可感知）。
 class LocateCurrentSongButton extends StatelessWidget {
   const LocateCurrentSongButton({
     super.key,
@@ -18,10 +13,8 @@ class LocateCurrentSongButton extends StatelessWidget {
     this.size = 52,
   });
 
-  /// 定位按钮尺寸（比唱片略小，默认 52）。
   final double size;
 
-  /// 定位到当前播放歌曲；进行中时宿主可传 null 禁用。
   final VoidCallback? onPressed;
 
   @override

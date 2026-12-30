@@ -1,11 +1,3 @@
-// 旧下载迁移/补扫（`repairDownloadedFiles`）的字节级用例。
-//
-// 覆盖交接文档 `2026-11-18-download-migration-and-scan-order-test.md` 的验收
-// 清单：升级前落盘的文件不走新下载的收尾链路，扩展名可能撒谎、没有内嵌标签，
-// 这里把「字节判型 → 扩展名纠正 → 写标签 → 重扫媒体库」整条补做一遍。
-//
-// 全部用真实临时目录 + 最小构造音频样本跑真实 IO：标签写入是按字节改文件的
-// 操作，写错位置会直接毁掉一首歌，只有读回原始字节断言才算数。
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -24,7 +16,6 @@ void main() {
   late Directory tmpDir;
   late _RepairService service;
 
-  /// 一段「音频帧」字节（内容只要不变就够，不需要真是可解码音频）。
   final audioBytes = List<int>.generate(512, (index) => (index * 7 + 3) & 0xff);
 
   const song = Song(
@@ -34,7 +25,12 @@ void main() {
     hash: 'repair_song',
     albumName: '修复专辑',
   );
-  const song2 = Song(id: '2', title: '第二首', artist: '修复歌手', hash: 'repair_song_2');
+  const song2 = Song(
+    id: '2',
+    title: '第二首',
+    artist: '修复歌手',
+    hash: 'repair_song_2',
+  );
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
@@ -48,14 +44,12 @@ void main() {
     } catch (_) {}
   });
 
-  /// 指定长度的「音频帧」字节（内容固定，便于按长度区分不同歌）。
   List<int> audioOf(int length) =>
       List<int>.generate(length, (index) => (index * 7 + 3) & 0xff);
 
-  /// 构造最小 FLAC：`fLaC` + STREAMINFO(34) + 音频帧。
   Uint8List buildFlac({int audioLength = 512}) {
     final builder = BytesBuilder();
-    builder.add([0x66, 0x4c, 0x61, 0x43]); // 'fLaC'
+    builder.add([0x66, 0x4c, 0x61, 0x43]);
     const length = 34;
     builder.add([
       0x80 | 0x00,
@@ -68,7 +62,6 @@ void main() {
     return builder.takeBytes();
   }
 
-  /// 构造最小 MP3：一个 MPEG1 Layer III 帧同步 + 音频帧。
   Uint8List buildMp3({int audioLength = 512}) {
     final builder = BytesBuilder();
     builder.add([0xff, 0xfb, 0x90, 0x00]);
@@ -82,7 +75,6 @@ void main() {
     return file;
   }
 
-  /// 预置多条已下载记录（顺序即表内顺序，修复按此顺序串行处理）。
   Future<void> seedIndexList(List<(Song, String)> items) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
@@ -99,7 +91,6 @@ void main() {
     );
   }
 
-  /// 预置下载索引（一条已下载记录）。
   Future<void> seedIndex(String filePath, {Song? target}) =>
       seedIndexList([((target ?? song), filePath)]);
 
@@ -127,16 +118,15 @@ void main() {
     expect(result.renamed, 1);
     expect(result.failed, 0);
 
-    // 旧名字消失、新名字出现，索引指向最终路径并已落盘
     expect(File(path).existsSync(), isFalse);
     final entry = controller.entryFor(song)!;
     expect(entry.filePath, endsWith('a.mp3'));
     expect(await readIndex(), contains('a.mp3'));
 
     final written = File(entry.filePath!).readAsBytesSync();
-    expect(written.sublist(0, 3), [0x49, 0x44, 0x33]); // 'ID3'
+    expect(written.sublist(0, 3), [0x49, 0x44, 0x33]);
     expect(written.sublist(written.length - audioBytes.length), audioBytes);
-    // 进度：0/1 起、1/1 收
+
     expect(progress.first, (0, 1));
     expect(progress.last, (1, 1));
   });
@@ -155,7 +145,7 @@ void main() {
     final entry = controller.entryFor(song)!;
     expect(entry.filePath, endsWith('b.flac'));
     final written = File(entry.filePath!).readAsBytesSync();
-    expect(written.sublist(0, 4), [0x66, 0x4c, 0x61, 0x43]); // 'fLaC'
+    expect(written.sublist(0, 4), [0x66, 0x4c, 0x61, 0x43]);
     final asUtf8 = const Utf8Decoder(allowMalformed: true).convert(written);
     expect(asUtf8.contains('TITLE=修复歌'), isTrue);
     expect(asUtf8.contains('ARTIST=修复歌手'), isTrue);
@@ -178,7 +168,6 @@ void main() {
   });
 
   test('目标名已存在且内容不同 → 落 (2) 备选名，两份都不丢', () async {
-    // c.flac 里是 MP3（1024 字节音频帧），同名 c.mp3 是另一首歌
     final path = writeFile('c.flac', buildMp3(audioLength: 1024)).path;
     final occupied = writeFile('c.mp3', buildMp3()).path;
     await seedIndex(path);
@@ -191,7 +180,7 @@ void main() {
     expect(result.renamed, 1);
     final entry = controller.entryFor(song)!;
     expect(entry.filePath, endsWith('c (2).mp3'));
-    // 另一首歌的文件原样保留
+
     expect(File(occupied).existsSync(), isTrue);
     expect(File(occupied).readAsBytesSync(), buildMp3());
   });
@@ -248,8 +237,8 @@ void main() {
   });
 
   test('文件缺失 → 跳过（找回/裁剪交给对账），不写索引', () async {
-    // 父目录整个不存在：对账判不出「外部删除」，条目会被保留
-    final path = '${tmpDir.path}${Platform.pathSeparator}offline'
+    final path =
+        '${tmpDir.path}${Platform.pathSeparator}offline'
         '${Platform.pathSeparator}x.mp3';
     await seedIndex(path);
     final controller = buildController();
@@ -285,7 +274,7 @@ void main() {
     await seedIndex(path);
     final controller = buildController();
     await controller.initialize();
-    // writer 内部吞掉异常后返回 tagsWritten:false（改名被占用、文件被锁等）
+
     service.tagWriteReturnsFalse = true;
 
     final result = await controller.repairDownloadedFiles();
@@ -301,7 +290,7 @@ void main() {
     await seedIndexList([(song, first), (song2, second)]);
     final controller = buildController();
     await controller.initialize();
-    // 第一首写标签时把第二首删掉：真实竞态（用户在修复过程中点删除）
+
     service.onTagWrite = (filePath) async {
       if (filePath == first) await controller.deleteDownload(song2);
     };
@@ -317,7 +306,7 @@ void main() {
 
   test('落到 (2) 备选名时同名 .lrc 边文件跟着走（不留孤儿歌词）', () async {
     final path = writeFile('m.flac', buildMp3(audioLength: 1024)).path;
-    writeFile('m.mp3', buildMp3()); // 同名另一首歌，占住 m.mp3
+    writeFile('m.mp3', buildMp3());
     writeFile('m.lrc', utf8.encode('[00:01.00]旧歌词'));
     await seedIndex(path);
     final controller = buildController();
@@ -329,7 +318,7 @@ void main() {
     expect(controller.entryFor(song)!.filePath, endsWith('m (2).mp3'));
     expect(moved.existsSync(), isTrue);
     expect(moved.readAsStringSync(), contains('旧歌词'));
-    // 原来那首歌的边文件位置不再被占（否则会读到别人的歌词）
+
     expect(
       File('${tmpDir.path}${Platform.pathSeparator}m.lrc').existsSync(),
       isFalse,
@@ -360,10 +349,7 @@ void main() {
 
     await controller.repairDownloadedFiles();
 
-    expect(service.scans, [
-      path,
-      endsWith('${Platform.pathSeparator}j.mp3'),
-    ]);
+    expect(service.scans, [path, endsWith('${Platform.pathSeparator}j.mp3')]);
   });
 
   test('顺手清理崩溃残留的标签临时文件（旧的不留、新的不动）', () async {
@@ -384,29 +370,22 @@ void main() {
   });
 }
 
-/// 真实 IO 的下载服务替身：扩展名纠正/标签写入/临时文件清理都委托给真实
-/// [DownloadService]（用例要断言真实字节），只把扫描与目录替换成可控实现。
 class _RepairService implements DownloadService {
   _RepairService({required this.dir});
 
   final Directory dir;
   final DownloadService _real = DownloadService();
 
-  /// 记录写标签的目标路径（顺序即调用顺序）。
   final List<String> tagWrites = [];
 
-  /// 记录媒体库扫描路径。
   final List<String> scans = [];
 
-  /// 模拟「文件在公共目录」（Android 自定义到 Music/Download 的场景）。
   bool sharedStorage = false;
 
   bool failTagWrite = false;
 
-  /// 模拟 writer「吞掉异常、返回 tagsWritten:false」的情形。
   bool tagWriteReturnsFalse = false;
 
-  /// 每次写标签后的回调（供用例制造「修复期间条目被删」的竞态）。
   Future<void> Function(String filePath)? onTagWrite;
 
   @override
@@ -442,8 +421,8 @@ class _RepairService implements DownloadService {
     required String filePath,
     required Song song,
     String? lyricsText,
-    bool saveLyricsFile = false,    bool saveCoverFile = false,
-
+    bool saveLyricsFile = false,
+    bool saveCoverFile = false,
   }) async {
     tagWrites.add(filePath);
     if (failTagWrite) throw StateError('模拟写标签失败');
@@ -507,7 +486,10 @@ class _FakeApi implements MusicApi {
     AudioQuality quality = AudioQuality.standard,
     bool hashOnly = false,
   }) async {
-    return PlayUrl(url: 'https://example.com/${song.hash}.mp3', hash: song.hash);
+    return PlayUrl(
+      url: 'https://example.com/${song.hash}.mp3',
+      hash: song.hash,
+    );
   }
 
   @override

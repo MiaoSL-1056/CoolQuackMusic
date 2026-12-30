@@ -9,13 +9,6 @@ import '../../models/music_models.dart';
 import 'lyric_line_motion.dart';
 import 'lyric_views.dart';
 
-/// 移动端 QQ 音乐风格歌词列表组件：
-/// 1. 播放中当前句放大并逐字（KRC 卡拉OK）平滑高亮；
-/// 2. 手指滑动暂停自动跟随，计算视口黄金对焦中线（~38%~40% 高度）最近的行，
-///    中线歌词色彩加重（纯白粗体）；
-/// 3. 滑动时在中线右侧浮现 [ ▶ mm:ss ] 播放准星胶囊，点击立即跳转播放并恢复跟随；
-/// 4. 停止滑动 3.5 秒后自动恢复跟随播放行；
-/// 5. 独立支持翻译行与拼音/音译行展示。
 class MobileLyricList extends StatefulWidget {
   const MobileLyricList({
     super.key,
@@ -41,13 +34,10 @@ class MobileLyricList extends StatefulWidget {
   final double lyricScale;
   final bool isPageVisible;
 
-  /// 歌词动效样式（issue #26）。列表只消费标准/景深；灵动由页面层替换为整页 Apple 歌词组件。
   final LyricMotionStyle motionStyle;
 
-  /// 歌词外观：字重 / 对齐 / 行距（issue #42）。默认 = 标准档。
   final LyricAppearance appearance;
 
-  /// 长按歌词行（打开「调整歌词进度」弹层；与详情弹层入口同一个）。
   final VoidCallback? onLongPressLine;
 
   @override
@@ -58,8 +48,6 @@ class _MobileLyricListState extends State<MobileLyricList>
     with SingleTickerProviderStateMixin {
   static const _resumeDelay = Duration(milliseconds: 3500);
 
-  /// 焦点线与滚动动画随样式切换（景深沿用参考实现的 0.43 焦点线、
-  /// 480ms 的 `(0.16,1,0.3,1)` 缓动；其余样式保持现行为）。
   double get _focusFraction =>
       widget.motionStyle == LyricMotionStyle.depth ? 0.43 : 0.38;
 
@@ -77,14 +65,12 @@ class _MobileLyricListState extends State<MobileLyricList>
   var _userHolding = false;
   late int _activeLyricIndex;
 
-  /// seek 后的短暂锁定：忽略播放器滞后上报的旧索引（防抖/防闪烁）。
   int? _seekLockIndex;
   DateTime? _seekLockUntil;
   int? _focusedIndex;
   Duration _smoothPosition = Duration.zero;
   late final Ticker _ticker;
 
-  /// 自动定位令牌：每次 [_scrollToActive] 自增，使旧的收敛回调自我作废。
   int _revealToken = 0;
 
   @override
@@ -101,8 +87,7 @@ class _MobileLyricListState extends State<MobileLyricList>
     _scrollController = ScrollController(initialScrollOffset: initialOffset);
 
     widget.player.positionListenable.addListener(_onPositionListenableChanged);
-    // 歌词进度偏移变更走 player 通知（暂停时没有位置流事件），
-    // 不监听的话偏移调整后逐字扫色要等下一次位置回调才对齐。
+
     widget.player.addListener(_onPlayerNotified);
 
     _ticker = createTicker(_onTick);
@@ -137,9 +122,8 @@ class _MobileLyricListState extends State<MobileLyricList>
       needSetState = true;
     }
 
-    // 锁定窗口内忽略旧索引，避免点击歌词后闪回旧行。
-    final locked = _seekLockUntil != null &&
-        DateTime.now().isBefore(_seekLockUntil!);
+    final locked =
+        _seekLockUntil != null && DateTime.now().isBefore(_seekLockUntil!);
     if (locked && newIndex != _seekLockIndex) {
       if (needSetState) setState(() {});
       return;
@@ -178,8 +162,6 @@ class _MobileLyricListState extends State<MobileLyricList>
     }
   }
 
-  /// player 通知（含歌词进度偏移调整）后刷新偏移派生位置，
-  /// 让逐字扫色在当前行内立刻按新偏移对齐。
   void _onPlayerNotified() {
     if (!mounted) return;
     final pos = widget.player.lyricPosition;
@@ -202,8 +184,6 @@ class _MobileLyricListState extends State<MobileLyricList>
       widget.player.addListener(_onPlayerNotified);
     }
     if (oldWidget.motionStyle != widget.motionStyle) {
-      // 焦点线比例/滚动参数随样式变化：补一次定位，避免当前行停在旧焦点线
-      //（38%↔43%）上直到下一次切句。
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && !_userHolding) _scrollToActive(animate: false);
       });
@@ -268,7 +248,6 @@ class _MobileLyricListState extends State<MobileLyricList>
     return clamped * rowHeight;
   }
 
-  /// 取目标行的 RenderBox；行未构建（在 ListView 构建窗口之外）时为 null。
   RenderBox? _rowBox(int index) {
     final ctx = _rowKeys[index]?.currentContext;
     if (ctx == null || !ctx.mounted) return null;
@@ -276,9 +255,6 @@ class _MobileLyricListState extends State<MobileLyricList>
     return (box is RenderBox && box.hasSize) ? box : null;
   }
 
-  /// 判断目标行相对当前构建窗口的方向：1 = 在下方（需向下滚），-1 = 在上方。
-  /// ListView 按连续区间构建行，与视口相交的行必然已构建，因此用它们的
-  /// 索引范围即可可靠推断未构建目标的方向。
   int _directionToIndex(int target) {
     final viewportBox = context.findRenderObject() as RenderBox?;
     if (viewportBox == null || !viewportBox.hasSize) return 0;
@@ -301,8 +277,6 @@ class _MobileLyricListState extends State<MobileLyricList>
     return 0;
   }
 
-  /// 把目标行居中对齐到焦点线（默认 38%，景深样式 43%；按行中心而非
-  /// 行顶，长句换行时视觉更准）。
   void _alignRowToFocus(RenderBox rowBox, {required bool animate}) {
     final viewportBox = context.findRenderObject() as RenderBox?;
     if (viewportBox == null || !viewportBox.hasSize) return;
@@ -312,11 +286,10 @@ class _MobileLyricListState extends State<MobileLyricList>
     );
     final targetY = viewportBox.size.height * _focusFraction;
     final position = _scrollController.position;
-    final target =
-        (position.pixels + rowCenter.dy - targetY).clamp(
-          position.minScrollExtent,
-          position.maxScrollExtent,
-        );
+    final target = (position.pixels + rowCenter.dy - targetY).clamp(
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
     if ((target - position.pixels).abs() < 0.5) return;
     if (animate) {
       position.animateTo(
@@ -341,10 +314,11 @@ class _MobileLyricListState extends State<MobileLyricList>
     _revealPass(token, animate: animate, passesLeft: 16);
   }
 
-  /// 定位当前行。目标行未构建时（深列表 + 行高估算偏差，估算落点可能离
-  /// 目标成百上千像素）不能只试一次：按已构建行的分布逐帧向目标方向跳
-  /// 约一个视口，直到进入构建窗口再精确对齐。[passesLeft] 兜底防止死循环。
-  void _revealPass(int token, {required bool animate, required int passesLeft}) {
+  void _revealPass(
+    int token, {
+    required bool animate,
+    required int passesLeft,
+  }) {
     if (token != _revealToken || !mounted || !widget.isPageVisible) return;
     if (_userHolding || !_scrollController.hasClients) return;
 
@@ -513,21 +487,14 @@ class _MobileLyricListState extends State<MobileLyricList>
                         line.romanization != null &&
                         line.romanization!.isNotEmpty;
 
-                    // 1. 正在播放（isPlaying）：无论是否滑动，大字号、粗字重
-                    // 2. 滚动到的歌词（isFocused && !isPlaying）：不用变大，保持标准字号与字重
-                    // 3. 其他非播放歌词：标准字号与字重
                     final double fontSize =
                         (isPlaying ? 26.0 : 20.0) * widget.lyricScale;
-                    // 字重/对齐/行距（issue #42）跟随「歌词样式」设置。
+
                     final appearance = widget.appearance;
                     final fontWeight = isPlaying
                         ? appearance.fontWeight.active
                         : appearance.fontWeight.inactive;
 
-                    // 颜色层级：
-                    // - 正在播放：高亮白（若有逐字打点则由 LyricText 动态渐变呈现）
-                    // - 滑动时中心线定位歌词：颜色稍微加深/加亮至 alpha 0.85，清晰醒目但不变大
-                    // - 普通未播放歌词：alpha 0.35 优雅半透明
                     final Color mainColor;
                     if (isPlaying) {
                       mainColor = Colors.white;
@@ -548,7 +515,7 @@ class _MobileLyricListState extends State<MobileLyricList>
                         );
 
                     Widget mainWidget;
-                    // 正在播放且有逐字时间戳：即使滑动中也持续运行逐字卡拉OK动效，样式永不丢失
+
                     if (isPlaying && line.words.isNotEmpty) {
                       mainWidget = LyricText(
                         line: line,
@@ -590,12 +557,10 @@ class _MobileLyricListState extends State<MobileLyricList>
                       key: key,
                       behavior: HitTestBehavior.opaque,
                       onTap: () {
-                        // 先锁定目标行：seek 后播放器 activeLyricIndex 会滞后
-                        // 一小会儿，期间若照常同步会先滚回旧行再跳到新行，
-                        // 表现为「闪一下」。
                         _seekLockIndex = index;
-                        _seekLockUntil =
-                            DateTime.now().add(const Duration(milliseconds: 600));
+                        _seekLockUntil = DateTime.now().add(
+                          const Duration(milliseconds: 600),
+                        );
                         widget.player.seekToAndPlay(line.time);
                         setState(() {
                           _activeLyricIndex = index;
@@ -604,18 +569,15 @@ class _MobileLyricListState extends State<MobileLyricList>
                         _scrollToActive(animate: false);
                         _resumeNow();
                       },
-                      // 长按歌词：调整歌词进度的快捷入口（主流 App 习惯，
-                      // 与详情弹层里的「歌词进度」同一个弹层）。
+
                       onLongPress: widget.onLongPressLine,
                       child: Padding(
                         padding: EdgeInsets.symmetric(
-                          // 行距档位（issue #42）按倍数缩放行内上下留白。
                           vertical: 8.5 * appearance.lineSpacing.factor,
                         ),
                         child: LyricLineMotion(
                           style: widget.motionStyle,
-                          // 手动滚动时的准星行保持清晰，便于找句；其余行按
-                          // 与当前播放行的距离决定模糊强度。
+
                           distance: isFocused
                               ? 0
                               : (index - _activeLyricIndex).abs(),
@@ -659,15 +621,9 @@ class _MobileLyricListState extends State<MobileLyricList>
                 ),
               ),
             ),
-
-            // 分割线与进度时刻胶囊按设计要求不再显示；
-            // 拖动对焦、松手跳转等逻辑保持不变。
           ],
         );
 
-        // 视口上下边缘渐隐：只做绘制期 alpha 蒙版，不参与命中测试，
-        // 因此点击歌词、滑动拖动定位与滚动逻辑完全不变；渐隐只作用在
-        // 歌词列表自己的视口内，不会盖住页面顶部歌名或底部控制栏。
         if (viewportHeight <= 0) return content;
         final fadeFraction =
             (math.min(40.0, viewportHeight * 0.18) / viewportHeight)
@@ -692,6 +648,3 @@ class _MobileLyricListState extends State<MobileLyricList>
     );
   }
 }
-
-/// 移动端 QQ 音乐同款时间播放胶囊已抽至共享组件 [LyricSeekPointerButton]
-///（车机横屏歌词面板复用同一视觉）。

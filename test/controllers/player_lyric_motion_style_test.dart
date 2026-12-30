@@ -1,8 +1,3 @@
-// 歌词动效样式设置（issue #26）的持久化链路：
-//   1. 默认标准样式：无持久化值时保持现有渲染路径；
-//   2. 启动恢复：prefs 为 lively/upstream 时 _restoreSettings 后对应恢复，
-//      未知/损坏值回退标准样式；
-//   3. 落盘 + 通知：set 后写 prefs 并 notifyListeners，同值幂等。
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -107,8 +102,8 @@ class _FakeAudioHandler extends Fake implements MusicAudioHandler {
     required Song song,
     required String url,
     required List<Song> queueSongs,
-    required int queueIndex,    Map<String, String>? headers,
-
+    required int queueIndex,
+    Map<String, String>? headers,
   }) async {}
 
   @override
@@ -244,7 +239,6 @@ void main() {
       expect(prefs.getString(_motionStylePrefsKey), 'lively');
       expect(notifications, 1);
 
-      // 重复设置同值：不重复落盘也不重复通知。
       await controller.setLyricMotionStyle(LyricMotionStyle.lively);
       expect(notifications, 1);
 

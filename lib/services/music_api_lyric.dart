@@ -1,6 +1,5 @@
 part of 'music_api.dart';
 
-/// 歌词获取。
 mixin _MusicApiLyric on _MusicApiBase {
   Future<List<LyricLine>> lyrics(Song song) async {
     _debugLyricLog(
@@ -22,7 +21,6 @@ mixin _MusicApiLyric on _MusicApiBase {
   }
 
   Future<Map<String, dynamic>?> _searchLyricCandidate(Song song) async {
-    // 1. 优先按 hash + album_audio_id 精确定位歌词候选。
     if (song.hash.isNotEmpty && !song.hash.startsWith('ne_')) {
       final query = <String, Object?>{
         'hash': song.hash,
@@ -40,10 +38,6 @@ mixin _MusicApiLyric on _MusicApiBase {
       }
     }
 
-    // 2. hash 查不到（非标/播客/电台/版权变更等）时，用「歌手 + 歌名」关键字
-    //    兜底，避免用户可见的「无歌词」。上游 Dart 传入的参数名是复数
-    //    keywords；本 fork 的 Rust 引擎 /search/lyric 内部同时接受 keyword
-    //    与 keywords（engine.rs 做别名），这里保持与上游一致以方便后续对照。
     final keywords = '${song.artist} ${song.title}'.trim();
     if (keywords.isNotEmpty && song.title != '未知歌曲') {
       try {
@@ -56,9 +50,7 @@ mixin _MusicApiLyric on _MusicApiBase {
           _debugLyricLog('search found candidate by keywords');
           return candidate;
         }
-      } catch (_) {
-        // 关键字兜底失败不影响播放：无歌词优于播放崩溃。
-      }
+      } catch (_) {}
     }
     return null;
   }

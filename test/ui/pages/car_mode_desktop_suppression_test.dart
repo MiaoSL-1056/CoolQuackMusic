@@ -13,12 +13,6 @@ import 'package:shiyin_music/ui/form_factor.dart';
 import 'package:shiyin_music/ui/pages/home_page.dart';
 import 'package:shiyin_music/ui/widgets/horizontal_wheel_scroll.dart';
 
-/// 桌面形态必须屏蔽移动端残留的车机开关（v3.0.6 回归）：
-/// PC 窗口恒横屏，`横屏 && carModeEnabled` 若在桌面当真，全项目约 18 处
-/// 车机分支会把移动端/车机布局整套套到 PC 上（AppShell 早已桌面先行
-/// 返回，页面层缺同款护栏）；v3.0.5 之所以没暴露，是 `_SongSection`
-/// 盒子路径里残留的 `isDesktopFormFactor` 桌面分支恰好兜住了首页，
-/// 12c3a08 把它当死代码删除后 PC 即回归移动端观感。
 class _FakeMusicApi implements MusicApi {
   List<Song> dailySongs = const [];
 
@@ -43,8 +37,7 @@ class _FakeMusicApi implements MusicApi {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _FakePlayerController extends ChangeNotifier
-    implements PlayerController {
+class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
   bool isPersonalFmActive = false;
 
@@ -61,8 +54,9 @@ class _FakePlayerController extends ChangeNotifier
   @override
   List<Song> queue = const [];
   @override
-  final ValueNotifier<Duration> positionListenable =
-      ValueNotifier(Duration.zero);
+  final ValueNotifier<Duration> positionListenable = ValueNotifier(
+    Duration.zero,
+  );
   @override
   Duration get duration => Duration.zero;
   @override
@@ -125,12 +119,8 @@ class _FakeLocalMusicController extends ChangeNotifier
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-Song _song(int i) => Song(
-      id: 'id_$i',
-      title: '歌曲_$i',
-      artist: '歌手_$i',
-      hash: 'hash_$i',
-    );
+Song _song(int i) =>
+    Song(id: 'id_$i', title: '歌曲_$i', artist: '歌手_$i', hash: 'hash_$i');
 
 void main() {
   testWidgets('桌面形态：车机开关读取恒为 false，移动形态不受影响', (tester) async {
@@ -142,12 +132,10 @@ void main() {
     });
 
     debugDesktopFormFactorOverride = true;
-    expect(theme.carModeEnabled, isFalse,
-        reason: '桌面形态必须屏蔽移动端残留的车机开关');
+    expect(theme.carModeEnabled, isFalse, reason: '桌面形态必须屏蔽移动端残留的车机开关');
 
     debugDesktopFormFactorOverride = false;
-    expect(theme.carModeEnabled, isTrue,
-        reason: '移动形态（Android 车机/手机横屏）行为不变');
+    expect(theme.carModeEnabled, isTrue, reason: '移动形态（Android 车机/手机横屏）行为不变');
     debugDesktopFormFactorOverride = null;
   });
 
@@ -162,16 +150,12 @@ void main() {
     debugDesktopFormFactorOverride = true;
     addTearDown(() => debugDesktopFormFactorOverride = null);
 
-    // PC 常见几何：横屏（宽>高在桌面恒成立），残留开关若当真即走车机分支。
-    // 桌面歌曲网格已改懒构建 SliverGrid：视口矮时下方行未构建，这里放大
-    // 视口让网格行真正进入渲染范围（宽度仍是 PC 常见 1280）。
     tester.view.physicalSize = const Size(1280, 2400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final api = _FakeMusicApi()
-      ..dailySongs = List.generate(30, _song);
+    final api = _FakeMusicApi()..dailySongs = List.generate(30, _song);
 
     await tester.pumpWidget(
       MaterialApp(
@@ -190,12 +174,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // 桌面宽壳：歌曲以「新歌速递」桌面网格卡片渲染，不出现车机/移动
-    // 口径的横向分页 PageView（HomeSongRow 网格已被 _TopSongCard 桌面网格替代）。
-    expect(find.byType(HorizontalWheelPageScroll), findsNothing,
-        reason: '车机分支会把「大家都在听」渲染成横向分页（移动端观感）');
+    expect(
+      find.byType(HorizontalWheelPageScroll),
+      findsNothing,
+      reason: '车机分支会把「大家都在听」渲染成横向分页（移动端观感）',
+    );
     expect(find.text('新歌速递'), findsWidgets);
-    // 卡片带上首曲标题，断言存在即可。
+
     expect(find.text('歌曲_0'), findsWidgets);
   });
 }

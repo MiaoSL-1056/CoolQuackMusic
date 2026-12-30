@@ -81,15 +81,12 @@ void main() {
     return downloads;
   }
 
-  // issue #29：这项之前只藏在「缓存管理」弹层里，PC 用户按更新日志的
-  // 「设置 → 存储与下载」找不到入口，以为桌面端没上这个功能。
   testWidgets('「存储与下载」分节直接暴露「同时保存 LRC 歌词」开关', (tester) async {
     final downloads = await pumpSection(tester);
 
     expect(find.text('同时保存 LRC 歌词'), findsOneWidget);
     expect(find.text('缓存管理'), findsOneWidget);
 
-    // 开关状态跟随 DownloadController，点击即写回。
     await tester.tap(find.text('同时保存 LRC 歌词'));
     await tester.pump();
     expect(downloads.setCalls, 1);
@@ -98,15 +95,12 @@ void main() {
     final tile = tester.widget<Switch>(find.byType(Switch).first);
     expect(tile.value, isTrue);
 
-    // 行内 InkWell 与 Switch 都是可点区域：点开关本体必须只切换一次，
-    // 不能「InkWell 再翻一次」变成原地不动。
     await tester.tap(find.byType(Switch).first);
     await tester.pump();
     expect(downloads.setCalls, 2);
     expect(downloads.saveLyrics, isFalse);
   });
 
-  // 只验证入口与弹窗本身，不点确定：那会触发真实的文件系统探测。
   testWidgets('点「下载位置」弹出可输入路径、也可浏览的弹窗', (tester) async {
     await pumpSection(tester);
 

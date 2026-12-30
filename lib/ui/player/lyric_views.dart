@@ -56,7 +56,7 @@ class _LyricPlayerPageState extends State<LyricPlayerPage>
   void initState() {
     super.initState();
     _loadSettings();
-    // 兜底：非点歌路径进页时歌词可能为空，补拉一次。
+
     unawaited(widget.player.ensureLyricsLoaded());
   }
 
@@ -96,7 +96,7 @@ class _LyricPlayerPageState extends State<LyricPlayerPage>
   @override
   void didUpdateWidget(covariant LyricPlayerPage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // 同一首歌但歌词为空（之前请求失败）：切回来时再补拉一次。
+
     if (oldWidget.song.hash == widget.song.hash &&
         widget.player.lyrics.isEmpty) {
       unawaited(widget.player.ensureLyricsLoaded());
@@ -173,10 +173,8 @@ class _LyricPlayerPageState extends State<LyricPlayerPage>
                     iconSize: 24,
                     tooltip: liked ? '取消喜欢' : '喜欢',
                     onPressed: likeEnabled
-                        ? () => toggleLikeWithFeedback(
-                              widget.auth!,
-                              widget.song,
-                            )
+                        ? () =>
+                              toggleLikeWithFeedback(widget.auth!, widget.song)
                         : null,
                     icon: Icon(
                       liked
@@ -201,8 +199,7 @@ class _LyricPlayerPageState extends State<LyricPlayerPage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    // 本页直接读取 player 的歌词 / 动效样式 / 活动行索引 / 切歌键等字段。
-    // 播放页不再随 player 任意通知整页重建后，由这里自行订阅（仅重建歌词页）。
+
     return ListenableBuilder(
       listenable: widget.player,
       builder: (context, _) => _buildPage(context),
@@ -217,8 +214,7 @@ class _LyricPlayerPageState extends State<LyricPlayerPage>
     final hasRomanization = lyrics.any(
       (l) => l.romanization != null && l.romanization!.isNotEmpty,
     );
-    // 歌词进度入口之一：长按歌词行 / PC 右键歌词 —— 与详情弹层里的
-    // 「歌词进度」同一个弹层（移动端主入口在详情弹层，见 player_top_bar）。
+
     void openLyricOffsetSheet() => unawaited(
       showLyricOffsetSheet(context, player: widget.player, song: widget.song),
     );
@@ -235,8 +231,6 @@ class _LyricPlayerPageState extends State<LyricPlayerPage>
                   Text(
                     widget.player.isPreparing
                         ? '正在准备音乐...'
-                        // 没有在播歌曲时（播放页空态/恢复中）同样显示「暂无歌词」，
-                        // 不能只是因为 currentSong 为 null 就宣称「该源不提供歌词」。
                         : (widget.player.currentSong == null ||
                                   widget.player.currentSong!.source ==
                                       SongSource.kugou
@@ -307,8 +301,7 @@ class _LyricPlayerPageState extends State<LyricPlayerPage>
         Expanded(
           child: ExcludeSemantics(
             excluding: isDesktopPlatform,
-            // 灵动样式用整页 Apple Music 动效（移植自 md3Music/PGDNF 分支）；
-            // 标准/景深仍是行级 MobileLyricList。
+
             child: widget.player.lyricMotionStyle == LyricMotionStyle.lively
                 ? ShiyinAppleLyrics(
                     player: widget.player,
@@ -353,7 +346,6 @@ class _LyricPlayerPageState extends State<LyricPlayerPage>
   }
 }
 
-/// 兼容性门面组件：桌面端委托至 [DesktopLyricList]，移动端委托至 [MobileLyricList]
 class LyricViewport extends StatelessWidget {
   const LyricViewport({
     super.key,

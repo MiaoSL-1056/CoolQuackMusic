@@ -6,9 +6,6 @@ import 'package:shiyin_music/services/desktop_system_integration.dart';
 import 'package:shiyin_music/services/download_service.dart';
 import 'package:shiyin_music/services/music_api.dart';
 
-/// 下载完成通知（桌面）：
-/// - 单曲下载 → 每首成功一条"下载完成 + 歌名"；
-/// - 批量下载 → 整个任务结束只弹一条（成功/失败计数），不逐曲刷屏。
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -39,10 +36,7 @@ void main() {
       await _drain();
 
       expect(notifier.calls, isEmpty);
-      expect(
-        controller.entryFor(_song)?.status,
-        DownloadStatus.failed,
-      );
+      expect(controller.entryFor(_song)?.status, DownloadStatus.failed);
     });
 
     test('未注入 notifier（移动端）时全程不弹', () async {
@@ -50,7 +44,6 @@ void main() {
       await controller.download(_song, AudioQuality.standard);
       await _drain();
       expect(controller.isDownloaded(_song), isTrue);
-      // 无 notifier 时无任何通知路径（desktopNotifier 为 null 零开销跳过）。
     });
   });
 
@@ -67,7 +60,7 @@ void main() {
         const Song(id: '3', title: '第三首', artist: '甲', hash: 'h3'),
       ];
       await controller.enqueueBatch(songs, AudioQuality.standard);
-      // 批量传输是 unawaited 的：等所有文件落盘 + 通知到达。
+
       await _pumpUntil(() => service.transfers.length == 3);
       await _pumpUntil(() => notifier.calls.isNotEmpty);
       await _drain();
@@ -90,7 +83,7 @@ void main() {
       await _pumpUntil(() => notifier.calls.isNotEmpty);
       await _drain();
 
-      expect(service.transfers, hasLength(1)); // 只有第一首真正传输
+      expect(service.transfers, hasLength(1));
       expect(notifier.calls, hasLength(1));
       expect(notifier.calls.single.body, '成功下载 1 首，失败 1 首');
     });
@@ -101,15 +94,13 @@ void main() {
       final controller = DownloadController(service, _FakeApi());
       controller.desktopNotifier = notifier;
 
-      // 先下载第一首建立"已下载"状态。
       await controller.download(_song, AudioQuality.standard);
       await _pumpUntil(() => notifier.calls.isNotEmpty);
       notifier.calls.clear();
 
-      final result = await controller.enqueueBatch(
-        [_song],
-        AudioQuality.standard,
-      );
+      final result = await controller.enqueueBatch([
+        _song,
+      ], AudioQuality.standard);
       await _drain();
 
       expect(result.skipped, 1);
@@ -121,7 +112,6 @@ void main() {
 const _song = Song(id: '1', title: '测试歌曲', artist: '测试歌手', hash: 'h1');
 const _song2 = Song(id: '2', title: '第二首', artist: '乙', hash: 'h2');
 
-/// 反复泵事件循环直到 [condition] 满足（批量传输为 unawaited）。
 Future<void> _pumpUntil(bool Function() condition) async {
   final deadline = DateTime.now().add(const Duration(seconds: 5));
   while (!condition()) {

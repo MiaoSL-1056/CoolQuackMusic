@@ -5,10 +5,7 @@ import 'package:shiyin_music/services/local_audio_formats.dart';
 void main() {
   group('平台 → 播放内核', () {
     test('桌面走 mpv，Android 走 ExoPlayer，Apple 走 AVFoundation', () {
-      expect(
-        localAudioEngineFor(TargetPlatform.windows),
-        LocalAudioEngine.mpv,
-      );
+      expect(localAudioEngineFor(TargetPlatform.windows), LocalAudioEngine.mpv);
       expect(localAudioEngineFor(TargetPlatform.linux), LocalAudioEngine.mpv);
       expect(
         localAudioEngineFor(TargetPlatform.android),
@@ -66,7 +63,7 @@ void main() {
         r'D:\m\a.ape',
         r'D:\m\a.wma',
         r'D:\m\a.dsf',
-        // ExoPlayer(media3) 没有 AIFF 解析器：本地扫描能列出、放不出来。
+
         r'D:\m\a.aiff',
       ]) {
         expect(
@@ -80,7 +77,11 @@ void main() {
     test('通用格式各内核都认', () {
       for (final engine in LocalAudioEngine.values) {
         if (engine == LocalAudioEngine.unknown) continue;
-        for (final path in const [r'D:\m\a.mp3', r'D:\m\a.flac', r'D:\m\a.m4a']) {
+        for (final path in const [
+          r'D:\m\a.mp3',
+          r'D:\m\a.flac',
+          r'D:\m\a.m4a',
+        ]) {
           expect(isSupportedLocalAudio(path, engine: engine), isTrue);
         }
       }
@@ -88,7 +89,10 @@ void main() {
 
     test('未知后缀与未知平台一律放行，不凭一张表把文件判死', () {
       expect(
-        isSupportedLocalAudio(r'D:\m\a.xyz', engine: LocalAudioEngine.exoPlayer),
+        isSupportedLocalAudio(
+          r'D:\m\a.xyz',
+          engine: LocalAudioEngine.exoPlayer,
+        ),
         isTrue,
       );
       expect(

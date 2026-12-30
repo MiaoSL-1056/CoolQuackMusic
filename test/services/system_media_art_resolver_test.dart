@@ -1,5 +1,3 @@
-// SystemMediaArtResolver 的时序单测：本地封面要落盘后才能下发，落盘期间
-// 不能挡住 MediaItem、不能把上一首的封面贴到新歌、失败要能重试。
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -8,13 +6,13 @@ import 'package:shiyin_music/services/local_artwork_service.dart';
 import 'package:shiyin_music/services/system_media_art.dart';
 
 Song _localSong(String path) => Song(
-      id: path,
-      title: '晴天',
-      artist: '周杰伦',
-      hash: path,
-      coverUrl: LocalArtworkService.artworkUrlFor(path),
-      source: SongSource.local,
-    );
+  id: path,
+  title: '晴天',
+  artist: '周杰伦',
+  hash: path,
+  coverUrl: LocalArtworkService.artworkUrlFor(path),
+  source: SongSource.local,
+);
 
 const _onlineSong = Song(
   id: '1',
@@ -24,7 +22,6 @@ const _onlineSong = Song(
   coverUrl: 'https://example.com/cover.jpg',
 );
 
-/// 等已排队的 Future 回调跑完（解析完成后的收尾是微任务链）。
 Future<void> _flush() => Future<void>.delayed(Duration.zero);
 
 void main() {
@@ -54,8 +51,7 @@ void main() {
     expect(resolver.artUriFor(null), isNull);
   });
 
-  test('本地封面：落盘完成前不下发，完成后给出 file URI 并通知重发一次',
-      () async {
+  test('本地封面：落盘完成前不下发，完成后给出 file URI 并通知重发一次', () async {
     final pending = Completer<Uri?>();
     var ready = 0;
     final resolver = SystemMediaArtResolver(
@@ -65,7 +61,7 @@ void main() {
     final song = _localSong('/m/a.flac');
 
     resolver.ensure(song);
-    // 未就绪：伪 URL 对系统没有意义，宁可先按无图发。
+
     expect(resolver.artUriFor(song.coverUrl), isNull);
     expect(ready, 0);
 
@@ -88,9 +84,9 @@ void main() {
     final song = _localSong('/m/a.flac');
 
     resolver.ensure(song);
-    resolver.ensure(song); // 在途：不重复发起
+    resolver.ensure(song);
     await _flush();
-    resolver.ensure(song); // 已就绪：不重复发起
+    resolver.ensure(song);
     await _flush();
 
     expect(resolves, 1);
@@ -127,7 +123,7 @@ void main() {
 
     expect(ready, 1);
     expect(resolver.artUriFor(b.coverUrl), Uri.file('/cache/b.jpg'));
-    // 非当前歌的伪 URL 永远不下发。
+
     expect(resolver.artUriFor(a.coverUrl), isNull);
     expect(requests, ['/m/a.flac', '/m/b.flac']);
   });
@@ -147,7 +143,6 @@ void main() {
     await _flush();
     expect(resolver.artUriFor(song.coverUrl), isNull);
 
-    // 外接盘第一次读不到，挂载后同曲重载（重试/切音质）必须能补上封面。
     resolver.ensure(song);
     await _flush();
     resolver.ensure(song);
@@ -193,8 +188,6 @@ void main() {
     await _flush();
     expect(resolves, 1);
 
-    // 在线歌没有 localart 目标；如果这里不把 _target 清空，切回本地歌时
-    // 会误以为封面仍在缓存里，系统清掉 cache 文件后永远不补图。
     resolver.ensure(_onlineSong);
     expect(resolver.artUriFor(local.coverUrl), isNull);
 

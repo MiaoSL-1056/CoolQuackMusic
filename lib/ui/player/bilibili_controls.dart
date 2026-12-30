@@ -2,10 +2,6 @@ import 'package:flutter/material.dart';
 import '../theme/coolquack_ui.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
-/// B站播放页专用进度条（视频/音频共用）：
-/// - 缓冲条 + 已播条 + 圆形拖柄，视觉与 B站播放器一致；
-/// - 拖动时只在本组件内预览时间，松手才真正 seek（避免拖一下触发一串 seek）；
-/// - 时间显示支持超过 1 小时。
 class BiliProgressBar extends StatefulWidget {
   const BiliProgressBar({
     super.key,
@@ -22,7 +18,6 @@ class BiliProgressBar extends StatefulWidget {
   final Duration position;
   final Duration duration;
 
-  /// 已缓冲到的位置（视频模式有效；音频模式为空）。
   final Duration? buffered;
 
   final ValueChanged<Duration> onSeek;
@@ -37,7 +32,6 @@ class BiliProgressBar extends StatefulWidget {
 }
 
 class _BiliProgressBarState extends State<BiliProgressBar> {
-  /// 拖动中的比例（0~1）；为 null 表示未在拖动，跟随外部 position。
   double? _dragRatio;
 
   double get _durationMs => widget.duration.inMilliseconds.toDouble();
@@ -214,7 +208,7 @@ class _SeekBarPainter extends CustomPainter {
     }
     if (!enabled || size.width <= 0) return;
     final thumbX = (size.width * ratio).clamp(0.0, size.width);
-    // 拖柄只保留实心圆点，不再叠加半透明光圈。
+
     canvas.drawCircle(Offset(thumbX, cy), 5.5, Paint()..color = playedColor);
   }
 
@@ -228,7 +222,6 @@ class _SeekBarPainter extends CustomPainter {
       old.enabled != enabled;
 }
 
-/// 播放/暂停圆钮（B站风格：白色实心圆 + 黑色图标）。
 class BiliPlayButton extends StatelessWidget {
   const BiliPlayButton({
     super.key,
@@ -278,7 +271,6 @@ class BiliPlayButton extends StatelessWidget {
   }
 }
 
-/// B站播放页操作栏按钮（图标 + 文案 + 可选当前值）。
 class BiliActionButton extends StatelessWidget {
   const BiliActionButton({
     super.key,
@@ -294,13 +286,10 @@ class BiliActionButton extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
 
-  /// 当前值（清晰度名 / 选集进度），无则不显示。
   final String? value;
 
-  /// 开关类按钮当前是否开启。
   final bool active;
 
-  /// 主要操作（如封面态“看视频”）用主题色强调。
   final bool emphasized;
 
   @override
@@ -387,7 +376,6 @@ class BiliActionButton extends StatelessWidget {
   }
 }
 
-/// 把时长格式化成 `mm:ss` 或 `h:mm:ss`。
 String formatBiliDuration(Duration d) {
   final total = d.isNegative ? 0 : d.inSeconds;
   final h = total ~/ 3600;

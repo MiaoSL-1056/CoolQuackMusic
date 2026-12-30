@@ -1,7 +1,3 @@
-// AppLogService 落盘日志：环形缓冲、防抖落盘、超限轮转（旧版用例，保持绿）
-// + 结构化级别/tag、实时流、统计、全量导出、筛选导出、脱敏、清空、
-// 旧格式行兼容解析（新版用例）。
-// 动机见类注释——用户侧偶发问题（曲末不跳下一首等）的事后取证通道。
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -26,8 +22,6 @@ void main() {
 
   String logPath() => '${tempDir.path}${Platform.pathSeparator}app.log';
 
-  // ===== 旧版用例（契约不变，必须保持绿）=====
-
   test('log + flush：内容带时间戳写入文件，缓冲清空', () async {
     final path = logPath();
     final service = AppLogService.createForTest(filePath: path);
@@ -37,7 +31,7 @@ void main() {
 
     final content = await File(path).readAsString();
     expect(content, contains('[shiyin][next] 完成处理开始: 歌曲1'));
-    // 每行前缀 ISO 时间戳（yyyy-MM-ddTHH:mm:ss.mmm）。
+
     expect(
       content,
       matches(
@@ -77,7 +71,7 @@ void main() {
 
     service.log('first-generation-log-line');
     await service.flush();
-    // 第二次 flush 前文件已超 32 字节 → 触发轮转。
+
     service.log('second-generation-log-line');
     await service.flush();
 
@@ -96,7 +90,7 @@ void main() {
 
     service.log('a');
     await service.flush();
-    await service.flush(); // 空缓冲重复 flush 不抛错
+    await service.flush();
     service.log('b');
     await service.flush();
 
@@ -106,7 +100,6 @@ void main() {
   });
 
   test('resolveLogFilePath 返回 logs 目录下的 app.log', () async {
-    // 无平台通道时 path_provider 抛 MissingPluginException → 静默降级 null。
     final path = await AppLogService.resolveLogFilePath();
     expect(
       path,
@@ -124,11 +117,9 @@ void main() {
 
     final content = await File(path).readAsString();
     expect(content, contains('单条截断'));
-    // 16KB 上限 + 时间戳/后缀余量：落盘行远小于原 20000 字。
+
     expect(content.length, lessThan(20000));
   });
-
-  // ===== 新增：数据结构 / 级别 / tag / 解析 =====
 
   test('LogEntry.format 带时间戳、级别与 tag；toLogLine 落盘不带 tag', () {
     final entry = LogEntry(
@@ -160,7 +151,7 @@ void main() {
 
     await Future<void>.delayed(const Duration(milliseconds: 20));
     await sub.cancel();
-    await service.flush(); // 清掉防抖 timer，避免测试结束后仍有挂起定时器
+    await service.flush();
 
     expect(service.recentEntries.length, 2);
     expect(service.recentEntries[0].level, LogLevel.warning);
@@ -230,8 +221,6 @@ void main() {
     expect(service.recentEntries.last.message, 'entry-1004');
   });
 
-  // ===== 新增：脱敏 =====
-
   test('redactSensitive：token/t1/session/userid/cookie/Authorization 值脱敏', () {
     const raw =
         'GET https://api.example/x?token=ABC123&t1=zzz&userid=42'
@@ -256,8 +245,6 @@ void main() {
     expect(AppLogService.redactSensitive(plain), plain);
   });
 
-  // ===== 新增：统计 / 导出 / 复制 / 清空 =====
-
   test('getLogStats：文件数/体积/内存条数/时间范围', () async {
     final path = logPath();
     final service = AppLogService.createForTest(filePath: path);
@@ -278,7 +265,7 @@ void main() {
     final path = logPath();
     final service = AppLogService.createForTest(
       filePath: path,
-      maxFileBytes: 32, // 强制每次 flush 前轮转，制造归档
+      maxFileBytes: 32,
     );
 
     service.record('alpha-marker-第一代');
@@ -396,7 +383,6 @@ void main() {
     expect(service.recentEntries.length, 1);
     expect(service.recentEntries.single.message, contains('日志已清空'));
 
-    // 清空后统计会触发一次 flush，重新建立带诊断头的新文件。
     final stats = await service.getLogStats();
     expect(stats.fileCount, 1);
     expect(stats.totalBytes, greaterThan(0));
@@ -418,7 +404,6 @@ void main() {
       await service.flush();
     }
 
-    // 4 次写入 + 每次超限轮转：当前文件 + .old + .old.1 + .old.2。
     final files = <String>[path, '$path.old', '$path.old.1', '$path.old.2'];
     var existing = 0;
     for (final file in files) {
@@ -433,7 +418,6 @@ void main() {
     expect(text, contains('generation-marker-1'), reason: '最老归档在清理前应仍可导出');
   });
 
-  // 放在最后：会永久接管本测试进程的 debugPrint，避免影响前面用例。
   test('installDebugPrintHook：debugPrint 内容进入单例内存缓存', () async {
     AppLogService.installDebugPrintHook();
     debugPrint('[smoke][hook] debugPrint 捕获用例');
@@ -450,7 +434,6 @@ void main() {
       reason: 'tag 从 [smoke][hook] 前缀解析',
     );
 
-    // 清理单例缓存，避免染料测试进程后续输出进入内存缓存。
     await AppLogService.instance.clearLogs();
   });
 }

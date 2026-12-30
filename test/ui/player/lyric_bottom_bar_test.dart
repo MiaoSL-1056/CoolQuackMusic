@@ -102,18 +102,15 @@ void main() {
         ),
       );
 
-      // 验证 [词]
       expect(find.text('词'), findsOneWidget);
-      // 验证 [译 off]
+
       expect(find.text('译'), findsOneWidget);
-      // 验证 [音 off]
+
       expect(find.text('音'), findsOneWidget);
 
-      // 点击 [译]
       await tester.tap(find.text('译'));
       expect(translationState, isTrue);
 
-      // 点击播放/暂停
       final playBtn = find.byKey(
         const ValueKey('lyric_round_play_pause_button'),
       );
@@ -214,7 +211,7 @@ void main() {
 
       expect(find.byKey(const ValueKey('lyric_previous_button')), findsNothing);
       expect(find.byKey(const ValueKey('lyric_next_button')), findsNothing);
-      // 原版药丸/播放键仍在
+
       expect(
         find.byKey(const ValueKey('lyric_round_play_pause_button')),
         findsOneWidget,
@@ -222,10 +219,6 @@ void main() {
       expect(find.text('词'), findsOneWidget);
     });
 
-    // 最坏情况（开启切歌键 + 译/音双 pill）逐宽度扫描：从 320dp 主流窄屏
-    // 一直覆盖到分屏/折叠屏/超大显示尺寸级别的极窄宽度，都不允许出现
-    // RenderFlex overflow（修复前 <314dp 开始溢出、313dp 溢出 1px）。
-    // 正常宽度还必须保持设计档位尺寸，不能被兜底缩放误伤。
     for (final width in <double>[
       280,
       300,
@@ -274,7 +267,6 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // 渲染期若 Row 溢出，Flutter 会抛 RenderFlex overflow，用例直接失败。
         expect(
           tester.takeException(),
           isNull,
@@ -286,20 +278,16 @@ void main() {
         expect(prevFinder, findsOneWidget);
         expect(nextFinder, findsOneWidget);
 
-        // 正常宽度（≥314dp）走设计档位，不触发兜底缩放：
-        //   ≥380 → 40，340~379 → 36，<340 → 32。
         final expectedSize = width >= 380 ? 40.0 : (width >= 340 ? 36.0 : 32.0);
         final prevSize = tester.getSize(prevFinder);
         if (width >= 314) {
           expect(prevSize.width, expectedSize, reason: 'width=$width 档位尺寸');
           expect(prevSize.height, expectedSize);
         } else {
-          // 极窄宽度：整组等比缩小而不是裁切。
           expect(prevSize.width, greaterThan(0));
           expect(prevSize.width, lessThanOrEqualTo(expectedSize));
         }
 
-        // 「下一首」必须完整落在屏幕内（溢出时会被裁出右边缘）。
         expect(tester.getRect(nextFinder).right, lessThanOrEqualTo(width));
         expect(tester.getRect(prevFinder).left, greaterThanOrEqualTo(0));
       });
@@ -334,7 +322,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
 
-      // 关闭切歌键时必须与原版一致：水平 padding 16、药丸间距 14。
       final paddingFinder = find.descendant(
         of: find.byType(LyricBottomBar),
         matching: find.byWidgetPredicate((w) => w is Padding && w.child is Row),

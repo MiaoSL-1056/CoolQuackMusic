@@ -12,9 +12,6 @@ import 'package:shiyin_music/ui/form_factor.dart';
 import 'package:shiyin_music/ui/pages/home_page.dart';
 import 'package:shiyin_music/ui/widgets/home_song_row.dart';
 
-/// 桌面宽窗下首页三个分区改懒构建 sliver（P0-2）后的回归验证：
-/// 「大家都在听」初始只实例化滚动可见附近的行，滚动到底后尾部分区
-/// （推荐歌单 / 新歌速递网格）仍能懒构建并可见。
 class _FakeMusicApi implements MusicApi {
   List<Song> dailySongs = const [];
   List<Song> topSongsData = const [];
@@ -28,8 +25,7 @@ class _FakeMusicApi implements MusicApi {
   Future<List<PlaylistSummary>> recommendedPlaylists({
     int categoryId = 0,
     int page = 1,
-  }) async =>
-      playlists;
+  }) async => playlists;
 
   @override
   Future<List<Song>> topSongs({int type = 21608, int page = 1}) async =>
@@ -57,8 +53,7 @@ class _FakeMusicApi implements MusicApi {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _FakePlayerController extends ChangeNotifier
-    implements PlayerController {
+class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
   bool isPersonalFmActive = false;
 
@@ -76,8 +71,9 @@ class _FakePlayerController extends ChangeNotifier
   List<Song> queue = const [];
 
   @override
-  final ValueNotifier<Duration> positionListenable =
-      ValueNotifier(Duration.zero);
+  final ValueNotifier<Duration> positionListenable = ValueNotifier(
+    Duration.zero,
+  );
   @override
   Duration get duration => Duration.zero;
   @override
@@ -119,8 +115,7 @@ class _FakeCache implements CacheService {
     String key, {
     required T Function(Map<String, dynamic> json) decode,
     Duration ttl = const Duration(hours: 24),
-  }) async =>
-      null;
+  }) async => null;
 
   @override
   Future<void> write(String key, Map<String, dynamic> payload) async {}
@@ -141,23 +136,16 @@ class _FakeLocalMusicController extends ChangeNotifier
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-Song _song(int i) => Song(
-      id: 'id_$i',
-      title: '歌曲_$i',
-      artist: '歌手_$i',
-      hash: 'hash_$i',
-    );
+Song _song(int i) =>
+    Song(id: 'id_$i', title: '歌曲_$i', artist: '歌手_$i', hash: 'hash_$i');
 
 void main() {
-  // 首页分区读取车机开关，默认 false。
   ThemeController();
 
-  testWidgets('桌面宽窗：推荐 tab 首屏不全量构建歌曲行，滚动到底尾部分区懒构建且可见',
-      (tester) async {
+  testWidgets('桌面宽窗：推荐 tab 首屏不全量构建歌曲行，滚动到底尾部分区懒构建且可见', (tester) async {
     debugDesktopFormFactorOverride = true;
     addTearDown(() => debugDesktopFormFactorOverride = null);
 
-    // 1200x900 → 内容区宽 1164 ≥ 1050，「大家都在听」按 3 列布局。
     tester.view.physicalSize = const Size(1200, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -169,11 +157,7 @@ void main() {
       ..topSongsData = List.generate(10, (i) => _song(1000 + i))
       ..playlists = List.generate(
         6,
-        (i) => PlaylistSummary(
-          id: 'pl_$i',
-          title: '歌单$i',
-          coverUrl: null,
-        ),
+        (i) => PlaylistSummary(id: 'pl_$i', title: '歌单$i', coverUrl: null),
       );
 
     await tester.pumpWidget(
@@ -193,7 +177,6 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // 首屏只实例化视口 + 缓存区附近的行，不再全量 eager 构建 120 行。
     final recommendTabScrollable = find
         .descendant(
           of: find.byKey(const PageStorageKey<String>('home_tab_recommend')),
@@ -203,20 +186,20 @@ void main() {
     int builtRows() =>
         tester.widgetList<HomeSongRow>(find.byType(HomeSongRow)).length;
 
-    // 「大家都在听」已移除：改为验证推荐歌单网格首屏点到即建（>0），
-    // 且不会一次性全量构建。
     expect(builtRows(), lessThan(songCount));
 
-    // 说明：「大家都在听」区块已从首页移除，本用例不再滚动歌曲行，
-    // 保留的核心断言是「尾部分区（歌单/新歌速递）在滚动后才懒构建」。
-
-    // 继续滚到 tab 底部：尾部分区（推荐歌单 / 新歌速递网格）懒构建且可见。
-    await tester.scrollUntilVisible(find.text('歌单5'), 300,
-        scrollable: recommendTabScrollable);
-    await tester.scrollUntilVisible(find.text('歌曲_1009'), 300,
-        scrollable: recommendTabScrollable);
+    await tester.scrollUntilVisible(
+      find.text('歌单5'),
+      300,
+      scrollable: recommendTabScrollable,
+    );
+    await tester.scrollUntilVisible(
+      find.text('歌曲_1009'),
+      300,
+      scrollable: recommendTabScrollable,
+    );
     await tester.pumpAndSettle();
-    // 滚动到过尾部即视为懒构建成功；滚出视口后行会被回收，故不断言仍在。
+
     expect(find.text('歌曲_1009'), findsOneWidget);
   });
 }

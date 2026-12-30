@@ -1,9 +1,3 @@
-// 私人 FM（酷狗官方「猜你喜欢」）会话逻辑：
-// - 首页预览批次直接开播；无预览时现拉首批；
-// - 会话内"下一首"：队列中段线性前进不请求；队列末尾续拉下一批且保持会话；
-// - 在其它入口点歌（队列被替换）退出会话，同一队列内点歌保持会话；
-// - 会话内"上一首"仍可线性回退，首曲回零不退出；
-// - 会话播放地址走 hashOnly（FM 歌曲没有可靠专辑/音频 id）。
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -71,7 +65,6 @@ class _FakeAudioPlayer extends Fake implements AudioPlayer {
     lastSeek = position ?? Duration.zero;
   }
 
-  /// 触发引擎 processingState 事件（模拟自然播完 → completed）。
   void emitProcessingState(ProcessingState state) {
     _processingStateController.add(state);
   }
@@ -123,8 +116,8 @@ class _RecordingAudioHandler extends Fake implements MusicAudioHandler {
     required Song song,
     required String url,
     required List<Song> queueSongs,
-    required int queueIndex,    Map<String, String>? headers,
-
+    required int queueIndex,
+    Map<String, String>? headers,
   }) async {
     loadedHashes.add(song.hash);
   }
@@ -142,7 +135,6 @@ class _RecordingAudioHandler extends Fake implements MusicAudioHandler {
   Future<void> close() async {}
 }
 
-/// 播放反馈记录：每次 personalFm 调用的参数。
 class _PersonalFmCall {
   _PersonalFmCall({
     this.hash,
@@ -158,7 +150,6 @@ class _PersonalFmCall {
 }
 
 class _FakeMusicApi extends Fake implements MusicApi {
-  /// 无论是否带反馈，都依次从这里取批次返回（模拟服务端下一批推荐）。
   final List<List<Song>> batches = [];
 
   final List<_PersonalFmCall> fmCalls = [];
@@ -166,11 +157,9 @@ class _FakeMusicApi extends Fake implements MusicApi {
 
   int _batchIndex = 0;
 
-  /// 每次调用都返回一批全新歌曲（用于验证长会话队列软上限）。
   bool generateUniqueSongs = false;
   int _uniqueSeq = 0;
 
-  /// 非 null 时 personalFm 抛出该错误（模拟服务故障）。
   Object? personalFmError;
 
   @override
@@ -269,7 +258,7 @@ void main() {
       expect(controller.currentSong?.hash, 'hash_1');
       expect(controller.queue.map((song) => song.hash), ['hash_1', 'hash_2']);
       expect(api.fmCalls, isEmpty);
-      // FM 会话内解析播放地址必须用 hashOnly。
+
       expect(api.songUrlHashOnly, isNotEmpty);
       expect(api.songUrlHashOnly.every((hashOnly) => hashOnly), isTrue);
     });
@@ -309,7 +298,6 @@ void main() {
       await controller.next();
       await settle();
 
-      // 第二批请求带上了当前歌曲的播放反馈（isOverplay=false）。
       expect(api.fmCalls.length, 2);
       final feedback = api.fmCalls.last;
       expect(feedback.hash, 'hash_1');
@@ -415,24 +403,17 @@ void main() {
       expect(controller.isPersonalFmActive, isTrue);
       final fmCallsBefore = api.fmCalls.length;
 
-      // 切号（main.dart 在账号身份变化时调用）：只退化会话，不打断正在播的歌。
       controller.resetPersonalFmForAccountSwitch();
       await settle();
 
       expect(controller.isPersonalFmActive, isFalse);
       expect(controller.isLoadingPersonalFm, isFalse);
-      expect(
-        controller.currentSong?.hash,
+      expect(controller.currentSong?.hash, 'hash_1', reason: '切号不该把正在听的歌掐掉');
+      expect(controller.queue.map((song) => song.hash), [
         'hash_1',
-        reason: '切号不该把正在听的歌掐掉',
-      );
-      expect(
-        controller.queue.map((song) => song.hash),
-        ['hash_1', 'hash_2'],
-        reason: '队列原样保留，只是不再是 FM 会话',
-      );
+        'hash_2',
+      ], reason: '队列原样保留，只是不再是 FM 会话');
 
-      // 队列里还有下一首：继续播它，但不再用（此时已切换的）新账号续拉推荐。
       await controller.next();
       await settle();
       expect(controller.currentSong?.hash, 'hash_2');
@@ -444,7 +425,8 @@ void main() {
       expect(
         api.songUrlHashOnly.every((hashOnly) => hashOnly),
         isTrue,
-        reason: '保留下来的仍是 FM 歌（只有 hash），音源解析必须继续 hash-only，'
+        reason:
+            '保留下来的仍是 FM 歌（只有 hash），音源解析必须继续 hash-only，'
             '否则换音质/重试会解析失败',
       );
     });
@@ -456,7 +438,6 @@ void main() {
       controller.resetPersonalFmForAccountSwitch();
       await settle();
 
-      // 从搜索/歌单点一首普通歌（队列被整体替换）：来源标记必须清掉。
       await controller.playSong(_song(99), queue: [_song(99)]);
       await settle();
 
@@ -492,7 +473,6 @@ void main() {
       await settle();
       expect(controller.isPersonalFmActive, isTrue);
 
-      // 已下载/本地/历史等入口：不传 queue，且歌曲不在当前队列里。
       await controller.playSong(_song(99));
       await settle();
 
@@ -500,14 +480,12 @@ void main() {
     });
 
     test('长会话队列有软上限，不无限增长', () async {
-      // 预热一个接近上限的队列（197 首），末尾续批 +5 后应被裁回 200。
       final initial = List<Song>.generate(197, (i) => _song(i));
       final ok = await controller.startPersonalFm(initialSongs: initial);
       await settle();
       expect(ok, isTrue);
       expect(controller.queue.length, 197);
 
-      // 把当前歌拨到队尾，下一次「下一首」才会触发续批。
       controller.currentSong = initial.last;
       api.generateUniqueSongs = true;
       await controller.next();
@@ -516,7 +494,7 @@ void main() {
       expect(controller.queue.length, 200);
       expect(controller.isPersonalFmActive, isTrue);
       expect(controller.currentSong, isNotNull);
-      // 软上限裁剪后当前歌必须仍在队列里（currentIndex 可定位）。
+
       expect(
         controller.queue.any(
           (song) => song.hash == controller.currentSong!.hash,
@@ -536,7 +514,6 @@ void main() {
       expect(controller.errorMessage, contains('network down'));
       expect(controller.isPersonalFmActive, isTrue);
 
-      // 网络恢复后重试成功，队列继续增长。
       api.personalFmError = null;
       api.generateUniqueSongs = true;
       await controller.next();

@@ -100,7 +100,6 @@ void main() {
 
       expect(find.text('搜索历史'), findsOneWidget);
 
-      // 默认只展示前 6 条
       for (var i = 0; i < 6; i++) {
         expect(find.text('历史词$i'), findsOneWidget);
       }
@@ -108,26 +107,21 @@ void main() {
       expect(find.text('历史词7'), findsNothing);
       expect(find.text('历史词8'), findsNothing);
 
-      // 显示向下展开箭头
       final expandBtn = find.byIcon(Icons.keyboard_arrow_down_rounded);
       expect(expandBtn, findsOneWidget);
 
-      // 点击展开
       await tester.tap(expandBtn);
       await tester.pumpAndSettle();
 
-      // 全部 9 条展示
       for (var i = 0; i < 9; i++) {
         expect(find.text('历史词$i'), findsOneWidget);
       }
-      // 箭头变为向上收起
+
       expect(find.byIcon(Icons.keyboard_arrow_up_rounded), findsOneWidget);
 
-      // 再次点击收起
       await tester.tap(find.byIcon(Icons.keyboard_arrow_up_rounded));
       await tester.pumpAndSettle();
 
-      // 恢复为只显示前 6 条
       expect(find.text('历史词0'), findsOneWidget);
       expect(find.text('历史词6'), findsNothing);
       expect(find.byIcon(Icons.keyboard_arrow_down_rounded), findsOneWidget);

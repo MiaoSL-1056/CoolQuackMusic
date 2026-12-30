@@ -1,5 +1,3 @@
-// 车机播放页版式设置（issue #42）的持久化链路：
-//   默认沉浸、读盘回落沉浸、set 落盘 + 通知、同值幂等。
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -104,8 +102,8 @@ class _FakeAudioHandler extends Fake implements MusicAudioHandler {
     required Song song,
     required String url,
     required List<Song> queueSongs,
-    required int queueIndex,    Map<String, String>? headers,
-
+    required int queueIndex,
+    Map<String, String>? headers,
   }) async {}
 
   @override
@@ -134,10 +132,7 @@ void main() {
   group('CarPlayerLayout 读盘容错', () {
     test('默认沉浸（issue #42 要的就是这套版式）', () {
       expect(CarPlayerLayout.fromStorageValue(null), CarPlayerLayout.immersive);
-      expect(
-        CarPlayerLayout.fromStorageValue(''),
-        CarPlayerLayout.immersive,
-      );
+      expect(CarPlayerLayout.fromStorageValue(''), CarPlayerLayout.immersive);
       expect(
         CarPlayerLayout.fromStorageValue('nope'),
         CarPlayerLayout.immersive,
@@ -250,7 +245,6 @@ void main() {
         contains('6666'),
       );
 
-      // 第二个实例模拟重启：读盘恢复同一选择。
       final second = buildController();
       await settle();
       expect(

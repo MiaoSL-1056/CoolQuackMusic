@@ -12,19 +12,13 @@ import 'toast.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
 import '../cool/cool_sheet.dart';
-/// 弹出播放队列面板（底部弹层）。
-///
-/// 移动端播放页（player_page.dart）的队列入口；桌面播放栏不走本面板，
-/// 用独立的 DesktopQueuePanel（desktop_player_bar.dart → showDesktopQueuePanel）。
-Future<void> showQueueSheet(
-  BuildContext context,
-  PlayerController player,
-) {
+
+Future<void> showQueueSheet(BuildContext context, PlayerController player) {
   return showCoolBottomSheet<void>(
     context: context,
     showDragHandle: true,
     backgroundColor: Theme.of(context).colorScheme.surface,
-    // 播放队列上限缩减（约屏幕一半），避免占满整屏。
+
     constraints: BoxConstraints(
       maxHeight: MediaQuery.sizeOf(context).height * 0.45,
     ),
@@ -35,11 +29,6 @@ Future<void> showQueueSheet(
   );
 }
 
-/// 队列面板主体：头部（标题/计数/定位/清空）+ 可滚动队列列表。
-///
-/// 打开时自动滚到正在播放行居中（issue #28）；入场动画播完前视口高度
-/// 在变，校正等动画结束后执行。切歌不跟随滚动（仅高亮与行 key 跟随），
-/// 头部定位按钮一键找回。
 class _QueueSheetBody extends StatefulWidget {
   const _QueueSheetBody({required this.player});
 
@@ -50,7 +39,6 @@ class _QueueSheetBody extends StatefulWidget {
 }
 
 class _QueueSheetBodyState extends State<_QueueSheetBody> {
-  /// QueueTile 行高 56（40 封面 + 上下 8 padding）+ 分隔 2。
   static const double _rowStride = 58;
 
   final GlobalKey _activeRowKey = GlobalKey();
@@ -81,8 +69,6 @@ class _QueueSheetBodyState extends State<_QueueSheetBody> {
     _correctScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        // 首帧时取 index：首帧到入场结束之间切歌的话，首跳仍按旧
-        // index 估算，精修段会跟随行 key 落到新当前行。
         _locate.correctWhenEntranceSettled(
           _entrance,
           _activeRowKey,
@@ -109,8 +95,6 @@ class _QueueSheetBodyState extends State<_QueueSheetBody> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 头部（队列数 + 定位/清空可用态）监听 player，
-            // 面板打开期间队列变化时保持刷新（与桌面端 DesktopQueuePanel 一致）。
             AnimatedBuilder(
               animation: widget.player,
               builder: (context, _) {
@@ -121,31 +105,30 @@ class _QueueSheetBodyState extends State<_QueueSheetBody> {
                     children: [
                       Text(
                         '播放队列',
-                        style: Theme.of(context)
-                            .textTheme
-                            .titleLarge
-                            ?.copyWith(fontWeight: FontWeight.w900),
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w900,
+                        ),
                       ),
                       const SizedBox(width: 8),
                       Text(
                         '${widget.player.queue.length} 首',
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
-                            ),
+                          color: colorScheme.onSurfaceVariant,
+                        ),
                       ),
                       const Spacer(),
-                      // 定位到正在播放行（issue #28）。
+
                       IconButton(
                         tooltip: '定位到正在播放',
                         visualDensity: VisualDensity.compact,
                         onPressed: activeIndex >= 0
                             ? () => unawaited(
-                                  _locate.locate(
-                                    activeIndex,
-                                    _activeRowKey,
-                                    itemCount: widget.player.queue.length,
-                                  ),
-                                )
+                                _locate.locate(
+                                  activeIndex,
+                                  _activeRowKey,
+                                  itemCount: widget.player.queue.length,
+                                ),
+                              )
                             : null,
                         icon: const Icon(Icons.my_location_rounded, size: 20),
                         color: colorScheme.onSurfaceVariant,
@@ -174,16 +157,13 @@ class _QueueSheetBodyState extends State<_QueueSheetBody> {
                       child: Center(
                         child: Text(
                           '播放队列为空',
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodyMedium
+                          style: Theme.of(context).textTheme.bodyMedium
                               ?.copyWith(color: colorScheme.onSurfaceVariant),
                         ),
                       ),
                     );
                   }
-                  // 行 key 只挂首个匹配行：重复添加同一首歌时多行都高亮，
-                  // 但 GlobalKey 只能有一个，避免重复挂载崩溃。
+
                   final activeIndex = _indexOfCurrent();
                   return ListView.separated(
                     controller: _locate.controller,
@@ -192,7 +172,10 @@ class _QueueSheetBodyState extends State<_QueueSheetBody> {
                     separatorBuilder: (_, _) => const SizedBox(height: 2),
                     itemBuilder: (context, index) {
                       final song = widget.player.queue[index];
-                      final active = isSameSong(widget.player.currentSong, song);
+                      final active = isSameSong(
+                        widget.player.currentSong,
+                        song,
+                      );
                       return KeyedSubtree(
                         key: index == activeIndex ? _activeRowKey : null,
                         child: QueueTile(
@@ -201,16 +184,22 @@ class _QueueSheetBodyState extends State<_QueueSheetBody> {
                           active: active,
                           isPlaying: active && widget.player.isPlaying,
                           onTap: () {
-                            // 点到当前歌只关面板不重播（对齐列表页 318eea8）
                             if (isSameSong(widget.player.currentSong, song)) {
                               Navigator.of(context).pop();
                               return;
                             }
                             Navigator.of(context).pop();
-                            widget.player.playSong(song, queue: widget.player.queue);
+                            widget.player.playSong(
+                              song,
+                              queue: widget.player.queue,
+                            );
                           },
                           onDelete: widget.player.queue.length > 1
-                              ? () => removeFromQueue(context, widget.player, index)
+                              ? () => removeFromQueue(
+                                  context,
+                                  widget.player,
+                                  index,
+                                )
                               : null,
                         ),
                       );
@@ -226,10 +215,6 @@ class _QueueSheetBodyState extends State<_QueueSheetBody> {
   }
 }
 
-/// 从队列中移除指定项（保留当前播放歌曲）。
-///
-/// 非当前行仅静默换队列（replaceQueue），不重载当前歌，避免删一首
-/// 歌就把正在播的歌回 0 重转；删当前行才切到同位置新歌。
 void removeFromQueue(
   BuildContext sheetContext,
   PlayerController player,
@@ -242,7 +227,6 @@ void removeFromQueue(
   if (current == null) return;
 
   if (isSameSong(current, removed)) {
-    // 删除的是当前播放歌曲：切到同位置的新歌
     final nextIndex = index.clamp(0, newQueue.length - 1);
     if (newQueue.isEmpty) {
       Navigator.of(sheetContext).pop();
@@ -252,12 +236,10 @@ void removeFromQueue(
     Navigator.of(sheetContext).pop();
     unawaited(player.playSong(newQueue[nextIndex], queue: newQueue));
   } else {
-    // 非当前歌曲：仅更新队列，不打断播放
     unawaited(player.replaceQueue(newQueue));
   }
 }
 
-/// 清空队列（仅保留当前播放歌曲，不重载）。
 void clearQueue(BuildContext sheetContext, PlayerController player) {
   final current = player.currentSong;
   if (current == null) return;
@@ -293,7 +275,7 @@ class QueueTile extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        // 选中态左右贴边，不再用长条圆角矩形。
+
         decoration: CqSquircleDecoration(
           color: active
               ? colorScheme.primary.withValues(alpha: .10)
@@ -307,11 +289,11 @@ class QueueTile extends StatelessWidget {
                 '$index',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: active
-                          ? colorScheme.primary
-                          : colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w700,
-                    ),
+                  color: active
+                      ? colorScheme.primary
+                      : colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
             const SizedBox(width: 10),
@@ -321,9 +303,6 @@ class QueueTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // 与 AppSongRow/HomeSongRow 同口径：全部行用跑马灯，
-                  // 文本放得下时内部零开销退化为静态文本，长歌名不再被
-                  // ellipsis 截断。
                   MarqueeText.text(
                     song.title,
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
@@ -337,10 +316,10 @@ class QueueTile extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: active
-                              ? colorScheme.primary.withValues(alpha: .72)
-                              : colorScheme.onSurfaceVariant,
-                        ),
+                      color: active
+                          ? colorScheme.primary.withValues(alpha: .72)
+                          : colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ],
               ),

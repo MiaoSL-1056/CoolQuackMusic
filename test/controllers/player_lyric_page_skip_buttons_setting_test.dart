@@ -1,7 +1,3 @@
-// 歌词页切歌键设置（issue #3）的持久化链路：
-//   1. 默认关：无持久化值时保持 QQ 原版底栏；
-//   2. 启动恢复：prefs 为 true 时 _restoreSettings 后开关为 true；
-//   3. 落盘 + 通知：set 后写 prefs 并 notifyListeners，同值幂等。
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -106,8 +102,8 @@ class _FakeAudioHandler extends Fake implements MusicAudioHandler {
     required Song song,
     required String url,
     required List<Song> queueSongs,
-    required int queueIndex,    Map<String, String>? headers,
-
+    required int queueIndex,
+    Map<String, String>? headers,
   }) async {}
 
   @override
@@ -198,7 +194,6 @@ void main() {
       expect(prefs.getBool(_skipButtonsPrefsKey), isTrue);
       expect(notifications, 1);
 
-      // 重复设置同值：不重复落盘也不重复通知。
       await controller.setLyricPageSkipButtonsEnabled(true);
       expect(notifications, 1);
 

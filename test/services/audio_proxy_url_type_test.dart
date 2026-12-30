@@ -1,19 +1,3 @@
-// 本机播放代理的 URL 形态与 Content-Type 推断（iOS `(-11828) Cannot Open`
-// 回归用例）：
-//
-// 背景：所有音源都经 `http://127.0.0.1:<port>/play/<seq>` 交给引擎。iOS 的
-// AVPlayer（AVURLAsset）判断容器格式只认 URL 后缀或响应 Content-Type，
-// 纯数字路径 + CDN 的 `application/octet-stream` 会让它直接拒绝加载
-// （AVFoundationErrorDomain -11828 "Cannot Open"），安卓 ExoPlayer / 桌面
-// libmpv 会嗅探字节所以只有 iOS 复现。
-//
-// 用例锁的是三件事：
-//   1. 代理路径把目标音频后缀带进去（`/play/7.flac`），且路由序号仍可解析；
-//   2. 后缀只从 URL 的 path 取，查询串里的 `.mp3` 不算；
-//   3. Content-Type 后缀优先、其次上游、最后兜底 audio/mpeg。
-//
-// 注意：这些都是 MusicAudioHandler 上的 static 纯函数，单测不创建
-// MusicAudioHandler（其字段初始化会 new 真实 AudioPlayer）。
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -194,18 +178,15 @@ void main() {
 
   group('MusicAudioHandler.parseByteRange', () {
     test('单段闭区间与开区间', () {
-      expect(
-        MusicAudioHandler.parseByteRange('bytes=0-1'),
-        (start: 0, end: 1),
-      );
-      expect(
-        MusicAudioHandler.parseByteRange('bytes=100-'),
-        (start: 100, end: null),
-      );
-      expect(
-        MusicAudioHandler.parseByteRange('  bytes=10-20  '),
-        (start: 10, end: 20),
-      );
+      expect(MusicAudioHandler.parseByteRange('bytes=0-1'), (start: 0, end: 1));
+      expect(MusicAudioHandler.parseByteRange('bytes=100-'), (
+        start: 100,
+        end: null,
+      ));
+      expect(MusicAudioHandler.parseByteRange('  bytes=10-20  '), (
+        start: 10,
+        end: 20,
+      ));
     });
 
     test('畸形/多段/后缀式一律返回 null（交给上游处理）', () {
@@ -220,9 +201,11 @@ void main() {
   });
 
   group('MusicAudioHandler.sliceByteStream', () {
-    // 上游分块到达的字节：[0,1,2] [3,4,5] [6,7,8,9]
-    Stream<List<int>> chunks() =>
-        Stream.fromIterable(const [[0, 1, 2], [3, 4, 5], [6, 7, 8, 9]]);
+    Stream<List<int>> chunks() => Stream.fromIterable(const [
+      [0, 1, 2],
+      [3, 4, 5],
+      [6, 7, 8, 9],
+    ]);
 
     Future<List<int>> collect(Stream<List<int>> stream) =>
         stream.expand((chunk) => chunk).toList();
@@ -247,15 +230,11 @@ void main() {
 
     test('开区间切到末尾 / 跳过全部 / 长度为 0', () async {
       expect(
-        await collect(
-          MusicAudioHandler.sliceByteStream(chunks(), skip: 8),
-        ),
+        await collect(MusicAudioHandler.sliceByteStream(chunks(), skip: 8)),
         [8, 9],
       );
       expect(
-        await collect(
-          MusicAudioHandler.sliceByteStream(chunks(), skip: 99),
-        ),
+        await collect(MusicAudioHandler.sliceByteStream(chunks(), skip: 99)),
         isEmpty,
       );
       expect(
@@ -282,7 +261,7 @@ void main() {
         MusicAudioHandler.sliceByteStream(controller.stream, skip: 0, count: 3),
       );
       expect(collected, [0, 1, 2]);
-      // cancel 在生成器 return 时同步触发，事件循环下一拍即可观测。
+
       await Future<void>.delayed(Duration.zero);
       expect(cancelled, isTrue);
       await controller.close();

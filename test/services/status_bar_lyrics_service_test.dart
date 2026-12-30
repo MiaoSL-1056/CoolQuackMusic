@@ -1,7 +1,3 @@
-// 状态栏悬浮歌词（issue #45）：
-//   1. update/updateSettings/hide 按约定字段透传到原生通道；
-//   2. 设置 JSON roundtrip，越界值与非法枚举安全回落；
-//   3. 权限查询/申请走原生；非 Android 平台全部 no-op。
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';

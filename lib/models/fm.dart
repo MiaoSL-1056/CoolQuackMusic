@@ -95,7 +95,7 @@ class FmStation {
       classId: asString(json['classId']),
       className: asString(json['className']),
       description: asString(json['description']),
-      // 幂等补一次 normalize：防止旧版本缓存混入 {size} 占位符死链。
+
       bannerUrl: normalizeImageUrl(asString(json['bannerUrl'])),
       imageUrl: normalizeImageUrl(asString(json['imageUrl'])),
       previewSongs: (json['previewSongs'] as List? ?? const [])
@@ -206,7 +206,7 @@ class FmImage {
     return FmImage(
       fmid: asString(json['fmid']) ?? asString(json['fmId']) ?? '',
       fmtype: asInt(json['fmtype']),
-      // 实测 /fm/image 返回 imgUrl100（完整 URL）；imgurl 为另一来源的旧字段名
+
       imageUrl: normalizeImageUrl(
         asString(json['imgUrl100']) ?? asString(json['imgurl']),
       ),

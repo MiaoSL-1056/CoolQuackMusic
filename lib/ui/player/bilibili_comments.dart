@@ -1,10 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
-/// B站播放页评论区：标题 + 总数 + 刷新、首屏错误/重试、空态、加载更多。
-///
-/// 评论数据仍来自 B站 `x/v2/reply`（经 [BilibiliSource.commentsPage] 归一化），
-/// 这里只做展示，不再把「加载失败」伪装成「暂无评论」。
 class BilibiliCommentsView extends StatelessWidget {
   const BilibiliCommentsView({
     super.key,
@@ -26,13 +22,10 @@ class BilibiliCommentsView extends StatelessWidget {
   final bool isLoadingMore;
   final bool hasMore;
 
-  /// 接口限制（未登录 B站只返回少量热评）：展示说明而非“加载更多”。
   final bool limited;
 
-  /// 首屏（或重试）加载失败信息；非空且无评论时展示整块错误态。
   final String? error;
 
-  /// 「加载更多」失败信息；显示在列表尾部，可重试。
   final String? loadMoreError;
 
   final int total;

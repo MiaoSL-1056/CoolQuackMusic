@@ -38,11 +38,10 @@ class _FakePlayerController extends ChangeNotifier implements PlayerController {
 
   Song? lastPlayedSong;
 
-  // 迷你播放条（行点播后挂载）读取的进度/状态成员：真机由 Rust 引擎驱动，
-  // fake 给零值即可，只保证组件能构建。
   @override
-  final ValueNotifier<Duration> positionListenable =
-      ValueNotifier(Duration.zero);
+  final ValueNotifier<Duration> positionListenable = ValueNotifier(
+    Duration.zero,
+  );
 
   @override
   Duration duration = Duration.zero;
@@ -204,10 +203,9 @@ void main() {
       final rowSize = tester.getSize(find.byType(DesktopSongTableRow).first);
       expect(rowSize.height, DesktopSongTableRow.rowHeight);
 
-      // 统计行与清空操作保留
       expect(find.text('已下载 2 首'), findsOneWidget);
       expect(find.text('清空全部'), findsOneWidget);
-      // 移动端行内圆形播放/更多按钮不在桌面表格中出现
+
       expect(find.byIcon(Icons.play_circle_fill_rounded), findsNothing);
       expect(find.byIcon(Icons.more_vert_rounded), findsNothing);
     });
@@ -224,7 +222,7 @@ void main() {
       await tester.tapAt(pressPoint);
       await tester.pump(const Duration(milliseconds: 50));
       await tester.tapAt(pressPoint);
-      // 播放后行内 NowPlayingBadge 有持续动画，不能 pumpAndSettle
+
       await tester.pump(const Duration(milliseconds: 400));
 
       expect(player.lastPlayedSong?.hash, _downloadedSong.hash);
@@ -281,15 +279,13 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(downloads.reconcileCalls, 1); // 首次可见（initState）
+      expect(downloads.reconcileCalls, 1);
 
-      // 切回本分区：revision 自增且本页为当前分区 → 再次对账
       active = true;
       revision.value++;
       await tester.pumpAndSettle();
       expect(downloads.reconcileCalls, 2);
 
-      // 切到其他分区：revision 自增但本页非当前 → 不对账
       active = false;
       revision.value++;
       await tester.pumpAndSettle();
@@ -297,14 +293,13 @@ void main() {
     });
 
     testWidgets('文件已被外部删除时点打开文件夹：再次对账并提示，不盲开目录', (tester) async {
-      // 路径不存在：打开文件夹应走对账+提示分支，绝不 Process.run explorer
       final downloads = _FakeDownloadController([
         _entry(song: _downloadedSong, filePath: r'C:\music\not_exists\a.mp3'),
       ]);
 
       await tester.pumpWidget(buildPage(downloads));
       await tester.pumpAndSettle();
-      expect(downloads.reconcileCalls, 1); // 页面打开对账
+      expect(downloads.reconcileCalls, 1);
 
       final rowTopLeft = tester.getTopLeft(find.byType(DesktopSongTableRow));
       await tester.tapAt(
@@ -316,7 +311,6 @@ void main() {
       await tester.tap(find.text('打开文件夹'));
       await tester.pumpAndSettle();
 
-      // 菜单分支又对账一次；无崩溃、无资源管理器进程
       expect(downloads.reconcileCalls, 2);
     });
   });
@@ -338,7 +332,7 @@ void main() {
       expect(find.byType(DesktopSongTableRow), findsNothing);
       expect(find.byType(DesktopSongTableHeader), findsNothing);
       expect(find.byType(AppSongRow), findsOneWidget);
-      // 播放圈按钮已收敛掉：点行即播；右侧只留 ⋮ 菜单。
+
       expect(find.byIcon(Icons.play_circle_fill_rounded), findsNothing);
       expect(find.byIcon(Icons.more_vert_rounded), findsOneWidget);
 

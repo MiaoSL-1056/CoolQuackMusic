@@ -32,7 +32,7 @@ import 'artist_detail_page.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
 import '../cool/cool_sheet.dart';
-/// 已下载歌曲与播放缓存管理页。
+
 class DownloadedSongsPage extends StatefulWidget {
   const DownloadedSongsPage({
     super.key,
@@ -49,15 +49,8 @@ class DownloadedSongsPage extends StatefulWidget {
   final PlayerController player;
   final DownloadController downloads;
 
-  /// 桌面保活栈（LazyIndexedStack）专用：分区切换的修订号通知。
-  /// 未被 LRU 淘汰时本页 [State] 常驻，切回靠本通知在"重新成为当前分区"
-  /// 时再触发对账；若已被淘汰则重建走 [State.initState] 的打开对账，
-  /// 两条路径互补。移动端按路由 push 每次全新构建，两个参数为 null，
-  /// 行为与之前完全一致。
   final ValueListenable<int>? activationRevision;
 
-  /// 配合 [activationRevision]：修订号变化时本回调返回 true 表示本页
-  /// 正成为当前分区。由宿主（desktop_shell）以 contentIndex 判定。
   final bool Function()? isActive;
 
   @override
@@ -73,11 +66,9 @@ class _DownloadedSongsPageState extends State<DownloadedSongsPage>
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
-    // 打开即对账：运行期间在文件管理器里删除/移动的文件，进入本页时
-    // 同步移除条目并提示（启动时 initialize 已静默对账过一次，此处
-    // 覆盖会话期间的变动；无变动时零感知）。
+
     WidgetsBinding.instance.addPostFrameCallback((_) => _reconcileOnOpen());
-    // 桌面保活栈：切回本分区时再次对账（见 widget.activationRevision 注释）
+
     widget.activationRevision?.addListener(_onActivationRevision);
   }
 
@@ -95,7 +86,7 @@ class _DownloadedSongsPageState extends State<DownloadedSongsPage>
   }
 
   Future<void> _reconcileOnOpen() async {
-    if (_reconciling) return; // 快速反复切换分区时跳过重叠对账
+    if (_reconciling) return;
     _reconciling = true;
     try {
       final removed = await widget.downloads.reconcileDownloads();
@@ -121,8 +112,6 @@ class _DownloadedSongsPageState extends State<DownloadedSongsPage>
         ),
       ),
       body: AdaptiveContentPadding(
-        // 悬浮迷你播放条：桌面形态由 MiniPlayerSlot 内部收敛为 shrink，
-        // 移动端/车机有播放时浮在列表底部（歌单/历史页同款挂法）。
         child: Stack(
           children: [
             TabBarView(
@@ -141,10 +130,7 @@ class _DownloadedSongsPageState extends State<DownloadedSongsPage>
               left: 0,
               right: 0,
               bottom: MediaQuery.paddingOf(context).bottom + 10,
-              child: MiniPlayerSlot(
-                player: widget.player,
-                auth: widget.auth,
-              ),
+              child: MiniPlayerSlot(player: widget.player, auth: widget.auth),
             ),
           ],
         ),
@@ -153,7 +139,6 @@ class _DownloadedSongsPageState extends State<DownloadedSongsPage>
   }
 }
 
-/// 已下载列表。
 class _DownloadedList extends StatelessWidget {
   const _DownloadedList({
     required this.api,
@@ -170,7 +155,6 @@ class _DownloadedList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      // 同时监听下载列表与播放器，保证当前播放歌曲高亮随播放状态刷新
       animation: Listenable.merge([downloads, player]),
       builder: (context, _) {
         final entries = downloads.downloadEntries;
@@ -188,8 +172,6 @@ class _DownloadedList extends StatelessWidget {
           return _emptyState(context, '还没有已下载歌曲', '下载歌曲后可离线播放');
         }
 
-        // PC 桌面端：已完成列表表格化（歌曲/歌手/专辑/时长），
-        // 删除/打开文件夹/查看路径操作接进行内 `...` 与右键 anchored 菜单。
         if (isDesktopFormFactor) {
           return _buildDesktopResults(
             context,
@@ -256,7 +238,7 @@ class _DownloadedList extends StatelessWidget {
                 (entry) => _FailedRow(entry: entry, downloads: downloads),
               ),
             ],
-            // 悬浮播放条占位：滑到底时末行不被盖住。
+
             const SizedBox(height: 84),
           ],
         );
@@ -264,8 +246,6 @@ class _DownloadedList extends StatelessWidget {
     );
   }
 
-  /// PC 桌面端表格化布局：粘性表头（36px）+ 固定行高 44px 数据行，
-  /// 与排行/歌手/搜索页的表格几何契约一致；下载中/失败分区沿用原行组件。
   Widget _buildDesktopResults(
     BuildContext context, {
     required List<DownloadEntry> completed,
@@ -315,7 +295,7 @@ class _DownloadedList extends StatelessWidget {
             final entry = completed[index];
             return DesktopSongTableRow(
               song: entry.song,
-              // 桌面表格同样标注实际档位（与移动端行一致）。
+
               trailingBadge: AudioQualityBadge(quality: entry.quality),
               index: index + 1,
               player: player,
@@ -386,7 +366,6 @@ class _DownloadedList extends StatelessWidget {
     );
   }
 
-  /// 桌面端行内 `...` / 右键菜单：删除下载、打开文件夹、复制文件路径。
   void _showDesktopEntryMenu(
     BuildContext context,
     DownloadEntry entry, {
@@ -421,7 +400,7 @@ class _DownloadedList extends StatelessWidget {
             title: '复制文件路径',
             onTap: () {
               Clipboard.setData(ClipboardData(text: filePath));
-              // 全局 Toast：定位在播放栏之上，避免 SnackBar 压住底部播放栏。
+
               Toast.show('路径已复制到剪贴板', type: ToastType.success);
             },
           ),
@@ -449,23 +428,20 @@ class _DownloadedList extends StatelessWidget {
   }
 
   void _confirmClearAll(BuildContext context) {
-    unawaited(
-      () async {
-        final confirmed = await showAppConfirmDialog(
-          context,
-          title: '清空全部下载',
-          message: '确定要删除所有已下载的歌曲吗？此操作不可撤销。',
-          confirmText: '清空',
-        );
-        if (confirmed) {
-          await downloads.clearAllDownloads();
-        }
-      }(),
-    );
+    unawaited(() async {
+      final confirmed = await showAppConfirmDialog(
+        context,
+        title: '清空全部下载',
+        message: '确定要删除所有已下载的歌曲吗？此操作不可撤销。',
+        confirmText: '清空',
+      );
+      if (confirmed) {
+        await downloads.clearAllDownloads();
+      }
+    }());
   }
 }
 
-/// 已下载歌曲行。
 class _DownloadedSongRow extends StatelessWidget {
   const _DownloadedSongRow({
     required this.entry,
@@ -497,17 +473,14 @@ class _DownloadedSongRow extends StatelessWidget {
       player.playSong(song);
     }
 
-    // 行视觉与歌单/搜索/歌手页统一见 AppSongRow；点行即播，
-    // 右侧只留音质徽标 + ⋮（删下载/看文件夹/拷路径），播放圈按钮已收敛掉。
     return AppSongRow(
       song: song,
       player: player,
       onTap: play,
       onLongPress: () => _showActions(context, song),
-      // 本页整页都是已下载歌曲，行内再挂「已下载」角标纯冗余。
+
       showDownloadedBadge: false,
       trailing: [
-        // 实际落盘档位：无损无源自动降档后，用户能一眼看出拿到的是哪一档。
         AudioQualityBadge(quality: entry.quality),
         AppSongRowMenuButton(onPressed: () => _showActions(context, song)),
       ],
@@ -556,7 +529,7 @@ class _DownloadedSongRow extends StatelessWidget {
                 onTap: () {
                   Navigator.pop(ctx);
                   Clipboard.setData(ClipboardData(text: filePath));
-                  // 全局 Toast：定位在播放栏之上，避免 SnackBar 压住底部播放栏。
+
                   Toast.show('路径已复制到剪贴板', type: ToastType.success);
                 },
               ),
@@ -568,22 +541,6 @@ class _DownloadedSongRow extends StatelessWidget {
   }
 }
 
-/// 用系统文件管理器打开歌曲文件所在目录（移动端弹层与桌面菜单共用）。
-///
-/// - 打开前校验文件仍在：已被外部移动/删除时先对账（条目可能被移除或
-///   在当前下载目录找回），找回则打开新位置，仍缺失则提示——绝不盲开，
-///   否则 explorer 对无效路径会静默回落到默认视图（文档），看起来像
-///   "打开了错误的位置"；
-/// - Windows 用 `explorer /select,` 打开目录并选中歌曲文件（与浏览器
-///   "在文件夹中显示"一致的现代口径），macOS 用 `open -R` 在 Finder
-///   中定位；
-/// - Android 没有"打开文件夹"的通用 Intent，且 `file://` 从 Android 7 起
-///   会被 StrictMode 的 FileUriExposed 拦在系统解析接收方之前（既拉不起
-///   应用，也不会弹选择器）——所以改由原生把路径翻译成系统文档浏览器的
-///   目录 VIEW，见 [FolderLauncher]；交给系统之后不再打扰用户，交不出去
-///   （应用专属目录 / 车机没有文件管理器）时弹窗说明原因并给出复制路径；
-/// - 任何一步失败（精简发行版没有 xdg-open、explorer 拉起失败等）都以
-///   全局 Toast 反馈，不产生未捕获异步异常。
 Future<void> _openContainingFolder(
   BuildContext context,
   String filePath, {
@@ -606,26 +563,14 @@ Future<void> _openContainingFolder(
   try {
     final platform = defaultTargetPlatform;
     if (platform == TargetPlatform.windows) {
-      // 路径统一为 `\` 分隔（下载服务拼接用 `/`，explorer /select 对
-      // 混合分隔符的解析不可靠）；/select 打开父目录并选中文件。
       final winPath = path.replaceAll('/', '\\');
-      // 不能直接 Process.run('explorer', ['/select,$winPath'])：路径含
-      // 空格（"歌手-歌名 (Live).mp3" 很常见）时 Dart 的 argv 重组会给
-      // 整个参数包引号——`"/select,D:\a b.mp3"`——explorer 解析不了被
-      // 引号包住的 /select，就退回打开默认位置（文档文件夹），表现为
-      // 「打开文件夹开到了文档」。改经 PowerShell Start-Process 原样
-      // 传递命令行，保住官方形态 `explorer /select,"D:\a b.mp3"`。
-      final result = await Process.run(
-        'powershell.exe',
-        [
-          '-NoProfile',
-          '-Command',
-          buildExplorerSelectCommand(winPath),
-        ],
-      );
+
+      final result = await Process.run('powershell.exe', [
+        '-NoProfile',
+        '-Command',
+        buildExplorerSelectCommand(winPath),
+      ]);
       if (result.exitCode != 0) {
-        // 兜底：放弃选中文件，直接打开所在文件夹（单个带引号的纯路径
-        // explorer 可正确解析）。
         await Process.run('explorer', [dir.replaceAll('/', '\\')]);
       }
     } else if (platform == TargetPlatform.macOS) {
@@ -633,18 +578,12 @@ Future<void> _openContainingFolder(
     } else if (platform == TargetPlatform.linux) {
       await Process.run('xdg-open', [dir]);
     } else if (platform == TargetPlatform.android) {
-      // Android：交给原生映射成系统文档浏览器的目录 VIEW（原因见
-      // FolderLauncher 类注释；旧实现走 Uri.file + url_launcher，在
-      // Android 7+ 每次都被 FileUriExposedException 打断）。
       final outcome = await FolderLauncher.openDirectory(dir);
       if (outcome == FolderOpenOutcome.opened ||
           outcome == FolderOpenOutcome.picker) {
-        // 系统界面已经顶上来了，不再叠一层提示。
         return;
       }
       if (!context.mounted) {
-        // 兜底过程中页面被销毁（切走/被保活栈淘汰）：退化为全局 Toast +
-        // 复制路径，至少不让这次点击变成哑巴操作。
         await Clipboard.setData(ClipboardData(text: dir));
         Toast.error('无法打开文件管理器，路径已复制到剪贴板');
         return;
@@ -652,7 +591,6 @@ Future<void> _openContainingFolder(
       await _showOpenFolderFallback(context, dir, outcome);
       return;
     } else {
-      // iOS 无文件管理器直达能力：明确反馈而非静默无响应。
       Toast.error('当前平台暂不支持打开所在目录');
     }
   } catch (e) {
@@ -661,16 +599,6 @@ Future<void> _openContainingFolder(
   }
 }
 
-/// Android 交不出目录时的收尾：说清原因 + 给一条能走的路。
-///
-/// 三种情况都不是故障：
-/// - 应用专属目录（未自定义下载位置时的默认落点）在 Android 11+ 对包括
-///   系统文档浏览器在内的其他应用完全不可见，只能提示改选公共文件夹；
-/// - 路径不在共享存储（外接卷/厂商自定义挂载点），无法映射成文档 URI；
-/// - 车机/裁剪 ROM 常常根本没有文件管理器。
-///
-/// 一律提供「复制路径」，避免用户点了个寂寞（旧实现只有一句"打开失败"，
-/// 路径还散落在文案里没法带走）。
 Future<void> _showOpenFolderFallback(
   BuildContext context,
   String dir,
@@ -678,22 +606,19 @@ Future<void> _showOpenFolderFallback(
 ) async {
   final (title, reason) = switch (outcome) {
     FolderOpenOutcome.appPrivate => (
-        '该目录其他应用无法浏览',
-        '当前下载位置在应用专属空间（Android/data/…），Android 不允许其他应用'
-            '访问。\n\n'
-            '想用文件管理器直接看到歌曲，可在「设置 → 存储与下载 → 下载位置」'
-            '改选「下载」「音乐」这类公共文件夹（系统提示不支持时，说明该版本'
-            '禁止按路径写公共目录）。',
-      ),
+      '该目录其他应用无法浏览',
+      '当前下载位置在应用专属空间（Android/data/…），Android 不允许其他应用'
+          '访问。\n\n'
+          '想用文件管理器直接看到歌曲，可在「设置 → 存储与下载 → 下载位置」'
+          '改选「下载」「音乐」这类公共文件夹（系统提示不支持时，说明该版本'
+          '禁止按路径写公共目录）。',
+    ),
     FolderOpenOutcome.unsupported => (
-        '无法定位该目录',
-        '该目录不在系统共享存储里（外接存储或厂商自定义挂载点），系统文件'
-            '管理器无法按标准路径打开。',
-      ),
-    _ => (
-        '没有可用的文件管理器',
-        '这台设备上没有能显示该目录的应用（部分车机系统没有文件管理器）。',
-      ),
+      '无法定位该目录',
+      '该目录不在系统共享存储里（外接存储或厂商自定义挂载点），系统文件'
+          '管理器无法按标准路径打开。',
+    ),
+    _ => ('没有可用的文件管理器', '这台设备上没有能显示该目录的应用（部分车机系统没有文件管理器）。'),
   };
   final confirmed = await showAppConfirmDialog(
     context,
@@ -708,21 +633,12 @@ Future<void> _showOpenFolderFallback(
   Toast.show('路径已复制到剪贴板', type: ToastType.success);
 }
 
-/// 构造 PowerShell 侧「原样传递 explorer /select,"路径"」的命令片段。
-///
-/// explorer 的 /select 参数必须形如 `/select,"D:\path with space.mp3"`
-/// （引号在逗号后、包住路径）；`"/select,D:\..."`（整参被引号包住）
-/// 会被 explorer 当成无法解析的路径而退回打开默认位置（文档文件夹）。
-/// Dart 的 [Process.run] 无法阻止 argv 含空格时自动加引号，故经
-/// `powershell -Command` + `Start-Process -ArgumentList '<原样>'` 转发。
-/// PowerShell 单引号字符串里 `'` 需写成 `''` 转义。
 @visibleForTesting
 String buildExplorerSelectCommand(String winPath) {
   final psEscaped = winPath.replaceAll("'", "''");
   return "Start-Process explorer.exe -ArgumentList '/select,\"$psEscaped\"'";
 }
 
-/// 下载中行（显示进度）。
 class _DownloadingRow extends StatelessWidget {
   const _DownloadingRow({required this.entry});
 
@@ -762,7 +678,6 @@ class _DownloadingRow extends StatelessWidget {
   }
 }
 
-/// 下载失败行（可重试或移除）。
 class _FailedRow extends StatelessWidget {
   const _FailedRow({required this.entry, required this.downloads});
 
@@ -792,7 +707,7 @@ class _FailedRow extends StatelessWidget {
             onPressed: () => downloads.download(
               song,
               entry.quality,
-              // 重试按条目原档位重下：设置页后来改了「下载音质」也不受影响。
+
               respectQualityOverride: false,
             ),
           ),
@@ -835,7 +750,6 @@ Widget _emptyState(BuildContext context, String title, String subtitle) {
   );
 }
 
-/// 「视频」页签：B站下载的视频列表（替换原播放缓存栏）。
 class _VideoDownloadList extends StatefulWidget {
   const _VideoDownloadList();
 
@@ -866,9 +780,7 @@ class _VideoDownloadListState extends State<_VideoDownloadList> {
   Widget build(BuildContext context) {
     if (_loading) return const Center(child: CircularProgressIndicator());
     if (_items.isEmpty) {
-      return const Center(
-        child: Text('还没有下载的视频'),
-      );
+      return const Center(child: Text('还没有下载的视频'));
     }
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),

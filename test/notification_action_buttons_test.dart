@@ -3,8 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/services/music_audio_handler.dart';
 import 'package:shiyin_music/services/notification_button_slots.dart';
 
-/// 通知卡片自定义按钮（收藏红心/桌面歌词开关/播放模式）的组合逻辑测试。
-/// 按钮声明顺序对齐 QQ 音乐：[左槽位?] 上一首 播放/暂停 下一首 [右槽位?]。
 void main() {
   NotificationActionBridge bridge({
     required bool canLike,
@@ -27,11 +25,10 @@ void main() {
     );
   }
 
-  /// 按钮序列的可读摘要：标准键给动作名，自定义键给动作名。
   List<String> namesOf(List<MediaControl> controls) => [
-        for (final control in controls)
-          control.customAction?.name ?? control.action.name,
-      ];
+    for (final control in controls)
+      control.customAction?.name ?? control.action.name,
+  ];
 
   group('buildNotificationControls', () {
     test('未注入桥接（桌面端/启动早期）只有标准三键', () {
@@ -65,18 +62,21 @@ void main() {
       );
 
       expect(controls.length, 5);
-      expect(controls[0].androidIcon,
-          'drawable/ic_notification_heart_filled');
+      expect(controls[0].androidIcon, 'drawable/ic_notification_heart_filled');
       expect(controls[0].label, '取消收藏');
-      expect(controls[0].customAction?.name,
-          MusicAudioHandler.toggleLikeActionName);
+      expect(
+        controls[0].customAction?.name,
+        MusicAudioHandler.toggleLikeActionName,
+      );
       expect(controls[1].action, MediaAction.skipToPrevious);
       expect(controls[2].action, MediaAction.pause);
       expect(controls[3].action, MediaAction.skipToNext);
       expect(controls[4].androidIcon, 'drawable/ic_notification_lyrics_on');
       expect(controls[4].label, '关闭桌面歌词');
-      expect(controls[4].customAction?.name,
-          MusicAudioHandler.toggleDesktopLyricsActionName);
+      expect(
+        controls[4].customAction?.name,
+        MusicAudioHandler.toggleDesktopLyricsActionName,
+      );
     });
 
     test('未收藏/歌词关：红心空心、词按钮为关闭图标', () {
@@ -86,8 +86,7 @@ void main() {
         actions: bridge(canLike: true, liked: false, lyricsEnabled: false),
       );
 
-      expect(controls[0].androidIcon,
-          'drawable/ic_notification_heart_outline');
+      expect(controls[0].androidIcon, 'drawable/ic_notification_heart_outline');
       expect(controls[0].label, '收藏');
       expect(controls[4].androidIcon, 'drawable/ic_notification_lyrics_off');
       expect(controls[4].label, '桌面歌词');
@@ -102,14 +101,15 @@ void main() {
 
       expect(controls.length, 4);
       expect(controls[0].action, MediaAction.skipToPrevious);
-      expect(controls[3].customAction?.name,
-          MusicAudioHandler.toggleDesktopLyricsActionName);
+      expect(
+        controls[3].customAction?.name,
+        MusicAudioHandler.toggleDesktopLyricsActionName,
+      );
     });
   });
 
   group('buildNotificationControls 槽位配置（issue #34）', () {
-    test('左=桌面歌词、右=播放模式：词在左、模式在右（本地歌用户的常用摆法）',
-        () {
+    test('左=桌面歌词、右=播放模式：词在左、模式在右（本地歌用户的常用摆法）', () {
       final controls = MusicAudioHandler.buildNotificationControls(
         playing: false,
         customButtonsEnabled: true,
@@ -160,10 +160,7 @@ void main() {
         modeControl(NotificationPlayMode.shuffle).androidIcon,
         'drawable/ic_notification_shuffle',
       );
-      expect(
-        modeControl(NotificationPlayMode.shuffle).label,
-        '播放模式：随机播放，点按切换',
-      );
+      expect(modeControl(NotificationPlayMode.shuffle).label, '播放模式：随机播放，点按切换');
       expect(
         modeControl(NotificationPlayMode.singleLoop).androidIcon,
         'drawable/ic_notification_repeat_one',

@@ -11,31 +11,14 @@ import '../form_factor.dart';
 import '../theme/coolquack_ui.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
-/// 图片解码尺寸档位。
-///
-/// `Artwork` 的尺寸来自布局（网格列宽、卡片宽度等），直接拿它当解码尺寸
-/// 会让**同一个封面在不同布局尺寸下产生多条 ImageCache 条目**，互相挤兑
-/// 淘汰（桌面宽窗一次铺开的封面数本就远超上限，条目再被放大就更容易淘汰，
-/// 淘汰后只能重新走网络）。吸附到固定档位后，同一封面跨布局复用同一条
-/// 缓存。代价是解码尺寸只升不降——内存按**面积**计：相邻档位线性比最大
-/// 1.5×（64→96），单张最坏约 2.2×；常见 1.25× 档位约 1.56×。换来的是条目
-/// 数下降与跨布局复用，整体仍显著优于"淘汰后重新走网络"。
 const _decodeSizeSteps = <int>[64, 96, 128, 160, 200, 256, 320, 400, 480, 600];
 
-/// 把布局尺寸换算为量化后的解码边长。
-///
-/// - 移动/车机（!isDesktopFormFactor）：维持 `size*2.0` 吸档、上限 600，
-///   size 非有限 → 600（与历史口径完全一致，档位零变化）。
-/// - 桌面且 [highRes] 为 false：网格/列表缩略图降为 `size*1.5` 吸档、上限
-///   400，size 非有限 → 400。桌面常见 DPR 1.0~1.5，1.5x 恰够显示清晰度，
-///   单张位图内存约降为原来的 (1.5/2)² ≈ 56%。
-/// - [highRes] 为 true（播放页海报/横屏大图）：任何形态都走 2x/600 旧档。
 int decodeSizeFor(double size, {bool highRes = false}) {
   final highTier = highRes || !isDesktopFormFactor;
   final cap = highTier ? 600 : 400;
   if (!size.isFinite) return cap;
   final scale = highTier ? 2.0 : 1.5;
-  // 超过上限时直接钳到上限档，避免桌面档位“触顶后升到 480/600”。
+
   final target = min((size * scale).ceil(), cap);
   for (final step in _decodeSizeSteps) {
     if (target <= step) return step;
@@ -43,20 +26,6 @@ int decodeSizeFor(double size, {bool highRes = false}) {
   return cap;
 }
 
-/// 网络图片，断网恢复后自动重试。
-///
-/// Flutter 的 [Image] 在 provider 不变时 rebuild 不会重新发起请求，
-/// 断网期间失败的图片会一直停留在 errorBuilder 上，直到该 widget
-/// 被销毁重建。这里监听 [NetworkMonitor] 的网络恢复事件，通过更换
-/// key 强制重建内部 [Image] 重新加载。
-///
-/// 两处刻意的克制：
-/// - **只重建真正失败过的图**（[_failed]）。历史上这里对任何网络恢复事件都
-///   无条件换代，一次瞬时抖动就会把全 App 的图片 Element 全部重建并重新
-///   解析；在缓存吃紧的页面上（桌面推荐页一次铺开几百张）就表现为整页封面
-///   变白再逐张重下。成功过的图无需求重试，换代纯属自伤。
-/// - 取图走 [DiskCachedImageProvider]：内存条目被淘汰时先从磁盘取字节，
-///   不必等网络往返，用户看不到"空白"这一帧。
 class RetryableNetworkImage extends StatefulWidget {
   const RetryableNetworkImage({
     super.key,
@@ -72,7 +41,6 @@ class RetryableNetworkImage extends StatefulWidget {
   final String url;
   final BoxFit? fit;
 
-  /// 对齐方式（如歌手头图 bottom 铺满 SliverAppBar 时需要 topCenter）。
   final Alignment alignment;
   final int? cacheWidth;
   final int? cacheHeight;
@@ -86,7 +54,6 @@ class RetryableNetworkImage extends StatefulWidget {
 class _RetryableNetworkImageState extends State<RetryableNetworkImage> {
   int _generation = 0;
 
-  /// 当前这一代是否失败过（errorBuilder 被调用过）。只有失败态才值得重试。
   bool _failed = false;
   StreamSubscription<void>? _networkRestoredSub;
 
@@ -113,8 +80,7 @@ class _RetryableNetworkImageState extends State<RetryableNetworkImage> {
   @override
   Widget build(BuildContext context) {
     final provider = DiskCachedImageProvider(widget.url);
-    // 同时给定宽高时必须用 fit 策略：默认 exact 会把 16:9 封面解码成
-    // 正方形（视觉上被压扁），后面的 BoxFit.cover 也无法还原。
+
     final resized = widget.cacheWidth != null && widget.cacheHeight != null
         ? ResizeImage(
             provider,
@@ -129,13 +95,11 @@ class _RetryableNetworkImageState extends State<RetryableNetworkImage> {
           );
     return Image(
       image: resized,
-      // key 变化会让 Element 整体重建（而非复用 _ImageState），
-      // 从而重新 resolve 图片；此时磁盘/内存缓存里已有字节，无闪烁。
+
       key: ValueKey('retry-$_generation'),
       fit: widget.fit,
       alignment: widget.alignment,
-      // errorBuilder 在 build 期间被调用，此处不能 setState；只登记失败态，
-      // 换代重建交给下一个网络恢复事件（也不需要本帧就重建）。
+
       errorBuilder: (context, error, stackTrace) {
         _failed = true;
         return widget.errorBuilder?.call(context, error, stackTrace) ??
@@ -161,9 +125,6 @@ class Artwork extends StatefulWidget {
   final double borderRadius;
   final IconData icon;
 
-  /// 是否按高分辨率档解码（2x/600）。仅播放页大图（海报、横屏唱片）传 true；
-  /// 网格/列表缩略图保持默认 false，桌面形态下走 1.5x/400 降档省内存。
-  /// 移动/车机下该参数不改变行为（恒为 2x/600）。
   final bool highRes;
 
   @override
@@ -178,7 +139,6 @@ class _ArtworkState extends State<Artwork> {
     if (imageUrl == null) {
       child = _Fallback(icon: widget.icon);
     } else if (LocalArtworkService.isArtworkUrl(imageUrl)) {
-      // 本地音乐的内嵌封面：不联网，按需向原生/Rust 取字节。
       child = _LocalArtworkImage(
         url: imageUrl,
         size: widget.size,
@@ -197,8 +157,7 @@ class _ArtworkState extends State<Artwork> {
     } else {
       child = RetryableNetworkImage(
         url: imageUrl,
-        // 解码尺寸吸附到固定档位（见 [decodeSizeFor]）：同一封面在不同
-        // 布局尺寸下复用同一条 ImageCache 条目，条目数下降、重复下载变少。
+
         cacheWidth: decodeSizeFor(widget.size, highRes: widget.highRes),
         cacheHeight: decodeSizeFor(widget.size, highRes: widget.highRes),
         fit: BoxFit.cover,
@@ -225,7 +184,6 @@ class _ArtworkState extends State<Artwork> {
   }
 }
 
-/// 加载 content:// URI 的图片（用于本地音乐专辑封面）。
 class _ContentUriImage extends StatefulWidget {
   const _ContentUriImage({
     required this.uri,
@@ -258,17 +216,15 @@ class _ContentUriImageState extends State<_ContentUriImage> {
 
   Future<void> _loadImage() async {
     try {
-      // 从 content URI 中提取 albumId
       final uri = widget.uri;
       final albumId = int.tryParse(uri.split('/').last);
       if (albumId == null || albumId <= 0) {
         if (mounted) setState(() => _loading = false);
         return;
       }
-      final bytes = await _channel.invokeMethod<Uint8List>(
-        'getAlbumArt',
-        {'albumId': albumId},
-      );
+      final bytes = await _channel.invokeMethod<Uint8List>('getAlbumArt', {
+        'albumId': albumId,
+      });
       if (mounted) {
         setState(() {
           _bytes = bytes;
@@ -297,16 +253,6 @@ class _ContentUriImageState extends State<_ContentUriImage> {
   }
 }
 
-/// 加载本地音频文件的内嵌封面（`localart://art/<path>`）。
-///
-/// 与 [_ContentUriImage] 的分工：那个走 Android 的 `content://` 专辑图
-/// （Android 10 起已失效，仅剩历史记录兼容），这个走
-/// [LocalArtworkService]（桌面 Rust / Android MediaMetadataRetriever），
-/// 是本地音乐现在的唯一封面来源。
-///
-/// 首次取字节期间显示 shimmer（进程内 LRU 命中时毫秒级即消失），
-/// 确认无图后落到占位图；本地歌没有内嵌图是常态，shimmer 只闪一次
-/// （负缓存后重进视口直接占位）。
 class _LocalArtworkImage extends StatefulWidget {
   const _LocalArtworkImage({
     required this.url,
@@ -339,7 +285,7 @@ class _LocalArtworkImageState extends State<_LocalArtworkImage> {
   @override
   void didUpdateWidget(_LocalArtworkImage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // 列表复用同一个 Element 换歌时必须重取，否则会串封面。
+
     if (oldWidget.url != widget.url) {
       _bytes = null;
       _loading = true;
@@ -355,7 +301,7 @@ class _LocalArtworkImageState extends State<_LocalArtworkImage> {
       return;
     }
     final bytes = await LocalArtworkService.load(target);
-    // await 期间可能已换歌：只认发起时那个 url 的结果。
+
     if (!mounted || widget.url != url) return;
     setState(() {
       _bytes = bytes;
@@ -392,12 +338,10 @@ class _Fallback extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 无封面默认图：图二（CoolQuack 默认唱片图）。失败回退到原音符图标。
     return CqFallbackCover(icon: icon);
   }
 }
 
-/// 图片加载时的 Shimmer 占位效果。
 class _ShimmerBox extends StatefulWidget {
   const _ShimmerBox({required this.size, required this.borderRadius});
 

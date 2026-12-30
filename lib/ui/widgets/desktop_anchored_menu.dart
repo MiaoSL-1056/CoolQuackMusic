@@ -7,26 +7,17 @@ import 'package:flutter/services.dart';
 import '../design_tokens.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
-/// PC 锚定菜单与屏幕四周保留的最小边距（逻辑像素）。
 const double kAnchoredMenuMinScreenMargin = 8;
 
-/// PC 面板类锚定弹层（如播放队列面板）与屏幕四周保留的最小边距（逻辑像素）。
 const double kAnchoredPanelMinScreenMargin = 12;
 
-/// 悬停到父项后弹出二级菜单的延迟（对齐 Windows/QQ 音乐节奏）。
 const Duration kCascadeMenuHoverDelay = Duration(milliseconds: 320);
 
-/// 从父项移出、尚未进入二级菜单时的关闭宽限，避免移动路径抖动关掉。
 const Duration kCascadeMenuLeaveGrace = Duration(milliseconds: 180);
 
-/// 锚定弹层定位函数：输入锚点、内容实测尺寸与窗口尺寸，返回内容最终矩形。
-typedef AnchoredPlacement = Rect Function(
-  Offset anchor,
-  Size menuSize,
-  Size screenSize,
-);
+typedef AnchoredPlacement =
+    Rect Function(Offset anchor, Size menuSize, Size screenSize);
 
-/// 计算锚定菜单在屏幕（窗口）内的最终位置。
 Rect placeAnchoredMenu({
   required Offset anchor,
   required Size menuSize,
@@ -35,20 +26,23 @@ Rect placeAnchoredMenu({
 }) {
   final double safeMargin = margin < 0 ? 0 : margin;
 
-  final double screenWidth =
-      screenSize.width.isFinite && screenSize.width > 0 ? screenSize.width : 0;
+  final double screenWidth = screenSize.width.isFinite && screenSize.width > 0
+      ? screenSize.width
+      : 0;
   final double screenHeight =
       screenSize.height.isFinite && screenSize.height > 0
-          ? screenSize.height
-          : 0;
+      ? screenSize.height
+      : 0;
 
   final double availableWidth = math.max(0.0, screenWidth - safeMargin * 2);
   final double availableHeight = math.max(0.0, screenHeight - safeMargin * 2);
 
-  final double rawWidth =
-      menuSize.width.isFinite && menuSize.width > 0 ? menuSize.width : 0.0;
-  final double rawHeight =
-      menuSize.height.isFinite && menuSize.height > 0 ? menuSize.height : 0.0;
+  final double rawWidth = menuSize.width.isFinite && menuSize.width > 0
+      ? menuSize.width
+      : 0.0;
+  final double rawHeight = menuSize.height.isFinite && menuSize.height > 0
+      ? menuSize.height
+      : 0.0;
   final double menuWidth = math.min(math.max(0.0, rawWidth), availableWidth);
   final double menuHeight = math.min(math.max(0.0, rawHeight), availableHeight);
 
@@ -72,7 +66,6 @@ Rect placeAnchoredMenu({
   return Rect.fromLTWH(left, top, menuWidth, menuHeight);
 }
 
-/// 计算底边锚定面板（如播放队列面板）在屏幕（窗口）内的最终位置。
 Rect placeAnchoredPanelAbove({
   required Offset anchor,
   required Size panelSize,
@@ -81,23 +74,28 @@ Rect placeAnchoredPanelAbove({
 }) {
   final double safeMargin = margin < 0 ? 0 : margin;
 
-  final double screenWidth =
-      screenSize.width.isFinite && screenSize.width > 0 ? screenSize.width : 0;
+  final double screenWidth = screenSize.width.isFinite && screenSize.width > 0
+      ? screenSize.width
+      : 0;
   final double screenHeight =
       screenSize.height.isFinite && screenSize.height > 0
-          ? screenSize.height
-          : 0;
+      ? screenSize.height
+      : 0;
 
   final double availableWidth = math.max(0.0, screenWidth - safeMargin * 2);
   final double availableHeight = math.max(0.0, screenHeight - safeMargin * 2);
 
-  final double rawWidth =
-      panelSize.width.isFinite && panelSize.width > 0 ? panelSize.width : 0.0;
-  final double rawHeight =
-      panelSize.height.isFinite && panelSize.height > 0 ? panelSize.height : 0.0;
+  final double rawWidth = panelSize.width.isFinite && panelSize.width > 0
+      ? panelSize.width
+      : 0.0;
+  final double rawHeight = panelSize.height.isFinite && panelSize.height > 0
+      ? panelSize.height
+      : 0.0;
   final double panelWidth = math.min(math.max(0.0, rawWidth), availableWidth);
-  final double panelHeight =
-      math.min(math.max(0.0, rawHeight), availableHeight);
+  final double panelHeight = math.min(
+    math.max(0.0, rawHeight),
+    availableHeight,
+  );
 
   final double maxRight = math.max(safeMargin, screenWidth - safeMargin);
   final double minRight = math.min(safeMargin + panelWidth, maxRight);
@@ -117,7 +115,6 @@ Rect placeAnchoredPanelAbove({
   );
 }
 
-/// 计算二级菜单相对一级菜单/父项的最终位置（右侧展开，越界左翻/上移）。
 Rect placeCascadeSubmenu({
   required Offset parentItemTopRight,
   required Offset parentItemBottomLeft,
@@ -128,31 +125,32 @@ Rect placeCascadeSubmenu({
   double gap = 4,
   double margin = kAnchoredMenuMinScreenMargin,
 }) {
-  final double screenWidth =
-      screenSize.width.isFinite && screenSize.width > 0 ? screenSize.width : 0;
+  final double screenWidth = screenSize.width.isFinite && screenSize.width > 0
+      ? screenSize.width
+      : 0;
   final double screenHeight =
       screenSize.height.isFinite && screenSize.height > 0
-          ? screenSize.height
-          : 0;
+      ? screenSize.height
+      : 0;
   final double availableWidth = math.max(0.0, screenWidth - margin * 2);
   final double availableHeight = math.max(0.0, screenHeight - margin * 2);
   final double menuWidth = math.min(submenuSize.width, availableWidth);
   final double menuHeight = math.min(submenuSize.height, availableHeight);
 
-  // 默认：贴父项右缘、顶对齐父项顶边。
   var left = parentItemTopRight.dx + gap;
   var top = parentItemTopRight.dy;
 
-  // 右侧放不下 → 翻到一级菜单左侧。
   if (left + menuWidth > screenWidth - margin) {
     left = primaryTopLeft.dx - gap - menuWidth;
   }
-  // 仍越左 → 贴一级菜单右侧并钳制。
+
   if (left < margin) {
-    left = math.min(primaryTopLeft.dx + primarySize.width + gap, screenWidth - margin - menuWidth);
+    left = math.min(
+      primaryTopLeft.dx + primarySize.width + gap,
+      screenWidth - margin - menuWidth,
+    );
   }
 
-  // 底部放不下 → 上移对齐父项底边或贴边距。
   if (top + menuHeight > screenHeight - margin) {
     top = parentItemBottomLeft.dy - menuHeight;
   }
@@ -163,18 +161,14 @@ Rect placeCascadeSubmenu({
   return Rect.fromLTWH(left, top, menuWidth, menuHeight);
 }
 
-/// 取 [context] 对应 RenderBox 顶边中点的全局（窗口）坐标。
 Offset anchorAbove(BuildContext context) {
   final RenderObject? renderObject = context.findRenderObject();
   if (renderObject is! RenderBox || !renderObject.hasSize) {
     return Offset.zero;
   }
-  return renderObject.localToGlobal(
-    Offset(renderObject.size.width / 2, 0),
-  );
+  return renderObject.localToGlobal(Offset(renderObject.size.width / 2, 0));
 }
 
-/// 取 [context] 对应 RenderBox 底边中点的全局（窗口）坐标。
 Offset anchorBelow(BuildContext context) {
   final RenderObject? renderObject = context.findRenderObject();
   if (renderObject is! RenderBox || !renderObject.hasSize) {
@@ -185,18 +179,14 @@ Offset anchorBelow(BuildContext context) {
   );
 }
 
-/// 取 [context] 对应 RenderBox「顶边-右缘」交点的全局（窗口）坐标。
 Offset anchorAboveRight(BuildContext context) {
   final RenderObject? renderObject = context.findRenderObject();
   if (renderObject is! RenderBox || !renderObject.hasSize) {
     return Offset.zero;
   }
-  return renderObject.localToGlobal(
-    Offset(renderObject.size.width, 0),
-  );
+  return renderObject.localToGlobal(Offset(renderObject.size.width, 0));
 }
 
-/// 以 PC 上下文菜单的形式，在 [anchor] 附近弹出锚定菜单。
 Future<T?> showDesktopAnchoredMenu<T>({
   required BuildContext context,
   required Offset anchor,
@@ -222,7 +212,6 @@ Future<T?> showDesktopAnchoredMenu<T>({
   );
 }
 
-/// PC 锚定弹层通用路由。
 class DesktopAnchoredPopupRoute<T> extends PopupRoute<T> {
   DesktopAnchoredPopupRoute({
     required Offset anchor,
@@ -323,8 +312,6 @@ class _AnchoredPopupPositionState extends State<_AnchoredPopupPosition>
     super.dispose();
   }
 
-  /// 窗口尺寸/DPI 变化即关闭：锚点是打开瞬间的快照坐标，resize 后按钮
-  /// 位置已变，重放只会得到贴边错位的面板（对齐 Windows 原生菜单行为）。
   @override
   void didChangeMetrics() {
     if (_closedByMetricsChange || !mounted) return;
@@ -354,10 +341,7 @@ class _AnchoredPopupPositionState extends State<_AnchoredPopupPosition>
   Widget build(BuildContext context) {
     final Widget menu = Material(
       type: MaterialType.transparency,
-      child: KeyedSubtree(
-        key: _measureKey,
-        child: widget.menuBuilder(context),
-      ),
+      child: KeyedSubtree(key: _measureKey, child: widget.menuBuilder(context)),
     );
 
     return FocusScope(
@@ -388,11 +372,6 @@ class _AnchoredPopupPositionState extends State<_AnchoredPopupPosition>
   }
 }
 
-// ---------------------------------------------------------------------------
-// 级联菜单（一级保留 + 右侧二级，悬停延时 / 点击展开）
-// ---------------------------------------------------------------------------
-
-/// 级联菜单节点：叶子可点击；有 [children] 时右侧展开二级。
 class CascadeMenuNode {
   const CascadeMenuNode({
     required this.title,
@@ -410,17 +389,13 @@ class CascadeMenuNode {
   final IconData? icon;
   final String? trailingLabel;
 
-  /// 悬浮提示；为空时用 [title]。
   final String? tooltip;
   final bool selected;
 
-  /// 静态二级；与 [childrenBuilder] 二选一。
   final List<CascadeMenuNode>? children;
 
-  /// 动态二级：每次展开/刷新时重新求值（开关类选项改完可不关菜单）。
   final List<CascadeMenuNode> Function()? childrenBuilder;
 
-  /// 点击后是否关闭整组菜单。开关/单选偏好用 false。
   final bool closeOnTap;
 
   final VoidCallback? onTap;
@@ -432,10 +407,6 @@ class CascadeMenuNode {
       childrenBuilder?.call() ?? children ?? const <CascadeMenuNode>[];
 }
 
-/// 弹出 PC 级联菜单（QQ 音乐式：一级常驻，悬停/点击展开二级）。
-///
-/// 使用全屏路由，由 [showDesktopCascadeMenu] 内部自行定位一级/二级，
-/// 不走 [DesktopAnchoredPopupRoute] 的外层 Positioned（会二次偏移）。
 Future<void> showDesktopCascadeMenu({
   required BuildContext context,
   required Offset anchor,
@@ -567,7 +538,6 @@ class _DesktopCascadeMenuHostState extends State<_DesktopCascadeMenuHost>
     super.dispose();
   }
 
-  /// 窗口尺寸/DPI 变化即关闭（理由同 [_AnchoredPopupPositionState]）。
   @override
   void didChangeMetrics() {
     if (_closedByMetricsChange || !mounted) return;
@@ -600,7 +570,7 @@ class _DesktopCascadeMenuHostState extends State<_DesktopCascadeMenuHost>
       );
       return;
     }
-    // 仅当仍指向同一项时才落位，避免快速划过时用过期测量。
+
     if (_openIndex != index) return;
     setState(() {
       _submenuRect = placeCascadeSubmenu(
@@ -622,7 +592,7 @@ class _DesktopCascadeMenuHostState extends State<_DesktopCascadeMenuHost>
       if (!mounted) return;
       setState(() {
         _openIndex = index;
-        _submenuRect = null; // 先入树测量，再定位
+        _submenuRect = null;
       });
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => _measureSubmenu(index, itemGlobal),
@@ -655,10 +625,6 @@ class _DesktopCascadeMenuHostState extends State<_DesktopCascadeMenuHost>
     });
   }
 
-  /// 悬停到无二级的一级项时立即收起二级。
-  ///
-  /// 宽限期只服务「从父项移向二级」的路径；用户已明确停在叶子项上，
-  /// 不能因 _pointerInPrimary 而一直挂着。
   void _closeSubmenuNow() {
     _hoverTimer?.cancel();
     _leaveTimer?.cancel();
@@ -672,7 +638,7 @@ class _DesktopCascadeMenuHostState extends State<_DesktopCascadeMenuHost>
   void _closeAllAndRun(VoidCallback? onTap) {
     Navigator.of(context).pop();
     if (onTap == null) return;
-    // 等一级路由 pop 后再执行（避免回调里再开菜单被当前 barrier 挡住）。
+
     Future<void>.delayed(const Duration(milliseconds: 80), onTap);
   }
 
@@ -684,7 +650,6 @@ class _DesktopCascadeMenuHostState extends State<_DesktopCascadeMenuHost>
 
   @override
   Widget build(BuildContext context) {
-    // 无一级尺寸时仍入树测量（Offstage 由父路由处理）。
     final primary = KeyedSubtree(
       key: _primaryMeasureKey,
       child: _CascadeMenuPanel(
@@ -698,7 +663,6 @@ class _DesktopCascadeMenuHostState extends State<_DesktopCascadeMenuHost>
               onHover: (itemContext) {
                 final node = widget.items[i];
                 if (!node.hasSubmenu) {
-                  // 停在叶子项：立即收起已打开的二级，不留宽限。
                   _closeSubmenuNow();
                   return;
                 }
@@ -724,10 +688,9 @@ class _DesktopCascadeMenuHostState extends State<_DesktopCascadeMenuHost>
     );
 
     final openIndex = _openIndex;
-    final openNode =
-        (openIndex != null && openIndex < widget.items.length)
-            ? widget.items[openIndex]
-            : null;
+    final openNode = (openIndex != null && openIndex < widget.items.length)
+        ? widget.items[openIndex]
+        : null;
 
     Widget? submenu;
     if (openNode?.hasSubmenu == true) {
@@ -757,7 +720,6 @@ class _DesktopCascadeMenuHostState extends State<_DesktopCascadeMenuHost>
                     if (child.closeOnTap) {
                       Navigator.of(context).pop();
                     } else {
-                      // 开关/单选：留在菜单内，立刻刷新勾选态。
                       setState(() {});
                     }
                   },
@@ -768,12 +730,10 @@ class _DesktopCascadeMenuHostState extends State<_DesktopCascadeMenuHost>
       );
     }
 
-    // 全屏铺满：Positioned 使用窗口绝对坐标，父级必须占满。
     return SizedBox.expand(
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          // 一级：测量后定位；子级未定位前不显示，避免闪烁。
           if (_primaryRect != null)
             Positioned(
               left: _primaryRect!.left,
@@ -794,7 +754,7 @@ class _DesktopCascadeMenuHostState extends State<_DesktopCascadeMenuHost>
             )
           else
             Offstage(child: primary),
-          // 二级：先入树测量（不可见），定位后显示。
+
           if (submenu != null)
             if (_submenuRect != null)
               Positioned(
@@ -934,72 +894,83 @@ class _CascadeMenuItemState extends State<_CascadeMenuItem> {
               behavior: HitTestBehavior.opaque,
               onTap: () => widget.onTap(itemContext),
               child: AnimatedContainer(
-              duration: const Duration(milliseconds: 100),
-              constraints: const BoxConstraints(minHeight: 36),
-              margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-              padding: const EdgeInsets.only(left: 10, right: 8, top: 8, bottom: 8),
-              decoration: CqSquircleDecoration(
-                color: highlight ? hoverColor : Colors.transparent,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Row(
-                children: [
-                  if (widget.node.icon != null) ...[
-                    Icon(widget.node.icon, size: 18, color: color),
-                    const SizedBox(width: 10),
-                  ],
-                  Expanded(
-                    child: Text(
-                      widget.node.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontSize: 13.5,
-                        fontWeight: widget.node.selected
-                            ? FontWeight.w700
-                            : FontWeight.w600,
-                        color: color,
-                        decoration: TextDecoration.none,
+                duration: const Duration(milliseconds: 100),
+                constraints: const BoxConstraints(minHeight: 36),
+                margin: const EdgeInsets.symmetric(
+                  horizontal: 6,
+                  vertical: 1.5,
+                ),
+                padding: const EdgeInsets.only(
+                  left: 10,
+                  right: 8,
+                  top: 8,
+                  bottom: 8,
+                ),
+                decoration: CqSquircleDecoration(
+                  color: highlight ? hoverColor : Colors.transparent,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  children: [
+                    if (widget.node.icon != null) ...[
+                      Icon(widget.node.icon, size: 18, color: color),
+                      const SizedBox(width: 10),
+                    ],
+                    Expanded(
+                      child: Text(
+                        widget.node.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontSize: 13.5,
+                          fontWeight: widget.node.selected
+                              ? FontWeight.w700
+                              : FontWeight.w600,
+                          color: color,
+                          decoration: TextDecoration.none,
+                        ),
                       ),
                     ),
-                  ),
-                  if (widget.node.trailingLabel != null) ...[
-                    const SizedBox(width: 6),
-                    Text(
-                      widget.node.trailingLabel!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        fontSize: 11,
+                    if (widget.node.trailingLabel != null) ...[
+                      const SizedBox(width: 6),
+                      Text(
+                        widget.node.trailingLabel!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontSize: 11,
+                          color: colorScheme.onSurfaceVariant,
+                          decoration: TextDecoration.none,
+                        ),
+                      ),
+                    ],
+                    if (widget.node.selected && !widget.node.hasSubmenu) ...[
+                      const SizedBox(width: 6),
+                      Icon(
+                        Icons.check_rounded,
+                        size: 16,
+                        color: colorScheme.primary,
+                      ),
+                    ],
+                    if (widget.node.hasSubmenu) ...[
+                      const SizedBox(width: 4),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 18,
                         color: colorScheme.onSurfaceVariant,
-                        decoration: TextDecoration.none,
                       ),
-                    ),
+                    ],
                   ],
-                  if (widget.node.selected && !widget.node.hasSubmenu) ...[
-                    const SizedBox(width: 6),
-                    Icon(Icons.check_rounded, size: 16, color: colorScheme.primary),
-                  ],
-                  if (widget.node.hasSubmenu) ...[
-                    const SizedBox(width: 4),
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      size: 18,
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ],
-                ],
+                ),
               ),
             ),
           ),
-        ),
-      );
+        );
       },
     );
   }
 }
 
-/// PC 二级菜单通用面板皮肤（兼容旧调用；新代码优先用 [showDesktopCascadeMenu]）。
 class DesktopPopupMenuPanel extends StatelessWidget {
   const DesktopPopupMenuPanel({
     super.key,
@@ -1088,7 +1059,6 @@ class DesktopPopupMenuPanel extends StatelessWidget {
   }
 }
 
-/// PC 二级菜单单行选项（可带选中勾、副文案）。
 class DesktopPopupMenuItem extends StatefulWidget {
   const DesktopPopupMenuItem({
     super.key,
@@ -1118,9 +1088,7 @@ class _DesktopPopupMenuItemState extends State<DesktopPopupMenuItem> {
     final hoverColor = isDark
         ? Colors.white.withValues(alpha: 0.08)
         : colorScheme.surfaceContainerHigh;
-    final color = widget.selected
-        ? colorScheme.primary
-        : colorScheme.onSurface;
+    final color = widget.selected ? colorScheme.primary : colorScheme.onSurface;
 
     return MouseRegion(
       cursor: SystemMouseCursors.click,
@@ -1174,7 +1142,11 @@ class _DesktopPopupMenuItemState extends State<DesktopPopupMenuItem> {
                 ],
                 if (widget.selected) ...[
                   const SizedBox(width: 6),
-                  Icon(Icons.check_rounded, size: 16, color: colorScheme.primary),
+                  Icon(
+                    Icons.check_rounded,
+                    size: 16,
+                    color: colorScheme.primary,
+                  ),
                 ],
               ],
             ),

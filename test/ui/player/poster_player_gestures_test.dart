@@ -18,10 +18,9 @@ class _FakeApi implements MusicApi {
 }
 
 class _FakePlayerController extends ChangeNotifier implements PlayerController {
-  /// 车机播放页版式（issue #42）：本文件用例不验证版式，用默认沉浸即可。
   @override
   CarPlayerLayout carPlayerLayout = CarPlayerLayout.immersive;
-  /// 歌词样式设置（issue #42）：本文件用例不验证样式，用默认值即可。
+
   @override
   LyricAppearance lyricAppearance = LyricAppearance.defaults;
   @override
@@ -33,7 +32,6 @@ class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
   Future<bool> startPersonalFm({List<Song>? initialSongs}) async => false;
 
-  /// PlayerPage 的 KEEP_SCREEN_ON 门控会读写这两个成员。
   @override
   bool keepScreenOnEnabled = true;
 
@@ -82,11 +80,9 @@ class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
   bool isPlaying = false;
 
-  // 歌词页切歌键开关（issue #3）：默认关 = QQ 原版底栏。
   @override
   bool lyricPageSkipButtonsEnabled = false;
 
-  /// 歌词动效样式（issue #26）：播放页只读，测试默认标准样式。
   @override
   LyricMotionStyle get lyricMotionStyle => LyricMotionStyle.standard;
 
@@ -143,7 +139,6 @@ class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
   MusicApi get api => _FakeApi();
 
-  // 歌词进度偏移（PlayerController 接口）：测试默认零偏移。
   @override
   Duration get lyricPosition => smoothPosition;
 
@@ -287,7 +282,6 @@ void main() {
       );
       await tester.pump();
 
-      // 从封面区域开始向下拖拽 100px
       await tester.drag(find.byType(Artwork).first, const Offset(0, 100));
       await tester.pump();
 
@@ -337,7 +331,6 @@ void main() {
       );
       await tester.pump();
 
-      // 下拉 40px
       await tester.drag(find.byType(Artwork).first, const Offset(0, 40));
       await tester.pump();
 
@@ -373,15 +366,13 @@ void main() {
       );
       await tester.pump();
 
-      // 水平向右滑动 500px（超过半屏以触发切页）
       await tester.drag(find.byType(PosterPlayerPage), const Offset(500, 0));
       for (var i = 0; i < 20; i++) {
         await tester.pump(const Duration(milliseconds: 25));
       }
 
-      // 不触发垂直拖拽
       expect(dragStarted, isFalse);
-      // PageView 切换到第 0 页
+
       expect(pageController.page, closeTo(0.0, 0.01));
     });
 
@@ -396,14 +387,12 @@ void main() {
       );
       await tester.pump();
 
-      // 点击封面
       final coverFinder = find.byType(Artwork).first;
       await tester.tap(coverFinder);
       for (var i = 0; i < 20; i++) {
         await tester.pump(const Duration(milliseconds: 25));
       }
 
-      // 验证 Sheet 中存在倍速和音质选项，且不包含当前歌曲无意义的「下一首」
       expect(find.text('倍速'), findsOneWidget);
       expect(find.text('音质'), findsOneWidget);
       expect(find.text('下一首'), findsNothing);
@@ -434,13 +423,11 @@ void main() {
       }
       expect(find.byType(PlayerPage), findsOneWidget);
 
-      // 下拉超过 80px
       await tester.drag(find.byType(Artwork).first, const Offset(0, 100));
       for (var i = 0; i < 35; i++) {
         await tester.pump(const Duration(milliseconds: 25));
       }
 
-      // 页面已 pop
       expect(find.byType(PlayerPage), findsNothing);
     });
   });

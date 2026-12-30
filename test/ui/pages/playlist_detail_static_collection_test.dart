@@ -1,8 +1,3 @@
-// PlaylistDetailPage 通用静态集合 + readOnly（上游 f230444 的 initialSongs /
-// readOnly 在 fork 上的适配）：
-// - initialSongs 非空即静态集合：直接用传入歌曲填充，不请求分页/全量/详情/
-//   相似歌单；readOnly 时隐藏收藏/多选/更多入口，只保留播放、搜索、排序；
-// - 每日推荐携带 initialSongs 时也走同一通用分支（回归：不再请求 dailyRecommend）。
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -76,8 +71,7 @@ class _RecordingApi implements MusicApi {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _FakePlayerController extends ChangeNotifier
-    implements PlayerController {
+class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
   bool showUnavailableSongs = false;
 
@@ -115,8 +109,9 @@ class _FakePlayerController extends ChangeNotifier
   String? errorMessage;
 
   @override
-  final ValueNotifier<Duration> positionListenable =
-      ValueNotifier(Duration.zero);
+  final ValueNotifier<Duration> positionListenable = ValueNotifier(
+    Duration.zero,
+  );
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -140,15 +135,15 @@ class _FakeAuthController extends ChangeNotifier implements AuthController {
 }
 
 List<Song> _songs() => List.generate(
-      3,
-      (i) => Song(
-        id: 's_$i',
-        title: '推荐歌曲 $i',
-        artist: '歌手 $i',
-        hash: 'hash_$i',
-        duration: const Duration(minutes: 3),
-      ),
-    );
+  3,
+  (i) => Song(
+    id: 's_$i',
+    title: '推荐歌曲 $i',
+    artist: '歌手 $i',
+    hash: 'hash_$i',
+    duration: const Duration(minutes: 3),
+  ),
+);
 
 void main() {
   setUp(() {
@@ -195,7 +190,7 @@ void main() {
 
     expect(find.text('推荐歌曲 0'), findsOneWidget);
     expect(find.text('推荐歌曲 2'), findsOneWidget);
-    // 总数文案来自入口歌曲，不等待网络。
+
     expect(find.text('3 首歌曲'), findsOneWidget);
     expect(api.playlistSongPageCalls, 0);
     expect(api.playlistSongsCalls, 0);
@@ -221,7 +216,9 @@ void main() {
     expect(find.byTooltip('排序'), findsOneWidget);
   });
 
-  testWidgets('每日推荐携带 initialSongs：复用静态集合分支，不再请求 dailyRecommend', (tester) async {
+  testWidgets('每日推荐携带 initialSongs：复用静态集合分支，不再请求 dailyRecommend', (
+    tester,
+  ) async {
     final api = await pumpStaticCollection(
       tester,
       playlist: const PlaylistSummary(

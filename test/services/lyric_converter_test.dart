@@ -22,10 +22,7 @@ void main() {
           ),
         ],
       ),
-      const LyricLine(
-        time: Duration(seconds: 4),
-        text: 'second line',
-      ),
+      const LyricLine(time: Duration(seconds: 4), text: 'second line'),
     ];
 
     final model = convertToFlutterLyricModel(lyrics);
@@ -41,7 +38,6 @@ void main() {
     expect(words[1].start, const Duration(milliseconds: 1500));
     expect(words[1].end, const Duration(milliseconds: 2200));
 
-    // 无逐字时间的行 words 为空，行结束时间取下一行起点
     expect(model.lines[1].words ?? const [], isEmpty);
     expect(model.lines[0].end, const Duration(seconds: 4));
   });
@@ -66,7 +62,10 @@ void main() {
       'luo ma yin',
     );
     expect(
-      convertToFlutterLyricModel(lyrics, showTranslation: false).lines.first.translation,
+      convertToFlutterLyricModel(
+        lyrics,
+        showTranslation: false,
+      ).lines.first.translation,
       isNull,
     );
   });

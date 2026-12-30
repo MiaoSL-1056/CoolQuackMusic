@@ -4,9 +4,6 @@ import 'package:shiyin_music/models/music_models.dart';
 void main() {
   group('ArtistDetail 简介解析', () {
     test('intro 是正文主体，long_intro 非空分段追加在后（不丢正文）', () {
-      // 实测 /artist/detail?id=3520：intro 本身就是长文本，long_intro 是
-      // [{content: …}] 补充分段（见 docs/upstream-sync/2026-11-10-upstream-nov5-triage.md §7）。
-      // 旧实现「有分段就整段丢弃 intro」会把正文简介吞掉。
       final detail = ArtistDetail.fromJson({
         'author_name': '周杰伦',
         'intro': '周杰伦，华语流行男歌手。',

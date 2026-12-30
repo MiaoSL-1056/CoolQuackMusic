@@ -1,8 +1,3 @@
-// 车机播放页在真实车机尺寸 / 无障碍大字号下的健壮性（issue #42）。
-//
-// 版式改动最容易踩的坑是「1280x720 下好看，800x480 或系统大字模式下
-// 溢出黄黑条纹」。这里把横向播放页摆进几种典型车机视口 × 几档系统字体缩放，
-// 只要 RenderFlex 溢出就会被框架抛成异常，用例即失败。
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -107,8 +102,9 @@ class _FakePlayerController extends ChangeNotifier implements PlayerController {
   DownloadController? downloadController;
 
   @override
-  final ValueNotifier<Duration> positionListenable =
-      ValueNotifier<Duration>(Duration.zero);
+  final ValueNotifier<Duration> positionListenable = ValueNotifier<Duration>(
+    Duration.zero,
+  );
 
   @override
   Duration get lyricPosition => smoothPosition;
@@ -165,7 +161,7 @@ void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     ThemeController();
-    // 车机实机上 carModeEnabled 恒为 true：Controls/缩放都按它选档。
+
     await ThemeController.instance.setCarModeEnabled(true);
     player = _FakePlayerController();
     auth = _FakeAuthController();
@@ -213,7 +209,6 @@ void main() {
     await tester.pump();
   }
 
-  // 车机实际分辨率分布：老车机 800x480、主流 1024x600 / 1280x720、超宽 1920x720。
   const sizes = <String, Size>{
     '800x480': Size(800, 480),
     '1024x600': Size(1024, 600),
@@ -223,14 +218,11 @@ void main() {
     '小窗口 640x360': Size(640, 360),
   };
 
-  // 两种版式都过一遍：控制行的车机尺寸由 Controls 内部按「横屏 + 车机模式」
-  // 判定（播放键 96dp 等），所以这里必须先真开一次车机模式，否则测到的
-  // 只是普通横屏的小按钮，漏掉车机上的横向溢出。
   for (final immersive in const <bool>[false, true]) {
     final label = immersive ? '沉浸' : '分栏';
     for (final entry in sizes.entries) {
       for (final scale in const <double>[1.0, 1.3, 1.6, 2.0]) {
-        testWidgets('$label · ${entry.key} · 字体缩放 $scale 不溢出、不抛异常', (
+        testWidgets('$label  ${entry.key}  字体缩放 $scale 不溢出、不抛异常', (
           tester,
         ) async {
           await pumpAt(
@@ -245,7 +237,7 @@ void main() {
             isNull,
             reason: '$label ${entry.key} @ $scale 出现布局异常（多为 RenderFlex 溢出）',
           );
-          // 关键控件都还在：返回、更多、进度、控制行。
+
           expect(find.byTooltip('返回'), findsOneWidget);
           expect(find.byTooltip('更多'), findsOneWidget);
         });
@@ -253,10 +245,6 @@ void main() {
     }
   }
 
-  // 极窄窗口（480x320）下分栏右栏只剩 ~230dp：控制行必须按可用宽度继续
-  // 缩，不能因为原先的 .5 下限锁死在 264dp 而溢出（issue #42 复核）。
-  // 2.0 字号 + 极窄屏是现实车机不存在的组合（那里的 Progress 行是另一处
-  // 既有问题），这里只锁正常字号的宽度回归。
   testWidgets('极窄 480x320：控制行按可用宽度缩放、不溢出', (tester) async {
     await pumpAt(
       tester,

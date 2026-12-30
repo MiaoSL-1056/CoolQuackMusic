@@ -143,8 +143,8 @@ class _FakeMusicAudioHandler extends Fake implements MusicAudioHandler {
     required Song song,
     required String url,
     required List<Song> queueSongs,
-    required int queueIndex,    Map<String, String>? headers,
-
+    required int queueIndex,
+    Map<String, String>? headers,
   }) async {}
 
   @override
@@ -174,7 +174,10 @@ class _TestMusicApi extends Fake implements MusicApi {
   }) async {
     songUrlCallCount++;
     songUrlRequestedSongs.add(song);
-    return PlayUrl(url: 'https://example.com/${song.hash}.mp3', hash: song.hash);
+    return PlayUrl(
+      url: 'https://example.com/${song.hash}.mp3',
+      hash: song.hash,
+    );
   }
 
   @override
@@ -247,7 +250,7 @@ void main() {
             'quality': AudioQuality.standard.apiValue,
             'filePath': downloadedFile.path,
             'downloadedAt': DateTime.now().toIso8601String(),
-          }
+          },
         ]),
       );
 
@@ -277,14 +280,13 @@ void main() {
               'quality': AudioQuality.standard.apiValue,
               'filePath': downloadedFile.path,
               'downloadedAt': DateTime.now().toIso8601String(),
-            }
+            },
           ]),
         );
 
         final controller = DownloadController(fakeService, fakeApi);
         await controller.initialize();
 
-        // 请求 lossless，但本地只有 standard
         final result = controller.localPathForAnyQuality(
           testSong,
           preferredQuality: AudioQuality.lossless,
@@ -305,19 +307,21 @@ void main() {
           'shiyin_play_cache_index',
           jsonEncode([
             {
-              'cacheKey': fakeService.cacheKeyFor(testSong, AudioQuality.standard),
+              'cacheKey': fakeService.cacheKeyFor(
+                testSong,
+                AudioQuality.standard,
+              ),
               'song': testSong.toCache(),
               'quality': AudioQuality.standard.apiValue,
               'filePath': cachedFile.path,
               'cachedAt': DateTime.now().toIso8601String(),
-            }
+            },
           ]),
         );
 
         final controller = DownloadController(fakeService, fakeApi);
         await controller.initialize();
 
-        // 请求 high，但本地播放缓存只有 standard
         final result = controller.localPathForAnyQuality(
           testSong,
           preferredQuality: AudioQuality.high,
@@ -343,7 +347,7 @@ void main() {
               'quality': AudioQuality.high.apiValue,
               'filePath': cachedFile.path,
               'cachedAt': DateTime.now().toIso8601String(),
-            }
+            },
           ]),
         );
 
@@ -376,7 +380,7 @@ void main() {
               'quality': AudioQuality.standard.apiValue,
               'filePath': downloadedFile.path,
               'downloadedAt': DateTime.now().toIso8601String(),
-            }
+            },
           ]),
         );
         await prefs.setString(
@@ -388,14 +392,13 @@ void main() {
               'quality': AudioQuality.high.apiValue,
               'filePath': cachedFile.path,
               'cachedAt': DateTime.now().toIso8601String(),
-            }
+            },
           ]),
         );
 
         final controller = DownloadController(fakeService, fakeApi);
         await controller.initialize();
 
-        // preferred is lossless, downloads is standard, cache is high -> should return download
         final result = controller.localPathForAnyQuality(
           testSong,
           preferredQuality: AudioQuality.lossless,
@@ -416,12 +419,15 @@ void main() {
           'shiyin_play_cache_index',
           jsonEncode([
             {
-              'cacheKey': fakeService.cacheKeyFor(testSong, AudioQuality.standard),
+              'cacheKey': fakeService.cacheKeyFor(
+                testSong,
+                AudioQuality.standard,
+              ),
               'song': testSong.toCache(),
               'quality': AudioQuality.standard.apiValue,
               'filePath': cachedFile.path,
               'cachedAt': DateTime.now().toIso8601String(),
-            }
+            },
           ]),
         );
 
@@ -436,7 +442,7 @@ void main() {
 
     test('when no file exists on disk, returns null', () async {
       final nonExistentFile = File('${tempDir.path}/removed.mp3');
-      // 创建后删除，模拟文件被外部删除或失效
+
       nonExistentFile.writeAsStringSync('will-be-deleted');
 
       final prefs = await SharedPreferences.getInstance();
@@ -448,14 +454,13 @@ void main() {
             'quality': AudioQuality.standard.apiValue,
             'filePath': nonExistentFile.path,
             'downloadedAt': DateTime.now().toIso8601String(),
-          }
+          },
         ]),
       );
 
       final controller = DownloadController(fakeService, fakeApi);
       await controller.initialize();
 
-      // 删除磁盘物理文件
       if (nonExistentFile.existsSync()) {
         nonExistentFile.deleteSync();
       }
@@ -468,17 +473,20 @@ void main() {
       expect(result, isNull);
     });
 
-    test('when song has no downloaded or cached entries, returns null', () async {
-      final controller = DownloadController(fakeService, fakeApi);
-      await controller.initialize();
+    test(
+      'when song has no downloaded or cached entries, returns null',
+      () async {
+        final controller = DownloadController(fakeService, fakeApi);
+        await controller.initialize();
 
-      final result = controller.localPathForAnyQuality(
-        testSong,
-        preferredQuality: AudioQuality.standard,
-      );
+        final result = controller.localPathForAnyQuality(
+          testSong,
+          preferredQuality: AudioQuality.standard,
+        );
 
-      expect(result, isNull);
-    });
+        expect(result, isNull);
+      },
+    );
   });
 
   group('DownloadController 索引逐条容错', () {
@@ -496,15 +504,15 @@ void main() {
             'filePath': goodFile.path,
             'downloadedAt': DateTime.now().toIso8601String(),
           },
-          // 坏条1：song 不是 map
+
           {
             'song': 'corrupt',
             'quality': 'x',
             'filePath': '${tempDir.path}/nope.mp3',
           },
-          // 坏条2：根本不是对象
+
           'just-a-string',
-          // 坏条3：文件已不存在
+
           {
             'song': testSong.toCache(),
             'quality': AudioQuality.high.apiValue,
@@ -516,17 +524,12 @@ void main() {
       final controller = DownloadController(fakeService, fakeApi);
       await controller.initialize();
 
-      // 好条存活
       expect(controller.downloadedSongs.length, 1);
       expect(
-        controller.localPathFor(
-          testSong,
-          AudioQuality.standard,
-        ),
+        controller.localPathFor(testSong, AudioQuality.standard),
         goodFile.path,
       );
 
-      // 回写后坏条消失，下次启动不再重复 IO
       final rewritten = prefs.getString('shiyin_downloads_index');
       final list = jsonDecode(rewritten!) as List;
       expect(list.length, 1);
@@ -578,7 +581,7 @@ void main() {
     tearDown(() {
       player.dispose();
       fakePlayer.disposeStreams();
-      // 门控单测会注入蜂窝/WiFi，每用例后恢复未知，避免串扰
+
       NetworkMonitor.instance.debugSetResults(const []);
     });
 
@@ -703,7 +706,6 @@ void main() {
         expect(player.precachedForSongHash, song1.hash);
         expect(spyDownloadController.cachedSongs, [expectedNext]);
 
-        // 预缓存后游标未被意外推进：此时调用 nextSong() 与预缓存的一致
         final actualNext = player.nextSong();
         expect(actualNext?.hash, expectedNext.hash);
       });
@@ -731,7 +733,6 @@ void main() {
         player.maybePrecacheNext(const Duration(seconds: 75));
         await pumpEventQueue();
 
-        // 本地歌曲无需网络 API 解析与下载
         expect(testApi.lyricsCallCount, 0);
         expect(testApi.songUrlCallCount, 0);
         expect(spyDownloadController.cachedSongs, isEmpty);

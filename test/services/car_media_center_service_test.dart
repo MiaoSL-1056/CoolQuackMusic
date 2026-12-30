@@ -1,9 +1,3 @@
-// #15 Flyme Auto（ECARX）媒体中心接入：EAS Binder 回调 → MethodChannel →
-// Dart 播控分发 / 原生日志落盘 / 状态上行载荷（lib/services/car_media_center_service.dart）。
-//
-// 用 TestDefaultBinaryMessenger 双向模拟：下行（原生→Dart）模拟方向盘
-// 按键与日志推送；上行（Dart→原生）用 mock handler 捕获 pushState 载荷。
-// 平台判定经构造参数注入（host 测试进程不是 Android）。
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -16,14 +10,12 @@ void main() {
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 
-  /// 排空平台通道的异步往返。
   Future<void> settle() async {
     for (var i = 0; i < 8; i++) {
       await Future<void>.delayed(Duration.zero);
     }
   }
 
-  /// 模拟原生下发的控制动作。
   Future<void> pushControlFromNative(String action) async {
     await messenger.handlePlatformMessage(
       channel.name,
@@ -35,7 +27,6 @@ void main() {
     await settle();
   }
 
-  /// 模拟原生下发的日志行。
   Future<void> pushLogFromNative(String line) async {
     await messenger.handlePlatformMessage(
       channel.name,
@@ -45,7 +36,6 @@ void main() {
     await settle();
   }
 
-  /// 上行调用的捕获器：记录 (method, args)。
   final uplink = <(String, Object?)>[];
 
   void mockUplink() {
@@ -59,14 +49,13 @@ void main() {
     List<String> calls, {
     void Function(String line)? onLog,
   }) {
-    return CarMediaCenterService(channel: channel, isAndroid: true)
-      ..attach(
-        onPlay: () async => calls.add('play'),
-        onPause: () async => calls.add('pause'),
-        onNext: () async => calls.add('next'),
-        onPrevious: () async => calls.add('previous'),
-        onLog: onLog,
-      );
+    return CarMediaCenterService(channel: channel, isAndroid: true)..attach(
+      onPlay: () async => calls.add('play'),
+      onPause: () async => calls.add('pause'),
+      onNext: () async => calls.add('next'),
+      onPrevious: () async => calls.add('previous'),
+      onLog: onLog,
+    );
   }
 
   tearDown(() {
@@ -106,8 +95,9 @@ void main() {
 
       await messenger.handlePlatformMessage(
         channel.name,
-        const StandardMethodCodec()
-            .encodeMethodCall(MethodCall('onControl', 'not-a-map')),
+        const StandardMethodCodec().encodeMethodCall(
+          MethodCall('onControl', 'not-a-map'),
+        ),
         (ByteData? data) {},
       );
       await pushControlFromNative('fastForward');
@@ -205,8 +195,11 @@ void main() {
       expect(args['positionMs'], 1200);
       expect(args['playing'], true);
       expect(args['speed'], 1.0);
-      expect(args.containsKey('lyric'), isFalse,
-          reason: '未提供歌词时必须省略键，原生侧保留上次 LRC');
+      expect(
+        args.containsKey('lyric'),
+        isFalse,
+        reason: '未提供歌词时必须省略键，原生侧保留上次 LRC',
+      );
       service.detach();
     });
 
@@ -237,8 +230,10 @@ void main() {
       await service.notifyPlayStarted();
       await service.notifyPaused();
 
-      expect(uplink.map((e) => e.$1).toList(),
-          <String>['notifyPlayStarted', 'notifyPaused']);
+      expect(uplink.map((e) => e.$1).toList(), <String>[
+        'notifyPlayStarted',
+        'notifyPaused',
+      ]);
       service.detach();
     });
   });
@@ -280,13 +275,14 @@ void main() {
       final gate = CarMediaControlGate(now: () => now);
 
       expect(gate.shouldRun('next'), isTrue);
-      expect(gate.shouldRun('next'), isFalse,
-          reason: 'EAS 与 MediaSession 双路由的第二次 next 必须折叠');
+      expect(
+        gate.shouldRun('next'),
+        isFalse,
+        reason: 'EAS 与 MediaSession 双路由的第二次 next 必须折叠',
+      );
 
-      // 不同动作不受 'next' 窗口影响。
       expect(gate.shouldRun('previous'), isTrue);
 
-      // 越过窗口后放行（真实连按方向盘两次的间隔远大于窗口）。
       now = now.add(const Duration(milliseconds: 301));
       expect(gate.shouldRun('next'), isTrue);
     });

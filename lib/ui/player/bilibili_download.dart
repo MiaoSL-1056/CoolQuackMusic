@@ -11,7 +11,7 @@ import '../../config/app_config.dart';
 import '../widgets/toast.dart';
 
 import '../cool/cool_sheet.dart';
-/// 已下载视频的记录（本地索引，供「我的 → 已下载」列表展示）。
+
 class BilibiliVideoStore {
   static const _key = 'bilibili_video_downloads';
 
@@ -47,10 +47,6 @@ class BilibiliVideoStore {
   }
 }
 
-/// B站源的下载：视频 / 音乐。
-///
-/// 所有操作（开始 / 成功 / 失败）都用全局 Toast 提示，弹层之上也可见；
-/// 视频下载走「直连 CDN 优先、代理兜底」，与播放页同一套线路策略。
 class BilibiliDownload {
   static Future<String> _dir() async {
     final base = await getExternalStorageDirectory();
@@ -127,15 +123,12 @@ class BilibiliDownload {
     await downloadAudioOption(context: context, song: song, option: picked);
   }
 
-  /// 音频音质选项的展示文案（B 站下载弹层共用）。
   static String optionLabel(Map<String, dynamic> o) =>
       '${o['label'] ?? o['id'] ?? '音频'}';
 
-  /// 音频码率展示（如 `132 kbps`）。
   static String optionBandwidthText(Map<String, dynamic> o) =>
       '${((int.tryParse('${o['bandwidth'] ?? 0}') ?? 0) / 1000).toStringAsFixed(0)} kbps';
 
-  /// 下载已选定的音频轨道（B 站下载弹层里点具体音质时直接调用）。
   static Future<void> downloadAudioOption({
     required BuildContext context,
     required SongResult song,
@@ -205,7 +198,7 @@ class BilibiliDownload {
           try {
             await sink?.close();
           } catch (_) {}
-          // 直连失败时清掉半截文件，换代理线路重下。
+
           try {
             final f = File(target);
             if (await f.exists()) await f.delete();

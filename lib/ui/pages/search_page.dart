@@ -35,8 +35,7 @@ import 'package:shiyin_music/ui/theme/squircle.dart';
 
 import '../cool/cool_backdrop.dart';
 import '../widgets/app_background_image.dart';
-/// 搜索页统一过渡：轻量横向滑入，退出时短暂停顿后消失；
-/// CQ 背景由根视口提供，这里不再重复包裹。
+
 Route<void> searchPageRoute({required WidgetBuilder builder}) {
   return PageRouteBuilder<void>(
     transitionDuration: const Duration(milliseconds: 220),
@@ -62,27 +61,25 @@ Route<void> searchPageRoute({required WidgetBuilder builder}) {
             final enter = Curves.easeOutCubic.transform(
               animation.value.clamp(0.0, 1.0),
             );
-            // 以动画状态判定转场（同 _CqPageTransitionsBuilder）：pop 起始帧
-            // 的 animation.value 仍是 1.0，按值判断会漏画背景层、闪出下方页面。
+
             final transitioning =
                 animation.status == AnimationStatus.forward ||
                 animation.status == AnimationStatus.reverse ||
                 secondaryAnimation.status == AnimationStatus.forward ||
                 secondaryAnimation.status == AnimationStatus.reverse;
-            // 与 _CqPageTransitionsBuilder 同一结构约定：背景层固定存在，
-            // 用 Offstage 控制显隐，避免转场起止帧结构变化导致重挂载闪烁。
-            return Stack(
-              fit: StackFit.expand,
-              children: [
-                Offstage(
-                  offstage: !transitioning,
-                  child: const CoolBackdrop(child: SizedBox.expand()),
-                ),
-                FractionalTranslation(
-                  translation: Offset(1 - enter, 0),
-                  child: child,
-                ),
-              ],
+
+            return FractionalTranslation(
+              translation: Offset(1 - enter, 0),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Offstage(
+                    offstage: !transitioning,
+                    child: const CoolBackdrop(child: SizedBox.expand()),
+                  ),
+                  child!,
+                ],
+              ),
             );
           },
         );
@@ -118,21 +115,16 @@ class SearchPage extends StatefulWidget {
   final AuthController auth;
   final PlayerController player;
 
-  /// 进入后立即搜索的关键词（桌面顶栏提交 / 移动端深链）。
   final String? initialQuery;
 
-  /// 进入时默认选中的音源（null = 主源酷狗）。免登录模式默认网易云。
   final String? initialSourceId;
 
-  /// 桌面内容区嵌入模式：顶栏已持有搜索框，本页不再展示页内搜索条
-  /// 与取消按钮，只保留结果与类型切换。
   final bool embedded;
 
   @override
   State<SearchPage> createState() => _SearchPageState();
 }
 
-/// 酷狗搜索类型。
 enum _SearchType { song, artist, album, playlist }
 
 class _SearchPageState extends State<SearchPage> {
@@ -147,7 +139,6 @@ class _SearchPageState extends State<SearchPage> {
   List<String> _suggestions = const [];
   List<Song> _results = const [];
 
-  /// 搜索结果分页：默认只取第一页（20 条），可继续加载。
   int _resultPage = 1;
   bool _hasMoreResults = false;
   bool _loadingMore = false;
@@ -158,30 +149,23 @@ class _SearchPageState extends State<SearchPage> {
   bool _loading = false;
   bool _searched = false;
 
-  /// 当前选中的音源（null = 主源酷狗）。
   String? _searchSourceId;
   String _biliOrder = '';
   String _biliDuration = '';
 
-  /// 外部源搜到的结果（按源分组）。
   List<SourceResultGroup> _externalGroups = const [];
-  // 搜索失败标记：区分"真无结果"与"网络失败"，失败时展示重试入口。
+
   String? _searchError;
-  // 搜索代际守卫：提交/点热门词/切平台/切类型都能并发触发 _search，
-  // 慢的旧响应若不识别代际会覆盖新结果（输入框已是 B、列表却是 A 的）。
+
   int _searchSeq = 0;
-  // 上次真正提交搜索的关键词：输入框改成别的词但未提交时，不再把上一轮
-  // 结果当成当前结果展示（否则「输入框写着 B、列表还是 A」）。
+
   String _lastSearchedKeyword = '';
-  // 上次输入框文本是否为空：清除按钮/右内边距只依赖"有无文字"，
-  // 仅在跨越空/非空边界时才需要整页 setState（见 _onTextChanged）。
+
   bool _lastTextWasEmpty = true;
-  // 输入框焦点态：外层白卡边框据此染 primary，内层强制无边框，
-  // 避免主题 focusedBorder 蓝圈和外卡叠成双边框。
+
   bool _searchFocused = false;
   _SearchType _searchType = _SearchType.song;
 
-  // 搜索历史
   final _historyService = SearchHistoryService();
   List<String> _searchHistory = const [];
   bool _historyExpanded = false;
@@ -196,7 +180,7 @@ class _SearchPageState extends State<SearchPage> {
       _controller.text = initial;
       _lastTextWasEmpty = false;
     }
-    // 嵌入模式由顶栏负责聚焦与浮层；独立页仍自动聚焦。
+
     if (!widget.embedded) {
       _focusNode.requestFocus();
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -210,7 +194,7 @@ class _SearchPageState extends State<SearchPage> {
     _loadSearchHistory();
     _controller.addListener(_onTextChanged);
     _controller.addListener(_trackComposing);
-    // 热搜加载失败停留空白时，网络恢复后自动重载。
+
     _hotReloadSub = NetworkMonitor.instance.onConnectivityRestored.listen((_) {
       if (mounted && _hotFailed && ThemeController.instance.showHotSearch) {
         _loadHotKeywords();
@@ -231,7 +215,6 @@ class _SearchPageState extends State<SearchPage> {
     }
   }
 
-  /// 设置页切换「显示热搜」后立即生效。
   void _handleThemeSettingsChanged() {
     if (!mounted) return;
     final show = ThemeController.instance.showHotSearch;
@@ -284,9 +267,7 @@ class _SearchPageState extends State<SearchPage> {
     }
   }
 
-  /// 加载本地搜索历史。
   Future<void> _loadSearchHistory() async {
-    // initState/onDelete 处为 fire-and-forget 调用，失败不得外溢成未捕获异常。
     try {
       final history = await _historyService.getHistory();
       if (mounted) setState(() => _searchHistory = history);
@@ -298,22 +279,15 @@ class _SearchPageState extends State<SearchPage> {
   void _onTextChanged() {
     _debounce?.cancel();
     final text = _controller.text.trim();
-    // 只在 UI 依赖文本状态的时刻重建整页：跨越空/非空边界（清除按钮、
-    // 无文字时的右内边距显隐）、残留搜索错误需要清除，或「改词后不再展示
-    // 上一轮结果」（正文要从结果列表回落联想视图）。连续输入（结果区已回落
-    // 后）不重建，避免每个按键重排热搜/结果区；建议词由防抖后的
-    // _fetchSuggestions 自行 setState 刷新。
+
     final crossedEmptyBoundary = text.isEmpty != _lastTextWasEmpty;
     _lastTextWasEmpty = text.isEmpty;
     final showingStaleResults =
         _searched && text.isNotEmpty && text != _lastSearchedKeyword;
     if (crossedEmptyBoundary || _searchError != null || showingStaleResults) {
       setState(() {
-        // 文本变化后旧搜索错误不再适用，清除以免对未搜过的词展示"搜索失败"。
         _searchError = null;
         if (text.isEmpty) {
-          // 清空输入即取消在途搜索：否则它回来时 seq 仍匹配，会把结果/loading
-          // 重新落回 UI（历史上表现为清空后一直转圈或闪回上一轮结果）。
           _searchSeq++;
           _loading = false;
           _suggestions = const [];
@@ -339,15 +313,13 @@ class _SearchPageState extends State<SearchPage> {
       }
     } catch (error) {
       debugPrint('[search] 联想词请求失败（忽略）: $error');
-      // 失败也要收口：改词后（非空→非空）只有这里会触发重建，不 setState 的话
-      // 正文会一直停在上一轮的搜索结果/旧联想上，看起来像"输入框 B、列表 A"。
+
       if (mounted && _controller.text.trim() == keywords) {
         setState(() => _suggestions = const []);
       }
     }
   }
 
-  /// 加载下一页搜索结果（首页只给 20 条，避免只能看到一页）。
   Future<void> _loadMoreResults() async {
     final keyword = _lastSearchedKeyword;
     if (keyword.isEmpty || _loadingMore || !_hasMoreResults) return;
@@ -381,10 +353,7 @@ class _SearchPageState extends State<SearchPage> {
 
   Future<void> _search(String keywords) async {
     if (keywords.isEmpty) return;
-    // 收键盘放在 _search 本体，而不是只放在 _onSubmit：点热搜词
-    // （_onKeywordTap）、切平台（_switchPlatform）、切搜索类型
-    // （_switchSearchType）与 initialQuery 自动搜都直接调这里，否则这些
-    // 路径下键盘不收起、挡住结果列表。
+
     _focusNode.unfocus();
     _debounce?.cancel();
     final seq = ++_searchSeq;
@@ -398,7 +367,7 @@ class _SearchPageState extends State<SearchPage> {
       _searchError = null;
     });
     var searchSucceeded = false;
-    // 选中了外部音源：走多源聚合，不调用酷狗搜索。
+
     final externalId = _searchSourceId;
     if (externalId != null && externalId != SourceId.primary) {
       if (externalId == SourceId.bilibili) {
@@ -459,8 +428,7 @@ class _SearchPageState extends State<SearchPage> {
             setState(() => _playlistResults = playlists);
           }
       }
-      // 已被更新的搜索取代：不落结果、不记历史、不动 loading
-      //（loading 由最新一次搜索的 finally 收口）。
+
       if (seq != _searchSeq) return;
       searchSucceeded = true;
     } catch (error) {
@@ -477,8 +445,7 @@ class _SearchPageState extends State<SearchPage> {
     } finally {
       if (mounted && seq == _searchSeq) setState(() => _loading = false);
     }
-    // 历史记录与结果展示解耦：写入失败（磁盘满/通道故障）不得把已成功
-    // 展示的搜索结果清成"无结果"。
+
     if (!searchSucceeded || !mounted) return;
     try {
       await _historyService.add(keywords);
@@ -491,35 +458,16 @@ class _SearchPageState extends State<SearchPage> {
   void _onSubmit() {
     final text = _controller.text.trim();
     if (text.isEmpty) return;
-    // 组词中的提交（右上角「搜索」按钮 / 桌面搜索胶囊的按钮 / 键盘 Enter 的
-    // 兜底）读到的 controller.text 仍是**拼音原文**，直接搜等于把拼音当关键词，
-    // 还会被写进搜索历史。键盘 Enter 已在 onEditingComplete 取样裁决，这里再
-    // 兜住所有 tap 路径；保持焦点不打断选字，上屏后再点一次即可。
+
     if (isImeComposingActive(_controller.value)) return;
     _focusNode.unfocus();
     _search(text);
   }
 
-  /// 键盘提交（Enter）入口：IME 组词期间忽略提交。
-  ///
-  /// 组词中的 Enter 是"选词"而非"确认"，照常提交会误发搜索
-  /// （见 keyboard_focus_guard.dart 的 IME 守卫；纯防御，触屏无风险）。
   void _onSubmitFromKeyboard() {
-    // 组词中的 Enter 是「选词」：framework 在 onSubmitted 之前已 clearComposing，
-    // 但 controller.text 仍是拼音原文——用 [_lastComposingText] 比对即可判定
-    // 这次提交是否来自组词态（SearchBar 不暴露 onEditingComplete）。
-    // SearchBar 不暴露 onEditingComplete；但 Enter 到达 onSubmitted 前
-    // framework 尚未清理 composing 的唯一可靠信号是 controller 的监听器
-    // （见 _trackComposing）。这里再补一道兜底：文本仍是纯 ASCII 拼音且
-    // 刚经历过组词，按「选词」处理。
-    // 组词中的 Enter = 选词：不搜索、不改 controller（连 clearComposing 都
-    // 不做——那会打断 IME 的选词流程），只清掉快照。
-    // 只有「文本仍是组词时的拼音原文」才算选词；上屏后文本已变（你好），
-    // 视为正常提交。
     final current = _controller.text.trim();
-    // 兜底：若提交时仍在组词（controller 尚未被 framework 清理），直接判选词。
-    if (_lastComposingText.isNotEmpty &&
-        current == _lastComposingText.trim()) {
+
+    if (_lastComposingText.isNotEmpty && current == _lastComposingText.trim()) {
       _lastComposingText = '';
       return;
     }
@@ -527,27 +475,15 @@ class _SearchPageState extends State<SearchPage> {
     _onSubmit();
   }
 
-  /// 组词期间 controller 的原文快照（[_onSubmitFromKeyboard] 用来识别选词）。
   String _lastComposingText = '';
 
-  /// SearchBar 没有 onEditingComplete：在 controller 每次变化时记录
-  /// 「最近一次是否为组词态」，供 Enter 提交时裁决（组词中的回车=选词）。
-  /// 记录「组词中的原文」。注意：输入法在 framework 的 onSubmitted 之前会把
-  /// composing 清成空区间再改 text，所以这里不能只认 [_controller] 的当前值——
-  /// 真正的判定看 [TextField] 的 value 历史（[_seedComposingFromEditing]）。
   void _trackComposing() {
     if (isImeComposingActive(_controller.value)) {
       _lastComposingText = _controller.text;
     }
-    // 组词结束后不清空快照：提交时用「文本是否仍等于快照」来区分
-    // 选词（拼音未变）与上屏后提交（文本已变成中文）。
   }
 
-  /// SearchBar 的 onSubmitted 在 framework 清空 composing 之后才回调，
-  /// 因此在 TextField 层用 `onEditingComplete` 取样是唯一可靠时机：
-  /// 这里通过 Focus 的按键回调在 Enter 到达输入框前拦一道。
   bool _guardImeEnter() {
-    // 只做被动取样，不改变状态。
     return false;
   }
 
@@ -577,16 +513,9 @@ class _SearchPageState extends State<SearchPage> {
     )) {
       return;
     }
-    // 默认只把该曲插入当前播放队列并起播，不打断正在听的歌单（issue #6-3）；
-    // 设置里打开「搜索点歌替换播放队列」后才回到旧行为：整页搜索结果当队列。
+
     if (widget.player.searchPlayReplaceQueue) {
-      // 防御拷贝：_results 是搜索页 state 持有的可复用结果列表，playSong 会
-      // 接管并持有队列引用；拷贝一份，避免播放器队列与页面结果列表共享同一
-      // List（不替换队列的分支由 playSongKeepingQueue 内部自行拷贝
-      // fallbackQueue，无需重复）。
-      unawaited(
-        widget.player.playSong(song, queue: List<Song>.of(_results)),
-      );
+      unawaited(widget.player.playSong(song, queue: List<Song>.of(_results)));
     } else {
       unawaited(
         widget.player.playSongKeepingQueue(song, fallbackQueue: _results),
@@ -594,18 +523,14 @@ class _SearchPageState extends State<SearchPage> {
     }
   }
 
-  /// 打开听歌识曲页：PC 桌面嵌入与车机横屏推入内容区 Navigator（保留
-  /// 常驻播放面板/侧边栏），手机竖屏走全屏路由。
-  /// 调用点已用 [IdentifyService.isSupported] 把关,不支持平台按钮不渲染。
-  /// 入口防抖见 [IdentifyService.tryConsumeEntry]:双击会推出两页抢采集。
   void _openIdentify(BuildContext context) {
     if (!IdentifyService.tryConsumeEntry()) return;
-    // 车机横屏与桌面嵌入一样只占内容区：识曲页推入内层 Navigator，
-    // 左侧 CarLeftPlayerPanel 常驻可见可操作（推根 Navigator 会盖住它）。
+
     final size = MediaQuery.sizeOf(context);
     final isCarLandscape =
         size.width > size.height && ThemeController.instance.carModeEnabled;
-    final inContentArea = widget.embedded ||
+    final inContentArea =
+        widget.embedded ||
         isCarLandscape ||
         ThemeController.instance.isCoolQuack;
     Navigator.of(context, rootNavigator: !inContentArea).push(
@@ -650,10 +575,7 @@ class _SearchPageState extends State<SearchPage> {
           icon: const Icon(Icons.arrow_back_ios_new_rounded),
         ),
         const SizedBox(width: 12),
-        // 识曲入口对齐移动端搜索页：搜索胶囊左侧的裸图标按钮（isSupported
-        // 闸门：不支持平台不渲染）。与胶囊紧邻表达归属，同时和右侧
-        // 「搜索」主按钮拉开距离，避免想点搜索时误触识曲。
-        // 全局统一搜索框（车机/移动端同一实现，不再各写一套）。
+
         Expanded(
           child: M3GlobalSearchBar.input(
             controller: _controller,
@@ -675,7 +597,7 @@ class _SearchPageState extends State<SearchPage> {
     final size = MediaQuery.sizeOf(context);
     final isLandscape = size.width > size.height;
     final colorScheme = Theme.of(context).colorScheme;
-    // 车机式搜索栏仅在车机模式开启时使用，普通横屏用标准布局。
+
     final isCarMode = isLandscape && ThemeController.instance.carModeEnabled;
 
     if (isCarMode) {
@@ -700,7 +622,6 @@ class _SearchPageState extends State<SearchPage> {
       );
     }
 
-    // 桌面嵌入模式：顶栏搜索框负责输入，本页只展示返回、关键词与结果。
     if (widget.embedded) {
       final query = _controller.text.trim();
       return Scaffold(
@@ -747,14 +668,6 @@ class _SearchPageState extends State<SearchPage> {
       );
     }
 
-    // —— Material 3 搜索页 ——
-    //
-    // 旧实现：AppBar title 里塞自造胶囊输入框 + 右侧「取消/搜索」文字按钮，
-    // 内容区是自绘类型选择器浮在结果之上。
-    // 新实现用 M3 两大组件语义：
-    // - **SearchBar**：M3 的搜索输入角色（stadium 形、surfaceContainerHigh
-    //   底色、带 leading 图标与 trailing 清除），放在 AppBar 下方独立一行；
-    // - **SegmentedButton**：M3 的「视图切换」语义，替代结果类型胶囊。
     return Scaffold(
       backgroundColor:
           ThemeController.instance.isCoolQuack ||
@@ -792,20 +705,20 @@ class _SearchPageState extends State<SearchPage> {
                   }
                   return KeyEventResult.ignored;
                 },
-                // 全局统一搜索框（与首页同一组件，唯一实现）。
+
                 child: M3GlobalSearchBar.input(
                   controller: _controller,
                   focusNode: _focusNode,
                   hintText: '搜索歌曲、歌手、专辑、歌单',
                   onSubmitted: (_) => _onSubmitFromKeyboard(),
-                  // 识曲入口统一收进搜索框（与首页一致），顶栏不再重复。
+
                   onIdentify: IdentifyService.isSupported
                       ? () => _openIdentify(context)
                       : null,
                 ),
               ),
             ),
-            // 音乐源行：[图标] 使用 [选择框] 音乐源 [开关]
+
             AnimatedBuilder(
               animation: SourceManager.instance,
               builder: (context, _) {
@@ -815,7 +728,7 @@ class _SearchPageState extends State<SearchPage> {
                     .toList(growable: false);
                 if (others.isEmpty) return const SizedBox.shrink();
                 final enabled = manager.otherSourcesEnabled;
-                // 关闭时不显示这一行（要去设置里打开）。
+
                 if (!enabled) return const SizedBox.shrink();
                 final current = _searchSourceId ?? SourceId.primary;
                 return Padding(
@@ -841,7 +754,9 @@ class _SearchPageState extends State<SearchPage> {
                                   label: src.displayName,
                                   selected: current == src.sourceId,
                                   onTap: () {
-                                    setState(() => _searchSourceId = src.sourceId);
+                                    setState(
+                                      () => _searchSourceId = src.sourceId,
+                                    );
                                     final kw = _controller.text.trim();
                                     if (kw.isNotEmpty) _search(kw);
                                   },
@@ -873,10 +788,7 @@ class _SearchPageState extends State<SearchPage> {
                 );
               },
             ),
-              _SearchTypeBar(
-                current: _searchType,
-                onChanged: _switchSearchType,
-              ),
+            _SearchTypeBar(current: _searchType, onChanged: _switchSearchType),
             Expanded(
               child: Center(
                 child: ConstrainedBox(
@@ -912,11 +824,9 @@ class _SearchPageState extends State<SearchPage> {
   Widget _buildBody(BuildContext context) {
     final text = _controller.text.trim();
 
-    // 类型切换已提升到页面顶部（_SearchTypeBar），正文只负责内容。
     return _buildContent(context, text);
   }
 
-  /// B站搜索筛选（排序/时长）：更新后按当前关键词重搜。
   void _applyBiliFilter({String? order, String? duration}) {
     setState(() {
       if (order != null) _biliOrder = order;
@@ -926,9 +836,7 @@ class _SearchPageState extends State<SearchPage> {
     if (kw.isNotEmpty) _search(kw);
   }
 
-  /// 外部音源（B站 / 脚本源）的结果列表。
   Widget _buildExternalResults(BuildContext context) {
-    // B站：排序 + 时长筛选条（其余外部源没有这两个筛选维度）。
     final biliBar = _searchSourceId == SourceId.bilibili
         ? _BiliFilterBar(
             order: _biliOrder,
@@ -998,7 +906,7 @@ class _SearchPageState extends State<SearchPage> {
                         ? ColoredBox(color: scheme.surfaceContainerHighest)
                         : RetryableNetworkImage(
                             url: item.coverUrl!,
-                            // 全部按 1:1 裁切显示（B站视频封面也裁成方形）。
+
                             fit: BoxFit.cover,
                             errorBuilder: (_, _, _) => ColoredBox(
                               color: scheme.surfaceContainerHighest,
@@ -1020,9 +928,7 @@ class _SearchPageState extends State<SearchPage> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        item.isVideo
-                            ? item.upName ?? item.artist
-                            : item.artist,
+                        item.isVideo ? item.upName ?? item.artist : item.artist,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -1041,7 +947,6 @@ class _SearchPageState extends State<SearchPage> {
     );
   }
 
-  /// 播外部源结果：解析出地址后注册给主播放器，用原播放界面播放。
   Future<void> _playExternal(SongResult item) async {
     try {
       Toast.info('正在解析播放地址…');
@@ -1074,18 +979,11 @@ class _SearchPageState extends State<SearchPage> {
       return const Center(child: CircularProgressIndicator());
     }
 
-    // 只有「输入框内容仍是上次提交的词」才展示结果；改词未提交时回到联想
-    // 视图，避免停留在上一轮结果（上游 c113193）。
     if (_searched && text.isNotEmpty && text == _lastSearchedKeyword) {
-      // 搜索失败：与"真无结果"区分，展示错误提示与重试（catch 已清空结果列表）。
       if (_searchError != null) {
-        return _SearchErrorView(
-          keyword: text,
-          onRetry: () => _search(text),
-        );
+        return _SearchErrorView(keyword: text, onRetry: () => _search(text));
       }
-      // 按类型显示结果
-      // 外部源结果优先展示。
+
       if (_searchSourceId != null && _searchSourceId != SourceId.primary) {
         return _buildExternalResults(context);
       }
@@ -1173,7 +1071,6 @@ class _SearchPageState extends State<SearchPage> {
         return const _HotSearchSkeleton();
       }
 
-      // 热搜加载失败：给出重试入口，避免面板永久空白。
       if (showHotSearch && _hotFailed && _hotCategories.isEmpty) {
         return Center(
           child: TextButton.icon(
@@ -1186,7 +1083,7 @@ class _SearchPageState extends State<SearchPage> {
 
       final size = MediaQuery.sizeOf(context);
       final isLandscape = size.width > size.height;
-      // 三列热搜布局是车机专属，普通横屏走下面的标准布局。
+
       final isCarMode = isLandscape && ThemeController.instance.carModeEnabled;
 
       if (isCarMode) {
@@ -1211,7 +1108,9 @@ class _SearchPageState extends State<SearchPage> {
                           : MouseCursor.defer,
                       child: GestureDetector(
                         behavior: HitTestBehavior.opaque,
-                        onTap: () => setState(() => _historyExpanded = !_historyExpanded),
+                        onTap: () => setState(
+                          () => _historyExpanded = !_historyExpanded,
+                        ),
                         child: Icon(
                           _historyExpanded
                               ? Icons.keyboard_arrow_up_rounded
@@ -1248,19 +1147,19 @@ class _SearchPageState extends State<SearchPage> {
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
-                children: (_historyExpanded
-                        ? _searchHistory
-                        : _searchHistory.take(6))
-                    .map((keyword) {
-                  return _HistoryChip(
-                    keyword: keyword,
-                    onTap: () => _onKeywordTap(keyword),
-                    onDelete: () async {
-                      await _historyService.remove(keyword);
-                      _loadSearchHistory();
-                    },
-                  );
-                }).toList(),
+                children:
+                    (_historyExpanded ? _searchHistory : _searchHistory.take(6))
+                        .map((keyword) {
+                          return _HistoryChip(
+                            keyword: keyword,
+                            onTap: () => _onKeywordTap(keyword),
+                            onDelete: () async {
+                              await _historyService.remove(keyword);
+                              _loadSearchHistory();
+                            },
+                          );
+                        })
+                        .toList(),
               ),
               const SizedBox(height: 24),
             ],
@@ -1289,7 +1188,6 @@ class _SearchPageState extends State<SearchPage> {
         );
       }
 
-      // 历史记录 + 热搜面板：统一为白卡圆角设计，与我的页面/首页一致
       final isDark = Theme.of(context).brightness == Brightness.dark;
       final colorScheme = Theme.of(context).colorScheme;
       return ListView(
@@ -1299,10 +1197,14 @@ class _SearchPageState extends State<SearchPage> {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: CqSquircleDecoration(
-                color: isDark ? Colors.white.withValues(alpha: .06) : Colors.white,
+                color: isDark
+                    ? Colors.white.withValues(alpha: .06)
+                    : Colors.white,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: isDark ? Colors.white.withValues(alpha: .10) : Colors.white.withValues(alpha: .92),
+                  color: isDark
+                      ? Colors.white.withValues(alpha: .10)
+                      : Colors.white.withValues(alpha: .92),
                   width: 1.1,
                 ),
                 boxShadow: [
@@ -1322,16 +1224,23 @@ class _SearchPageState extends State<SearchPage> {
                         width: 28,
                         height: 28,
                         decoration: CqSquircleDecoration(
-                          color: colorScheme.primary.withValues(alpha: isDark ? .18 : .10),
+                          color: colorScheme.primary.withValues(
+                            alpha: isDark ? .18 : .10,
+                          ),
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: Icon(Icons.history_rounded, size: 16, color: colorScheme.primary),
+                        child: Icon(
+                          Icons.history_rounded,
+                          size: 16,
+                          color: colorScheme.primary,
+                        ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
                           '搜索历史',
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(
                                 fontWeight: FontWeight.w900,
                                 fontSize: 16,
                               ),
@@ -1344,13 +1253,16 @@ class _SearchPageState extends State<SearchPage> {
                               : MouseCursor.defer,
                           child: GestureDetector(
                             behavior: HitTestBehavior.opaque,
-                            onTap: () => setState(() => _historyExpanded = !_historyExpanded),
+                            onTap: () => setState(
+                              () => _historyExpanded = !_historyExpanded,
+                            ),
                             child: Container(
                               padding: const EdgeInsets.all(6),
                               decoration: CqSquircleDecoration(
                                 color: isDark
                                     ? Colors.white.withValues(alpha: .08)
-                                    : colorScheme.surfaceContainerHighest.withValues(alpha: .9),
+                                    : colorScheme.surfaceContainerHighest
+                                          .withValues(alpha: .9),
                                 shape: BoxShape.circle,
                               ),
                               child: Icon(
@@ -1380,10 +1292,17 @@ class _SearchPageState extends State<SearchPage> {
                           child: Container(
                             padding: const EdgeInsets.all(6),
                             decoration: CqSquircleDecoration(
-                              color: isDark ? Colors.white.withValues(alpha: .08) : colorScheme.surfaceContainerHighest.withValues(alpha: .9),
+                              color: isDark
+                                  ? Colors.white.withValues(alpha: .08)
+                                  : colorScheme.surfaceContainerHighest
+                                        .withValues(alpha: .9),
                               shape: BoxShape.circle,
                             ),
-                            child: Icon(Icons.delete_outline_rounded, size: 16, color: colorScheme.onSurfaceVariant),
+                            child: Icon(
+                              Icons.delete_outline_rounded,
+                              size: 16,
+                              color: colorScheme.onSurfaceVariant,
+                            ),
                           ),
                         ),
                       ),
@@ -1393,19 +1312,21 @@ class _SearchPageState extends State<SearchPage> {
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
-                    children: (_historyExpanded
-                            ? _searchHistory
-                            : _searchHistory.take(6))
-                        .map((keyword) {
-                      return _HistoryChip(
-                        keyword: keyword,
-                        onTap: () => _onKeywordTap(keyword),
-                        onDelete: () async {
-                          await _historyService.remove(keyword);
-                          _loadSearchHistory();
-                        },
-                      );
-                    }).toList(),
+                    children:
+                        (_historyExpanded
+                                ? _searchHistory
+                                : _searchHistory.take(6))
+                            .map((keyword) {
+                              return _HistoryChip(
+                                keyword: keyword,
+                                onTap: () => _onKeywordTap(keyword),
+                                onDelete: () async {
+                                  await _historyService.remove(keyword);
+                                  _loadSearchHistory();
+                                },
+                              );
+                            })
+                            .toList(),
                   ),
                 ],
               ),
@@ -1418,10 +1339,14 @@ class _SearchPageState extends State<SearchPage> {
             Container(
               padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
               decoration: CqSquircleDecoration(
-                color: isDark ? Colors.white.withValues(alpha: .06) : Colors.white,
+                color: isDark
+                    ? Colors.white.withValues(alpha: .06)
+                    : Colors.white,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: isDark ? Colors.white.withValues(alpha: .10) : Colors.white.withValues(alpha: .92),
+                  color: isDark
+                      ? Colors.white.withValues(alpha: .10)
+                      : Colors.white.withValues(alpha: .92),
                   width: 1.1,
                 ),
                 boxShadow: [
@@ -1441,10 +1366,6 @@ class _SearchPageState extends State<SearchPage> {
       );
     }
 
-    // 联想未返回/为空/请求失败时也渲染这个视图：首行「搜索 <词>」是改词未
-    // 提交时的固定入口（上游 c113193）。旧实现只在 _suggestions 非空时渲染，
-    // 于是联想为空或失败就落到 SizedBox.shrink()，正文整块空白——用户既
-    // 看不到入口也看不到反馈（只能靠键盘回车）。
     return _SuggestionList(
       suggestions: _suggestions,
       keyword: text,
@@ -1563,11 +1484,8 @@ class _HotSearchPanelState extends State<_HotSearchPanel> {
   late final PageController _pageController = PageController();
   var _page = 0;
 
-  // tab 条滚轨的 controller 由 HorizontalWheelScroll 注入并持有，这里只记
-  // 引用供「选中胶囊滚入视野」用；桌面滚轮事件仍挂在该 controller 上，
-  // 不受影响。
   ScrollController? _tabScrollController;
-  // 轨道（视口）与各胶囊的 key：切页后测量选中胶囊在轨道内的位置。
+
   final _tabStripKey = GlobalKey();
   var _tabKeys = <GlobalKey>[];
 
@@ -1577,9 +1495,6 @@ class _HotSearchPanelState extends State<_HotSearchPanel> {
     super.dispose();
   }
 
-  // tab 点击 / 左右箭头：翻到指定榜（300ms easeOutCubic）。
-  // 横滑由 PageView 自己跟手 + 松手吸附，松手后 onPageChanged 回写 _page，
-  // 切页动画由手势驱动，用户一定感知得到，不会再"一闪而过"。
   void _goToPage(int index, int total) {
     final next = index.clamp(0, total - 1);
     if (next == _page) return;
@@ -1590,12 +1505,8 @@ class _HotSearchPanelState extends State<_HotSearchPanel> {
     );
   }
 
-  /// 切页（横滑 / 箭头 / tab 点击三路同归 onPageChanged）后把选中胶囊滚入
-  /// tab 条视野：越界侧留 8px 呼吸边，已完整可见则不动，避免每次切换都
-  /// 抖一下。测量用相对轨道盒子的坐标，不受外层页面纵向滚动影响。
   void _revealActiveTab(int index) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      // 期间又切了页：旧页的滚入作废，由最新一次回调负责。
       if (!mounted || index != _page) return;
       final controller = _tabScrollController;
       if (controller == null || !controller.hasClients) return;
@@ -1616,7 +1527,7 @@ class _HotSearchPanelState extends State<_HotSearchPanel> {
       } else if (right > width - margin) {
         target = position.pixels + right - width + margin;
       } else {
-        return; // 已完整可见
+        return;
       }
       final clamped = target.clamp(0.0, position.maxScrollExtent);
       if ((clamped - position.pixels).abs() < 0.5) return;
@@ -1635,7 +1546,7 @@ class _HotSearchPanelState extends State<_HotSearchPanel> {
     final page = _page.clamp(0, categories.length - 1);
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    // 热榜刷新导致分类数变化时，按位置重建胶囊 key 列表。
+
     if (_tabKeys.length != categories.length) {
       _tabKeys = List.generate(categories.length, (_) => GlobalKey());
     }
@@ -1650,29 +1561,34 @@ class _HotSearchPanelState extends State<_HotSearchPanel> {
               width: 28,
               height: 28,
               decoration: CqSquircleDecoration(
-                color: colorScheme.primary.withValues(alpha: isDark ? .18 : .10),
+                color: colorScheme.primary.withValues(
+                  alpha: isDark ? .18 : .10,
+                ),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: Icon(Icons.local_fire_department_rounded, size: 16, color: colorScheme.primary),
+              child: Icon(
+                Icons.local_fire_department_rounded,
+                size: 16,
+                color: colorScheme.primary,
+              ),
             ),
             const SizedBox(width: 10),
             Text(
               '热搜',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w900,
-                    fontSize: 16,
-                  ),
+                fontWeight: FontWeight.w900,
+                fontSize: 16,
+              ),
             ),
             const Spacer(),
-            // 当前榜单计数 + 左右切换箭头：切换方式一目了然，
-            // 与 tab 点击、横滑手势三路同走 _goToPage。
+
             Text(
               '${page + 1} / ${categories.length}',
               style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
+                color: colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w700,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
             const SizedBox(width: 6),
             _HotPageArrow(
@@ -1689,10 +1605,7 @@ class _HotSearchPanelState extends State<_HotSearchPanel> {
           ],
         ),
         const SizedBox(height: 12),
-        // 分段胶囊 tab 条：与首页顶部 tab 同一语言，选中态为立体白卡。
-        // 胶囊全量构建（Row）而非懒加载 ListView：切页后要按 key 测量选中
-        // 胶囊并滚入视野（_revealActiveTab），懒加载会把视口外的胶囊留在
-        // 树外无从测量；就 9 个左右的全量构建成本可忽略。
+
         Container(
           padding: const EdgeInsets.all(4),
           decoration: CqSquircleDecoration(
@@ -1733,10 +1646,7 @@ class _HotSearchPanelState extends State<_HotSearchPanel> {
           ),
         ),
         const SizedBox(height: 12),
-        // 榜单区锁高 360（约八行半：露出半行暗示榜内可滚），tab 条常驻可见，
-        // 切榜时用户始终看得到自己在哪个榜。
-        // 之前随内容撑高：榜单一长 tab 就被顶出屏幕，横滑切榜只剩内容一闪，
-        // 用户感知不到切换。现在用真 PageView：横滑跟手 + 松手吸附。
+
         SizedBox(
           height: 360,
           child: HorizontalWheelPageScroll(
@@ -1745,9 +1655,7 @@ class _HotSearchPanelState extends State<_HotSearchPanel> {
               controller: _pageController,
               onPageChanged: (i) {
                 setState(() => _page = i);
-                // 三路切榜（横滑/箭头/tab 点击）同归这里：选中胶囊滚入
-                // tab 条视野，修复"横滑切榜后顶部标题行不动、选中项被
-                // 截在轨道外看不见"的问题。
+
                 _revealActiveTab(i);
               },
               itemCount: categories.length,
@@ -1765,7 +1673,6 @@ class _HotSearchPanelState extends State<_HotSearchPanel> {
   }
 }
 
-/// 热搜头部左右切榜小箭头：28 见方圆角，与标题行图标底同一语言。
 class _HotPageArrow extends StatelessWidget {
   const _HotPageArrow({
     required this.icon,
@@ -1831,14 +1738,25 @@ class _CategoryTab extends StatelessWidget {
       duration: const Duration(milliseconds: 180),
       decoration: CqSquircleDecoration(
         color: active
-            ? (isDark ? colorScheme.primary.withValues(alpha: .20) : Colors.white)
+            ? (isDark
+                  ? colorScheme.primary.withValues(alpha: .20)
+                  : Colors.white)
             : Colors.transparent,
         borderRadius: BorderRadius.circular(10),
         border: active && !isDark
-            ? Border.all(color: colorScheme.primary.withValues(alpha: .18), width: 1)
+            ? Border.all(
+                color: colorScheme.primary.withValues(alpha: .18),
+                width: 1,
+              )
             : null,
         boxShadow: active && !isDark
-            ? [BoxShadow(color: Colors.black.withValues(alpha: .06), blurRadius: 8, offset: const Offset(0, 2))]
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: .06),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ]
             : null,
       ),
       child: InkWell(
@@ -1850,10 +1768,12 @@ class _CategoryTab extends StatelessWidget {
           child: Text(
             label,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: active ? colorScheme.primary : colorScheme.onSurfaceVariant,
-                  fontWeight: active ? FontWeight.w800 : FontWeight.w600,
-                  fontSize: 13,
-                ),
+              color: active
+                  ? colorScheme.primary
+                  : colorScheme.onSurfaceVariant,
+              fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+              fontSize: 13,
+            ),
           ),
         ),
       ),
@@ -1870,7 +1790,7 @@ class _CategoryKeywordList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    // 榜内可滚：父级锁高 360，超出的行在这里滚，tab 条不受影响。
+
     return ListView.builder(
       padding: const EdgeInsets.symmetric(vertical: 4),
       itemCount: keywords.length,
@@ -1880,57 +1800,57 @@ class _CategoryKeywordList extends StatelessWidget {
         return InkWell(
           mouseCursor: isDesktopFormFactor ? SystemMouseCursors.click : null,
           onTap: () => onTap(item.keyword),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 28,
-                      child: Text(
-                        '$rank',
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          fontWeight: _rankWeight(rank),
-                          color: _rankColor(rank, colorScheme),
-                        ),
-                      ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 28,
+                  child: Text(
+                    '$rank',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      fontWeight: _rankWeight(rank),
+                      color: _rankColor(rank, colorScheme),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        item.keyword,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    if (rank <= 3 && item.reason != null && item.reason!.isNotEmpty)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: CqSquircleDecoration(
-                          color: _rankColor(
-                            rank,
-                            colorScheme,
-                          ).withValues(alpha: .14),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          '热',
-                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                            color: _rankColor(rank, colorScheme),
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                  ],
+                  ),
                 ),
-              ),
-            );
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    item.keyword,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                if (rank <= 3 && item.reason != null && item.reason!.isNotEmpty)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: CqSquircleDecoration(
+                      color: _rankColor(
+                        rank,
+                        colorScheme,
+                      ).withValues(alpha: .14),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      '热',
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: _rankColor(rank, colorScheme),
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
       },
     );
   }
@@ -1964,10 +1884,11 @@ class _SuggestionList extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardColor = isDark ? Colors.white.withValues(alpha: .06) : Colors.white;
+    final cardColor = isDark
+        ? Colors.white.withValues(alpha: .06)
+        : Colors.white;
     final query = keyword.trim();
-    // 真实 /search/suggest 的 RecordDatas 第一条往往就是输入词本身
-    // （{"HintInfo":"周杰伦"}），不去重会和首行「搜索 周杰伦」重复成两行。
+
     final items = <String>[];
     final seen = <String>{query};
     for (final suggestion in suggestions) {
@@ -1981,7 +1902,9 @@ class _SuggestionList extends StatelessWidget {
         decoration: CqSquircleDecoration(
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isDark ? Colors.white.withValues(alpha: .10) : Colors.white.withValues(alpha: .92),
+            color: isDark
+                ? Colors.white.withValues(alpha: .10)
+                : Colors.white.withValues(alpha: .92),
             width: 1.1,
           ),
           boxShadow: [
@@ -2006,20 +1929,27 @@ class _SuggestionList extends StatelessWidget {
               color: colorScheme.outlineVariant.withValues(alpha: .35),
             ),
             itemBuilder: (context, index) {
-              // 首行固定「搜索 <关键词>」，点击等价于点搜索。
               if (index == 0) {
                 return ListTile(
-                  mouseCursor:
-                      isDesktopFormFactor ? SystemMouseCursors.click : null,
+                  mouseCursor: isDesktopFormFactor
+                      ? SystemMouseCursors.click
+                      : null,
                   dense: true,
                   leading: Container(
                     width: 32,
                     height: 32,
                     decoration: CqSquircleDecoration(
-                      color: colorScheme.primary.withValues(alpha: isDark ? .18 : .10),
+                      color: colorScheme.primary.withValues(
+                        alpha: isDark ? .18 : .10,
+                      ),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: CqIcon(CqIconKind.search, icon: Icons.search_rounded, size: 16, color: colorScheme.primary),
+                    child: CqIcon(
+                      CqIconKind.search,
+                      icon: Icons.search_rounded,
+                      size: 16,
+                      color: colorScheme.primary,
+                    ),
                   ),
                   title: Text.rich(
                     TextSpan(
@@ -2036,24 +1966,35 @@ class _SuggestionList extends StatelessWidget {
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600, fontSize: 14),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                    ),
                   ),
                   onTap: query.isEmpty ? null : () => onTap(query),
                 );
               }
               final suggestion = items[index - 1];
               return ListTile(
-                mouseCursor:
-                    isDesktopFormFactor ? SystemMouseCursors.click : null,
+                mouseCursor: isDesktopFormFactor
+                    ? SystemMouseCursors.click
+                    : null,
                 dense: true,
                 leading: Container(
                   width: 32,
                   height: 32,
                   decoration: CqSquircleDecoration(
-                    color: colorScheme.primary.withValues(alpha: isDark ? .18 : .10),
+                    color: colorScheme.primary.withValues(
+                      alpha: isDark ? .18 : .10,
+                    ),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: CqIcon(CqIconKind.search, icon: Icons.search_rounded, size: 16, color: colorScheme.primary),
+                  child: CqIcon(
+                    CqIconKind.search,
+                    icon: Icons.search_rounded,
+                    size: 16,
+                    color: colorScheme.primary,
+                  ),
                 ),
                 title: _highlighted(context, suggestion, query),
                 onTap: () => onTap(suggestion),
@@ -2065,13 +2006,11 @@ class _SuggestionList extends StatelessWidget {
     );
   }
 
-  /// 把联想词里命中输入的部分染成主题色加粗。
   Widget _highlighted(BuildContext context, String text, String query) {
     final colorScheme = Theme.of(context).colorScheme;
-    final style = Theme.of(context).textTheme.bodyMedium?.copyWith(
-      fontWeight: FontWeight.w600,
-      fontSize: 14,
-    );
+    final style = Theme.of(
+      context,
+    ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600, fontSize: 14);
     if (query.isEmpty) {
       return Text(
         text,
@@ -2090,8 +2029,7 @@ class _SuggestionList extends StatelessWidget {
         spans.add(TextSpan(text: text.substring(start)));
         break;
       }
-      // 某些字符的大小写映射会改变长度（如 İ → i̇），按 query.length 取
-      // 子串可能越界；越界时按原样收口，不让高亮把整条联想崩掉。
+
       final end = hit + query.length;
       if (hit < start || end > text.length) {
         spans.add(TextSpan(text: text.substring(start)));
@@ -2140,7 +2078,6 @@ class _EmptyResults extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           Text(
-            // 空态由歌曲/歌手/专辑/歌单四类共用，「相关内容」比「歌曲」准确。
             '没有找到「$keyword」相关内容',
             textAlign: TextAlign.center,
             style: Theme.of(
@@ -2160,7 +2097,6 @@ class _EmptyResults extends StatelessWidget {
   }
 }
 
-/// 搜索失败视图：与空结果视图同版式，附加重试按钮。
 class _SearchErrorView extends StatelessWidget {
   const _SearchErrorView({required this.keyword, required this.onRetry});
 
@@ -2206,9 +2142,6 @@ class _SearchErrorView extends StatelessWidget {
   }
 }
 
-/// 搜索历史标签 Chip。
-///
-/// 左侧为关键词，右侧带一个删除小图标；整体可点击触发搜索。
 class _HistoryChip extends StatelessWidget {
   const _HistoryChip({
     required this.keyword,
@@ -2229,7 +2162,9 @@ class _HistoryChip extends StatelessWidget {
         color: isDark ? Colors.white.withValues(alpha: .08) : Colors.white,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: isDark ? Colors.white.withValues(alpha: .10) : colorScheme.outlineVariant.withValues(alpha: .45),
+          color: isDark
+              ? Colors.white.withValues(alpha: .10)
+              : colorScheme.outlineVariant.withValues(alpha: .45),
           width: 1,
         ),
         boxShadow: [
@@ -2247,13 +2182,21 @@ class _HistoryChip extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.only(left: 12, top: 6, bottom: 6, right: 4),
+            padding: const EdgeInsets.only(
+              left: 12,
+              top: 6,
+              bottom: 6,
+              right: 4,
+            ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   keyword,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600, fontSize: 13),
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13,
+                  ),
                 ),
                 const SizedBox(width: 6),
                 MouseRegion(
@@ -2265,10 +2208,18 @@ class _HistoryChip extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.all(3),
                       decoration: CqSquircleDecoration(
-                        color: isDark ? Colors.white.withValues(alpha: .10) : colorScheme.surfaceContainerHighest.withValues(alpha: .9),
+                        color: isDark
+                            ? Colors.white.withValues(alpha: .10)
+                            : colorScheme.surfaceContainerHighest.withValues(
+                                alpha: .9,
+                              ),
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(Icons.close_rounded, size: 12, color: colorScheme.onSurfaceVariant),
+                      child: Icon(
+                        Icons.close_rounded,
+                        size: 12,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 ),
@@ -2348,11 +2299,6 @@ class _CarHotSearchColumn extends StatelessWidget {
   }
 }
 
-// ---------------------------------------------------------------------------
-// 搜索类型选择器
-// ---------------------------------------------------------------------------
-
-/// 音乐源 Tab：Google 风格下划线，但每项是独立灰色短线并留有间隙。
 class _SourceTab extends StatelessWidget {
   const _SourceTab({
     required this.label,
@@ -2402,8 +2348,6 @@ class _SourceTab extends StatelessWidget {
   }
 }
 
-/// M3 搜索结果类型切换：SegmentedButton（视图切换语义），
-/// 替代旧的自绘胶囊条（自绘 hover/focus/按压态不如组件语义可靠）。
 class _SearchTypeBar extends StatelessWidget {
   const _SearchTypeBar({required this.current, required this.onChanged});
 
@@ -2472,72 +2416,68 @@ class _ArtistResults extends StatelessWidget {
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () {
-            Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => ArtistDetailPage(
-                  api: api,
-                  auth: auth,
-                  artist: ArtistRef(id: artist.id, name: artist.name),
-                  player: player,
-                ),
-              ),
-            );
-          },
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Row(
-              children: [
-                Artwork(
-                  url: artist.avatarUrl,
-                  size: 52,
-                  borderRadius: 26,
-                  icon: Icons.person_rounded,
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        artist.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: colorScheme.onSurface,
-                        ),
-                      ),
-                      if (artist.songCount > 0) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          '${artist.songCount} 首歌曲',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ],
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => ArtistDetailPage(
+                    api: api,
+                    auth: auth,
+                    artist: ArtistRef(id: artist.id, name: artist.name),
+                    player: player,
                   ),
                 ),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  color: colorScheme.onSurfaceVariant.withValues(alpha: .5),
-                ),
-              ],
+              );
+            },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(
+                children: [
+                  Artwork(
+                    url: artist.avatarUrl,
+                    size: 52,
+                    borderRadius: 26,
+                    icon: Icons.person_rounded,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          artist.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: colorScheme.onSurface,
+                          ),
+                        ),
+                        if (artist.songCount > 0) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            '${artist.songCount} 首歌曲',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    color: colorScheme.onSurfaceVariant.withValues(alpha: .5),
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-      );
-    },
+        );
+      },
     );
   }
 }
-
-// ---------------------------------------------------------------------------
-// 专辑搜索结果
-// ---------------------------------------------------------------------------
 
 class _AlbumResults extends StatelessWidget {
   const _AlbumResults({
@@ -2567,76 +2507,72 @@ class _AlbumResults extends StatelessWidget {
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () {
-            final playlist = PlaylistSummary(
-              id: album.albumId,
-              title: album.albumName,
-              subtitle: album.artistName,
-              coverUrl: album.coverUrl,
-              // 标记专辑侧 ID，使 isCollectedAlbum/albumId 走专辑分支（/album/songs）。
-              sourceListId: album.albumId,
-            );
-            Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => PlaylistDetailPage(
-                  api: api,
-                  auth: auth,
-                  player: player,
-                  playlist: playlist,
-                ),
-              ),
-            );
-          },
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Row(
-              children: [
-                Artwork(url: album.coverUrl, size: 52, borderRadius: 8),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        album.albumName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: colorScheme.onSurface,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        [
-                          if (album.artistName.isNotEmpty) album.artistName,
-                          if (album.songCount > 0) '${album.songCount} 首',
-                        ].join('  '),
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
+              final playlist = PlaylistSummary(
+                id: album.albumId,
+                title: album.albumName,
+                subtitle: album.artistName,
+                coverUrl: album.coverUrl,
+
+                sourceListId: album.albumId,
+              );
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => PlaylistDetailPage(
+                    api: api,
+                    auth: auth,
+                    player: player,
+                    playlist: playlist,
                   ),
                 ),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  color: colorScheme.onSurfaceVariant.withValues(alpha: .5),
-                ),
-              ],
+              );
+            },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(
+                children: [
+                  Artwork(url: album.coverUrl, size: 52, borderRadius: 8),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          album.albumName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: colorScheme.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          [
+                            if (album.artistName.isNotEmpty) album.artistName,
+                            if (album.songCount > 0) '${album.songCount} 首',
+                          ].join('  '),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    color: colorScheme.onSurfaceVariant.withValues(alpha: .5),
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-      );
-    },
+        );
+      },
     );
   }
 }
-
-// ---------------------------------------------------------------------------
-// 歌单搜索结果
-// ---------------------------------------------------------------------------
 
 class _PlaylistResults extends StatelessWidget {
   const _PlaylistResults({
@@ -2730,7 +2666,6 @@ class _PlaylistResults extends StatelessWidget {
   }
 }
 
-/// B站搜索筛选条：排序 + 时长（替代默认的歌曲/歌手/专辑/歌单分类）。
 class _BiliFilterBar extends StatelessWidget {
   const _BiliFilterBar({
     required this.order,
@@ -2773,7 +2708,6 @@ class _BiliFilterBar extends StatelessWidget {
     );
   }
 
-  /// 大圆角的下拉菜单（菜单本体与内部选项都是圆角）。
   Widget _menu(
     BuildContext context,
     Map<String, String> options,
@@ -2835,11 +2769,7 @@ class _BiliFilterBar extends StatelessWidget {
         child: Row(
           children: [
             Expanded(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
             ),
             const Icon(Icons.expand_more, size: 20),
           ],

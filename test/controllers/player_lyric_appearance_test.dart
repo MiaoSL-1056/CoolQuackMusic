@@ -1,7 +1,3 @@
-// 歌词样式设置（issue #42）的持久化链路：
-//   1. 默认 = 标准档（900/700 / 左对齐 / 行距系数 1.0）；
-//   2. 读盘：单键 `字重|对齐|行距` 解析，任一段损坏只回落该段；
-//   3. 落盘 + 通知：set 后写 prefs 并 notifyListeners，同值幂等。
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -107,8 +103,8 @@ class _FakeAudioHandler extends Fake implements MusicAudioHandler {
     required Song song,
     required String url,
     required List<Song> queueSongs,
-    required int queueIndex,    Map<String, String>? headers,
-
+    required int queueIndex,
+    Map<String, String>? headers,
   }) async {}
 
   @override
@@ -140,7 +136,7 @@ void main() {
       expect(appearance.fontWeight, LyricFontWeight.standard);
       expect(appearance.alignment, LyricTextAlignment.left);
       expect(appearance.lineSpacing, LyricLineSpacing.standard);
-      // 默认档为统一的 900/700（沿用移动端主歌词原值）。
+
       expect(appearance.fontWeight.active, FontWeight.w900);
       expect(appearance.fontWeight.inactive, FontWeight.w700);
     });
@@ -158,12 +154,12 @@ void main() {
     test('空值/脏值逐段回落默认', () {
       expect(LyricAppearance.decode(null), LyricAppearance.defaults);
       expect(LyricAppearance.decode(''), LyricAppearance.defaults);
-      // 只有字重合法：对齐/行距回落。
+
       final partial = LyricAppearance.decode('lighter');
       expect(partial.fontWeight, LyricFontWeight.lighter);
       expect(partial.alignment, LyricTextAlignment.left);
       expect(partial.lineSpacing, LyricLineSpacing.standard);
-      // 三段全脏：整份回落默认，不抛异常。
+
       expect(
         LyricAppearance.decode('nope|nope|nope'),
         LyricAppearance.defaults,
@@ -266,7 +262,6 @@ void main() {
       expect(prefs.getString(_appearancePrefsKey), 'lighter|center|loose');
       expect(notifications, 1);
 
-      // 同值：不重复落盘也不重复通知。
       await controller.setLyricAppearance(target);
       expect(notifications, 1);
     });

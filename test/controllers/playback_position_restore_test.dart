@@ -1,11 +1,3 @@
-// 播放进度持久化（全局单点：最后在播那首 + 位置）的回归测试。
-//
-// 移植上游 3.3.0 `c113193` + `165eb46` 的语义：
-//   1. 恢复进度必须与歌曲 hash 匹配，不能串到别的歌；
-//   2. 尾 3 秒内不恢复（否则一开播就撞曲末跳歌）；
-//   3. 归属守卫：音源没换成当前歌 / 还在加载定位时不写；归属成立后合法的 0
-//      也要写（否则暂停在开头会残留上一次的旧进度）；
-//   4. resumePlayback 只在第一首带进度，失败换下一首不带。
 import 'dart:async';
 import 'dart:convert';
 
@@ -28,8 +20,7 @@ class _FakeAudioPlayer extends Fake implements AudioPlayer {
   final _processingStateController =
       StreamController<ProcessingState>.broadcast();
   final _errorController = StreamController<PlayerException>.broadcast();
-  final _androidAudioSessionIdController =
-      StreamController<int?>.broadcast();
+  final _androidAudioSessionIdController = StreamController<int?>.broadcast();
 
   @override
   bool playing = false;
@@ -70,7 +61,6 @@ class _FakeAudioPlayer extends Fake implements AudioPlayer {
   @override
   Duration? get duration => const Duration(seconds: 200);
 
-  /// 引擎当前的处理态：冷启动恢复后无音源时应为 idle。
   ProcessingState state = ProcessingState.ready;
 
   @override
@@ -84,13 +74,11 @@ class _FakeAudioPlayer extends Fake implements AudioPlayer {
     _playerStateController.add(PlayerState(value, ProcessingState.ready));
   }
 
-  /// 模拟引擎位置上报，让 controller 的 position/smoothPosition 跟上。
   void emitPosition(Duration value) {
     currentPosition = value;
     _positionController.add(value);
   }
 
-  /// 模拟引擎状态上报（冷启动无音源时是 `playing=false/processing=idle`）。
   void emitState({required bool playing, required ProcessingState processing}) {
     state = processing;
     this.playing = playing;
@@ -112,7 +100,6 @@ class _FakeAudioHandler extends Fake implements MusicAudioHandler {
 
   final _FakeAudioPlayer _audioPlayer;
 
-  /// 记录引擎收到的 seek：验证「恢复进度真的进了引擎」而不是只改了 UI。
   final List<Duration> seeks = [];
   int playCalls = 0;
 
@@ -143,8 +130,8 @@ class _FakeAudioHandler extends Fake implements MusicAudioHandler {
     required Song song,
     required String url,
     required List<Song> queueSongs,
-    required int queueIndex,    Map<String, String>? headers,
-
+    required int queueIndex,
+    Map<String, String>? headers,
   }) async {}
 
   @override
@@ -172,7 +159,6 @@ class _FakeAudioHandler extends Fake implements MusicAudioHandler {
 }
 
 class _MockMusicApi extends Fake implements MusicApi {
-  /// 非空时挂起地址解析，用于构造「加载中被暂停」的时序。
   Completer<void>? gate;
 
   @override
@@ -183,7 +169,10 @@ class _MockMusicApi extends Fake implements MusicApi {
   }) async {
     final pending = gate;
     if (pending != null) await pending.future;
-    return PlayUrl(url: 'https://example.com/${song.hash}.mp3', hash: song.hash);
+    return PlayUrl(
+      url: 'https://example.com/${song.hash}.mp3',
+      hash: song.hash,
+    );
   }
 
   @override
@@ -198,7 +187,6 @@ Song _song(int i, {Duration duration = const Duration(seconds: 200)}) => Song(
   duration: duration,
 );
 
-/// 造一份「上次退出时正在放 song 1」的磁盘状态。
 void seedSnapshot(Song song) {
   SharedPreferences.setMockInitialValues(<String, Object>{
     'playback_state': jsonEncode({
@@ -375,7 +363,7 @@ void main() {
       fakeAudioPlayer.currentPosition = Duration.zero;
       await controller.playSong(song);
       await settle();
-      await controller.togglePlay(); // 用户暂停在 0:00
+      await controller.togglePlay();
       await settle();
 
       final prefs = await SharedPreferences.getInstance();
@@ -386,17 +374,17 @@ void main() {
 
     test('加载中被暂停：落盘 0，不残留这首歌上一次的进度', () async {
       final song = _song(1);
-      seedSnapshot(song); // 磁盘上已有 90s
+      seedSnapshot(song);
       final controller = buildController();
       await settle();
 
-      await controller.playSong(song); // 先进入在播态，用户才有「暂停」可点
+      await controller.playSong(song);
       await settle();
 
       api.gate = Completer<void>();
-      final pending = controller.playSong(song); // 再次选歌，解析挂起
+      final pending = controller.playSong(song);
       await settle();
-      await controller.togglePlay(); // 解析还没回来就暂停
+      await controller.togglePlay();
       api.gate!.complete();
       await pending;
       await settle();
@@ -409,11 +397,10 @@ void main() {
 
     test('还没起播过（音源不属于当前歌）时绝不用 0 覆盖已有记录', () async {
       final song = _song(1);
-      seedSnapshot(song); // 磁盘上已有 90s
+      seedSnapshot(song);
       final controller = buildController();
       await settle();
 
-      // 没播过：owner 为 null，即便退出钩子触发也不该写 0。
       await controller.flushPlaybackState();
       await settle();
 
@@ -425,17 +412,16 @@ void main() {
 
     test('引擎被 stop 成 idle（音源已释放）后 flush：不得用 0 抹掉磁盘进度', () async {
       final song = _song(1);
-      seedSnapshot(song); // 磁盘上已有 90s
+      seedSnapshot(song);
       final controller = buildController();
       await settle();
 
       controller.queue = [song];
-      await controller.playSong(song); // 归属建立，_positionOwnerHash = hash
+      await controller.playSong(song);
       await settle();
       fakeAudioPlayer.emitPosition(const Duration(seconds: 42));
       await settle();
 
-      // 系统 stop / 前台服务被回收：引擎释放音源，position 归 0。
       fakeAudioPlayer.currentPosition = Duration.zero;
       fakeAudioPlayer.emitState(
         playing: false,
@@ -448,11 +434,7 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       final record =
           jsonDecode(prefs.getString(_positionKey)!) as Map<String, dynamic>;
-      expect(
-        record['ms'],
-        isNot(0),
-        reason: '空载引擎的 0 不是用户听到的位置，不能覆盖磁盘上的记录',
-      );
+      expect(record['ms'], isNot(0), reason: '空载引擎的 0 不是用户听到的位置，不能覆盖磁盘上的记录');
     });
 
     test('切音质重载被状态机拦下：已归属/已定位的进度仍要落盘', () async {
@@ -473,7 +455,6 @@ void main() {
       );
       await settle();
 
-      // 打断开始只设闩锁、不推进企图代次：重载会走完加载，但起播会被拒。
       controller.handleInterruptionEvent(
         AudioInterruptionEvent(true, AudioInterruptionType.pause),
       );
@@ -494,11 +475,6 @@ void main() {
     });
   });
 
-  // 回归：手机没有「开机自播」时，用户是点播放按钮续播的。
-  // 冷启动恢复后引擎无音源（idle），音频服务绑定/通知栏媒体键/后台服务重建
-  // 都会让引擎上报一次 `position=0` 的空载状态；旧实现把它当成真实位置写进
-  // 内存基准，界面立刻变 00:00，点播放也从 0 起播——车机走 resumePlayback
-  // 不经过内存 position，所以只有手机暴露（issue #38）。
   group('手机冷启动：引擎空载回调不得冲掉恢复位置', () {
     test('空载状态回调后位置仍是上次的位置', () async {
       final song = _song(1);
@@ -529,7 +505,6 @@ void main() {
       final controller = buildController();
       await settle();
 
-      // 内存基准被抹掉也不影响续播：_resumePosition 才是恢复的真相。
       fakeAudioPlayer.currentPosition = Duration.zero;
       fakeAudioPlayer.emitState(
         playing: false,
@@ -550,9 +525,6 @@ void main() {
     });
   });
 
-  // 同一类「引擎 idle 上报 0」还会发生在本轮播放中：系统回收前台服务 /
-  // 主动 stop 后，引擎不持有音源；此时 `_resumePosition` 早已消费，
-  // 只有内存 position 记着用户听到哪里（issue #38 复查补充）。
   group('前台服务被回收：本轮已听位置不得被 idle 的 0 冲掉', () {
     Future<PlayerController> playTo42Seconds() async {
       final song = _song(1);

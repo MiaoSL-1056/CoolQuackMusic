@@ -9,7 +9,8 @@ import '../pages/song_detail_page.dart';
 import '../player/player_comment_button.dart';
 import '../player/player_route.dart';
 
-export '../player/player_comment_button.dart' show formatCommentCount, PlayerCommentButton;
+export '../player/player_comment_button.dart'
+    show formatCommentCount, PlayerCommentButton;
 import '../widgets/artwork.dart';
 import '../widgets/audio_effects_sheet.dart';
 import '../widgets/audio_quality_sheet.dart';
@@ -24,7 +25,6 @@ import '../widgets/toast.dart';
 import 'player_bar_widgets.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
-/// 秒数 → `mm:ss`（≥1h 时 `h:mm:ss`）。
 String formatDuration(Duration d) {
   final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
   final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
@@ -32,27 +32,11 @@ String formatDuration(Duration d) {
   return h > 0 ? '$h:$m:$s' : '$m:$s';
 }
 
-/// 窄窗断点：<1100 左区收窄（按钮间距随之收紧，操作按钮不隐藏）。
 const double kPlayerBarCompactBreakpoint = 1100;
 
-/// 左区固定宽度（封面 + 曲名 + 操作入口）。
 const double kPlayerBarLeftWidth = 300;
 const double kPlayerBarLeftWidthCompact = 232;
 
-/// 桌面底部播放栏：QQ 音乐 PC 式左/中/右三段布局，视觉沿用本项目主题。
-///
-/// - 左：封面/曲目信息（悬停浮出放大图标，点击进播放页）+ 喜欢/评论/下载/更多（窄窗只留喜欢）。
-///   播放页内嵌时（[onCollapse] 非空）不展示封面，由最左「收起」键占据封面位置。
-/// - 中：上层播放控制（居中，含播放模式、上一首、播放/暂停、下一首、音量气泡）+ 下层进度条（Expanded 吃满剩余宽度）。
-/// - 右：音质 + 音效(?) + 桌面词(?) + 队列。
-///
-/// 无歌曲时保持占位布局（高度稳定，不随播放状态跳变）。
-///
-/// 同一组件同时服务两个入口，靠参数区分：
-/// - 主界面常驻底栏（[DesktopShell]）：默认参数，浅色/深色主题原样。
-/// - 全屏播放页底部（`LandscapePlayerContent`）：[overlayDark] 沉浸深色 +
-///   [openPlayerPageEnabled] 关掉「再进一层播放页」+ [onCollapse] 最左收起键，
-///   即 QQ 音乐 PC 正在播放页那种「内容之上、页面最底仍是那条常驻播放栏」。
 class DesktopPlayerBar extends StatelessWidget {
   const DesktopPlayerBar({
     super.key,
@@ -71,27 +55,16 @@ class DesktopPlayerBar extends StatelessWidget {
   final AuthController auth;
   final VoidCallback? onOpenPlayerPage;
 
-  /// 打开评论页。桌面由 shell 传入，推入内容区 Navigator（保留侧栏）；
-  /// 未传时退回根 Navigator（全屏，移动端语义）。
   final ValueChanged<String>? onOpenComment;
 
-  /// 打开歌手页。桌面由 shell 传入，推入内容区 Navigator（保留侧栏）；
-  /// 未传时退回根 Navigator（全屏）。
   final ValueChanged<ArtistRef>? onOpenArtist;
 
-  /// 打开歌曲详情页（歌名点进「详情」tab，评论按钮点进「评论」tab）。
-  /// 桌面由 shell 传入；未传时歌名/评论走各自旧行为（播放页/评论页）。
   final void Function(Song song, SongDetailTab tab)? onOpenSongDetail;
 
-  /// 最左侧「收起」按钮回调。非空时在最左渲染收起键（播放页用于返回主界面）。
   final VoidCallback? onCollapse;
 
-  /// 是否允许点底栏空白/歌曲信息进入全屏播放页。
-  ///
-  /// 播放页底部复用本栏时必须置 false：否则点一下会在播放页上再叠一层播放页。
   final bool openPlayerPageEnabled;
 
-  /// 沉浸深色：整条透明底 + 浅色前景，用于播放页的黑色封面背景之上。
   final bool overlayDark;
 
   void _openPlayerPage(BuildContext context) {
@@ -104,21 +77,16 @@ class DesktopPlayerBar extends StatelessWidget {
     PlayerPageRoute.open(context, player: player, auth: auth);
   }
 
-  /// 底栏空白/歌曲信息是否可点（进播放页）。
   bool get _barTappable => openPlayerPageEnabled && player.currentSong != null;
 
   @override
   Widget build(BuildContext context) {
-    // 沉浸深色走局部 Theme 覆写：本栏内所有部件（含 PlayModeButton /
-    // VolumePopoverButton 这些直接读 Theme 的共用件）都能拿到浅色前景，
-    // 不必逐个透传颜色参数。
     final theme = overlayDark
         ? _overlayDarkBarTheme(Theme.of(context))
         : Theme.of(context);
     final colorScheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
-    // 播放页复用时底栏浮在黑色封面之上：整条透明，不再叠半透明黑底，
-    // 与封面背景融为一体（QQ 音乐 PC 正在播放页观感）。
+
     final background = overlayDark
         ? Colors.transparent
         : (isDark ? const Color(0xFF1E2433) : Colors.white);
@@ -138,9 +106,7 @@ class DesktopPlayerBar extends StatelessWidget {
               color: background,
               border: overlayDark
                   ? null
-                  : Border(
-                      top: BorderSide(color: borderColor, width: 1),
-                    ),
+                  : Border(top: BorderSide(color: borderColor, width: 1)),
             ),
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -158,14 +124,7 @@ class DesktopPlayerBar extends StatelessWidget {
                       const SizedBox(width: 10),
                     ] else
                       const SizedBox(width: 12),
-                    // —— 左：歌曲信息 + 操作入口 ——
-                    // 播放页内嵌态（onCollapse != null）不渲染封面：
-                    // 页内已有封面大图，收起键顶替封面位置。
-                    //
-                    // 进播放页的点击只绑在这一块（issue #30）：此前整条底栏
-                    // 都挂了同一个 onTap，播控按钮之间以及右侧的空白点击都会
-                    // 展开详情页，切歌/暂停时很容易误触。空白区不再有任何
-                    // 点击语义，也不再显示手型光标。
+
                     MouseRegion(
                       cursor: _barTappable
                           ? SystemMouseCursors.click
@@ -193,27 +152,27 @@ class DesktopPlayerBar extends StatelessWidget {
                         ),
                       ),
                     ),
-                    // —— 中：控制（上）+ 进度（下），Expanded 吃满剩余宽度 ——
+
                     Expanded(
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
-                        // 紧凑点击目标：中间列是控制+进度双层叠放，默认 48px
-                        // 点击目标会撑爆 80px 底栏，这里收成桌面鼠标友好的
-                        // 小目标（保留图标尺寸，只收内边距）。
+
                         child: IconButtonTheme(
                           data: IconButtonThemeData(
-                            style: IconButton.styleFrom(
-                              padding: EdgeInsets.zero,
-                              minimumSize: const Size(32, 32),
-                              tapTargetSize:
-                                  MaterialTapTargetSize.shrinkWrap,
-                            ).copyWith(
-                              mouseCursor: WidgetStateProperty.resolveWith(
-                                (states) => states.contains(WidgetState.disabled)
-                                    ? SystemMouseCursors.basic
-                                    : SystemMouseCursors.click,
-                              ),
-                            ),
+                            style:
+                                IconButton.styleFrom(
+                                  padding: EdgeInsets.zero,
+                                  minimumSize: const Size(32, 32),
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                ).copyWith(
+                                  mouseCursor: WidgetStateProperty.resolveWith(
+                                    (states) =>
+                                        states.contains(WidgetState.disabled)
+                                        ? SystemMouseCursors.basic
+                                        : SystemMouseCursors.click,
+                                  ),
+                                ),
                           ),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
@@ -271,8 +230,7 @@ class DesktopPlayerBar extends StatelessWidget {
                                   ),
                                 ],
                               ),
-                              // 进度区（拖拽中显示拖拽位置，松手 seek）。
-                              // 无歌时不渲染，但中间列仍由控制行撑住，底栏高度不变。
+
                               if (song != null) ...[
                                 Center(
                                   child: ConstrainedBox(
@@ -288,26 +246,23 @@ class DesktopPlayerBar extends StatelessWidget {
                         ),
                       ),
                     ),
-                    // —— 右：功能区 ——
+
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        // 音质切换
                         _AudioQualityButton(
-                          key: const ValueKey(
-                            'desktop_audio_quality_button',
-                          ),
+                          key: const ValueKey('desktop_audio_quality_button'),
                           player: player,
                         ),
                         const SizedBox(width: 8),
-                        // 音效（仅受支持平台渲染，不支持时不占位）
+
                         _EffectsButton(player: player),
-                        // 桌面歌词开关（仅支持桌面歌词的平台渲染）
+
                         if (player.isDesktopLyricsSupported) ...[
                           _DesktopLyricsButton(player: player, song: song),
                           const SizedBox(width: 4),
                         ],
-                        // 队列（PC：锚定在按钮上方的面板，替代移动端底部弹层）
+
                         Builder(
                           builder: (buttonContext) => IconButton(
                             tooltip: '播放队列',
@@ -338,14 +293,9 @@ class DesktopPlayerBar extends StatelessWidget {
   }
 }
 
-/// 沉浸深色底栏的局部主题：只把承载色翻成「深底浅字」，其余（primary 品牌色
-/// 等）沿用原主题——播放页底栏仍要点出品牌金，不能整体反转。
-///
-/// 结果按 base 主题身份缓存：`Theme` 靠 `data` 的身份比较决定是否通知依赖，
-/// 每次 copyWith 出新实例会让整条底栏的 Theme 依赖频繁重算；播放页会随播控
-/// 状态重建本栏，这里返回同一实例即可零成本复用。
 ThemeData _overlayDarkBarTheme(ThemeData base) {
-  if (identical(_overlayDarkBaseCache, base) && _overlayDarkResultCache != null) {
+  if (identical(_overlayDarkBaseCache, base) &&
+      _overlayDarkResultCache != null) {
     return _overlayDarkResultCache!;
   }
   final scheme = base.colorScheme;
@@ -356,7 +306,7 @@ ThemeData _overlayDarkBarTheme(ThemeData base) {
       onSurfaceVariant: Colors.white.withValues(alpha: .74),
       outlineVariant: Colors.white.withValues(alpha: .22),
       surfaceContainerHighest: Colors.white.withValues(alpha: .18),
-      // 进度条悬停时间气泡：深底栏上用浅底深字，与主界面底栏同款。
+
       inverseSurface: Colors.white,
       onInverseSurface: const Color(0xFF1B1B1B),
     ),
@@ -369,10 +319,6 @@ ThemeData _overlayDarkBarTheme(ThemeData base) {
 ThemeData? _overlayDarkBaseCache;
 ThemeData? _overlayDarkResultCache;
 
-/// 播放页底栏最左「收起」键：收起播放页返回主界面。
-///
-/// 图标与封面悬停「展开」同一款对角双直角（QQ 音乐 PC 截图同款：
-/// 右上 └ + 左下 ┐，顶点朝内、臂向外），仅以位置区分语义。
 class _CollapseButton extends StatelessWidget {
   const _CollapseButton({required this.onPressed});
 
@@ -387,22 +333,13 @@ class _CollapseButton extends StatelessWidget {
       constraints: const BoxConstraints.tightFor(width: 36, height: 36),
       icon: ExpandDetailIcon(
         size: 22,
-        // 直接给色而非走 IconButton.color：便于单测断言颜色，
-        // 也避免 IconTheme 解析层级带来的歧义。
+
         color: Theme.of(context).colorScheme.onSurface,
       ),
     );
   }
 }
 
-/// 左区：封面 + 曲名/歌手跑马灯 + 操作按钮行。
-/// 悬停封面时浮出半透明蒙层 + 放大图标提示可进入播放页，点击进入。
-///
-/// [onTap] 为 null 表示当前场景不允许进播放页（如播放页底栏复用本栏时），
-/// 此时封面不浮出放大提示、点击无响应。
-///
-/// [showCover] 为 false 时整体不渲染封面（播放页内嵌态：封面已在页内
-/// 大图展示，底栏由最左「收起」键占据对应位置，与 QQ 音乐 PC 一致）。
 @visibleForTesting
 class SongInfo extends StatefulWidget {
   const SongInfo({
@@ -426,16 +363,13 @@ class SongInfo extends StatefulWidget {
   final ValueChanged<String>? onOpenComment;
   final ValueChanged<ArtistRef>? onOpenArtist;
 
-  /// 打开歌曲详情页（见 DesktopPlayerBar.onOpenSongDetail）。
   final void Function(Song song, SongDetailTab tab)? onOpenSongDetail;
 
-  /// 是否渲染 48x48 封面（含悬停放大提示）。播放页内嵌态传 false。
   final bool showCover;
 
   @override
   State<SongInfo> createState() => _SongInfoState();
 }
-
 
 class _SongInfoState extends State<SongInfo> {
   bool _coverHovered = false;
@@ -445,10 +379,9 @@ class _SongInfoState extends State<SongInfo> {
     final song = widget.song;
     final colorScheme = widget.colorScheme;
     final iconColor = colorScheme.onSurfaceVariant;
-    // 不可进播放页时不展示「展开」提示，也不给点击反馈。
+
     final openable = song != null && widget.onTap != null;
-    // 歌名行：有歌曲详情页入口时点歌名进「详情」tab（封面仍进播放页）；
-    // 否则沿旧行为点进播放页。
+
     final openDetail = widget.onOpenSongDetail;
     final detailOpenable = song != null && openDetail != null;
     final onTitleTap = detailOpenable
@@ -460,8 +393,6 @@ class _SongInfoState extends State<SongInfo> {
       builder: (context, constraints) {
         Widget content = Row(
           children: [
-            // 48x48 封面，悬停展示 ExpandDetailIcon 和 tooltip；
-            // 播放页内嵌态不渲染，收起键顶替封面位置。
             if (widget.showCover) ...[
               MouseRegion(
                 onEnter: (_) {
@@ -474,9 +405,7 @@ class _SongInfoState extends State<SongInfo> {
                   message: openable ? '展开歌曲详情页' : '',
                   child: InkWell(
                     onTap: openable ? widget.onTap : null,
-                    // 单击展开歌曲详情页 → 手型；否则跟随整栏的 basic。
-                    // InkWell 默认（adaptiveClickable）在桌面原生解析为
-                    // basic 箭头，会顶掉外层整栏的手型区域。
+
                     mouseCursor: openable
                         ? SystemMouseCursors.click
                         : SystemMouseCursors.basic,
@@ -511,9 +440,7 @@ class _SongInfoState extends State<SongInfo> {
               ),
               const SizedBox(width: 12),
             ],
-            // 右侧纵向居中 Column：
-            // Row 1: MarqueeText（歌名粗体 onSurface - 歌手常规 onSurfaceVariant）
-            // Row 2: 操作按钮行 [LikeButton, SizedBox(width: 12), CommentButton, SizedBox(width: 12), SongMoreButton]
+
             Expanded(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -573,11 +500,9 @@ class _SongInfoState extends State<SongInfo> {
                           song: song,
                           iconSize: 18.0,
                           iconColor: iconColor,
-                          // 有歌曲详情页入口时，评论按钮直达「评论」tab；
-                          // 否则沿旧行为走 onOpenComment/评论页。
+
                           onOpenComment: detailOpenable
-                              ? (_) =>
-                                    openDetail(song, SongDetailTab.comments)
+                              ? (_) => openDetail(song, SongDetailTab.comments)
                               : widget.onOpenComment,
                         ),
                         const SizedBox(width: 12),
@@ -605,8 +530,6 @@ class _SongInfoState extends State<SongInfo> {
   }
 }
 
-/// 可选能力的安全读取：单测 fake 未实现这些成员时会抛，
-/// 此时按“能力不可用”降级渲染而不是崩溃。
 bool? _safeIsLiked(AuthController auth, Song song) {
   try {
     return auth.isLiked(song);
@@ -663,7 +586,6 @@ String? _safeSleepTimerSubtitle(PlayerController player) {
   }
 }
 
-/// 桌面级联二级：倍速档位。
 List<SongSheetAction> _speedSubmenu(PlayerController player) {
   final current = snapToPlaybackSpeed(player.playbackSpeed);
   return [
@@ -683,9 +605,6 @@ List<SongSheetAction> _speedSubmenu(PlayerController player) {
   ];
 }
 
-/// 桌面级联二级：定时选项。
-///
-/// 语义：设 90 分钟后，到点是立刻暂停，还是等「当时正在播的那首」播完再停。
 List<SongSheetAction> _sleepTimerSubmenu(PlayerController player) {
   final finishSong =
       player.isSleepFinishCurrentSong || player.sleepFinishCurrentSongOption;
@@ -707,7 +626,6 @@ List<SongSheetAction> _sleepTimerSubmenu(PlayerController player) {
   );
 
   return [
-    // 互斥单选：菜单上直接标出到点行为，避免用户猜。
     SongSheetAction(
       icon: Icons.pause_circle_outline_rounded,
       title: '到点立即暂停',
@@ -779,9 +697,7 @@ class _LikeButton extends StatelessWidget {
               ? null
               : () => toggleLikeWithFeedback(auth!, song!),
           icon: Icon(
-            isLiked
-                ? Icons.favorite_rounded
-                : Icons.favorite_border_rounded,
+            isLiked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
           ),
           iconSize: _iconSize,
           color: isLiked ? activeColor : iconColor,
@@ -792,7 +708,6 @@ class _LikeButton extends StatelessWidget {
     );
   }
 }
-
 
 @visibleForTesting
 class SongMoreButton extends StatefulWidget {
@@ -833,20 +748,15 @@ class _SongMoreButtonState extends State<SongMoreButton> {
       }
     }
 
-    // 二级菜单与主菜单共用同一锚点（更多按钮上方）。
     final menuAnchor = anchorAbove(buttonContext);
 
     final actions = <SongSheetAction>[
-      // 正在播放栏的「...」是当前歌曲：无需「下一首播放」（无意义）。
       if (a != null)
         SongSheetAction(
           icon: Icons.playlist_add_rounded,
           title: '添加到歌单',
-          onTap: () => showAddToPlaylistSheet(
-            context: buttonContext,
-            auth: a,
-            song: s,
-          ),
+          onTap: () =>
+              showAddToPlaylistSheet(context: buttonContext, auth: a, song: s),
         ),
       if (p != null)
         SongSheetAction(
@@ -867,11 +777,9 @@ class _SongMoreButtonState extends State<SongMoreButton> {
           icon: Icons.speed_rounded,
           title: '倍速播放',
           subtitle: _safePlaybackSpeedLabel(p),
-          // 桌面走二级菜单；移动端仍弹底部面板。
-          onTap: () => showPlaybackSpeedSheet(
-            context: buttonContext,
-            player: p,
-          ),
+
+          onTap: () =>
+              showPlaybackSpeedSheet(context: buttonContext, player: p),
           submenu: _speedSubmenu(p),
         ),
       if (p != null)
@@ -879,11 +787,8 @@ class _SongMoreButtonState extends State<SongMoreButton> {
           icon: Icons.bedtime_rounded,
           title: '定时播放',
           subtitle: _safeSleepTimerSubtitle(p),
-          onTap: () => showSleepTimerSheet(
-            context: buttonContext,
-            player: p,
-          ),
-          // 每次展开重新求值，保证单选勾选态最新。
+          onTap: () => showSleepTimerSheet(context: buttonContext, player: p),
+
           submenuBuilder: () => _sleepTimerSubmenu(p),
         ),
       if (ctrl != null && p != null)
@@ -913,18 +818,17 @@ class _SongMoreButtonState extends State<SongMoreButton> {
             final openArtist = widget.onOpenArtist;
             final artist = s.artists.firstWhere(
               (item) => item.name.isNotEmpty,
-              orElse: () => ArtistRef(
-                id: '',
-                name: s.artist,
-              ),
+              orElse: () => ArtistRef(id: '', name: s.artist),
             );
             if (openArtist != null && artist.name.isNotEmpty) {
               openArtist(artist);
               return;
             }
             final api = p == null ? null : _safeApi(p);
-            if (api != null && a != null && p != null && artist.name.isNotEmpty) {
-              // 兜底：未注入内容区回调时仍可打开（整窗全屏）。
+            if (api != null &&
+                a != null &&
+                p != null &&
+                artist.name.isNotEmpty) {
               Navigator.of(buttonContext).push(
                 MaterialPageRoute(
                   builder: (_) => ArtistDetailPage(
@@ -936,16 +840,11 @@ class _SongMoreButtonState extends State<SongMoreButton> {
                 ),
               );
             } else {
-              await Clipboard.setData(
-                ClipboardData(text: s.artist),
-              );
+              await Clipboard.setData(ClipboardData(text: s.artist));
               Toast.success('已复制歌手名：${s.artist}');
             }
           },
         ),
-      // 原「复制歌曲信息」列表项已合并为菜单头部「分享歌曲」入口
-      // （文案/剪贴板/Toast 统一走 song_share.dart 的 copySongShareText），
-      // 这里不再重复提供列表项，避免同一张菜单出现两个语义重复入口。
     ];
 
     await showSongActionSheet(
@@ -992,10 +891,7 @@ class _SongMoreButtonState extends State<SongMoreButton> {
             height: 18,
             decoration: CqSquircleDecoration(
               shape: BoxShape.circle,
-              border: Border.all(
-                color: currentColor,
-                width: 1.2,
-              ),
+              border: Border.all(color: currentColor, width: 1.2),
             ),
             alignment: Alignment.center,
             child: Icon(
@@ -1010,7 +906,6 @@ class _SongMoreButtonState extends State<SongMoreButton> {
   }
 }
 
-/// 右区：音效入口。仅受支持平台渲染，不支持时不占位。
 class _EffectsButton extends StatelessWidget {
   const _EffectsButton({required this.player});
 
@@ -1042,9 +937,6 @@ class _EffectsButton extends StatelessWidget {
   }
 }
 
-/// 右区：桌面歌词显隐开关（二态：开启/关闭）。
-/// 锁定/解锁由悬浮窗胶囊、托盘或设置页负责；锁定时也可在此隐藏歌词，
-/// 重新开启时沿用已持久化的锁定状态。
 class _DesktopLyricsButton extends StatelessWidget {
   const _DesktopLyricsButton({required this.player, required this.song});
 
@@ -1128,10 +1020,7 @@ class _ProgressBarState extends State<_ProgressBar> {
               ),
             ),
             const SizedBox(width: 8),
-            // 中间列 Expanded：进度条吃满左/右区之外的全部剩余宽度。
-            // 悬停显示该位置时间气泡；拖拽中不显示（拖拽本身有位置反馈）。
-            // 高度收到 28（桌面鼠标够用）：Slider 默认触控高度 48，
-            // 双层叠放时会撑爆 80px 底栏。
+
             Expanded(
               child: SizedBox(
                 height: 28,
@@ -1151,7 +1040,7 @@ class _ProgressBarState extends State<_ProgressBar> {
                       overlayShape: const RoundSliderOverlayShape(
                         overlayRadius: 8,
                       ),
-                      // 高潮起始标记（与播放页同一套轨道，多端数据同源）。
+
                       trackShape: ClimaxSliderTrackShape(
                         climaxStart: climaxStartFraction(
                           climax: widget.player.climax,

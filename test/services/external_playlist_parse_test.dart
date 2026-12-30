@@ -1,8 +1,3 @@
-// 外部歌单解析结果的兼容性与分流：
-// - 旧 Rust `/playlist/external/parse` 只返回 songNames 时，importTracks 回退为
-//   纯标题曲目（无歌手/时长，导入侧按标题完全相等匹配）；
-// - fromJson 解析可选的 tracks/totalSongCount，缺失不影响旧字段；
-// - 非 QQ 链接（如网易云）继续走 Rust `/playlist/external/parse`，不触发 QQ 直连。
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/core/api_client_interface.dart';
 import 'package:shiyin_music/models/music_models.dart';
@@ -76,7 +71,7 @@ void main() {
     expect(result.tracks[1].duration, const Duration(seconds: 200));
     expect(result.tracks[2].duration, isNull);
     expect(result.totalSongCount, 3);
-    // tracks 非空时优先使用 tracks（带歌手/时长），不再回退 songNames。
+
     expect(result.importTracks, hasLength(3));
   });
 

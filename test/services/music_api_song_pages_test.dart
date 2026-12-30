@@ -1,15 +1,7 @@
-// 歌单/专辑曲目分页的「原始条数」口径（issue #6-1）：
-// 上游会下发无 hash（下架/无版权）曲目，playlistSongPage/albumSongPage 的
-// songs 只保留可播放曲目，但：
-//   - rawItemCount 必须保留原始条数（分页判末页不能按过滤后长度，
-//     否则满页无 hash 会提前截断）；
-//   - allSongs 必须保留原始顺序（设置开启时列表可置灰展示下架曲目）；
-//   - 歌单详情页用「累计原始条数 - 可播放条数」向用户解释元信息 count 差。
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/core/api_client_interface.dart';
 import 'package:shiyin_music/services/music_api.dart';
 
-/// 播放列表原始条目：前 [hashlessCount] 条无 hash（模拟下架/无版权）。
 List<Map<String, dynamic>> _playlistItems(int total, {int hashlessCount = 0}) {
   return List.generate(total, (index) {
     final hasHash = index >= hashlessCount;
@@ -22,7 +14,6 @@ List<Map<String, dynamic>> _playlistItems(int total, {int hashlessCount = 0}) {
   });
 }
 
-/// 专辑原始条目：前 [hashlessCount] 条无 hash。
 List<Map<String, dynamic>> _albumItems(int total, {int hashlessCount = 0}) {
   return List.generate(total, (index) {
     final hasHash = index >= hashlessCount;
@@ -32,17 +23,17 @@ List<Map<String, dynamic>> _albumItems(int total, {int hashlessCount = 0}) {
         'author_name': '歌手',
         'album_id': 'album_1',
       },
-      'audio_info': {
-        if (hasHash) 'hash': 'hash_$index',
-        'duration': 180000,
-      },
+      'audio_info': {if (hasHash) 'hash': 'hash_$index', 'duration': 180000},
       'album_info': {'album_name': '专辑', 'cover': 'https://example.com/c.jpg'},
     };
   });
 }
 
 class _FakeSongPageApiClient implements ApiClientInterface {
-  _FakeSongPageApiClient({required this.playlistItems, required this.albumItems});
+  _FakeSongPageApiClient({
+    required this.playlistItems,
+    required this.albumItems,
+  });
 
   final List<Map<String, dynamic>> playlistItems;
   final List<Map<String, dynamic>> albumItems;
@@ -68,7 +59,6 @@ class _FakeSongPageApiClient implements ApiClientInterface {
           'songs': playlistItems.skip(start).take(pageSize).toList(),
         };
       case '/playlist/track/all/new':
-        // cloudlist：已下架曲仍保留用户收藏时的文件名（形如「歌手 - 歌名.mp3」）。
         final info = playlistItems
             .map(
               (item) => <String, dynamic>{
@@ -91,13 +81,13 @@ class _FakeSongPageApiClient implements ApiClientInterface {
         throw ArgumentError('Unexpected path: $path');
     }
   }
+
   @override
   Future<dynamic> post(
     String path, {
     Map<String, Object?> query = const {},
     Map<String, Object?>? body,
-  }) async =>
-      throw UnimplementedError();
+  }) async => throw UnimplementedError();
 
   @override
   void close() {}
@@ -110,9 +100,8 @@ void main() {
     setUp(() {
       api = MusicApi(
         _FakeSongPageApiClient(
-          // 530 首原始曲目，其中前 9 首无 hash（模拟下架/无版权）。
           playlistItems: _playlistItems(530, hashlessCount: 9),
-          // 120 首专辑曲目，其中前 3 首无 hash。
+
           albumItems: _albumItems(120, hashlessCount: 3),
         ),
       );
@@ -126,7 +115,6 @@ void main() {
       expect(page.songs.every((song) => song.hash.isNotEmpty), isTrue);
       expect(page.unavailableCount, 9);
 
-      // 展示层依赖的原始顺序：前 9 条是无 hash 下架曲，不能被挪到末尾。
       expect(page.orderedSongs.length, 50);
       expect(
         page.orderedSongs.take(9).every((song) => song.hash.isEmpty),
@@ -142,10 +130,7 @@ void main() {
       expect(page.rawItemCount, 530);
       expect(page.songs.length, 521);
       expect(page.orderedSongs.length, 530);
-      expect(
-        page.orderedSongs.where((song) => song.hash.isEmpty).length,
-        9,
-      );
+      expect(page.orderedSongs.where((song) => song.hash.isEmpty).length, 9);
     });
 
     test('playlistSongs(fetchAll:true) 行为不变：返回全部可播放曲目', () async {
@@ -184,8 +169,7 @@ void main() {
 
       expect(page.rawItemCount, 50);
       expect(page.songs.length, 41);
-      // 前 9 条原始为「歌曲0..8」的无 hash 占位；补全后应显示文件名里的
-      // 歌名与歌手前缀，而不是「未知歌曲 / 未知艺人」，且仍不可播放。
+
       expect(page.orderedSongs.length, 50);
       final first = page.orderedSongs.first;
       expect(first.hash, isEmpty);
@@ -203,10 +187,7 @@ void main() {
       expect(page.rawItemCount, 530);
       expect(page.songs.length, 521);
       expect(page.orderedSongs.length, 530);
-      expect(
-        page.orderedSongs.where((song) => song.hash.isEmpty).length,
-        9,
-      );
+      expect(page.orderedSongs.where((song) => song.hash.isEmpty).length, 9);
       expect(
         page.orderedSongs
             .where((song) => song.hash.isEmpty)

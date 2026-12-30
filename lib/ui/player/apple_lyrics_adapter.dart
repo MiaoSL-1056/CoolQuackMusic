@@ -10,19 +10,6 @@ import '../../widgets/apple_lyrics/models/lyric_line.dart' as apple;
 import 'lyric_seek_pointer_button.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
-/// Apple Music 歌词动效适配层（移植自 md3Music，AGPL-3.0，见
-/// lib/widgets/apple_lyrics/NOTICE.md）。
-///
-/// 职责：
-/// 1. 时音 [LyricLine]（Duration 基）→ apple_lyrics [apple.LyricLine]（ms 基）；
-/// 2. 把时音设置（字号倍率 / 翻译 / 音译）同步进 [LyricPreferences]，
-///    动效开关首跑默认值见 [LyricPreferences.seedShiyinDefaults]，
-///    之后由「歌词动画」设置页管理；
-/// 3. 进度桥：player.lyricPosition（平滑 + 歌词偏移）→ positionListenable，
-///    暂停时调整偏移也能即时刷新（监听 player 通知补齐位置流空窗）；
-/// 4. 保留原 MobileLyricList 的准星胶囊 UX：拖动时 38% 焦点线 + 时间胶囊。
-
-/// 无时长信息的末行兜底时长。
 const int _kFallbackLineDurationMs = 5000;
 
 apple.LyricLine _convertLine(LyricLine line, Duration? nextTime) {
@@ -56,14 +43,6 @@ apple.LyricLine _convertLine(LyricLine line, Duration? nextTime) {
   );
 }
 
-/// 把时音歌词设置同步进 apple_lyrics 偏好单例。
-///
-/// 模糊 / 辉光 / 锚位等动效参数首跑由 [LyricPreferences.seedShiyinDefaults]
-/// 写入默认值，之后完全交给「歌词动画」设置页与预设导入管理，这里不再
-/// 强制覆盖（否则用户调的参数每次进歌词页都会被重置）。
-///
-/// 翻译/音译：apple_lyrics 副行一次只显示一种（displayMode），两者同时开启
-/// 时优先翻译（与时音默认观感一致）；副行显示范围对齐时音的「所有行」。
 Future<void> syncAppleLyricPreferences({
   required double lyricScale,
   required bool showTranslation,
@@ -160,7 +139,6 @@ class _ShiyinAppleLyricsState extends State<ShiyinAppleLyrics> {
     showRomanization: widget.showRomanization,
   );
 
-  /// 位置流（~200ms）与 player 通知（暂停时偏移调整等）都汇聚到这里。
   void _syncPosition() {
     if (!mounted) return;
     final pos = widget.player.lyricPosition;
@@ -183,9 +161,7 @@ class _ShiyinAppleLyricsState extends State<ShiyinAppleLyrics> {
   @override
   Widget build(BuildContext context) {
     final lines = _convertIfNeeded();
-    // 锚位跟随「歌词动画」页设置：拖动歌词时的准星胶囊与歌词焦点线同位。
-    // 外层 RepaintBoundary：歌词层与宿主背景/准星胶囊隔离成独立图层，
-    // 歌词每帧重绘不会连带宿主 Stack 一起 raster（对齐 md3 的分层）。
+
     return RepaintBoundary(
       child: ListenableBuilder(
         listenable: LyricPreferences.instance,
@@ -208,7 +184,8 @@ class _ShiyinAppleLyricsState extends State<ShiyinAppleLyrics> {
                     AppleLyricsView(
                       lines: lines,
                       currentTimeMs: widget.player.lyricPosition.inMilliseconds,
-                      isPlaying: widget.player.isPlaying && widget.isPageVisible,
+                      isPlaying:
+                          widget.player.isPlaying && widget.isPageVisible,
                       playbackNotReady: widget.player.isPreparing,
                       positionListenable: _posNotifier,
                       forceDarkBackground: true,
@@ -229,7 +206,7 @@ class _ShiyinAppleLyricsState extends State<ShiyinAppleLyrics> {
                         setState(() => _focusIndex = index);
                       },
                     ),
-                    // 准星参考线与右侧时间胶囊（与原 MobileLyricList 同款视觉）。
+
                     if (focusedLine != null)
                       Positioned(
                         left: 0,

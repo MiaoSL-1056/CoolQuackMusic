@@ -12,9 +12,6 @@ import 'bilibili_controls.dart';
 import 'bilibili_danmaku_overlay.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
-/// B站视频全屏页：复用主播放页的 [VideoPlayerController]（不重新解析/初始化，
-/// 退出全屏后进度不断），提供点击显示/隐藏、进度拖动、播放暂停、弹幕开关、
-/// 自动隐藏控制条。横竖屏由系统/用户旋转决定，这里不做方向锁定。
 class BilibiliFullscreenPage extends StatefulWidget {
   const BilibiliFullscreenPage({
     super.key,
@@ -31,10 +28,8 @@ class BilibiliFullscreenPage extends StatefulWidget {
   final List<BiliDanmakuItem> danmaku;
   final bool danmakuOn;
 
-  /// 全屏内切换弹幕后回写播放页，保证两边开关状态一致。
   final ValueChanged<bool>? onDanmakuChanged;
 
-  /// 全屏内首次开启弹幕时向播放页请求加载弹幕。
   final Future<List<BiliDanmakuItem>> Function()? loadDanmaku;
 
   @override
@@ -55,7 +50,7 @@ class _BilibiliFullscreenPageState extends State<BilibiliFullscreenPage> {
     unawaited(
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky),
     );
-    // 横屏视频才转横屏；竖屏/1:1 视频保持当前方向。
+
     final ratio = widget.video.value.isInitialized
         ? widget.video.value.aspectRatio
         : 0.0;
@@ -74,9 +69,10 @@ class _BilibiliFullscreenPageState extends State<BilibiliFullscreenPage> {
   void dispose() {
     _hideTimer?.cancel();
     unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
-    // 按应用原方向设置恢复（默认仅竖屏，设置开启横屏/平板时允许横屏）。
+
     final tc = ThemeController.instance;
-    final allowLandscape = tc.landscapeEnabled ||
+    final allowLandscape =
+        tc.landscapeEnabled ||
         tc.carModeEnabled ||
         AdaptiveLayout.isTabletByPlatform();
     unawaited(
@@ -178,7 +174,7 @@ class _BilibiliFullscreenPageState extends State<BilibiliFullscreenPage> {
                 },
               ),
             ),
-            // 控制层：用 IgnorePointer 隐藏时不挡点击；显示时淡入。
+
             Positioned.fill(
               child: IgnorePointer(
                 ignoring: !_controlsVisible,
@@ -187,7 +183,6 @@ class _BilibiliFullscreenPageState extends State<BilibiliFullscreenPage> {
                   duration: const Duration(milliseconds: 180),
                   child: Stack(
                     children: [
-                      // 顶部渐变 + 返回/标题/弹幕
                       Positioned(
                         left: 0,
                         right: 0,
@@ -246,7 +241,7 @@ class _BilibiliFullscreenPageState extends State<BilibiliFullscreenPage> {
                           ),
                         ),
                       ),
-                      // 底部渐变 + 进度 + 播放/全屏退出
+
                       Positioned(
                         left: 0,
                         right: 0,

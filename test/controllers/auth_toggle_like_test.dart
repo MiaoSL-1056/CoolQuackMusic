@@ -8,17 +8,13 @@ import 'package:shiyin_music/models/music_models.dart';
 import 'package:shiyin_music/services/cache_service.dart';
 import 'package:shiyin_music/services/music_api.dart';
 
-/// 点赞链路假客户端：增/删可用 Completer 门控，精确控制"服务端回包时机"；
-/// 全量同步（GET /playlist/track/all）可桩。
 class _FakeLikeClient implements ApiClientInterface {
   Completer<Map<String, dynamic>>? addGate;
   Completer<Map<String, dynamic>>? delGate;
   bool failNext = false;
 
-  /// 覆盖默认的点赞回包（默认含 fileid=7，用于填充 fileId 映射）。
   Map<String, dynamic>? addRespOverride;
 
-  /// 全量同步回包；为 null 时同步链路抛错（模拟 fileId 无法定位）。
   Map<String, dynamic>? trackAllResp;
 
   final posts = <String>[];
@@ -43,6 +39,7 @@ class _FakeLikeClient implements ApiClientInterface {
     }
     throw UnimplementedError(path);
   }
+
   @override
   Future<dynamic> post(
     String path, {
@@ -60,7 +57,7 @@ class _FakeLikeClient implements ApiClientInterface {
       return addRespOverride ??
           {
             'info': [
-              {'fileid': 7}
+              {'fileid': 7},
             ],
             'count': 1,
           };
@@ -78,16 +75,10 @@ class _FakeLikeClient implements ApiClientInterface {
   void close() {}
 }
 
-const _likedPlaylist = PlaylistSummary(
-  id: '1',
-  title: '我喜欢',
-  listId: '100',
-);
+const _likedPlaylist = PlaylistSummary(id: '1', title: '我喜欢', listId: '100');
 
-/// 数字 id：取消时可经 song.id 兜底定位 fileId，不触发全量同步。
 const _song = Song(id: '12345', title: '歌名', artist: '歌手', hash: 'h1');
 
-/// 非数字 id 且点赞回包不带 fileid：取消时 fileId 缺失，走全量同步慢路径。
 const _songNoFileId = Song(id: 'abc', title: '歌名', artist: '歌手', hash: 'h2');
 
 AuthController _buildAuth(_FakeLikeClient client) {
@@ -112,13 +103,12 @@ void main() {
 
     final future = auth.toggleLike(_song);
 
-    // 服务端尚未回包：本地状态已翻转且已通知 UI。
     expect(auth.isLiked(_song), isTrue, reason: '乐观更新应同步生效');
     expect(notified, 1, reason: '应立即 notifyListeners 让红心当帧变色');
 
     client.addGate!.complete({
       'info': [
-        {'fileid': 7}
+        {'fileid': 7},
       ],
       'count': 1,
     });
@@ -160,7 +150,7 @@ void main() {
     client.addGate = Completer();
     final unlikeFuture = auth.toggleLike(_song);
     expect(auth.isLiked(_song), isFalse);
-    // 第二次点按读到的是已翻转状态，应判定为"重赞"并立即翻回。
+
     final relikeFuture = auth.toggleLike(_song);
     expect(auth.isLiked(_song), isTrue, reason: '连点方向不应反转');
 
@@ -168,7 +158,7 @@ void main() {
     await unlikeFuture;
     client.addGate!.complete({
       'info': [
-        {'fileid': 7}
+        {'fileid': 7},
       ],
       'count': 1,
     });
@@ -193,7 +183,6 @@ void main() {
     await auth.toggleLike(_songNoFileId);
     expect(auth.isLiked(_songNoFileId), isTrue);
 
-    // 乐观熄灭不应等待后台的全量同步。
     final future = auth.toggleLike(_songNoFileId);
     expect(auth.isLiked(_songNoFileId), isFalse);
     await future;
@@ -205,7 +194,6 @@ void main() {
   test('取消时同步成功但服务端无此歌：保持熄灭，不回滚成收藏', () async {
     final client = _FakeLikeClient()
       ..addRespOverride = {'count': 1}
-      // 同步成功但服务端喜欢的列表里没有 h2（如另一台设备已取消）。
       ..trackAllResp = {
         'songs': [
           {'hash': 'other', 'fileid': 100, 'name': '别的歌'},
@@ -217,19 +205,15 @@ void main() {
 
     await auth.toggleLike(_songNoFileId);
 
-    // 同步结果即真值：保持乐观移除，不得回滚加回（否则本地与服务端分叉）。
     expect(auth.isLiked(_songNoFileId), isFalse);
     expect(client.posts, isNot(contains('/playlist/tracks/del')));
   });
 
   test('取消首删失败后重同步发现服务端已无此歌：保持熄灭不回滚', () async {
-    // 快照 fileId 直删的路径：首次删除请求失败（快照 fileId 已失效等），
-    // 重同步后服务端喜欢的列表里已无此歌——与上一用例同语义（同步结果即
-    // 真值），此前这里会 rethrow 把红心回滚加回，与主路径分叉。
     final client = _FakeLikeClient()
       ..addRespOverride = {
         'info': [
-          {'fileid': 9}
+          {'fileid': 9},
         ],
         'count': 1,
       }
@@ -242,7 +226,7 @@ void main() {
     await auth.toggleLike(_songNoFileId);
     expect(auth.isLiked(_songNoFileId), isTrue);
 
-    client.failNext = true; // 首次 /playlist/tracks/del 抛错，触发重同步分支
+    client.failNext = true;
     await auth.toggleLike(_songNoFileId);
 
     expect(auth.isLiked(_songNoFileId), isFalse, reason: '同步已确认服务端无此歌，保持移除');
@@ -252,16 +236,13 @@ void main() {
   test('取消时同步失败：无法定真值，回滚成收藏', () async {
     final client = _FakeLikeClient()
       ..addRespOverride = {'count': 1}
-      ..trackAllResp = null; // 同步链路抛错（模拟断网）
+      ..trackAllResp = null;
     final auth = _buildAuth(client);
     await auth.toggleLike(_songNoFileId);
     expect(auth.isLiked(_songNoFileId), isTrue);
 
-    // 拿不到服务端真值：回滚并抛错（调用方据此弹 toast），红心回弹。
-    // 与「点赞服务端失败」用例同契约：失败必回滚 + 必 rethrow。
     await expectLater(auth.toggleLike(_songNoFileId), throwsException);
 
-    // 拿不到服务端真值：恢复点按前状态，红心回弹。
     expect(auth.isLiked(_songNoFileId), isTrue);
     expect(client.posts, isNot(contains('/playlist/tracks/del')));
   });
@@ -272,18 +253,24 @@ void main() {
     final before = auth.likedRevision;
 
     final future = auth.toggleLike(_song);
-    expect(auth.likedRevision, greaterThan(before),
-        reason: '乐观翻转后依赖红心内容的列表应收到变化信号');
+    expect(
+      auth.likedRevision,
+      greaterThan(before),
+      reason: '乐观翻转后依赖红心内容的列表应收到变化信号',
+    );
     final afterOptimistic = auth.likedRevision;
 
     client.addGate!.complete({
       'info': [
-        {'fileid': 7}
+        {'fileid': 7},
       ],
       'count': 1,
     });
     await future;
-    expect(auth.likedRevision, greaterThan(afterOptimistic),
-        reason: '服务端确认后应再次通知，允许列表刷新到服务端真值');
+    expect(
+      auth.likedRevision,
+      greaterThan(afterOptimistic),
+      reason: '服务端确认后应再次通知，允许列表刷新到服务端真值',
+    );
   });
 }

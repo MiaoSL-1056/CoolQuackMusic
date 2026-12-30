@@ -13,67 +13,22 @@ import 'package:url_launcher/url_launcher.dart';
 import '../config/app_config.dart';
 import '../models/app_version.dart';
 
-/// 应用更新检查服务（数据源：GitHub Releases，无需后端）。
-///
-/// CI 打 `v*` tag 时会在 GitHub 发布带附件的 Release，本服务判断是否有新版本：
-/// - Android：跳浏览器下载 APK；
-/// - Windows 便携版：跳浏览器下载 zip，用户自行解压覆盖；
-/// - Windows 安装版：应用内下载 setup.exe（进度 + 取消，sha256 校验通过后
-///   才允许安装），退出并拉起安装向导；
-/// - Linux：跳浏览器下载 `.deb`（回退便携 tar.gz），用户用包管理器安装。
-///
-/// 完整性：CI 为每个 Release 附件生成 sidecar `<附件名>.sha256`；
-/// 应用内下载路径（Windows 安装版）下载完成后拉取 sidecar 比对 sha256，
-/// 不一致即删包报错，杜绝截断/损坏/被替换的安装包落地执行。
-/// 跳浏览器下载的形态由用户自行核对，不在应用内校验。
-///
-/// 版本查询多级容灾（对齐 handwrite-sim 的 updater 策略，规避 api.github.com
-/// 未鉴权 60 次/时/IP 的 403 风控）：
-/// 1. GitHub REST API（信息最全）
-/// 2. github.com 的 Releases Atom 订阅源 + expanded_assets 资产页（无 API 频控）
-/// 3. github.com 的 /releases/latest 网页 302 重定向探测最新 tag（无频控）
-///
-/// 平台相关性过滤（v3.0.2 起，规范见 docs/release-process.md 的「版本适用
-/// 平台标记」）：Release notes 首部「适用平台」标记行声明该版本影响的平台，
-/// L1/L2 只对"影响本平台的版本"返回更新（跨版本累积判断，一次提示升到
-/// 最新版）。省略标记的历史 Release 视为全平台；老客户端不解析标记也不受
-/// 影响——每个 Release 永远带全平台附件，照常更新。保守边界：最近 30 个
-/// （L1）/10 个（L2）版本全与本平台无关且未见版本边界时仍保守提示最新版
-/// （宁多提示不漏提示）；L3 拿不到正文，不做平台过滤，维持 semver 兜底。
 class AppUpdateService {
   AppUpdateService();
 
-  /// 原生更新通道（MainActivity 的 `shiyin_music/update`）。
-  ///
-  /// 除 `downloadAndInstallApk` 外还提供 `getPackageName`：渠道包
-  /// （`-PcustomPackageName`）的 applicationId 与官方包不同，官方 APK
-  /// 无法覆盖升级，必须先识别包名再决定是否检查更新。改用固定通道名
-  /// 而非平台默认通道，桌面端会走 MissingPluginException 兜底。
   static const MethodChannel updateChannel = MethodChannel(
     'shiyin_music/update',
   );
 
-  /// 官方包名（applicationId）。渠道构建会用 customPackageName 覆盖它。
   @visibleForTesting
   static const String officialPackageName = 'coolquack.miaosl.cxy';
 
-  /// 包名查询结果缓存：一次进程内 applicationId 不会变，避免每次自动
-  /// 检查都往平台通道跑一趟。
   static Future<bool>? _officialPackageFuture;
 
-  /// 是否为官方包名（纯函数）：null/空白视为官方。
-  ///
-  /// 只拦截"明确已知的非官方包名"——桌面端、测试环境、通道未就绪等
-  /// 拿不到包名的情况按官方处理，避免误伤官方包的更新能力。
   @visibleForTesting
   static bool isOfficialPackageName(String? name) =>
       name == null || name.trim().isEmpty || name.trim() == officialPackageName;
 
-  /// 当前安装是否为官方包名（结果缓存，进程内只查询一次）。
-  ///
-  /// 原生通道不可用（桌面/测试）或任意异常（MissingPluginException /
-  /// PlatformException）时恒返回 true：识别失败时宁可照常检查更新，
-  /// 也不能把官方包误判成渠道包而永久关闭更新。
   static Future<bool> isOfficialPackage() {
     return _officialPackageFuture ??= _queryOfficialPackageName();
   }
@@ -87,18 +42,15 @@ class AppUpdateService {
     } on PlatformException {
       return true;
     } catch (_) {
-      // 兜底：任何未预期异常都不拦截更新检查。
       return true;
     }
   }
 
-  /// 清空包名缓存（测试隔离：每个用例 mock 的原生返回值可能不同）。
   @visibleForTesting
   static void resetOfficialPackageCacheForTest() {
     _officialPackageFuture = null;
   }
 
-  /// 应用内下载安装包用 HTTP 客户端（GitHub 下载会 302 到 CDN，dio 自动跟随）。
   final Dio _dio = Dio(
     BaseOptions(
       connectTimeout: const Duration(seconds: 15),
@@ -106,15 +58,12 @@ class AppUpdateService {
     ),
   );
 
-  /// 记录上一次"自动检查"成功请求的时间戳（毫秒），用于节流。
   static const _lastAutoCheckKey = 'update.last_auto_check_ms';
 
-  /// 抓取 github.com 网页端点（Atom / expanded_assets）时使用的浏览器 UA。
   static const _browserUserAgent =
       'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
       '(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 
-  /// 是否支持检查更新（非 Web 的 Android / Windows / Linux）。
   static bool get isSupportedPlatform {
     if (kIsWeb) {
       return false;
@@ -124,13 +73,10 @@ class AppUpdateService {
         defaultTargetPlatform == TargetPlatform.linux;
   }
 
-  /// Windows 分发形态：exe 同目录存在 Inno 安装时写入的
-  /// `installed_by_inno.flag` 即安装版，否则便携版。首次访问时判定一次并缓存。
   static final bool isWindowsInstalledBuild = detectWindowsInstalledBuild(
     Platform.resolvedExecutable,
   );
 
-  /// 判定 [exePath] 所在目录是否为 Inno Setup 安装形态（供测试注入路径）。
   @visibleForTesting
   static bool detectWindowsInstalledBuild(String exePath) {
     try {
@@ -143,14 +89,10 @@ class AppUpdateService {
     }
   }
 
-  /// 当前构建在附件选择时使用的平台参数。
   String get _rendererForAsset => _isAndroid ? AppConfig.renderer : '';
 
-  /// 当前构建的目标 ABI（非 Android 返回 ''；ARM32 车机必须选
-  /// `-arm32` APK，拿到 arm64 包无法安装）。
   String get _abiForAsset => _isAndroid ? AppConfig.abi : '';
 
-  /// 当前构建的 Windows 形态附件参数（非 Windows 返回 ''）。
   String get _windowsAssetKind {
     if (!_isWindows) {
       return '';
@@ -166,38 +108,21 @@ class AppUpdateService {
   bool get _isAndroid =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
-  /// 平台相关性判断用的本平台词，与 parseApplicablePlatforms 的词表同口径
-  /// （'android'/'windows'/'linux'）。
   String get _myPlatformToken {
     if (_isWindows) return 'windows';
     if (_isLinux) return 'linux';
     return 'android';
   }
 
-  /// 判断某条 Release 正文是否影响本平台（「适用平台」标记机制，见类头）。
-  /// L1/L2 的 platformAffected 回调共用。
-  ///
-  /// 两个解析函数标了 @visibleForTesting 是为了测试直接覆盖；生产链路此
-  /// 处是唯一调用点，属预期用法，ignore 掉 analyzer 的误伤。
   bool _releaseAffectsMyPlatform(String body) =>
       // ignore: invalid_use_of_visible_for_testing_member
       releaseAffectsPlatform(parseApplicablePlatforms(body), _myPlatformToken);
 
-  /// 检查更新。
-  ///
-  /// - [manual] 为 true（About 页手动点击）时每次都真正请求，且错误向上抛由 UI 提示；
-  /// - [manual] 为 false（启动自动检查）时受 [AppConfig.updateAutoCheckInterval] 节流，
-  ///   且仅返回"是否有更新"，错误由调用方静默处理。
-  ///
-  /// 返回非 null 表示存在比当前版本更新的 Release。
   Future<AppVersionInfo?> checkForUpdate({bool manual = false}) async {
     if (!isSupportedPlatform) {
       return null;
     }
 
-    // 渠道包（-PcustomPackageName）的 applicationId 与官方包不同：官方
-    // APK 覆盖安装会因包名不匹配失败，同签名时还会并存成第二个应用。
-    // 非官方包名一律跳过在线更新检查（自动 + 手动），由渠道方自行发版。
     if (!await isOfficialPackage()) {
       debugPrint('[AppUpdate] 非官方包名构建，跳过在线更新检查（渠道包请由渠道方发版）');
       return null;
@@ -212,12 +137,8 @@ class AppUpdateService {
       }
     }
 
-    // 抛出的异常：手动检查由 UI 捕获并提示；自动检查由调用方静默吞掉。
     final latest = await _fetchLatestFromGitHub();
 
-    // 仅在成功请求后记录节流时间戳（失败不记录，下次启动可重试）。
-    // null = 容灾链路明确判定无更新（含"新版本均与本平台无关"），同样是
-    // 成功结果，照常记录，避免每次启动都重复拉取判断。
     if (!manual) {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt(
@@ -229,18 +150,13 @@ class AppUpdateService {
     if (latest == null) {
       return null;
     }
-    // L3（302 探测）拿不到平台标记与 changelog，semver 兜底比较仍需保留。
+
     if (compareSemver(latest.versionName, AppConfig.appVersion) <= 0) {
       return null;
     }
     return latest;
   }
 
-  /// 多级容灾获取最新 Release：API → Atom 订阅源 → 网页重定向。
-  ///
-  /// 三级依次尝试，只有异常才降级；任何一级正常返回（含 null=确定无更新，
-  /// 如空仓库、"新版本均与本平台无关"）即终止，不再降级。全部失败时聚合
-  /// 报错（限流时给出友好文案）。
   Future<AppVersionInfo?> _fetchLatestFromGitHub() async {
     final errors = <String>[];
     var sawRateLimit = false;
@@ -254,9 +170,6 @@ class AppUpdateService {
       errors.add('$error');
     }
 
-    // DNS 解析失败说明整个 GitHub 域名不可达（api.github.com / github.com
-    // 同域）：后续 L2/L3 只会各自再等一轮超时，直接快速失败，避免用户断网
-    // 时「正在检测更新」挂 30+ 秒。
     if (isDnsFailureError(errors.join(' '))) {
       debugPrint('[AppUpdate] 检查更新失败（DNS 不可达）：${errors.join(' | ')}');
       throw StateError(friendlyUpdateError(errors.join(' ')));
@@ -274,8 +187,6 @@ class AppUpdateService {
       errors.add('$error');
     }
 
-    // 原始错误只写日志（可能是整段 ClientException/SocketException + URL，
-    // 直接塞进 Toast 会糊一屏且用户看不懂）；抛给 UI 的是简短可行动的文案。
     debugPrint('[AppUpdate] 检查更新失败：${errors.join(' | ')}');
     if (sawRateLimit) {
       throw StateError('检查频繁触发 GitHub 限流，请稍后再试');
@@ -283,10 +194,6 @@ class AppUpdateService {
     throw StateError(friendlyUpdateError(errors.join(' ')));
   }
 
-  /// L1：GitHub REST API 列表接口（信息最全，但受 60 次/时/IP 限制）。
-  ///
-  /// 取最近 30 个 Release（含预发布）做平台相关性选版：全部新版本均不
-  /// 影响本平台时返回 null（确定无更新），见 selectRelevantUpdate。
   Future<AppVersionInfo?> _fetchViaApi() async {
     final response = await http
         .get(
@@ -310,7 +217,6 @@ class AppUpdateService {
       throw StateError('GitHub 返回数据格式异常');
     }
     if (decoded.isEmpty) {
-      // 空仓库（从未发过 Release）→ 确定无更新，不再降级重试其它通道。
       return null;
     }
 
@@ -330,7 +236,6 @@ class AppUpdateService {
       return null;
     }
 
-    // 选版摘要只带 tag/body，附件与元数据回到 newest 对应的原始 JSON 取。
     final newestJson = releases.firstWhere(
       (release) =>
           (release['tag_name']?.toString() ?? '') == selection.newest.tag,
@@ -345,32 +250,12 @@ class AppUpdateService {
     ).copyWith(updateContent: _joinReleaseNotes(selection));
   }
 
-  /// L2：Releases Atom 订阅源取版本与正文，expanded_assets 补附件直链
-  /// （都在 github.com 域，不占 API 频次）。与 L1 同样做平台相关性选版，
-  /// 只是 feed 只有约 10 条、正文需从 HTML 转 Markdown。
   Future<AppVersionInfo?> _fetchViaAtomFeed() async {
-    // 天花板先行（先于取 feed）：/releases/latest 只指向最新正式版（与
-    // L3 同款探测）。若反过来先取 feed 后探天花板，秒级窗口内恰有新正式
-    // 版发布时天花板升高，feed 里的旧预发布变为 ≤ ceiling 被保留——竞态
-    // 把预发布推出去（fail-open）。探完再取 feed 则天然 fail-closed：
-    // 窗口内新发的预发布高于旧天花板被滤掉；新发的正式版会被暂时滤掉
-    // （漏一轮提示、下轮自愈），方向与本服务「宁漏不推错」的原则一致。
-    //
-    // Atom feed 不带 prerelease 标志，纯 tag 语法过滤拦不住 v3.0.22 这类
-    // **纯正式格式 tag** 的预发布——semver 高于最新正式版的条目必为预
-    // 发布（draft 不进 feed），一律丢弃。
-    //
-    // 探测抛错（网络抖动）直接上抛给容灾链降级 L3（它对同一端点重试，
-    // 天然只含正式版）。
     final ceilingTag = await _probeLatestReleaseTag();
     if (ceilingTag == null) {
-      // 404：仓库没有任何正式版 Release，feed 里的条目全是预发布。
       return null;
     }
-    // 防御：/releases/latest 探测到非版本语法 tag 时无法作天花板，
-    // 抛错降级 L3（由它的「暂无正式发布版本」收口），不沿用语义不明的值。
-    // 用宽松解析：历史脏 tag（v1.1.5(33)）应正常作天花板，否则降级链
-    // 在真实仓库上永远以「暂无正式发布版本」收口。
+
     final ceilingVersion = parseStableVersionFromTag(ceilingTag);
     if (ceilingVersion == null) {
       throw StateError('暂无正式发布版本');
@@ -379,8 +264,6 @@ class AppUpdateService {
     final xml = await _getText(Uri.parse(AppConfig.githubReleasesAtomUrl));
     final entries = parseEntriesFromAtom(xml);
     if (entries.isEmpty) {
-      // 仓库从未发布过 Release 时 Atom 为空 feed，语义与 L1 空列表一致
-      //（正式版存在而 feed 全空的组合实际不可能出现，防御保留）。
       return null;
     }
     final summaries = [
@@ -395,9 +278,6 @@ class AppUpdateService {
       ceilingVersion,
     );
     if (stableSummaries.isEmpty) {
-      // Atom 窗口（约 10 条）内全是预发布：正式版天花板即最新可推版本。
-      // 天花板 > 当前 → 降级提示天花板（L3 同款无正文，宁多提示不漏
-      // 提示）；否则确定无更新。
       if (compareSemver(ceilingVersion, AppConfig.appVersion) > 0) {
         return _assembleFromTag(
           tag: ceilingTag,
@@ -415,7 +295,7 @@ class AppUpdateService {
     if (selection == null) {
       return null;
     }
-    // newest 的 release 页链接优先用 Atom 条目自带链接（避免再拼 URL）。
+
     final newestEntry = entries.firstWhere(
       (entry) => entry.$1 == selection.newest.tag,
       orElse: () => entries.first,
@@ -427,30 +307,18 @@ class AppUpdateService {
     );
   }
 
-  /// L3：/releases/latest 网页 302 重定向探测最新 tag，再走 expanded_assets
-  /// 补附件直链（此路径拿不到正文，提示用户前往发布页查看）。
-  ///
-  /// 返回类型与 L1/L2 统一为 nullable（正常结果永远非 null；此通道拿不到
-  /// notes 正文，不做平台过滤，旧不旧交给 checkForUpdate 的 semver 兜底）。
   Future<AppVersionInfo?> _fetchViaRedirect() async {
     final tag = await _probeLatestReleaseTag();
     if (tag == null) {
       throw StateError('暂无发布版本');
     }
-    // /releases/latest 只指向最新正式版：探测到预发布 tag（仓库最新
-    // Release 是 beta 时）对齐 L1 语义视为"暂无正式版本"，不推 beta。
+
     if (parseStableVersionFromTag(tag) == null) {
       throw StateError('暂无正式发布版本');
     }
     return _assembleFromTag(tag: tag, updateContent: '更新说明获取失败，请前往发布页查看。');
   }
 
-  /// /releases/latest 网页 302 重定向探测最新 Release tag（L3 主逻辑，
-  /// L2 也用它取「最新正式版」天花板）。
-  ///
-  /// 返回 null = 404：GitHub 该端点只指向最新正式版，仓库仅剩预发布时
-  /// 同样 404。网络失败/重定向异常抛错，由调用方决定降级方式；不在此处
-  /// 做正式版语法校验（防御场景见 [_fetchViaRedirect] 的注释）。
   Future<String?> _probeLatestReleaseTag() async {
     final request = http.Request(
       'GET',
@@ -475,17 +343,13 @@ class AppUpdateService {
     }
   }
 
-  /// 由 tag 组装 [AppVersionInfo]（L2/L3 共用），附件直链尽力从
-  /// expanded_assets 资产页补全。
   Future<AppVersionInfo> _assembleFromTag({
     required String tag,
     required String updateContent,
     String releasePageOverride = '',
   }) async {
-    // 用宽松解析取干净版本号：历史脏 tag（v1.1.5(33)）不能把括号带进
-    // versionName（会进下载文件名、也参与 semver 比较）。认不出时退回
-    // stripVersionTagPrefix（调用方已保证 tag 可解析）。
-    final versionName = parseStableVersionFromTag(tag) ?? stripVersionTagPrefix(tag);
+    final versionName =
+        parseStableVersionFromTag(tag) ?? stripVersionTagPrefix(tag);
     final releasePage = releasePageOverride.isNotEmpty
         ? releasePageOverride
         : '${AppConfig.githubRepoUrl}/releases/tag/$tag';
@@ -512,8 +376,6 @@ class AppUpdateService {
     );
   }
 
-  /// 把选版结果中影响本平台的条目（旧→新）拼成一段 changelog 正文：
-  /// 用户可能一次跨过多个无关版本，提示里要能看到期间与本平台相关的变更。
   String _joinReleaseNotes(RelevantUpdateSelection selection) {
     return selection.relevant
         .map(
@@ -523,7 +385,6 @@ class AppUpdateService {
         .join('\n\n');
   }
 
-  /// 请求 github.com 网页端点（浏览器 UA，非 API 域）。
   Future<String> _getText(
     Uri uri, {
     Duration timeout = const Duration(seconds: 10),
@@ -537,7 +398,6 @@ class AppUpdateService {
     return response.body;
   }
 
-  /// 抓取 expanded_assets 资产页解析附件直链；失败不影响版本判断（尽力而为）。
   Future<List<(String, String)>> _tryFetchExpandedAssets(String tag) async {
     try {
       final html = await _getText(
@@ -552,15 +412,6 @@ class AppUpdateService {
     }
   }
 
-  /// 开始更新：Android 走应用内下载 + 安装器，其它平台跳浏览器。
-  ///
-  /// Android 此前只 `launchUrl` 跳浏览器，用户还得在浏览器里再点一次
-  /// 下载、再从通知栏点安装包——「更新按钮没反应」的一大半来自这里
-  /// （浏览器没接住 externalApplication 时什么都不会发生）。原生侧
-  /// `downloadAndInstallApk`（MainActivity.enqueueApkDownload）早就实现好了：
-  /// DownloadManager 后台下载 → 完成广播 → 自动拉起系统安装器，并处理
-  /// 「未知来源安装」授权跳转。这里优先用它，通道不可用（桌面/测试）时
-  /// 才回退浏览器。
   Future<void> downloadAndInstall(AppVersionInfo version) async {
     if (!version.hasDownloadUrl) {
       throw StateError('更新包下载地址为空');
@@ -576,7 +427,6 @@ class AppUpdateService {
       if (started) {
         return;
       }
-      // 通道缺失（非官方包/引擎异常）时回退浏览器，不让更新入口变成死路。
     }
 
     final success = await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -585,18 +435,11 @@ class AppUpdateService {
     }
   }
 
-  /// 调原生 DownloadManager 下载 APK 并在完成后拉起安装器。
-  ///
-  /// 返回 true = 已交给系统下载队列；false = 通道不可用（调用方回退
-  /// 浏览器）。直链附件才走这里：拿到的若是 Release 页面地址（没选到
-  /// 匹配 ABI/渲染器的附件），交给浏览器更合适——下载回来一个 HTML 让
-  /// 安装器打开只会失败。
   Future<bool> _startNativeApkDownload(AppVersionInfo version, Uri uri) async {
     if (!uri.path.toLowerCase().endsWith('.apk')) {
       return false;
     }
-    // 文件名固定带版本号：DownloadManager 落到同一目录，不同版本不会
-    // 互相覆盖，用户也能从通知里看出是哪个版本。
+
     final fileName =
         'CoolQuackMusic-v${version.versionName.replaceAll(RegExp(r'[^0-9A-Za-z._-]'), '_')}.apk';
     try {
@@ -616,13 +459,6 @@ class AppUpdateService {
     }
   }
 
-  /// 应用内下载 Windows 安装包到系统"下载"目录，返回本地文件路径。
-  ///
-  /// 进度经 [onProgress]（累计已收 / 总字节）回调；[cancelToken] 取消后
-  /// 残留的部分文件会被清理。完成后依次校验：文件大小大于 0、
-  /// sha256 与 Release 的 sidecar（`<附件名>.sha256`，见类注释）一致。
-  /// sidecar 不存在（2026-09 之前的老 Release）时仅记录日志跳过校验，
-  /// 保持向后兼容；sidecar 存在但不一致/不可解析一律视为损坏，删包报错。
   Future<String> downloadWindowsSetup(
     AppVersionInfo version, {
     void Function(int received, int total)? onProgress,
@@ -636,9 +472,7 @@ class AppUpdateService {
 
     final downloadsDir =
         await getDownloadsDirectory() ?? await getTemporaryDirectory();
-    // versionName 可能来自 L2 的 Atom 标题回退/自由文本，清洗非法字符
-    // 并截长，避免 destPath 成为非法 Windows 路径（下载必失败且报错
-    // 是底层 FileSystemException 文案）。
+
     final safeVersion = version.versionName
         .replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1f]'), '_')
         .trim();
@@ -657,14 +491,11 @@ class AppUpdateService {
         onReceiveProgress: onProgress,
       );
     } catch (error) {
-      // 取消/中断时清掉写了一半的文件，避免下次误装损坏包。
       final file = File(destPath);
       if (await file.exists()) {
         try {
           await file.delete();
         } catch (deleteError) {
-          // 文件被占用（如杀软扫描）时删除失败：坏包残留下载目录，
-          // 用户可能手动误双击，必须留日志。
           debugPrint('[AppUpdate] 清理半成品安装包失败: $deleteError');
         }
       }
@@ -679,7 +510,6 @@ class AppUpdateService {
       throw StateError('安装包下载不完整');
     }
 
-    // 完整性校验：sha256 sidecar（缺失时跳过，见方法注释）。
     try {
       await _verifySha256Sidecar(uri, file);
     } on StateError {
@@ -696,12 +526,6 @@ class AppUpdateService {
     return destPath;
   }
 
-  /// 拉取 `<asset>.sha256` sidecar 并与本地文件比对。
-  ///
-  /// - sidecar 404/不存在：仅日志，视为通过（老 Release 兼容）；
-  /// - sidecar 内容无法解析出 64 位 hex：视为校验失败（损坏/被篡改的
-  ///   sidecar 本身就是异常信号）；
-  /// - hex 不一致：删包并抛错（截断、CDN 损坏或被替换）。
   Future<void> _verifySha256Sidecar(Uri assetUri, File file) async {
     final sidecarUrl = '${assetUri.toString()}.sha256';
     final http.Response response;
@@ -713,8 +537,6 @@ class AppUpdateService {
           )
           .timeout(const Duration(seconds: 15));
     } on Exception catch (error) {
-      // 拉取失败（网络抖动等）不拦截安装：本地文件已完整下载，
-      // 风险与老 Release 相同。宁可放过不可误杀。
       debugPrint('[AppUpdate] sha256 sidecar 拉取失败（跳过校验）: $error');
       return;
     }
@@ -726,7 +548,6 @@ class AppUpdateService {
       throw StateError('校验文件下载失败（${response.statusCode}）');
     }
 
-    // sha256sum 输出格式：`<hex>  <filename>`（二进制模式带 `*` 前缀）。
     final hexMatch = RegExp(
       r'^([0-9a-fA-F]{64})',
       multiLine: true,
@@ -749,16 +570,6 @@ class AppUpdateService {
     debugPrint('[AppUpdate] sha256 校验通过: $actual');
   }
 
-  /// 拉起安装向导（Windows 安装版"退出并安装"第一步）。
-  ///
-  /// detached 启动使向导独立于本进程存活；本应用进程的退出由调用方
-  /// 走 [DesktopWindow.quitGracefully]（落盘几何 + 刷写播放队列等退出前
-  /// 钩子后硬终止）——此前这里直接 exit(0)，既绕过退出前刷写（更新后
-  /// 播放队列回退一首、窗口几何不保存），也会在 IME/UIA 环境下因 DLL
-  /// 静态析构触发 flutter_windows.dll 的 use-after-free 崩溃（见
-  /// DesktopWindow.quitGracefully 注释的实测记录）。硬终止同样释放
-  /// 音频设备、悬浮歌词窗与下载句柄，不存在文件占用问题（Inno 侧
-  /// CloseApplications=yes 再兜底其他残留副本）。
   Future<void> launchWindowsInstaller(String setupPath) async {
     final file = File(setupPath);
     if (!await file.exists()) {
@@ -768,8 +579,6 @@ class AppUpdateService {
   }
 }
 
-/// 是否属于 DNS 解析失败（域名不可达）：三个容灾通道都打同一组 GitHub
-/// 域名，命中后应立即结束而不是逐层等超时。
 bool isDnsFailureError(String rawError) {
   final lower = rawError.toLowerCase();
   return lower.contains('failed host lookup') ||
@@ -778,17 +587,14 @@ bool isDnsFailureError(String rawError) {
       lower.contains('nodename nor servname');
 }
 
-/// 把更新检查的底层异常归类成一句用户看得懂的提示。
-///
-/// 设备侧常见情况：DNS 解析失败（`Failed host lookup: 'api.github.com'`）、
-/// 连接被重置、超时。这些都不该把原始 SocketException / URL 直接展示给
-/// 用户——只提示网络不可达或超时即可。
 String friendlyUpdateError(String rawError) {
   final lower = rawError.toLowerCase();
   if (lower.contains('限流') || lower.contains('403') || lower.contains('429')) {
     return '检查频繁触发 GitHub 限流，请稍后再试';
   }
-  if (lower.contains('timeout') || lower.contains('timed out') || lower.contains('超时')) {
+  if (lower.contains('timeout') ||
+      lower.contains('timed out') ||
+      lower.contains('超时')) {
     return '检查更新超时，请稍后重试';
   }
   if (lower.contains('failed host lookup') ||
@@ -807,28 +613,16 @@ String friendlyUpdateError(String rawError) {
   return '检查更新失败，请稍后重试';
 }
 
-/// 一个 Release 的选版摘要（tag、版本名、可读正文）。
 @visibleForTesting
 class ReleaseEntrySummary {
   final String tag;
   final String body;
   const ReleaseEntrySummary({required this.tag, required this.body});
 
-  /// 版本名 = tag 里的纯数字版本段（`v1.1.5(33)` → `1.1.5`），与
-  /// AppVersionInfo 的口径一致。认不出时退回原始 tag，交由 semver 比较
-  /// 走 0.0.0 兜底（不会误判为更新）。
   String get versionName =>
       parseStableVersionFromTag(tag) ?? stripVersionTagPrefix(tag);
 }
 
-/// 从 Releases 列表 API 响应筛出**正式版**条目（原始 JSON 供组装附件
-/// 信息，摘要供选版）。
-///
-/// 跳过四类条目：非 map、tag 为空、tag 语法非正式（[isStableVersionTag]）、
-/// GitHub 的 prerelease/draft 标志位。标志位是权威信号——预发布完全可以
-/// 打纯正式格式的 tag（v3.0.22 实例），语法层拦不住；反过来带 `-beta`
-/// 后缀的 tag 必然也标了 prerelease，两道过滤是冗余防御关系。
-/// `prerelease`/`draft` 字段缺失（异常数据）时不拦，交给语法层兜底。
 @visibleForTesting
 List<(Map<String, dynamic>, ReleaseEntrySummary)> stableReleasesFromApi(
   List<dynamic> decoded,
@@ -848,12 +642,6 @@ List<(Map<String, dynamic>, ReleaseEntrySummary)> stableReleasesFromApi(
   return pairs;
 }
 
-/// 丢弃 semver 高于天花板（最新正式版版本号）的条目。
-///
-/// Atom feed 与列表 API 不同，不带 prerelease 标志；但 GitHub 保证
-/// `/releases/latest` 只指向最新正式版——高于它的条目必为预发布
-/// （draft 不进 feed）。tag 语法过滤（[isStableVersionTag]）管的是
-/// `-beta` 后缀，这里管的是纯正式格式 tag 的预发布（v3.0.22 实例）。
 @visibleForTesting
 List<ReleaseEntrySummary> dropPrereleasesAboveCeiling(
   List<ReleaseEntrySummary> entries,
@@ -864,16 +652,12 @@ List<ReleaseEntrySummary> dropPrereleasesAboveCeiling(
       .toList();
 }
 
-/// 平台相关性选版结果。
 @visibleForTesting
 class RelevantUpdateSelection {
-  /// 应提示与下载的条目（最新版，一步到位）。
   final ReleaseEntrySummary newest;
 
-  /// 影响本平台且 >当前 的条目（旧→新，拼 changelog）。
   final List<ReleaseEntrySummary> relevant;
 
-  /// true=翻页窗口内未见"≤当前"边界，无法确定无关，保守提示最新版。
   final bool conservativeFallback;
 
   const RelevantUpdateSelection({
@@ -883,35 +667,23 @@ class RelevantUpdateSelection {
   });
 }
 
-/// 选版：给定最近若干 Release（任意顺序）+ 当前版本 + 平台影响判定。
-///
-/// - 全部条目 ≤ 当前 → null（无任何新版本）；
-/// - 存在 >当前 且影响本平台的条目 → 返回（newest=全部条目中最新的那个，
-///   relevant=影响本平台且>当前的条目按版本升序）；
-/// - >当前 的条目均不影响本平台：
-///   - 页内可见"≤当前"条目（边界）→ null（确定与本平台无关）；
-///   - 页内全部 >当前（边界在更早的翻页外）→ 保守返回（newest 提示，
-///     relevant=[newest]）——连续 30 个（API）/10 个（Atom）无关版本才触发，
-///     宁可多提示不漏提示。
 @visibleForTesting
 RelevantUpdateSelection? selectRelevantUpdate(
   List<ReleaseEntrySummary> entries, {
   required String currentVersion,
   required bool Function(String body) platformAffected,
 }) {
-  // 空列表（调用方已提前判空）视为无任何新版本，保持纯函数自洽。
   if (entries.isEmpty) {
     return null;
   }
-  // newest 用 semver 取全部条目最大者（不依赖列表顺序，乱序输入也正确）。
+
   var newest = entries.first;
   for (final entry in entries) {
     if (compareSemver(entry.versionName, newest.versionName) > 0) {
       newest = entry;
     }
   }
-  // 边界判定：页内存在 ≤当前 的条目，说明翻页窗口覆盖了"当前版本之前"，
-  // 页内无关的新版本即可断定与本平台无关。
+
   final sawCurrentOrOlder = entries.any(
     (entry) => compareSemver(entry.versionName, currentVersion) <= 0,
   );
@@ -935,8 +707,7 @@ RelevantUpdateSelection? selectRelevantUpdate(
   if (sawCurrentOrOlder) {
     return null;
   }
-  // 页内全部 >当前 且均与本平台无关：边界可能在更早的翻页外（历史上有过
-  // 30+ 个连续无关版本），无法排除"更早处有影响本平台的未装版本"，保守提示。
+
   return RelevantUpdateSelection(
     newest: newest,
     relevant: [newest],
@@ -944,10 +715,6 @@ RelevantUpdateSelection? selectRelevantUpdate(
   );
 }
 
-/// 解析 Atom 订阅源全部条目（feed 顺序即最新在前，约 10 条），返回
-/// `(tag, release 页链接, 转义状态的正文 HTML)` 列表。逐条跳过非正式版
-/// tag（保持 isStableVersionTag 语义与 title 回退逻辑，只是不再只取
-/// 第一个而是收集全部）。空 feed 返回空列表。
 @visibleForTesting
 List<(String, String, String)> parseEntriesFromAtom(String feedXml) {
   final entries = <(String, String, String)>[];
@@ -977,8 +744,7 @@ List<(String, String, String)> parseEntriesFromAtom(String feedXml) {
         continue;
       }
       final title = (titleMatch.group(1)?.trim() ?? '');
-      // 标题回退仅在它本身就是版本 tag 时采用，杜绝把发版者自由填写的
-      // Release 标题当版本号（非法字符进文件名/版本比较）。
+
       if (parseStableVersionFromTag(title) == null) {
         continue;
       }
@@ -997,8 +763,6 @@ List<(String, String, String)> parseEntriesFromAtom(String feedXml) {
   }
 }
 
-/// 反转义常见 HTML 实体（`&amp;` `&lt;` `&gt;` `&quot;` `&#39;` `&nbsp;`
-/// 及十/十六进制数字实体）；未知实体原样保留。
 @visibleForTesting
 String unescapeHtml(String input) {
   return input.replaceAllMapped(
@@ -1029,19 +793,15 @@ String unescapeHtml(String input) {
           return String.fromCharCode(code);
         }
       }
-      // 未知实体原样保留。
+
       return match.group(0)!;
     },
   );
 }
 
-/// 把 Atom `<content>` 中转义后的 Release 正文 HTML 转为可读的伪 Markdown：
-/// h2/h3/h4 映射为 `##` 标题、li 映射为 `- `、code 映射为反引号、
-/// strong/b 映射为 `**`，其余标签剥离并按块级元素换行。
 @visibleForTesting
 String htmlReleaseBodyToMarkdown(String html) {
   String replacementFor(String name, bool isClose) {
-    // 开标签专属映射（标题/列表只看开标签，配对闭标签输出空串）。
     if (!isClose) {
       switch (name) {
         case 'h2':
@@ -1054,7 +814,7 @@ String htmlReleaseBodyToMarkdown(String html) {
           return '\n- ';
       }
     }
-    // 开闭标签同形的映射。
+
     return switch (name) {
       'strong' || 'b' => '**',
       'code' => '`',
@@ -1092,16 +852,12 @@ String htmlReleaseBodyToMarkdown(String html) {
   }
 
   var text = out.toString();
-  // GitHub 会把 <li> 内容包进 <p>，标签转换后 "- " 标记与内容被换行拆开，
-  // 先把悬空标记行与其后内容（含多个空行）合并，再压缩连续空行。
+
   text = text.replaceAll(RegExp(r'\n[ \t]*-[ \t]*\n+'), '\n- ');
   text = text.replaceAll(RegExp(r'\n{3,}'), '\n\n');
   return text.trim();
 }
 
-/// 解析 expanded_assets 资产页 HTML，提取附件 `(文件名, 直链)` 列表：
-/// 取 `href="/<owner>/<repo>/releases/download/<tag>/<文件名>"` 形式的链接，
-/// 忽略源码包（/archive/）与重复项。
 @visibleForTesting
 List<(String, String)> parseExpandedAssetLinks(String html) {
   final assets = <(String, String)>[];
@@ -1128,7 +884,6 @@ List<(String, String)> parseExpandedAssetLinks(String html) {
   return assets;
 }
 
-/// 从 /releases/latest 的 302 Location（`…/releases/tag/vX.Y.Z…`）提取 tag。
 @visibleForTesting
 String? extractTagFromLocation(String location) {
   final marker = '/releases/tag/';

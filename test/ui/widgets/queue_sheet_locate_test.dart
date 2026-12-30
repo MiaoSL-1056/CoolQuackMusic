@@ -1,4 +1,3 @@
-// test/ui/widgets/queue_sheet_locate_test.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/controllers/player_controller.dart';
@@ -27,14 +26,17 @@ class _FakePlayerController extends ChangeNotifier implements PlayerController {
 }
 
 Song _song(int n, {String? hash}) => Song(
-      id: '$n',
-      title: '测试歌曲$n',
-      artist: '测试歌手',
-      hash: hash ?? 'hash-$n',
-      duration: const Duration(minutes: 3, seconds: 45),
-    );
+  id: '$n',
+  title: '测试歌曲$n',
+  artist: '测试歌手',
+  hash: hash ?? 'hash-$n',
+  duration: const Duration(minutes: 3, seconds: 45),
+);
 
-Future<void> _openSheet(WidgetTester tester, _FakePlayerController player) async {
+Future<void> _openSheet(
+  WidgetTester tester,
+  _FakePlayerController player,
+) async {
   await tester.pumpWidget(
     MaterialApp(
       home: Scaffold(
@@ -54,7 +56,6 @@ Future<void> _openSheet(WidgetTester tester, _FakePlayerController player) async
   await tester.pumpAndSettle();
 }
 
-/// 队列面板 ListView 的滚动位置（弹层内唯一 ListView，controller 由定位器持有）。
 ScrollPosition _sheetPosition(WidgetTester tester) {
   final listView = tester.widget<ListView>(find.byType(ListView));
   return listView.controller!.position;
@@ -70,9 +71,11 @@ void main() {
     await _openSheet(tester, player);
 
     final position = _sheetPosition(tester);
-    // 居中目标：行顶 19*58 + 28 - 视口一半（允许半行内的布局误差）。
-    final expected =
-        (19 * 58 + 28 - position.viewportDimension / 2).clamp(0.0, position.maxScrollExtent);
+
+    final expected = (19 * 58 + 28 - position.viewportDimension / 2).clamp(
+      0.0,
+      position.maxScrollExtent,
+    );
     expect(position.pixels, moreOrLessEquals(expected, epsilon: 29));
   });
 
@@ -80,7 +83,7 @@ void main() {
     final songs = [_song(1), _song(2)];
     final player = _FakePlayerController()
       ..queue = songs
-      ..currentSong = _song(99) // 不在队列
+      ..currentSong = _song(99)
       ..isPlaying = true;
     await _openSheet(tester, player);
 
@@ -92,7 +95,6 @@ void main() {
     );
     expect(button.onPressed, isNull);
 
-    // 当前歌在队列时按钮可用。
     player.currentSong = songs[0];
     player.notifyListeners();
     await tester.pump();
@@ -113,7 +115,6 @@ void main() {
       ..isPlaying = true;
     await _openSheet(tester, player);
 
-    // 滚到顶（远离当前行）。
     _sheetPosition(tester).jumpTo(0);
     await tester.pump();
 
@@ -121,14 +122,14 @@ void main() {
     await tester.pumpAndSettle();
 
     final position = _sheetPosition(tester);
-    final expected =
-        (19 * 58 + 28 - position.viewportDimension / 2).clamp(0.0, position.maxScrollExtent);
+    final expected = (19 * 58 + 28 - position.viewportDimension / 2).clamp(
+      0.0,
+      position.maxScrollExtent,
+    );
     expect(position.pixels, moreOrLessEquals(expected, epsilon: 29));
   });
 
   testWidgets('重复添加同一首歌：定位不崩溃且按钮可回到首个匹配行', (tester) async {
-    // 31 首长队列，重复对放中部（index 12/13）——首个匹配行不在顶部，
-    // 定位后 offset 非零且接近居中（旧用例重复对在顶部，断言恒真）。
     final dup = _song(7, hash: 'hash-dup');
     final songs = [
       for (var i = 0; i < 12; i++) _song(i + 1),
@@ -140,17 +141,19 @@ void main() {
       ..queue = songs
       ..currentSong = dup
       ..isPlaying = true;
-    await _openSheet(tester, player); // 若 GlobalKey 重复挂载会在此抛异常
+    await _openSheet(tester, player);
 
     expect(find.text('测试歌曲7'), findsNWidgets(2));
-    // 两行都高亮（既有行为），key 只挂首个匹配行（index 12）。
+
     await tester.tap(find.byTooltip('定位到正在播放'));
     await tester.pumpAndSettle();
 
     final position = _sheetPosition(tester);
-    final expected =
-        (12 * 58 + 28 - position.viewportDimension / 2).clamp(0.0, position.maxScrollExtent);
-    expect(position.pixels, greaterThan(0)); // 非恒真：中部行定位后必非零
+    final expected = (12 * 58 + 28 - position.viewportDimension / 2).clamp(
+      0.0,
+      position.maxScrollExtent,
+    );
+    expect(position.pixels, greaterThan(0));
     expect(position.pixels, moreOrLessEquals(expected, epsilon: 29));
   });
 
@@ -166,8 +169,7 @@ void main() {
     expect(find.text('3 首'), findsOneWidget);
     expect(find.text('测试歌曲2'), findsOneWidget);
     expect(find.byIcon(Icons.equalizer_rounded), findsOneWidget);
-    // 播放队列弹层最高 45% 屏高：3 行列表刚好多出十几 dp 滚动量，
-    // 定位后只需保证当前行完整可见（旧版弹层更高时不发生滚动）。
+
     final rowRect = tester.getRect(find.text('测试歌曲2'));
     final listRect = tester.getRect(find.byType(ListView));
     expect(rowRect.top, greaterThanOrEqualTo(listRect.top - 1));

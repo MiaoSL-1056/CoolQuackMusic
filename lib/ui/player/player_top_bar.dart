@@ -2,16 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import 'ab_loop_sheet.dart';
-import 'download_sheet.dart';
-
 import '../../controllers/auth_controller.dart';
 import '../../controllers/player_controller.dart';
 import '../../controllers/player_logic.dart';
 import '../../models/music_models.dart';
 import '../form_factor.dart';
 import '../pages/desktop_lyrics_settings_page.dart';
-import '../widgets/audio_effects_sheet.dart';
 import '../widgets/desktop_anchored_menu.dart';
 import '../widgets/playback_speed_sheet.dart';
 import '../widgets/sleep_timer_sheet.dart';
@@ -145,8 +141,7 @@ class TopBar extends StatelessWidget {
                   icon: const Icon(Icons.keyboard_arrow_down_rounded),
                 ),
                 const SizedBox(width: 4),
-                // 标题栏不再显示歌名/歌手（正文里已有大标题），
-                // 仅保留返回与操作按钮（白色）。
+
                 const Spacer(),
                 IconButton(
                   tooltip: liked ? '取消喜欢' : '喜欢',
@@ -174,10 +169,10 @@ class TopBar extends StatelessWidget {
                     color: Colors.white,
                     onPressed: () => _showMoreSheet(moreButtonContext),
                     icon: const CqIcon(
-                  CqIconKind.more,
-                  icon: Icons.more_horiz_rounded,
-                  color: Colors.white,
-                ),
+                      CqIconKind.more,
+                      icon: Icons.more_horiz_rounded,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ],
@@ -216,24 +211,11 @@ void showPlayerMoreSheet({
   required Song song,
   Offset? anchor,
 }) {
-  // 菜单点击后要等弹层退场（约 120ms）才执行回调，那时的 context 可能已
-  // 失活；提前取根 Overlay 的 context，后续弹层（如选择下载音质）用它。
-  final rootContext =
-      Navigator.of(context, rootNavigator: true).overlay?.context ?? context;
-  // 轻量测试 fake 可能未实现新成员（noSuchMethod）：读取失败按未激活处理，
-  // 不让菜单整体崩溃。
-  bool abLoopActive = false;
-  try {
-    abLoopActive = player.isAbLoopActive;
-  } catch (_) {}
   showSongActionSheet(
     context: context,
     song: song,
     anchor: anchor,
     actions: [
-      // 宫格固定 4 位（按顺序取前 4 个 isGrid）：添加到歌单常驻第一位，
-      // 后面跟倍速/音质/歌曲信息；其余一律平铺，不标 isGrid。
-      // 高潮/音效不在顶部占位：高潮低频、音效播放页就能调。
       if (song.source == SongSource.kugou)
         SongSheetAction(
           icon: Icons.playlist_add_rounded,
@@ -267,7 +249,7 @@ void showPlayerMoreSheet({
           song: song,
         ),
       ),
-      // List actions
+
       SongSheetAction(
         icon: Icons.auto_awesome_rounded,
         title: '高潮',
@@ -276,54 +258,21 @@ void showPlayerMoreSheet({
           if (!ok) Toast.error('暂无高潮片段');
         },
       ),
-      if (player.isAudioEffectsSupported)
-        SongSheetAction(
-          icon: Icons.graphic_eq_rounded,
-          title: '音效',
-          onTap: () => showAudioEffectsSheet(context: context, player: player),
-        ),
-      // 下载：底部上滑弹层选音质（B 站在其播放器内有独立的全部选项弹层）。
-      SongSheetAction(
-        icon: Icons.download_rounded,
-        title: '下载',
-        subtitle: '选择下载音质',
-        onTap: () => showPlaybackDownloadSheet(
-          context: rootContext,
-          song: song,
-          player: player,
-        ),
-      ),
-      // A-B 复读：打两个时间点循环播放片段（学歌/循环副歌/语言学习）。
-      SongSheetAction(
-        icon: Icons.loop_rounded,
-        title: 'A-B 复读',
-        subtitle: abLoopActive ? '复读中' : '循环片段',
-        active: abLoopActive,
-        onTap: () => showAbLoopSheet(context: rootContext, player: player),
-      ),
-      // 定时是低频操作：下沉到平铺列表，不占宫格位。
+
       SongSheetAction(
         icon: Icons.bedtime_rounded,
         title: '定时',
         onTap: () => showSleepTimerSheet(context: context, player: player),
       ),
-      // 歌词进度：第三方曲库的歌词偶有整体偏差，属"低频修正"操作，
-      // 放详情弹层的平铺列表里。
-      // 图标用秒表（时间校准的具象 pictogram，替代原来抽象的循环箭头）；
-      // 副标题用短读数（`0 秒` / `+0.5 秒`，与倍速「1x」、音质「320K」
-      // 同一量级）；调过的歌点亮入口（active）。
+
       SongSheetAction(
         icon: Icons.timer_rounded,
         title: '歌词进度',
         subtitle: PlayerLyricOffsetLogic.formatSigned(player.lyricOffset),
         active: player.hasLyricOffset,
         onTap: () {
-          // 注意：不要在这里 pop —— 详情弹层的关闭由 _GridItem /
-          // _SongActionTile / 桌面级联菜单统一负责，这里再 pop 会把
-          // 底下的播放页也一起退出（移动端开歌词进度就闪退即此因）。
           if (!context.mounted) return;
           if (isDesktopFormFactor) {
-            // PC：在同一个锚点弹出锚定面板，与封面 `调` 按钮/歌词右键一致。
             unawaited(
               showLyricOffsetMenu(
                 context,
@@ -346,7 +295,6 @@ void showPlayerMoreSheet({
               : Icons.lyrics_outlined,
           title: '桌面歌词',
           onTap: () async {
-            // 同上：菜单壳已负责关闭，这里不再手动 pop，避免连带退出播放页。
             await player.setDesktopLyricsEnabled(!player.desktopLyricsEnabled);
           },
         ),

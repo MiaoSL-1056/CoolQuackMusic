@@ -12,7 +12,7 @@ import 'toast.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
 import '../cool/cool_sheet.dart';
-/// 弹出「歌单分享链接导入」面板。
+
 Future<void> showImportPlaylistSheet({
   required BuildContext context,
   required MusicApi api,
@@ -37,7 +37,6 @@ class ImportPlaylistSheet extends StatefulWidget {
   State<ImportPlaylistSheet> createState() => _ImportPlaylistSheetState();
 }
 
-/// 导入流程：输入 → 解析中 → 已解析（选目标歌单）→ 导入中（可停止）→ 完成。
 enum _ImportStep { input, parsing, parsed, importing, complete }
 
 class _ImportPlaylistSheetState extends State<ImportPlaylistSheet> {
@@ -52,7 +51,6 @@ class _ImportPlaylistSheetState extends State<ImportPlaylistSheet> {
   bool _cancelRequested = false;
   PlaylistImportProgress _progress = const PlaylistImportProgress();
 
-  /// 可导入的目标歌单（仅用户自建歌单）。
   List<PlaylistSummary> get _targetPlaylists => widget.auth.playlists
       .where((p) => p.isCreatedPlaylist && p.listId?.isNotEmpty == true)
       .toList();
@@ -98,7 +96,7 @@ class _ImportPlaylistSheetState extends State<ImportPlaylistSheet> {
       });
     } catch (e) {
       if (!mounted) return;
-      // 保留输入内容，用户改完链接可直接重试。
+
       setState(() {
         _step = _ImportStep.input;
         _error = '解析失败：${_errorText(e)}';
@@ -129,8 +127,6 @@ class _ImportPlaylistSheetState extends State<ImportPlaylistSheet> {
     PlaylistSummary? target;
     try {
       if (creatingNew) {
-        // 创建前先记下已有 listId，创建成功后按歌单名（找不到则取新增项）
-        // 定位刚建好的歌单。
         final previousIds = _targetPlaylists
             .map((playlist) => playlist.listId)
             .whereType<String>()
@@ -150,8 +146,7 @@ class _ImportPlaylistSheetState extends State<ImportPlaylistSheet> {
           throw StateError('未找到目标歌单，请刷新后重新选择');
         }
       }
-      // 目标歌单已有歌曲 hash（大小写不敏感），导入时跳过；「重新导入」也依赖
-      // 它保证不会重复添加已成功的部分。
+
       final existing = await widget.api
           .playlistSongs(target.id, fetchAll: true)
           .timeout(const Duration(seconds: 30));
@@ -172,7 +167,6 @@ class _ImportPlaylistSheetState extends State<ImportPlaylistSheet> {
             .refreshProfile(silent: true)
             .timeout(const Duration(seconds: 15));
       } catch (e) {
-        // 歌曲已经写入：刷新歌单列表失败不能把成功的导入展示成失败。
         debugPrint('导入完成后刷新歌单失败: $e');
       }
       if (!mounted) return;
@@ -182,7 +176,7 @@ class _ImportPlaylistSheetState extends State<ImportPlaylistSheet> {
       });
     } catch (e) {
       if (!mounted) return;
-      // 已成功写入的部分不清空：大歌单中途异常/刷新失败时保留进度与统计。
+
       final hasPartial = _progress.added > 0 || _progress.processed > 0;
       final message = '导入出错：${_errorText(e)}';
       setState(() {
@@ -203,7 +197,6 @@ class _ImportPlaylistSheetState extends State<ImportPlaylistSheet> {
     return target.listId?.isNotEmpty == true ? target : null;
   }
 
-  /// 后端异常统一转成简短中文：`ApiException` 取 message，其余去掉异常类前缀。
   String _errorText(Object error) {
     if (error is ApiException) return error.message;
     return error.toString().replaceFirst(
@@ -236,7 +229,6 @@ class _ImportPlaylistSheetState extends State<ImportPlaylistSheet> {
     final colors = Theme.of(context).colorScheme;
     final result = _result;
     return PopScope(
-      // 导入中禁止返回，避免写操作在后台继续但界面已经关闭。
       canPop: !_busy,
       child: SafeArea(
         child: SingleChildScrollView(
@@ -259,9 +251,9 @@ class _ImportPlaylistSheetState extends State<ImportPlaylistSheet> {
               const SizedBox(height: 4),
               Text(
                 '支持 QQ 音乐 / 网易云歌单分享链接或分享文本',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
               ),
               const SizedBox(height: 16),
               if (_step == _ImportStep.input || _step == _ImportStep.parsing)
@@ -292,10 +284,7 @@ class _ImportPlaylistSheetState extends State<ImportPlaylistSheet> {
       ),
       if (_error case final message?) ...[
         const SizedBox(height: 10),
-        Text(
-          message,
-          style: TextStyle(color: colors.error, fontSize: 13),
-        ),
+        Text(message, style: TextStyle(color: colors.error, fontSize: 13)),
       ],
       const SizedBox(height: 16),
       FilledButton.icon(
@@ -318,7 +307,6 @@ class _ImportPlaylistSheetState extends State<ImportPlaylistSheet> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // 歌单信息卡：平台 / 歌单名 / 曲目数。
         Container(
           padding: const EdgeInsets.all(14),
           decoration: CqSquircleDecoration(
@@ -352,9 +340,9 @@ class _ImportPlaylistSheetState extends State<ImportPlaylistSheet> {
                       const SizedBox(height: 2),
                       Text(
                         '原歌单共 $total 首，其中部分歌曲不可读取',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: colors.error,
-                        ),
+                        style: Theme.of(
+                          context,
+                        ).textTheme.bodySmall?.copyWith(color: colors.error),
                       ),
                     ],
                   ],
@@ -367,9 +355,9 @@ class _ImportPlaylistSheetState extends State<ImportPlaylistSheet> {
           const SizedBox(height: 14),
           Text(
             '按歌名、歌手和时长匹配酷狗曲库，跳过目标歌单已有歌曲',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: colors.onSurfaceVariant,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
           ),
           const SizedBox(height: 16),
           Text(
@@ -403,9 +391,9 @@ class _ImportPlaylistSheetState extends State<ImportPlaylistSheet> {
             const SizedBox(height: 6),
             Text(
               '暂无自建歌单，将导入到新建歌单',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
             ),
           ],
           if (_selectedListId == _newPlaylist) ...[
@@ -429,10 +417,7 @@ class _ImportPlaylistSheetState extends State<ImportPlaylistSheet> {
           ],
           if (_error case final message?) ...[
             const SizedBox(height: 10),
-            Text(
-              message,
-              style: TextStyle(color: colors.error, fontSize: 13),
-            ),
+            Text(message, style: TextStyle(color: colors.error, fontSize: 13)),
           ],
           const SizedBox(height: 18),
           FilledButton.icon(
@@ -440,10 +425,7 @@ class _ImportPlaylistSheetState extends State<ImportPlaylistSheet> {
             icon: const Icon(Icons.download_rounded),
             label: const Text('开始导入'),
           ),
-          TextButton(
-            onPressed: _backToInput,
-            child: const Text('更换分享链接'),
-          ),
+          TextButton(onPressed: _backToInput, child: const Text('更换分享链接')),
         ],
         if (_step == _ImportStep.importing ||
             _step == _ImportStep.complete) ...[
@@ -460,41 +442,39 @@ class _ImportPlaylistSheetState extends State<ImportPlaylistSheet> {
             Text(
               '正在匹配并添加歌曲 ${_progress.processed}/${tracks.length}'
               '（新增 ${_progress.added} 首）…',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
             ),
             TextButton(
               onPressed: _cancelRequested
                   ? null
                   : () => setState(() => _cancelRequested = true),
-              child: Text(
-                _cancelRequested ? '当前请求结束后停止…' : '停止导入',
-              ),
+              child: Text(_cancelRequested ? '当前请求结束后停止…' : '停止导入'),
             ),
           ],
           if (_step == _ImportStep.complete) ...[
             Text(
               _cancelRequested ? '已停止导入' : '导入完成',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 4),
             Text(
               '已处理 ${_progress.processed}/${tracks.length} 首',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
             ),
             const SizedBox(height: 4),
             Text(
               '新增 ${_progress.added}  已存在 ${_progress.duplicates}  '
               '未匹配 ${_progress.unmatched.length}  '
               '失败 ${_progress.failed.length}',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
             ),
             if (_error case final message?) ...[
               const SizedBox(height: 8),
@@ -526,10 +506,7 @@ class _ImportPlaylistSheetState extends State<ImportPlaylistSheet> {
             ],
             const SizedBox(height: 16),
             if (_progress.failed.isNotEmpty || _cancelRequested)
-              TextButton(
-                onPressed: _import,
-                child: const Text('重新导入（跳过已有歌曲）'),
-              ),
+              TextButton(onPressed: _import, child: const Text('重新导入（跳过已有歌曲）')),
             FilledButton(
               onPressed: () => Navigator.of(context).pop(),
               child: const Text('完成'),
@@ -567,10 +544,10 @@ class _ImportPlaylistSheetState extends State<ImportPlaylistSheet> {
             style: Theme.of(context).textTheme.bodySmall,
           ),
           if (actions.isNotEmpty)
-            Align(alignment: Alignment.centerRight, child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: actions,
-            )),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Row(mainAxisSize: MainAxisSize.min, children: actions),
+            ),
         ],
       ),
     );

@@ -12,8 +12,6 @@ import 'package:shiyin_music/ui/form_factor.dart';
 import 'package:shiyin_music/ui/pages/local_songs_page.dart';
 import 'package:shiyin_music/ui/widgets/toast.dart';
 
-/// 只覆写本地歌曲行会碰到的成员；其余走 noSuchMethod。
-/// 不构造真实 PlayerController（会拉起 audio_service / Rust / 网络请求）。
 class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
   Song? currentSong;
@@ -24,10 +22,8 @@ class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
   DownloadController? downloadController;
 
-  /// 「下一首播放」实际排进队列的歌曲。
   final List<Song> addedToQueue = [];
 
-  /// 点行播放实际收到的 (歌曲, 队列)。
   final List<(Song, List<Song>?)> played = [];
 
   @override
@@ -36,8 +32,6 @@ class _FakePlayerController extends ChangeNotifier implements PlayerController {
     return true;
   }
 
-  /// playSong 的具名参数较多且随播放流程演进，这里不写死签名：
-  /// 统一经 noSuchMethod 截获，只取歌曲与 queue。
   @override
   dynamic noSuchMethod(Invocation invocation) {
     if (invocation.memberName == #playSong) {
@@ -56,7 +50,6 @@ class _FakeAuth extends ChangeNotifier implements AuthController {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// 本地歌曲：hash 即文件路径，不是在线曲库条目。
 const _song = Song(
   id: r'/storage/emulated/0/Music/晴天.flac',
   title: '晴天',
@@ -89,7 +82,6 @@ void main() {
     );
   }
 
-  /// 菜单项在弹窗关闭后延迟 120ms 才执行动作（见 _SongActionTile）。
   Future<void> settleAction(WidgetTester tester) async {
     await tester.pumpAndSettle();
     await tester.pump(const Duration(milliseconds: 200));
@@ -106,7 +98,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('下一首播放'), findsOneWidget);
-      // 本地文件加不进云端歌单、也没有歌手页可跳：菜单不给这些入口。
+
       expect(find.text('添加到歌单'), findsNothing);
       expect(find.text('查看歌手'), findsNothing);
     });
@@ -124,7 +116,6 @@ void main() {
       expect(player.addedToQueue, [_song]);
       expect(find.text('已设为下一首播放'), findsOneWidget);
 
-      // 等全局 Toast 的 4s 消失计时器走完，否则测试结束时留有 pending timer。
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
     });

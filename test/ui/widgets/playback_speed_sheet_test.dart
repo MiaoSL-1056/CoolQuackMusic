@@ -3,8 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/ui/widgets/playback_speed_sheet.dart';
 
 void main() {
-  // 与 PlaybackSpeedScale 内部 SliderTheme 一致：
-  // overlayRadius 18 / thumbRadius 10 → 轨道两端各内缩 max(18, 20/2) = 18。
   const trackInset = 18.0;
 
   Future<void> pumpScale(
@@ -37,9 +35,13 @@ void main() {
     final trackWidth = sliderRect.width - 2 * trackInset;
 
     for (final step in kPlaybackSpeedSteps) {
-      final t = (step - kMinPlaybackSpeed) / (kMaxPlaybackSpeed - kMinPlaybackSpeed);
-      final expectedThumbCenterX = sliderRect.left + trackInset + t * trackWidth;
-      final labelCenter = tester.getCenter(find.text(formatPlaybackSpeed(step)));
+      final t =
+          (step - kMinPlaybackSpeed) / (kMaxPlaybackSpeed - kMinPlaybackSpeed);
+      final expectedThumbCenterX =
+          sliderRect.left + trackInset + t * trackWidth;
+      final labelCenter = tester.getCenter(
+        find.text(formatPlaybackSpeed(step)),
+      );
       expect(
         labelCenter.dx,
         moreOrLessEquals(expectedThumbCenterX, epsilon: 1.5),
@@ -64,7 +66,7 @@ void main() {
     await pumpScale(tester, value: 1.0, onChanged: selected.add);
 
     final sliderRect = tester.getRect(find.byType(Slider));
-    // 拖到轨道约 44% 处（介于 1.5x@40% 与 2x@60% 之间，靠 1.5x 更近）。
+
     final target = Offset(
       sliderRect.left + trackInset + 0.44 * (sliderRect.width - 2 * trackInset),
       sliderRect.center.dy,

@@ -5,11 +5,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shiyin_music/services/download_service.dart';
 import 'package:shiyin_music/ui/pages/downloaded_songs_page.dart';
 
-/// PC 下载体验两件事的回归：
-/// 1. explorer /select 命令构造——路径含空格时直接 Process.run 会被
-///    Dart argv 重组包引号（`"/select,D:\a b.mp3"`），explorer 解析不了
-///    就退回打开默认位置（文档文件夹）；必须经 PowerShell 原样传递。
-/// 2. 自定义下载目录（设置-桌面-下载位置）的持久化与 downloadDir 优先级。
 void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
@@ -22,7 +17,7 @@ void main() {
           'D:\\SyncUp\\Downloads\\shiyin_downloads\\周杰伦-晴天 (Live).mp3',
         ),
         'Start-Process explorer.exe -ArgumentList '
-            '\'/select,"D:\\SyncUp\\Downloads\\shiyin_downloads\\周杰伦-晴天 (Live).mp3"\'',
+        '\'/select,"D:\\SyncUp\\Downloads\\shiyin_downloads\\周杰伦-晴天 (Live).mp3"\'',
       );
     });
 
@@ -30,7 +25,7 @@ void main() {
       expect(
         buildExplorerSelectCommand("D:\\music\\Don't Stop.mp3"),
         "Start-Process explorer.exe -ArgumentList "
-            "'/select,\"D:\\music\\Don''t Stop.mp3\"'",
+        "'/select,\"D:\\music\\Don''t Stop.mp3\"'",
       );
     });
   });
@@ -44,7 +39,6 @@ void main() {
       await DownloadService.setCustomDownloadDir('D:\\MyMusic');
       expect(await DownloadService.customDownloadDirOverride(), 'D:\\MyMusic');
 
-      // 空白字符串与 null 同义（防止脏值让下载目录解析到空路径）。
       await DownloadService.setCustomDownloadDir('   ');
       expect(await DownloadService.customDownloadDirOverride(), isNull);
 
@@ -55,16 +49,21 @@ void main() {
 
     test('换目录时旧自定义目录记入历史，供对账找回旧文件', () async {
       await DownloadService.setCustomDownloadDir('D:\\MusicA');
-      expect(await DownloadService.customDownloadDirHistory(), isEmpty,
-          reason: '首次设置无被替换值，不记历史');
+      expect(
+        await DownloadService.customDownloadDirHistory(),
+        isEmpty,
+        reason: '首次设置无被替换值，不记历史',
+      );
       await DownloadService.setCustomDownloadDir('D:\\MusicB');
       expect(await DownloadService.customDownloadDirHistory(), ['D:\\MusicA']);
-      // 同值重设不重复记录；恢复默认时当前值同样入历史。
+
       await DownloadService.setCustomDownloadDir('D:\\MusicB');
       expect(await DownloadService.customDownloadDirHistory(), ['D:\\MusicA']);
       await DownloadService.setCustomDownloadDir(null);
-      expect(await DownloadService.customDownloadDirHistory(),
-          ['D:\\MusicB', 'D:\\MusicA']);
+      expect(await DownloadService.customDownloadDirHistory(), [
+        'D:\\MusicB',
+        'D:\\MusicA',
+      ]);
     });
 
     test('ensureWritableDir：可写目录通过，文件路径/非法路径抛错', () async {
@@ -79,7 +78,6 @@ void main() {
       );
       expect(dir.existsSync(), isTrue);
 
-      // 路径指向一个已存在的文件：当目录用必失败。
       final file = File('${tmp.path}${Platform.pathSeparator}afile');
       await file.writeAsString('x');
       expect(
@@ -101,10 +99,8 @@ void main() {
       final dir = await DownloadService().downloadDir();
 
       expect(dir.path, target);
-      expect(dir.existsSync(), isTrue,
-          reason: '自定义目录不存在时需自动创建，否则首个下载必失败');
+      expect(dir.existsSync(), isTrue, reason: '自定义目录不存在时需自动创建，否则首个下载必失败');
 
-      // 清除 override，不影响已创建目录；后续 downloadDir 回系统默认。
       await DownloadService.setCustomDownloadDir(null);
       expect(await DownloadService.customDownloadDirOverride(), isNull);
     });
@@ -120,15 +116,18 @@ void main() {
       final oldDir = '${tmp.path}${sep}MusicA';
       final currentDir = '${tmp.path}${sep}MusicB';
       await DownloadService.setCustomDownloadDir(oldDir);
-      // 换到新目录：旧目录进入历史，旧文件仍留在原处。
+
       await DownloadService.setCustomDownloadDir(currentDir);
 
       final dirs = await DownloadService().legacyDownloadDirs();
       final paths = dirs.map((d) => d.path).toSet();
 
       expect(paths, contains(oldDir), reason: '旧自定义目录必须参与对账');
-      expect(paths, isNot(contains(currentDir)),
-          reason: '当前下载目录不能出现在历史候选里（否则被当成待搬移）');
+      expect(
+        paths,
+        isNot(contains(currentDir)),
+        reason: '当前下载目录不能出现在历史候选里（否则被当成待搬移）',
+      );
     });
 
     test('customDownloadDirUnavailable：配置了却解析不到才算不可用', () async {
@@ -139,20 +138,15 @@ void main() {
         } catch (_) {}
       });
 
-      // 未配置自定义目录：跟随默认目录，不算不可用。
       expect(await DownloadService().customDownloadDirUnavailable(), isFalse);
 
-      // 配置了可创建目录：可用。
       final sep = Platform.pathSeparator;
       await DownloadService.setCustomDownloadDir('${tmp.path}${sep}Music');
       expect(await DownloadService().customDownloadDirUnavailable(), isFalse);
 
-      // 父路径是普通文件：目录创建必失败 → 解析不到 → 不可用。
       final blocker = File('${tmp.path}${sep}blocker');
       await blocker.writeAsString('x');
-      await DownloadService.setCustomDownloadDir(
-        '${blocker.path}${sep}sub',
-      );
+      await DownloadService.setCustomDownloadDir('${blocker.path}${sep}sub');
       expect(await DownloadService().customDownloadDirUnavailable(), isTrue);
 
       await DownloadService.setCustomDownloadDir(null);

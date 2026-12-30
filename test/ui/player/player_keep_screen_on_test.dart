@@ -8,21 +8,7 @@ import 'package:shiyin_music/models/music_models.dart';
 import 'package:shiyin_music/ui/form_factor.dart';
 import 'package:shiyin_music/ui/pages/player_page.dart';
 
-/// 播放页「保持屏幕常亮」的行为契约。
-///
-/// 原生实现只在 Android（`MainActivity.kt` 的 `shiyin_music/screen` 通道 →
-/// `FLAG_KEEP_SCREEN_ON`）。历史实现进页面就无条件
-/// `setKeepScreenOn(true)`，且之后再也不碰——`FLAG_KEEP_SCREEN_ON` 只关心
-/// 窗口是否可见、与播放状态无关，于是暂停/停播后停在播放页依然不会息屏。
-///
-/// 现在收敛为「用户开关 **且** 正在播放」，这些用例锁住：
-/// - 播放中才置常亮，暂停/停播立刻交回系统休眠；
-/// - 开关关闭后播放中也不常亮；
-/// - 状态未变时不重复打平台通道（playerStateStream 每次变化都会 notify）；
-/// - 离开播放页必定清 flag，不留悬挂。
-class _FakePlayerController extends ChangeNotifier
-    implements PlayerController {
-  /// 车机播放页版式（issue #42）：本文件用例不验证版式，用默认沉浸即可。
+class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
   CarPlayerLayout carPlayerLayout = CarPlayerLayout.immersive;
   @override
@@ -34,7 +20,6 @@ class _FakePlayerController extends ChangeNotifier
   @override
   Future<bool> startPersonalFm({List<Song>? initialSongs}) async => false;
 
-  /// 歌词动效样式（issue #26）：播放页只读，测试默认标准样式。
   @override
   LyricMotionStyle get lyricMotionStyle => LyricMotionStyle.standard;
 
@@ -81,8 +66,9 @@ class _FakePlayerController extends ChangeNotifier
   bool isScrubbing = false;
 
   @override
-  final ValueNotifier<Duration> positionListenable =
-      ValueNotifier(const Duration(seconds: 15));
+  final ValueNotifier<Duration> positionListenable = ValueNotifier(
+    const Duration(seconds: 15),
+  );
 
   @override
   SongClimax? climax;
@@ -139,24 +125,20 @@ class _FakePlayerController extends ChangeNotifier
   @override
   Future<void> ensureLyricsLoaded() async {}
 
-  /// 模拟引擎上报播放/暂停（真实链路上 playerStateStream 会 notifyListeners）。
   void setPlaying(bool value) {
     if (isPlaying == value) return;
     isPlaying = value;
     notifyListeners();
   }
 
-  /// 模拟用户在设置里拨开关。
   void setKeepScreenOn(bool value) {
     if (keepScreenOnEnabled == value) return;
     keepScreenOnEnabled = value;
     notifyListeners();
   }
 
-  /// 模拟与常亮无关的状态变化（音量、队列等）：只通知，不改常亮条件。
   void notifyUnrelatedChange() => notifyListeners();
 
-  // 歌词进度偏移（PlayerController 接口）：测试默认零偏移。
   @override
   Duration get lyricPosition => smoothPosition;
 
@@ -226,13 +208,14 @@ void main() {
     });
 
     await tester.pumpWidget(
-      MaterialApp(home: PlayerPage(player: player, auth: _FakeAuthController())),
+      MaterialApp(
+        home: PlayerPage(player: player, auth: _FakeAuthController()),
+      ),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
   }
 
-  /* 离开播放页：换成空 widget 触发 dispose。 */
   Future<void> unmountPlayerPage(WidgetTester tester) async {
     await tester.pumpWidget(const MaterialApp(home: SizedBox.shrink()));
     await tester.pump();
@@ -317,7 +300,6 @@ void main() {
       await pumpPlayerPage(tester, player);
       expect(screenCalls, [true]);
 
-      // playerStateStream 之外的通知（音量、队列等）不该重复下发。
       player.notifyUnrelatedChange();
       player.notifyUnrelatedChange();
       await tester.pump();

@@ -14,7 +14,6 @@ import '../widgets/toast.dart';
 import 'cool_widgets.dart';
 import 'cool_song_actions.dart';
 
-/// 默认开屏：极简收藏页。单列收藏歌曲，不展示管理菜单/扫描/统计。
 class CoolCollectionPage extends StatefulWidget {
   const CoolCollectionPage({
     super.key,
@@ -60,7 +59,6 @@ class CoolCollectionPageState extends State<CoolCollectionPage> {
     super.dispose();
   }
 
-  /// 定位到正在播放的歌曲（底部迷你播放器右上角定位按钮调用）。
   Future<void> locateCurrentSong() async {
     final current = widget.player.currentSong;
     final index = current == null
@@ -71,15 +69,14 @@ class CoolCollectionPageState extends State<CoolCollectionPage> {
       return;
     }
     if (!_scroll.hasClients) return;
-    // 行高固定 68（52 封面 + 上下各 8 内边距）。只做一次滚动动画，把
-    // 当前曲目停在视口约 1/3 处；不要在滚动结束后再 ensureVisible 二段
-    // 矫正，否则会出现「先飞到顶部再滑下来」的抽搐感。
+
     final position = _scroll.position;
-    final target = (widget.topPadding +
-            6 +
-            index * 68.0 -
-            position.viewportDimension * .28)
-        .clamp(0.0, position.maxScrollExtent);
+    final target =
+        (widget.topPadding +
+                6 +
+                index * 68.0 -
+                position.viewportDimension * .28)
+            .clamp(0.0, position.maxScrollExtent);
     await _scroll.animateTo(
       target,
       duration: const Duration(milliseconds: 280),
@@ -122,7 +119,8 @@ class CoolCollectionPageState extends State<CoolCollectionPage> {
     'source': s.source.name,
     'localContentUri': s.localContentUri,
     'artists': [
-      for (final a in s.artists) {'id': a.id, 'name': a.name, 'avatarUrl': a.avatarUrl},
+      for (final a in s.artists)
+        {'id': a.id, 'name': a.name, 'avatarUrl': a.avatarUrl},
     ],
   };
 
@@ -141,11 +139,13 @@ class CoolCollectionPageState extends State<CoolCollectionPage> {
           final id = item['id']?.toString() ?? '';
           final name = item['name']?.toString() ?? '';
           if (name.isNotEmpty) {
-            artists.add(ArtistRef(
-              id: id,
-              name: name,
-              avatarUrl: item['avatarUrl']?.toString(),
-            ));
+            artists.add(
+              ArtistRef(
+                id: id,
+                name: name,
+                avatarUrl: item['avatarUrl']?.toString(),
+              ),
+            );
           }
         }
       }
@@ -168,7 +168,6 @@ class CoolCollectionPageState extends State<CoolCollectionPage> {
     );
   }
 
-  /// 先读本地缓存秒开，再后台刷新远端并回写缓存；离线时仍可看收藏列表。
   Future<List<Song>> _load() async {
     final generation = ++_loadGeneration;
     final liked = widget.auth.likedPlaylist;
@@ -186,8 +185,10 @@ class CoolCollectionPageState extends State<CoolCollectionPage> {
         if (decoded is List) {
           cached = [
             for (final item in decoded)
-              if (item is Map<String, dynamic>) _songFromCacheJson(item)
-              else if (item is Map) _songFromCacheJson(Map<String, dynamic>.from(item)),
+              if (item is Map<String, dynamic>)
+                _songFromCacheJson(item)
+              else if (item is Map)
+                _songFromCacheJson(Map<String, dynamic>.from(item)),
           ];
         }
       }
@@ -195,18 +196,25 @@ class CoolCollectionPageState extends State<CoolCollectionPage> {
 
     if (cached != null && cached.isNotEmpty) {
       if (mounted && generation == _loadGeneration) _songs = cached;
-      // 后台刷新，不阻塞展示。
-      unawaited(_refreshFromNetwork(liked.id, generation).then((songs) {
-        if (mounted && generation == _loadGeneration) {
-          setState(() => _future = Future.value(songs));
-        }
-      }).catchError((_) {}));
+
+      unawaited(
+        _refreshFromNetwork(liked.id, generation)
+            .then((songs) {
+              if (mounted && generation == _loadGeneration) {
+                setState(() => _future = Future.value(songs));
+              }
+            })
+            .catchError((_) {}),
+      );
       return cached;
     }
     return _refreshFromNetwork(liked.id, generation);
   }
 
-  Future<List<Song>> _refreshFromNetwork(String playlistId, int generation) async {
+  Future<List<Song>> _refreshFromNetwork(
+    String playlistId,
+    int generation,
+  ) async {
     try {
       final songs = await widget.api.playlistSongs(playlistId, fetchAll: true);
       if (mounted && generation == _loadGeneration) {
@@ -223,7 +231,6 @@ class CoolCollectionPageState extends State<CoolCollectionPage> {
       }
       return songs;
     } catch (_) {
-      // 远端失败：已有缓存时保持缓存内容，不再抛错打断页面。
       if (_songs.isNotEmpty) return _songs;
       rethrow;
     }
@@ -296,7 +303,8 @@ class CoolCollectionPageState extends State<CoolCollectionPage> {
                 animation: widget.player,
                 builder: (context, _) {
                   final current = widget.player.currentSong;
-                  final active = current != null &&
+                  final active =
+                      current != null &&
                       song.hash.isNotEmpty &&
                       current.hash == song.hash;
                   return _coolRow(song, songs, active);
@@ -359,10 +367,7 @@ class CoolCollectionPageState extends State<CoolCollectionPage> {
               icon: Icons.login_rounded,
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => LoginPage(
-                    auth: widget.auth,
-                    api: widget.api,
-                  ),
+                  builder: (_) => LoginPage(auth: widget.auth, api: widget.api),
                 ),
               ),
             ),

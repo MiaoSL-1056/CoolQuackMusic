@@ -6,10 +6,9 @@ import 'package:shiyin_music/ui/player/lyric_line_motion.dart';
 import 'package:shiyin_music/ui/player/mobile_lyric_list.dart';
 
 class _FakePlayerController extends ChangeNotifier implements PlayerController {
-
   @override
   Song? currentSong;
-  /// 歌词样式设置（issue #42）：本文件用例不验证样式，用默认值即可。
+
   @override
   LyricAppearance lyricAppearance = LyricAppearance.defaults;
   @override
@@ -74,7 +73,6 @@ class _FakePlayerController extends ChangeNotifier implements PlayerController {
     notifyListeners();
   }
 
-  // 歌词进度偏移（PlayerController 接口）：测试默认零偏移。
   @override
   Duration get lyricPosition => smoothPosition;
 
@@ -97,27 +95,26 @@ class _FakePlayerController extends ChangeNotifier implements PlayerController {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// 测量某行文本相对列表视口中心的纵向位置（用于断言 38% 焦点线对齐）。
 double _lineCenterDy(WidgetTester tester, Key listKey, String text) {
   final listBox = tester.renderObject<RenderBox>(find.byKey(listKey));
   final lineBox = tester.renderObject<RenderBox>(find.text(text));
-  return lineBox.localToGlobal(
-    lineBox.size.center(Offset.zero),
-    ancestor: listBox,
-  ).dy;
+  return lineBox
+      .localToGlobal(lineBox.size.center(Offset.zero), ancestor: listBox)
+      .dy;
 }
 
 List<LyricLine> _generateLyrics(int count) => List.generate(
   count,
-  (i) => LyricLine(time: Duration(seconds: i * 5), text: 'Lyric line number $i'),
+  (i) => LyricLine(
+    time: Duration(seconds: i * 5),
+    text: 'Lyric line number $i',
+  ),
 );
 
 const _listKey = ValueKey('mobile_lyric_list');
 
 Widget _wrap(MobileLyricList child) => MaterialApp(
-  home: Scaffold(
-    body: SizedBox(width: 360, height: 640, child: child),
-  ),
+  home: Scaffold(body: SizedBox(width: 360, height: 640, child: child)),
 );
 
 void main() {
@@ -171,7 +168,6 @@ void main() {
       expect(find.text('第一句歌词'), findsOneWidget);
       expect(find.text('di er ju ge ci'), findsNothing);
 
-      // Rebuild with romanization enabled
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -223,7 +219,6 @@ void main() {
       ),
     );
 
-    // Tap on second line
     await tester.tap(find.text('Second line of lyric'));
     await tester.pump();
 
@@ -258,17 +253,15 @@ void main() {
       ),
     );
 
-    // Drag list
     await tester.drag(find.text('First line of lyric'), const Offset(0, -60));
     await tester.pump();
 
-    // 旧版拖动时出现的 seek 时间胶囊已移除（改为点按歌词行直接 seek）。
     expect(
       find.byKey(const ValueKey('mobile_lyric_seek_pointer_button')),
       findsNothing,
     );
     expect(tester.takeException(), isNull);
-    // 拖动后点歌词行仍会 seek。
+
     await tester.tap(find.text('First line of lyric'));
     await tester.pump();
     expect(player.seekCalls, 1);
@@ -308,7 +301,6 @@ void main() {
         ),
       );
 
-      // Drag list up so a non-playing line moves into center
       await tester.drag(
         find.text('Line number 0 of lyric song'),
         const Offset(0, -180),
@@ -331,7 +323,6 @@ void main() {
       );
       expect(focusedStyles, isNotEmpty);
 
-      // Normal non-focused, non-playing lines have size 20.0 and lower opacity (alpha 0.35)
       final normalStyles = styleWidgets.where(
         (w) => w.style.fontSize == 20.0 && (w.style.color?.a ?? 0) < 0.5,
       );
@@ -340,75 +331,71 @@ void main() {
   );
 
   group('active line positioning', () {
-    testWidgets(
-      'mid-song entry centers active line on the 38% focus line',
-      (tester) async {
-        final lyrics = _generateLyrics(40);
-        final player = _FakePlayerController();
-        player.lyrics = lyrics;
-        player.activeLyricIndex = 25;
+    testWidgets('mid-song entry centers active line on the 38% focus line', (
+      tester,
+    ) async {
+      final lyrics = _generateLyrics(40);
+      final player = _FakePlayerController();
+      player.lyrics = lyrics;
+      player.activeLyricIndex = 25;
 
-        await tester.pumpWidget(
-          _wrap(
-            MobileLyricList(
-              key: _listKey,
-              player: player,
-              songHash: 'hash1',
-              lyrics: lyrics,
-              activeIndex: 25,
-              showTranslation: false,
-              showRomanization: false,
-              lyricScale: 1.0,
-              isPageVisible: true,
-            ),
+      await tester.pumpWidget(
+        _wrap(
+          MobileLyricList(
+            key: _listKey,
+            player: player,
+            songHash: 'hash1',
+            lyrics: lyrics,
+            activeIndex: 25,
+            showTranslation: false,
+            showRomanization: false,
+            lyricScale: 1.0,
+            isPageVisible: true,
           ),
-        );
-        await tester.pump();
+        ),
+      );
+      await tester.pump();
 
-        expect(
-          _lineCenterDy(tester, _listKey, 'Lyric line number 25'),
-          closeTo(640 * 0.38, 30),
-        );
-      },
-    );
+      expect(
+        _lineCenterDy(tester, _listKey, 'Lyric line number 25'),
+        closeTo(640 * 0.38, 30),
+      );
+    });
 
-    testWidgets(
-      'isPageVisible false -> true transition centers active line',
-      (tester) async {
-        final lyrics = _generateLyrics(40);
-        final player = _FakePlayerController();
-        player.lyrics = lyrics;
-        player.activeLyricIndex = 25;
+    testWidgets('isPageVisible false -> true transition centers active line', (
+      tester,
+    ) async {
+      final lyrics = _generateLyrics(40);
+      final player = _FakePlayerController();
+      player.lyrics = lyrics;
+      player.activeLyricIndex = 25;
 
-        MobileLyricList build(bool visible) => MobileLyricList(
-          key: _listKey,
-          player: player,
-          songHash: 'hash1',
-          lyrics: lyrics,
-          activeIndex: 25,
-          showTranslation: false,
-          showRomanization: false,
-          lyricScale: 1.0,
-          isPageVisible: visible,
-        );
+      MobileLyricList build(bool visible) => MobileLyricList(
+        key: _listKey,
+        player: player,
+        songHash: 'hash1',
+        lyrics: lyrics,
+        activeIndex: 25,
+        showTranslation: false,
+        showRomanization: false,
+        lyricScale: 1.0,
+        isPageVisible: visible,
+      );
 
-        await tester.pumpWidget(_wrap(build(false)));
-        await tester.pump();
-        await tester.pumpWidget(_wrap(build(true)));
-        await tester.pump();
+      await tester.pumpWidget(_wrap(build(false)));
+      await tester.pump();
+      await tester.pumpWidget(_wrap(build(true)));
+      await tester.pump();
 
-        expect(
-          _lineCenterDy(tester, _listKey, 'Lyric line number 25'),
-          closeTo(640 * 0.38, 30),
-        );
-      },
-    );
+      expect(
+        _lineCenterDy(tester, _listKey, 'Lyric line number 25'),
+        closeTo(640 * 0.38, 30),
+      );
+    });
 
     testWidgets(
       'deep index in a long list still centers despite row-height estimate drift',
       (tester) async {
-        // 150 行且翻译开关打开但行内无翻译数据：固定行高估算(68px)与
-        // 真实行高(~43px)偏差随索引线性放大，定位必须靠收敛逻辑兜底。
         final lyrics = _generateLyrics(150);
         final player = _FakePlayerController();
         player.lyrics = lyrics;
@@ -438,54 +425,50 @@ void main() {
       },
     );
 
-    testWidgets(
-      'auto-resume after user scrolls far away and stays idle 3.5s',
-      (tester) async {
-        final lyrics = _generateLyrics(150);
-        final player = _FakePlayerController();
-        player.lyrics = lyrics;
-        player.activeLyricIndex = 0;
+    testWidgets('auto-resume after user scrolls far away and stays idle 3.5s', (
+      tester,
+    ) async {
+      final lyrics = _generateLyrics(150);
+      final player = _FakePlayerController();
+      player.lyrics = lyrics;
+      player.activeLyricIndex = 0;
 
-        await tester.pumpWidget(
-          _wrap(
-            MobileLyricList(
-              key: _listKey,
-              player: player,
-              songHash: 'hash1',
-              lyrics: lyrics,
-              activeIndex: 0,
-              showTranslation: false,
-              showRomanization: false,
-              lyricScale: 1.0,
-              isPageVisible: true,
-            ),
+      await tester.pumpWidget(
+        _wrap(
+          MobileLyricList(
+            key: _listKey,
+            player: player,
+            songHash: 'hash1',
+            lyrics: lyrics,
+            activeIndex: 0,
+            showTranslation: false,
+            showRomanization: false,
+            lyricScale: 1.0,
+            isPageVisible: true,
           ),
-        );
-        await tester.pump();
+        ),
+      );
+      await tester.pump();
 
-        // 远离正在播放的第 0 行
-        await tester.fling(
-          find.text('Lyric line number 0'),
-          const Offset(0, -3000),
-          4000,
-        );
-        await tester.pumpAndSettle();
+      await tester.fling(
+        find.text('Lyric line number 0'),
+        const Offset(0, -3000),
+        4000,
+      );
+      await tester.pumpAndSettle();
 
-        // 歌曲继续播放，切到下一行
-        player.updatePosition(const Duration(seconds: 5), 1);
-        await tester.pump();
+      player.updatePosition(const Duration(seconds: 5), 1);
+      await tester.pump();
 
-        // 停留超过 3.5s，等待自动恢复 + 恢复动画完成
-        await tester.pump(const Duration(seconds: 4));
-        await tester.pumpAndSettle();
-        await tester.pump();
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+      await tester.pump();
 
-        expect(
-          _lineCenterDy(tester, _listKey, 'Lyric line number 1'),
-          closeTo(640 * 0.38, 30),
-        );
-      },
-    );
+      expect(
+        _lineCenterDy(tester, _listKey, 'Lyric line number 1'),
+        closeTo(640 * 0.38, 30),
+      );
+    });
   });
 
   testWidgets('景深样式：当前行对齐 43% 焦点线', (tester) async {
@@ -540,16 +523,12 @@ void main() {
 
     await tester.pumpWidget(_wrap(build(LyricMotionStyle.standard)));
     await tester.pumpAndSettle();
-    final viewportHeight = tester
-        .getSize(find.byKey(_listKey))
-        .height;
+    final viewportHeight = tester.getSize(find.byKey(_listKey)).height;
     expect(
       _lineCenterDy(tester, _listKey, 'Lyric line number 5'),
       closeTo(viewportHeight * 0.38, 8),
     );
 
-    // 切到景深：焦点线从 38% 变 43%，列表应立即补一次定位，
-    // 而不是让当前行停在旧位置直到下一次切句。
     await tester.pumpWidget(_wrap(build(LyricMotionStyle.depth)));
     await tester.pumpAndSettle();
 
@@ -559,9 +538,7 @@ void main() {
     );
   });
 
-  testWidgets('歌词动效样式：景深给非当前行加图层，标准/灵动零额外图层', (
-    tester,
-  ) async {
+  testWidgets('歌词动效样式：景深给非当前行加图层，标准/灵动零额外图层', (tester) async {
     final player = _FakePlayerController();
     player.lyrics = testLyrics;
 
@@ -582,29 +559,25 @@ void main() {
       matching: find.byType(type),
     );
 
-    // 景深：非当前行按距离模糊（不做 ±3 截断），且没有弹性缩放。
     await tester.pumpWidget(_wrap(build(LyricMotionStyle.depth)));
     await tester.pumpAndSettle();
 
     expect(insideMotion(ImageFiltered), findsWidgets);
     expect(insideMotion(Transform), findsNothing);
 
-    // 标准样式：同一套歌词不应再有任何模糊/缩放图层。
     await tester.pumpWidget(_wrap(build(LyricMotionStyle.standard)));
     await tester.pumpAndSettle();
 
     expect(insideMotion(ImageFiltered), findsNothing);
     expect(insideMotion(Transform), findsNothing);
 
-    // 灵动：由整页 Apple 歌词组件接管，行级列表不应再自建图层。
     await tester.pumpWidget(_wrap(build(LyricMotionStyle.lively)));
     await tester.pumpAndSettle();
 
     expect(insideMotion(ImageFiltered), findsNothing);
     expect(insideMotion(Transform), findsNothing);
   });
-  // 歌词样式（issue #42）：字重 / 对齐 / 行距由 LyricAppearance 驱动，
-  // 默认档：当前行 900 / 其余行 700、左对齐。
+
   group('歌词样式设置（issue #42）', () {
     MobileLyricList build(LyricAppearance appearance) => MobileLyricList(
       player: _FakePlayerController(initialPosition: Duration.zero),
@@ -618,8 +591,6 @@ void main() {
       appearance: appearance,
     );
 
-    /// 主歌词行的样式挂在 AnimatedDefaultTextStyle 上（Text 自身不带 style，
-    /// 由外层继承），译文/音译行则是行内 style。
     TextStyle mainStyleOf(WidgetTester tester, String text) => tester
         .widget<AnimatedDefaultTextStyle>(
           find

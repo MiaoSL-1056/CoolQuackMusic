@@ -1,8 +1,3 @@
-// 启动播放来源选择（issue #43）的模型契约：
-//   1. 默认保持旧行为 = 上次播放；
-//   2. JSON 往返保留来源与目标（歌单/榜单）；
-//   3. 未知来源、需要目标却缺目标 → 回退「上次播放」，不信任半截数据；
-//   4. summary 给设置页副标题用。
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/models/music_models.dart';
 

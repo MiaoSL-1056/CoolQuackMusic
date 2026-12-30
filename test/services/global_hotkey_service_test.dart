@@ -6,8 +6,6 @@ import 'package:shiyin_music/services/global_hotkey_service.dart';
 import 'package:shiyin_music/ui/global_shortcuts.dart';
 import 'package:shiyin_music/ui/keyboard_shortcuts.dart';
 
-/// 假注册器：记录注册/注销动作，可按 identifier 模拟注册失败，
-/// 也可手动触发已注册热键的按键回调（模拟系统热键按下）。
 class _FakeRegistrar implements GlobalHotkeyRegistrar {
   _FakeRegistrar({this.failIdentifiers = const {}});
 
@@ -36,7 +34,6 @@ class _FakeRegistrar implements GlobalHotkeyRegistrar {
     handlers.clear();
   }
 
-  /// 模拟系统热键按下。
   void press(String identifier) => handlers[identifier]!();
 }
 
@@ -71,9 +68,11 @@ void main() {
       expect(registrar.registered.length, GlobalShortcutAction.values.length);
       for (final action in GlobalShortcutAction.values) {
         final identifier = 'shiyin_global_${action.name}';
-        expect(registrar.registered[identifier],
-            defaultGlobalBindingsFor(action).single,
-            reason: identifier);
+        expect(
+          registrar.registered[identifier],
+          defaultGlobalBindingsFor(action).single,
+          reason: identifier,
+        );
         expect(service.errorOf(action), isNull, reason: action.name);
       }
     });
@@ -108,8 +107,7 @@ void main() {
       expect(registrar.unregisterAllCalls, 1);
     });
 
-    test('单个组合注册失败（被其它程序占用）：记录错误，其余照常注册',
-        () async {
+    test('单个组合注册失败（被其它程序占用）：记录错误，其余照常注册', () async {
       final registrar = _FakeRegistrar(
         failIdentifiers: {'shiyin_global_playPause'},
       );
@@ -126,7 +124,10 @@ void main() {
         if (action == GlobalShortcutAction.playPause) continue;
         expect(service.errorOf(action), isNull, reason: action.name);
       }
-      expect(registrar.registered.length, GlobalShortcutAction.values.length - 1);
+      expect(
+        registrar.registered.length,
+        GlobalShortcutAction.values.length - 1,
+      );
     });
 
     test('控制器变化自动重新同步：改键后旧组合注销、新组合注册', () async {
@@ -145,12 +146,14 @@ void main() {
         registrar.registered['shiyin_global_playPause'],
         const KeyBinding(LogicalKeyboardKey.f9, control: true),
       );
-      // 旧组合（Ctrl+Alt+P）不再出现。
+
       expect(
         registrar.registered.values,
-        isNot(contains(defaultGlobalBindingsFor(
-          GlobalShortcutAction.playPause,
-        ).single)),
+        isNot(
+          contains(
+            defaultGlobalBindingsFor(GlobalShortcutAction.playPause).single,
+          ),
+        ),
       );
       await service.stop();
     });
@@ -166,7 +169,6 @@ void main() {
       expect(registrar.registered, isEmpty);
       expect(registrar.unregisterAllCalls, 2);
 
-      // stop 后控制器变化不再触发注册。
       registrar.unregisterAllCalls = 0;
       await GlobalShortcutController.instance.setBinding(
         GlobalShortcutAction.nextTrack,
@@ -178,9 +180,6 @@ void main() {
     });
 
     test('手改配置产生多绑定：每个组合独立 identifier 注册且都能触发动作', () async {
-      // UI 一次只指派一个组合，但手改 prefs/旧版残留可能给一个动作多组合：
-      // 同 identifier 二次注册在原生 map.insert 处不覆盖（第二组合成死键
-      // 且不被注销），必须按索引给唯一 identifier。
       GlobalShortcutController.instance.debugSetBindings({
         GlobalShortcutAction.volumeUp: const [
           KeyBinding(LogicalKeyboardKey.arrowUp, control: true, alt: true),
@@ -197,18 +196,19 @@ void main() {
 
       await service.sync();
 
-      // 默认 5 个动作 + volumeUp 的第二个组合 = 6 条独立注册。
       expect(
         registrar.registered.length,
         GlobalShortcutAction.values.length + 1,
       );
-      expect(registrar.registered.containsKey('shiyin_global_volumeUp'), isTrue);
+      expect(
+        registrar.registered.containsKey('shiyin_global_volumeUp'),
+        isTrue,
+      );
       expect(
         registrar.registered.containsKey('shiyin_global_volumeUp_1'),
         isTrue,
       );
 
-      // 两个组合都分发到同一动作。
       registrar.press('shiyin_global_volumeUp');
       registrar.press('shiyin_global_volumeUp_1');
       expect(calls[GlobalShortcutAction.volumeUp], 2);
@@ -236,7 +236,10 @@ void main() {
 
       expect(hotKey.identifier, 'test_id');
       expect(hotKey.logicalKey, LogicalKeyboardKey.keyP);
-      expect(hotKey.modifiers, containsAll([HotKeyModifier.control, HotKeyModifier.alt]));
+      expect(
+        hotKey.modifiers,
+        containsAll([HotKeyModifier.control, HotKeyModifier.alt]),
+      );
       expect(hotKey.modifiers!.length, 2, reason: '不含未按下的修饰键');
       expect(hotKey.scope, HotKeyScope.system);
     });

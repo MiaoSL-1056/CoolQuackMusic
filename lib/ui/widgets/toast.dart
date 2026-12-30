@@ -3,31 +3,17 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
-/// Toast 类型，决定图标与配色。
 enum ToastType { info, success, error }
 
-/// 全局 Toast 服务。
-///
-/// 通过 [navigatorKey] 挂载到根 Navigator 的 Overlay，不依赖调用处的
-/// `BuildContext`，可在任意层（包括 dialog、bottom sheet 之上）显示。
-///
-/// 用法：
-/// 1. 在 `MaterialApp` 中传入 `navigatorKey: Toast.navigatorKey`。
-/// 2. 任意位置调用 `Toast.show('提示内容')` 即可。
 class Toast {
   Toast._();
 
-  /// 绑定到 MaterialApp 的 navigator key。
   static final GlobalKey<NavigatorState> navigatorKey =
       GlobalKey<NavigatorState>();
 
   static OverlayEntry? _currentEntry;
   static Timer? _dismissTimer;
 
-  /// 显示一条 Toast。
-  ///
-  /// [message] 文本内容；[type] 决定图标与配色（默认 [ToastType.info]）；
-  /// [duration] 显示时长（默认 2 秒）。
   static void show(
     String message, {
     ToastType type = ToastType.info,
@@ -55,7 +41,6 @@ class Toast {
     overlay.insert(entry);
 
     _dismissTimer = Timer(duration, () {
-      // 触发淡出动画，动画结束后 _ToastView 会调用 onDismissed 移除 entry。
       _currentState?.dismiss();
     });
   }
@@ -72,17 +57,23 @@ class Toast {
     }
   }
 
-  /// 快捷方法：信息提示。
-  static void info(String message, {Duration? duration}) =>
-      show(message, type: ToastType.info, duration: duration ?? const Duration(seconds: 4));
+  static void info(String message, {Duration? duration}) => show(
+    message,
+    type: ToastType.info,
+    duration: duration ?? const Duration(seconds: 4),
+  );
 
-  /// 快捷方法：成功提示。
-  static void success(String message, {Duration? duration}) =>
-      show(message, type: ToastType.success, duration: duration ?? const Duration(seconds: 4));
+  static void success(String message, {Duration? duration}) => show(
+    message,
+    type: ToastType.success,
+    duration: duration ?? const Duration(seconds: 4),
+  );
 
-  /// 快捷方法：错误提示。
-  static void error(String message, {Duration? duration}) =>
-      show(message, type: ToastType.error, duration: duration ?? const Duration(seconds: 4));
+  static void error(String message, {Duration? duration}) => show(
+    message,
+    type: ToastType.error,
+    duration: duration ?? const Duration(seconds: 4),
+  );
 }
 
 class _ToastView extends StatefulWidget {
@@ -146,14 +137,18 @@ class _ToastViewState extends State<_ToastView>
 
     final (icon, accentColor) = switch (widget.type) {
       ToastType.info => (Icons.info_outline_rounded, colorScheme.primary),
-      ToastType.success => (Icons.check_circle_rounded, const Color(0xFF24C768)),
+      ToastType.success => (
+        Icons.check_circle_rounded,
+        const Color(0xFF24C768),
+      ),
       ToastType.error => (Icons.error_outline_rounded, colorScheme.error),
     };
 
     return Positioned(
       left: 0,
       right: 0,
-      bottom: MediaQuery.viewInsetsOf(context).bottom +
+      bottom:
+          MediaQuery.viewInsetsOf(context).bottom +
           MediaQuery.paddingOf(context).bottom +
           96,
       child: SafeArea(
@@ -174,8 +169,11 @@ class _ToastViewState extends State<_ToastView>
                       vertical: 12,
                     ),
                     decoration: CqSquircleDecoration(
-                      color: (isDark ? const Color(0xFF1F242E) : const Color(0xFFFFFFFF))
-                          .withValues(alpha: isDark ? .96 : .98),
+                      color:
+                          (isDark
+                                  ? const Color(0xFF1F242E)
+                                  : const Color(0xFFFFFFFF))
+                              .withValues(alpha: isDark ? .96 : .98),
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
                         color: accentColor.withValues(alpha: .28),
@@ -183,7 +181,9 @@ class _ToastViewState extends State<_ToastView>
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: isDark ? .45 : .14),
+                          color: Colors.black.withValues(
+                            alpha: isDark ? .45 : .14,
+                          ),
                           blurRadius: 22,
                           offset: const Offset(0, 8),
                         ),
@@ -197,7 +197,8 @@ class _ToastViewState extends State<_ToastView>
                         Flexible(
                           child: Text(
                             widget.message,
-                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(
                                   color: isDark
                                       ? Colors.white
                                       : const Color(0xFF1A1F2B),

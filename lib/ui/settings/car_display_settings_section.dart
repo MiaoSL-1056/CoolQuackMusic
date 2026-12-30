@@ -8,10 +8,7 @@ import 'settings_widgets.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
 import '../cool/cool_sheet.dart';
-/// 车机显示缩放档位的中文文案（形如「标准（100%）」）。
-///
-/// 档位值限定在 [ThemeController.carDisplayScaleOptions] 内，百分数用四舍五入
-/// 保证 115% / 130% 这类非整数档位也显示整百分比。
+
 String carDisplayScaleLabel(double scale) {
   final percent = (scale * 100).round();
   if (scale <= 0.8) return '紧凑（$percent%）';
@@ -21,12 +18,6 @@ String carDisplayScaleLabel(double scale) {
   return '特大（$percent%）';
 }
 
-/// 设置页「车机显示」分节。
-///
-/// 只在车机模式开启时由 `SettingsPage` 挂载（`!isDesktopFormFactor &&
-/// theme.carModeEnabled` 的门控在页面层完成，本组件不再自行判断）。
-/// 提供界面缩放档位、上下安全留白与恢复默认；真正的视口缩放与留白
-/// 由 `CarDisplayViewport` 消费这些设置。
 class CarDisplaySettingsSection extends StatelessWidget {
   const CarDisplaySettingsSection({
     super.key,
@@ -36,10 +27,6 @@ class CarDisplaySettingsSection extends StatelessWidget {
 
   final ThemeController theme;
 
-  /// 播放控制器：仅用于「播放页版式」一项（issue #42）。
-  ///
-  /// 允许缺省：直接构造本分节的老测试不必为此补一套 fake；缺省时该行
-  /// 不渲染，其余车机显示设置照常可用。
   final PlayerController? player;
 
   @override
@@ -60,18 +47,13 @@ class CarDisplaySettingsSection extends StatelessWidget {
             ),
             const SettingsDivider(),
             if (player != null) ...[
-              // 播放页版式（issue #42）：沉浸（md3Music 风大封面）/ 分栏。
-              // 与界面缩放同属「车机上长什么样」，所以放在这一节。
-              //
-              // 自己订阅 player：宿主路由只监听了 ThemeController，选完版式
-              // 若不在这里刷新，副标题会停在旧值，用户会以为没生效。
               AnimatedBuilder(
                 animation: player!,
                 builder: (context, _) => SettingsTile(
                   icon: Icons.fullscreen_rounded,
                   title: '播放页版式',
                   subtitle:
-                      '${player!.carPlayerLayout.label} · '
+                      '${player!.carPlayerLayout.label}  '
                       '${player!.carPlayerLayout.description}',
                   onTap: () => _selectLayout(context),
                 ),
@@ -112,8 +94,6 @@ class CarDisplaySettingsSection extends StatelessWidget {
     );
   }
 
-  /// 选择播放页版式（沉浸 / 分栏）。先 pop 再落盘：版式切换会重建整页，
-  /// 让弹层活着时被重排会跳变。
   Future<void> _selectLayout(BuildContext context) async {
     final current = player?.carPlayerLayout;
     if (current == null) return;
@@ -132,9 +112,9 @@ class CarDisplaySettingsSection extends StatelessWidget {
               children: [
                 Text(
                   '播放页版式',
-                  style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w900,
-                  ),
+                  style: Theme.of(
+                    sheetContext,
+                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -152,18 +132,16 @@ class CarDisplaySettingsSection extends StatelessWidget {
                     children: [
                       for (final layout in CarPlayerLayout.values) ...[
                         ListTile(
-                          onTap: () =>
-                              Navigator.of(sheetContext).pop(layout),
+                          onTap: () => Navigator.of(sheetContext).pop(layout),
                           leading: Icon(switch (layout) {
                             CarPlayerLayout.immersive =>
                               Icons.fullscreen_rounded,
-                            CarPlayerLayout.split => Icons.vertical_split_rounded,
+                            CarPlayerLayout.split =>
+                              Icons.vertical_split_rounded,
                           }),
                           title: Text(
                             layout.label,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w700,
-                            ),
+                            style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                           subtitle: Text(layout.description),
                           trailing: layout == current
@@ -189,17 +167,11 @@ class CarDisplaySettingsSection extends StatelessWidget {
     await player?.setCarPlayerLayout(selected);
   }
 
-  /// 留白瓦片副标题：0 时明确「不额外留白」，避免 0 dp 被误解为未生效。
   String _marginSubtitle(double margin, String purpose) {
-    if (margin <= 0) return '0 dp · 不额外留白';
+    if (margin <= 0) return '0 dp  不额外留白';
     return '${margin.round()} dp  $purpose';
   }
 
-  /// 底部弹窗选择界面缩放档位。
-  ///
-  /// 先让弹窗 `pop` 返回选中档位、再 `await setCarDisplayScale`：缩放会
-  /// 改变弹窗所在视口，若在弹窗存活期间 notifyListeners，弹窗自身内容
-  /// 也会被重排/跳变。
   Future<void> _selectScale(BuildContext context) async {
     Widget buildOptions(BuildContext ctx) {
       final colorScheme = Theme.of(ctx).colorScheme;
@@ -302,9 +274,9 @@ class CarDisplaySettingsSection extends StatelessWidget {
               children: [
                 Text(
                   '界面缩放',
-                  style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w900,
-                  ),
+                  style: Theme.of(
+                    sheetContext,
+                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
                 ),
                 const SizedBox(height: 12),
                 buildOptions(sheetContext),
@@ -324,10 +296,6 @@ class CarDisplaySettingsSection extends StatelessWidget {
     return percent > 0 ? '整体放大 $percent%' : '整体缩小 ${-percent}%';
   }
 
-  /// 底部弹窗编辑单侧安全留白。
-  ///
-  /// 留白先随弹窗 `pop` 返回、再 `await` 写入：留白会移动整个视口内容（弹窗
-  /// 也在视口内），弹窗存活期间改值会让它自己跳变并遮住真实让位效果。
   Future<void> _editMargin(BuildContext context, {required bool top}) async {
     final selected = await showCoolBottomSheet<double>(
       context: context,
@@ -353,7 +321,6 @@ class CarDisplaySettingsSection extends StatelessWidget {
   }
 }
 
-/// 留白滑杆弹窗：拖动只改本地值，点「完成」才把最终值随 pop 返回给调用方。
 class _CarMarginSheet extends StatefulWidget {
   const _CarMarginSheet({
     required this.title,
@@ -432,5 +399,3 @@ class _CarMarginSheetState extends State<_CarMarginSheet> {
     );
   }
 }
-
-

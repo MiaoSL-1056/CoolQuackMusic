@@ -5,10 +5,6 @@ import '../../services/music_api.dart';
 import '../widgets/account_switcher_sheet.dart';
 import 'settings_widgets.dart';
 
-/// 设置页「账号」分节。
-///
-/// [onClaimVip]/[onLogout] 由页面注入（导航/弹窗逻辑保留在 settings_page）。
-/// [api] 只透传给账号切换面板（其中的「添加账号」需要真实 API 打开登录页）。
 class AccountSettingsSection extends StatelessWidget {
   const AccountSettingsSection({
     super.key,
@@ -42,7 +38,7 @@ class AccountSettingsSection extends StatelessWidget {
               onTap: auth.isLoading ? null : () => auth.refreshProfile(),
             ),
             SettingsDivider(),
-            // 多账号：本机已保存账号的一键切换（免验证码）。
+
             SettingsTile(
               icon: Icons.switch_account_rounded,
               title: '切换账号',

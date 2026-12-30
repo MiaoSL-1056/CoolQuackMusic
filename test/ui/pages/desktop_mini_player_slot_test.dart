@@ -13,7 +13,6 @@ import 'package:shiyin_music/ui/widgets/locate_current_song_button.dart';
 import 'package:shiyin_music/ui/widgets/mini_player.dart';
 import 'package:shiyin_music/ui/widgets/now_playing_disc.dart';
 
-/// 分页 fake：按 page/pageSize 切片返回。
 class _FakeMusicApi implements MusicApi {
   _FakeMusicApi(this.allSongs);
 
@@ -50,8 +49,7 @@ class _FakeMusicApi implements MusicApi {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _FakePlayerController extends ChangeNotifier
-    implements PlayerController {
+class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
   bool showUnavailableSongs = false;
 
@@ -89,8 +87,9 @@ class _FakePlayerController extends ChangeNotifier
   DownloadController? downloadController;
 
   @override
-  final ValueNotifier<Duration> positionListenable =
-      ValueNotifier<Duration>(Duration.zero);
+  final ValueNotifier<Duration> positionListenable = ValueNotifier<Duration>(
+    Duration.zero,
+  );
 
   void play(Song song, List<Song> newQueue) {
     currentSong = song;
@@ -129,16 +128,16 @@ void main() {
   const playlist = PlaylistSummary(id: 'pl_1', title: '测试歌单', songCount: 60);
 
   List<Song> generateSongs(int count) => List.generate(count, (i) {
-        final n = i.toString().padLeft(2, '0');
-        return Song(
-          id: 'song_$n',
-          title: '歌曲$n',
-          artist: '歌手$n',
-          hash: 'hash_$n',
-          albumName: '专辑',
-          duration: const Duration(minutes: 3),
-        );
-      });
+    final n = i.toString().padLeft(2, '0');
+    return Song(
+      id: 'song_$n',
+      title: '歌曲$n',
+      artist: '歌手$n',
+      hash: 'hash_$n',
+      albumName: '专辑',
+      duration: const Duration(minutes: 3),
+    );
+  });
 
   late List<Song> songs;
   late _FakeMusicApi api;
@@ -187,7 +186,7 @@ void main() {
       await tester.pump();
 
       expect(find.byType(MiniPlayer), findsOneWidget);
-      // 悬浮唱片形态：不再有文字，只有圆盘 + 旋转封面。
+
       expect(find.byType(NowPlayingDisc), findsOneWidget);
     });
   });
@@ -214,30 +213,24 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('桌面端播放中进入歌单详情：不渲染悬浮 MiniPlayer，定位按钮贴底',
-        (tester) async {
+    testWidgets('桌面端播放中进入歌单详情：不渲染悬浮 MiniPlayer，定位按钮贴底', (tester) async {
       debugDesktopFormFactorOverride = true;
       await pumpPage(tester, const Size(1280, 800));
 
-      // 关键回归点：内容区底部已有常驻 DesktopPlayerBar，
-      // 歌单详情不得再挂一条悬浮迷你播放条。
       expect(find.byType(MiniPlayer), findsNothing);
 
-      // 定位按钮仍在，只是不再需要为迷你播放条让位（bottom 16）。
       expect(find.byType(LocateCurrentSongButton), findsOneWidget);
       final rect = tester.getRect(find.byType(LocateCurrentSongButton));
       expect(rect.bottom, closeTo(800 - 16, 1));
     });
 
-    testWidgets('移动端播放中进入歌单详情：仍渲染悬浮 MiniPlayer，定位按钮抬到其上方',
-        (tester) async {
+    testWidgets('移动端播放中进入歌单详情：仍渲染悬浮 MiniPlayer，定位按钮抬到其上方', (tester) async {
       debugDesktopFormFactorOverride = false;
       await pumpPage(tester, const Size(480, 850));
 
       expect(find.byType(MiniPlayer), findsOneWidget);
       expect(find.byType(LocateCurrentSongButton), findsOneWidget);
 
-      // 移动端预留：64（悬浮唱片直径）+ 10（底部间距）+ 26（居中 + 8 间隙）
       final rect = tester.getRect(find.byType(LocateCurrentSongButton));
       expect(rect.bottom, closeTo(850 - (64 + 10 + 26), 1));
     });

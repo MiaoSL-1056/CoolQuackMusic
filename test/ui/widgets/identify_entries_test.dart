@@ -44,9 +44,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: HomeIdentifyButton(
-              onTap: () => identifyTapped = true,
-            ),
+            body: HomeIdentifyButton(onTap: () => identifyTapped = true),
           ),
         ),
       );
@@ -63,11 +61,7 @@ void main() {
 
     testWidgets('未设置 onTap 时不渲染按钮 tooltip', (tester) async {
       await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: HomeIdentifyButton(),
-          ),
-        ),
+        const MaterialApp(home: Scaffold(body: HomeIdentifyButton())),
       );
 
       expect(find.byTooltip('听歌识曲'), findsNothing);
@@ -77,11 +71,7 @@ void main() {
       final player = _FakePlayer();
       await tester.pumpWidget(
         MaterialApp(
-          home: Scaffold(
-            body: HomeSearchBar(
-              player: player,
-            ),
-          ),
+          home: Scaffold(body: HomeSearchBar(player: player)),
         ),
       );
 
@@ -110,11 +100,7 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: CustomScrollView(
-              slivers: [
-                SliverPersistentHeader(
-                  delegate: delegate,
-                ),
-              ],
+              slivers: [SliverPersistentHeader(delegate: delegate)],
             ),
           ),
         ),
@@ -165,10 +151,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: DesktopTitleBar(
-              controller: controller,
-              focusNode: focusNode,
-            ),
+            body: DesktopTitleBar(controller: controller, focusNode: focusNode),
           ),
         ),
       );
@@ -188,11 +171,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: SearchPage(
-              api: api,
-              auth: auth,
-              player: player,
-            ),
+            body: SearchPage(api: api, auth: auth, player: player),
           ),
         ),
       );
@@ -212,8 +191,7 @@ void main() {
       if (!IdentifyService.isSupported) return;
 
       SharedPreferences.setMockInitialValues({});
-      // 车机分支仅移动形态生效（ThemeController.carModeEnabled 桌面恒
-      // false），测试须显式钉住移动形态，勿依赖桌面宿主的形态泄漏。
+
       debugDesktopFormFactorOverride = false;
       final theme = ThemeController();
       await theme.setCarModeEnabled(true);
@@ -233,18 +211,12 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: SearchPage(
-              api: api,
-              auth: auth,
-              player: player,
-            ),
+            body: SearchPage(api: api, auth: auth, player: player),
           ),
         ),
       );
       await tester.pump();
 
-      // 识曲入口对齐移动端：裸图标按钮（tooltip 承载语义），
-      // 不再是带文字的 tonal 药丸。
       final identifyBtn = find.byTooltip('听歌识曲');
       expect(identifyBtn, findsOneWidget);
       expect(
@@ -256,8 +228,6 @@ void main() {
       );
       expect(find.widgetWithText(FilledButton, '识曲'), findsNothing);
 
-      // 布局顺序：返回 → 识曲图标 → 搜索胶囊 → 「搜索」主按钮，
-      // 识曲与主按钮之间隔着整个胶囊，避免误触。
       final submitBtn = find.widgetWithText(FilledButton, '搜索');
       expect(submitBtn, findsOneWidget);
       final identifyDx = tester.getCenter(identifyBtn).dx;

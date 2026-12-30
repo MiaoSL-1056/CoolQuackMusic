@@ -1,4 +1,3 @@
-// CoolQuack 登录页：深色参考风格、圆角胶囊、帮助弹窗、扫码切换与返回行为。
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -87,12 +86,11 @@ void main() {
     expect(find.widgetWithText(TextField, '验证码'), findsOneWidget);
     expect(find.text('发送验证码'), findsOneWidget);
     expect(find.text('登录'), findsOneWidget);
-    // 不再出现旧版的 Logo、副标题和玻璃卡片。
+
     expect(find.byType(Image), findsNothing);
     expect(find.text('登录以同步收藏、歌单与播放记录'), findsNothing);
     expect(find.byType(SegmentedButton<int>), findsNothing);
 
-    // 默认亮色模式下登录页用浅色底 + 深色状态栏图标。
     final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
     expect(scaffold.backgroundColor, const Color(0xFFFFFFFF));
     final overlay = tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(
@@ -152,10 +150,8 @@ void main() {
                 child: ElevatedButton(
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => LoginPage(
-                        auth: _FakeAuth(),
-                        api: _FakeMusicApi(),
-                      ),
+                      builder: (_) =>
+                          LoginPage(auth: _FakeAuth(), api: _FakeMusicApi()),
                     ),
                   ),
                   child: const Text('打开登录页'),

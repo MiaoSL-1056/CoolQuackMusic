@@ -9,10 +9,6 @@ import '../models.dart';
 import 'bilibili_source.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
-/// 嵌入播放页封面的 B站视频框：视频 + 画质选择 + 下载音频。
-///
-/// 作为播放页封面区域的替代内容使用，播放页原有功能（歌词、控制条等）
-/// 全部保留。
 class BilibiliVideoBox extends StatefulWidget {
   const BilibiliVideoBox({super.key, required this.song});
 
@@ -211,7 +207,7 @@ class _BilibiliVideoBoxState extends State<BilibiliVideoBox> {
                 ),
               ),
             ],
-            // 底部：画质 + 下载音频
+
             Positioned(
               left: 0,
               right: 0,
@@ -233,8 +229,8 @@ class _BilibiliVideoBoxState extends State<BilibiliVideoBox> {
                                   onTap: () {
                                     if (_quality == q['quality']) return;
                                     setState(
-                                      () => _quality =
-                                          q['quality'] as int? ?? 0,
+                                      () =>
+                                          _quality = q['quality'] as int? ?? 0,
                                     );
                                     _load();
                                   },

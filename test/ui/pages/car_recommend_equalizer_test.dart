@@ -16,7 +16,6 @@ import 'package:shiyin_music/ui/pages/app_shell.dart';
 import 'package:shiyin_music/ui/pages/home_page.dart';
 import 'package:shiyin_music/ui/widgets/refresh_equalizer.dart';
 
-/// 可阻塞的推荐流接口：挡住刷新中的网络 Future，让均衡器保持可见可断言。
 class _BlockingApi implements MusicApi {
   Completer<DailyRecommend>? dailyGate;
   Completer<List<PlaylistSummary>>? plGate;
@@ -33,8 +32,10 @@ class _BlockingApi implements MusicApi {
   }
 
   @override
-  Future<List<PlaylistSummary>> recommendedPlaylists(
-      {int categoryId = 0, int page = 1}) async {
+  Future<List<PlaylistSummary>> recommendedPlaylists({
+    int categoryId = 0,
+    int page = 1,
+  }) async {
     final g = plGate;
     if (g != null) await g.future;
     return const [];
@@ -53,8 +54,7 @@ class _BlockingApi implements MusicApi {
   @override
   Future<List<RankCategory>> rankList({int withSong = 0}) async => const [];
   @override
-  Future<List<Song>> newSongs({int rankId = 0, int page = 1}) async =>
-      const [];
+  Future<List<Song>> newSongs({int rankId = 0, int page = 1}) async => const [];
   @override
   Future<List<FmStation>> fmRecommendedStations() async => const [];
   @override
@@ -62,15 +62,17 @@ class _BlockingApi implements MusicApi {
   @override
   Future<Map<String, FmImage>> fmImages(List<String> fmids) async => const {};
   @override
-  Future<List<Song>> playlistSongs(String id,
-          {int page = 1, int pageSize = 30, bool fetchAll = false}) async =>
-      const [];
+  Future<List<Song>> playlistSongs(
+    String id, {
+    int page = 1,
+    int pageSize = 30,
+    bool fetchAll = false,
+  }) async => const [];
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _FakePlayerController extends ChangeNotifier
-    implements PlayerController {
+class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
   bool isPersonalFmActive = false;
 
@@ -99,8 +101,9 @@ class _FakePlayerController extends ChangeNotifier
   @override
   bool hasRestoredPlaybackState = false;
   @override
-  final ValueNotifier<Duration> positionListenable =
-      ValueNotifier(Duration.zero);
+  final ValueNotifier<Duration> positionListenable = ValueNotifier(
+    Duration.zero,
+  );
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -138,10 +141,11 @@ class _FakeAuthController extends ChangeNotifier implements AuthController {
 
 class _FakeCache implements CacheService {
   @override
-  Future<CacheResult<T>?> read<T>(String key,
-          {required T Function(Map<String, dynamic> json) decode,
-          Duration ttl = const Duration(hours: 24)}) async =>
-      null;
+  Future<CacheResult<T>?> read<T>(
+    String key, {
+    required T Function(Map<String, dynamic> json) decode,
+    Duration ttl = const Duration(hours: 24),
+  }) async => null;
   @override
   Future<void> write(String key, Map<String, dynamic> payload) async {}
   @override
@@ -197,23 +201,19 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    Finder visibleEqualizer() => find.byWidgetPredicate(
-          (w) => w is RefreshEqualizer && w.visible,
-        );
+    Finder visibleEqualizer() =>
+        find.byWidgetPredicate((w) => w is RefreshEqualizer && w.visible);
     expect(visibleEqualizer(), findsNothing);
 
-    // 挡住下一次刷新，让均衡器保持可见可断言
     api.dailyGate = Completer<DailyRecommend>();
     api.plGate = Completer<List<PlaylistSummary>>();
     api.topGate = Completer<List<Song>>();
     final st = tester.state<HomePageState>(find.byType(HomePage));
     unawaited(st.scrollToTopAndRefresh());
-    // 手动推进越过 350ms 回顶动画（均衡器常动，不能 pumpAndSettle）
+
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump(const Duration(milliseconds: 100));
 
-    // M3 重构后车机走统一顶栏布局，均衡器不再单独挂在车机头部；
-    // 这里验证「刷新在途」这一状态契约（可见性由桌面/移动分支覆盖）。
     // ignore: invalid_use_of_protected_member
     expect(st.showRefreshEqualizer, isTrue);
   });

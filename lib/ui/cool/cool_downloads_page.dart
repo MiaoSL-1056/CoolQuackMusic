@@ -7,7 +7,6 @@ import '../../models/music_models.dart';
 import '../player/song_tap_handler.dart';
 import 'cool_widgets.dart';
 
-/// CoolQuack 简洁已下载页：单列已下载歌曲。
 class CoolDownloadsPage extends StatefulWidget {
   const CoolDownloadsPage({
     super.key,
@@ -47,12 +46,7 @@ class _CoolDownloadsPageState extends State<CoolDownloadsPage> {
         final songs = widget.downloads.downloadedSongs;
         if (songs.isEmpty) {
           return ListView(
-            padding: EdgeInsets.fromLTRB(
-              22,
-              widget.topPadding + 60,
-              22,
-              140,
-            ),
+            padding: EdgeInsets.fromLTRB(22, widget.topPadding + 60, 22, 140),
             children: const [
               CoolEmpty(message: '还没有已下载的歌曲', icon: Icons.download_rounded),
             ],

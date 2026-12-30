@@ -1,7 +1,3 @@
-// 每日推荐（/recommend/songs 类接口）单曲解析：
-// 上游 3.3.0 #156 附带改动 backport——album_audio_id 优先于 mixsongid/songid，
-// 时长回退链 topCardSeconds ?? seconds ?? timelen(ms) ?? timelength(ms)。
-// 非空值路径必须与既有语义一致（id 取 mixsongid 优先、hash 多级兜底等）。
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/models/music_models.dart';
 
@@ -21,9 +17,8 @@ void main() {
         'time_length': 259.16,
       });
 
-      // 播放地址参数取 album_audio_id。
       expect(song.albumAudioId, 'AAID_9');
-      // 既有语义不变：id 仍取 mixsongid 优先。
+
       expect(song.id, '2002');
       expect(song.hash, 'HASH_001');
       expect(song.title, '晴天');
@@ -51,7 +46,6 @@ void main() {
       });
       expect(bySong.albumAudioId, '3003');
 
-      // audio_id 是 songId 的备选字段，同样参与兜底。
       final byAudioId = Song.fromDaily({
         'songname': '晴天',
         'hash': 'HASH_001',
@@ -81,7 +75,6 @@ void main() {
       });
       expect(ms.duration, const Duration(milliseconds: 259160));
 
-      // 异形 time_length 不生效，继续回退 timelen，而不是被截成 0。
       final odd = Song.fromDaily({
         'songname': '晴天',
         'hash': 'HASH_001',

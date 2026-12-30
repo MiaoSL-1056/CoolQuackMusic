@@ -11,7 +11,6 @@ import 'package:shiyin_music/ui/form_factor.dart';
 import 'package:shiyin_music/ui/pages/playlist_detail_page.dart';
 import 'package:shiyin_music/ui/widgets/locate_current_song_button.dart';
 
-/// 分页 fake：按 page/pageSize 切片返回。
 class _FakeMusicApi implements MusicApi {
   _FakeMusicApi(this.allSongs);
 
@@ -44,13 +43,11 @@ class _FakeMusicApi implements MusicApi {
     return SongPage(songs: allSongs, rawItemCount: allSongs.length);
   }
 
-  // similarPlaylists 等未实现方法：页面内均 try/catch 静默降级。
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _FakePlayerController extends ChangeNotifier
-    implements PlayerController {
+class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
   bool showUnavailableSongs = false;
 
@@ -88,8 +85,9 @@ class _FakePlayerController extends ChangeNotifier
   DownloadController? downloadController;
 
   @override
-  final ValueNotifier<Duration> positionListenable =
-      ValueNotifier(Duration.zero);
+  final ValueNotifier<Duration> positionListenable = ValueNotifier(
+    Duration.zero,
+  );
 
   void play(Song song, List<Song> newQueue) {
     currentSong = song;
@@ -122,16 +120,16 @@ void main() {
   const playlist = PlaylistSummary(id: 'pl_1', title: '测试歌单', songCount: 60);
 
   List<Song> generateSongs(int count) => List.generate(count, (i) {
-        final n = i.toString().padLeft(2, '0');
-        return Song(
-          id: 'song_$n',
-          title: '歌曲$n',
-          artist: '歌手$n',
-          hash: 'hash_$n',
-          albumName: '专辑',
-          duration: const Duration(minutes: 3),
-        );
-      });
+    final n = i.toString().padLeft(2, '0');
+    return Song(
+      id: 'song_$n',
+      title: '歌曲$n',
+      artist: '歌手$n',
+      hash: 'hash_$n',
+      albumName: '专辑',
+      duration: const Duration(minutes: 3),
+    );
+  });
 
   late List<Song> songs;
   late _FakeMusicApi api;
@@ -181,11 +179,8 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// 歌曲行内的文本（限定在滚动列表内，排除底部 MiniPlayer 的歌名）。
-  Finder rowText(String title) => find.descendant(
-        of: find.byType(Scrollable),
-        matching: find.text(title),
-      );
+  Finder rowText(String title) =>
+      find.descendant(of: find.byType(Scrollable), matching: find.text(title));
 
   double scrollOffset(WidgetTester tester) => tester
       .state<ScrollableState>(find.byType(Scrollable).first)
@@ -194,7 +189,6 @@ void main() {
 
   group('PlaylistDetailPage 定位按钮 PC 桌面端 (isDesktopFormFactor == true)', () {
     testWidgets('进入歌单不自动定位：有播放歌曲也保持列表在顶部', (tester) async {
-      // 当前播放第 56 首（深页，未加载），队列 = 完整歌单。
       player.play(songs[55], songs);
       await pumpPage(tester, const Size(1280, 800));
 
@@ -215,7 +209,6 @@ void main() {
     });
 
     testWidgets('播放歌曲属于本歌单时显示按钮，点击滚动到目标行', (tester) async {
-      // 第 40 首在首页已加载的 50 首里。
       player.play(songs[40], songs);
       await pumpPage(tester, const Size(1280, 800));
 
@@ -244,18 +237,17 @@ void main() {
       expect(rect.bottom, lessThanOrEqualTo(800));
     });
 
-    testWidgets('切歌时按钮显隐跟随新歌（AnimatedBuilder 刷新，无需整页 setState）',
-        (tester) async {
+    testWidgets('切歌时按钮显隐跟随新歌（AnimatedBuilder 刷新，无需整页 setState）', (
+      tester,
+    ) async {
       player.play(songs[40], songs);
       await pumpPage(tester, const Size(1280, 800));
       expect(find.byType(LocateCurrentSongButton), findsOneWidget);
 
-      // 切到别的歌单的歌：按钮消失。
       player.play(outsiderSong, [outsiderSong]);
       await tester.pump();
       expect(find.byType(LocateCurrentSongButton), findsNothing);
 
-      // 再切回本歌单：按钮重新出现。
       player.play(songs[10], songs);
       await tester.pump();
       expect(find.byType(LocateCurrentSongButton), findsOneWidget);
@@ -274,8 +266,6 @@ void main() {
   });
 
   group('PlaylistDetailPage 定位按钮移动端 (isDesktopFormFactor == false)', () {
-    // 480x850：普通手机宽度。更窄（如 412）时歌单头 Hero 操作区会溢出，
-    // 属于与本任务无关的既有问题，测试不覆盖该宽度。
     testWidgets('进入歌单不自动定位，深页播放歌曲仍显示按钮', (tester) async {
       player.play(songs[55], songs);
       await pumpPage(tester, const Size(480, 850));

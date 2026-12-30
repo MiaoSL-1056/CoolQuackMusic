@@ -3,10 +3,6 @@ import 'package:shiyin_music/core/api_client_interface.dart';
 import 'package:shiyin_music/models/music_models.dart';
 import 'package:shiyin_music/services/music_api.dart';
 
-/// 移植自上游 kgka_Music_hl 3.2.0 `bf264d9` 的歌词候选兜底：
-/// 1. 先按 `hash` + `album_audio_id` 精确定位；
-/// 2. 无候选（非标/播客/电台/版权变更）时用 `artist + title` 的关键字兜底；
-/// 3. 候选选择仍走既有的 `_findLyricCandidate` 递归兜底（下面用嵌套响应覆盖）。
 void main() {
   group('MusicApi.lyrics 歌词候选获取', () {
     test('hash + album_audio_id 命中：只请求一次，不触发关键字兜底', () async {
@@ -42,7 +38,7 @@ void main() {
         'hash': 'HASH_1',
         'album_audio_id': 'AAID_1',
       });
-      // Dart 侧与上游一致传复数 keywords；Rust 引擎 /search/lyric 做别名。
+
       expect(client.searchQueries[1], {'keywords': '测试歌手 测试歌'});
       expect(client.lyricQueries.single['id'], '9');
     });
@@ -173,6 +169,7 @@ class _FakeLyricApiClient implements ApiClientInterface {
     }
     throw ArgumentError('Unexpected path: $path');
   }
+
   @override
   Future<dynamic> post(
     String path, {

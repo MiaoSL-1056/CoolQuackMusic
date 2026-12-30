@@ -1,12 +1,3 @@
-// 移动端桌面歌词：App 在前台（悬浮窗被原生隐藏）期间，歌词内容缓存必须继续
-// 跟随播放推进，回桌面的 show 请求也要自带当前句。
-//
-// 伴奏/间奏期不会再有任何换句推送，若回桌面重建窗口只能靠“show 之后再补一次
-// updateLyrics”，那一次补发一旦丢失（原生服务 stop/start 竞态），悬浮窗就会
-// 一直空白到下一句才突然出现 —— 本文件锁定的就是这两条不变量：
-//   1. 隐藏期间换句只写缓存（cacheLyrics，原生只缓存不建窗），绝不下发
-//      updateLyrics/show（前台推送会把悬浮窗弹到应用之上）；
-//   2. 回桌面的 show 请求携带最新一句歌词（窗口一建出来就有字）。
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -65,8 +56,6 @@ class _FakeAudioPlayer extends Fake implements AudioPlayer {
   bool get playing => false;
 
   @override
-  // 模拟「音源已装载」的播放中引擎：idle 会让控制器把 position 回调当成
-  // 空载 0 丢弃（issue #38 的 _shouldAdoptEnginePosition）。
   ProcessingState get processingState => ProcessingState.ready;
 
   @override
@@ -74,7 +63,6 @@ class _FakeAudioPlayer extends Fake implements AudioPlayer {
 
   void emitPosition(Duration value) => _positionController.add(value);
 
-  /// 模拟引擎播放态变化（暂停/继续/缓冲）。
   void emitPlayerState({
     required bool playing,
     ProcessingState state = ProcessingState.ready,
@@ -153,7 +141,10 @@ class _MockMusicApi extends Fake implements MusicApi {
     AudioQuality quality = AudioQuality.standard,
     bool hashOnly = false,
   }) async {
-    return PlayUrl(url: 'https://example.com/${song.hash}.mp3', hash: song.hash);
+    return PlayUrl(
+      url: 'https://example.com/${song.hash}.mp3',
+      hash: song.hash,
+    );
   }
 
   @override
@@ -178,7 +169,6 @@ void main() {
   late PlayerController controller;
   late List<MethodCall> calls;
 
-  /// 排空平台通道往返（show/hide/updateLyrics 都是异步下发）。
   Future<void> settle() async {
     for (var i = 0; i < 8; i++) {
       await Future<void>.delayed(Duration.zero);
@@ -197,7 +187,7 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
-    // 伪装移动端形态 + Android 平台：走 MethodChannel 分支（非桌面子窗桥接）。
+
     debugDesktopFormFactorOverride = false;
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     calls = <MethodCall>[];
@@ -227,29 +217,23 @@ void main() {
   });
 
   test('隐藏期间换句只更新主窗缓存：不发平台调用，但回桌面的 show 带上新句', () async {
-    // App 切后台（悬浮窗该展示）：show 请求携带当前句。
     controller.setAppForeground(false);
     await settle();
     expect(lastCall('show').arguments['current'], '第一句');
 
-    // 回到 App：原生隐藏悬浮窗，且必须是"临时隐藏"（保留原生侧缓存）。
     calls.clear();
     controller.setAppForeground(true);
     await settle();
     expect(lastCall('hide').arguments, {'transient': true});
 
-    // App 在前台，播放推进到第三句：只更新缓存，绝不上屏推送。
     calls.clear();
     fakeAudioPlayer.emitPosition(const Duration(seconds: 12));
     await settle();
-    expect(
-      calls.map((c) => c.method).toList(),
-      ['cacheLyrics'],
-      reason: '前台换句只能写缓存：updateLyrics/show 会把悬浮窗建到应用之上',
-    );
+    expect(calls.map((c) => c.method).toList(), [
+      'cacheLyrics',
+    ], reason: '前台换句只能写缓存：updateLyrics/show 会把悬浮窗建到应用之上');
     expect(lastCall('cacheLyrics').arguments['current'], '第三句');
 
-    // 回桌面：show 自带的必须是第三句（伴奏期没有换句推送兜底）。
     controller.setAppForeground(false);
     await settle();
     expect(lastCall('show').arguments['current'], '第三句');
@@ -263,7 +247,6 @@ void main() {
       LyricLine(time: Duration(seconds: 10), text: '第三句', translation: '译三'),
     ];
 
-    // App 切后台：show 请求携带当前句的翻译。
     controller.setAppForeground(false);
     await settle();
     final show = lastCall('show').arguments;
@@ -271,7 +254,6 @@ void main() {
     expect(show['currentTranslation'], '译一');
     expect(show['hasTranslation'], isTrue);
 
-    // 后台换句：上屏推送同样带翻译。
     calls.clear();
     fakeAudioPlayer.emitPosition(const Duration(seconds: 12));
     await settle();
@@ -280,8 +262,6 @@ void main() {
     expect(update['currentTranslation'], '译三');
     expect(update['hasTranslation'], isTrue);
 
-    // 这一句没有翻译：译文为空，但「本歌带翻译」保留（原生留白占位，
-    // 悬浮窗高度不随逐句切换抖动）。
     fakeAudioPlayer.emitPosition(const Duration(seconds: 6));
     await settle();
     final untranslated = lastCall('updateLyrics').arguments;
@@ -302,7 +282,6 @@ void main() {
     expect(lastCall('show').arguments['hasTranslation'], isTrue);
     expect(lastCall('show').arguments['currentTranslation'], '');
 
-    // 回到 App（悬浮窗隐藏），播放推进到第三句：只写缓存，缓存里带着翻译。
     controller.setAppForeground(true);
     await settle();
     calls.clear();
@@ -314,7 +293,6 @@ void main() {
     expect(cached['currentTranslation'], '译三');
     expect(cached['hasTranslation'], isTrue);
 
-    // 回桌面：show 自带第三句的翻译。
     controller.setAppForeground(false);
     await settle();
     final show = lastCall('show').arguments;
@@ -324,7 +302,6 @@ void main() {
   });
 
   test('无翻译的歌：翻译字段按空下发，空串翻译不算「本歌带翻译」', () async {
-    // 第二句带一个空串翻译：与歌词页「译」的可用判定同口径，不算带翻译。
     controller.lyrics = const [
       LyricLine(time: Duration.zero, text: '第一句'),
       LyricLine(time: Duration(seconds: 5), text: '第二句', translation: ''),
@@ -346,13 +323,10 @@ void main() {
   });
 
   test('前台切到无歌词的歌：隐藏期也要把原生缓存清空（否则回桌面画上一首的句子）', () async {
-    // 先让悬浮窗在后台展示过一次，原生侧有上一首的歌词缓存。
     controller.setAppForeground(false);
     await settle();
     expect(lastCall('show').arguments['current'], '第一句');
 
-    // 回到 App（悬浮窗被隐藏）后切到无歌词的歌：换句路径走隐藏分支，
-    // 必须下发 cacheLyrics('') 清空原生缓存。
     controller.setAppForeground(true);
     await settle();
     calls.clear();
@@ -366,15 +340,12 @@ void main() {
     await controller.loadLyrics(silent);
     await settle();
 
-    expect(
-      calls.map((c) => c.method).toList(),
-      ['cacheLyrics'],
-      reason: '隐藏期只允许写缓存：updateLyrics/show 会把悬浮窗建到应用之上',
-    );
+    expect(calls.map((c) => c.method).toList(), [
+      'cacheLyrics',
+    ], reason: '隐藏期只允许写缓存：updateLyrics/show 会把悬浮窗建到应用之上');
     expect(lastCall('cacheLyrics').arguments['current'], '');
     expect(lastCall('cacheLyrics').arguments['next'], '');
 
-    // 回桌面：show 带空内容，原生不得回退到上一首的缓存。
     controller.setAppForeground(false);
     await settle();
     final show = lastCall('show');
@@ -388,32 +359,27 @@ void main() {
     await settle();
     calls.clear();
 
-    // 原生点 X 后广播 onVisibilityChanged(userClosed=true)。
     const codec = StandardMethodCodec();
     await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .handlePlatformMessage(
-      channel.name,
-      codec.encodeMethodCall(
-        const MethodCall('onVisibilityChanged', {
-          'visible': false,
-          'userClosed': true,
-        }),
-      ),
-      (ByteData? data) {},
-    );
+          channel.name,
+          codec.encodeMethodCall(
+            const MethodCall('onVisibilityChanged', {
+              'visible': false,
+              'userClosed': true,
+            }),
+          ),
+          (ByteData? data) {},
+        );
     await settle();
 
-    // 移动端不再写死开关（上游 166e84b / issue #160）。
     expect(controller.desktopLyricsEnabled, isTrue);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool('settings.desktop_lyrics_enabled'), isNull);
-    expect(
-      lastCall('hide').arguments,
-      {'transient': false},
-      reason: '临时隐藏也要显式 hide：清掉在途推送写回的缓存与"应展示"意图',
-    );
+    expect(lastCall('hide').arguments, {
+      'transient': false,
+    }, reason: '临时隐藏也要显式 hide：清掉在途推送写回的缓存与"应展示"意图');
 
-    // 回前台结束临时隐藏，再退后台应重新弹出悬浮窗。
     controller.setAppForeground(true);
     await settle();
     calls.clear();
@@ -427,40 +393,32 @@ void main() {
   });
 
   test('临时隐藏期间换句不再推原生缓存，回前台再回桌面可恢复', () async {
-    // 先在后台展示，确认 show 带当前句。
     controller.setAppForeground(false);
     await settle();
     expect(lastCall('show').arguments['current'], '第一句');
 
-    // 用户点悬浮窗 X：移动端只临时隐藏。
     calls.clear();
     const codec = StandardMethodCodec();
     await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .handlePlatformMessage(
-      channel.name,
-      codec.encodeMethodCall(
-        const MethodCall('onVisibilityChanged', {
-          'visible': false,
-          'userClosed': true,
-        }),
-      ),
-      (ByteData? data) {},
-    );
+          channel.name,
+          codec.encodeMethodCall(
+            const MethodCall('onVisibilityChanged', {
+              'visible': false,
+              'userClosed': true,
+            }),
+          ),
+          (ByteData? data) {},
+        );
     await settle();
     expect(controller.desktopLyricsEnabled, isTrue);
     expect(lastCall('hide').arguments, {'transient': false});
 
-    // 换句：不应再有任何平台调用（否则逐句 startService 拉起歌词服务）。
     calls.clear();
     fakeAudioPlayer.emitPosition(const Duration(seconds: 12));
     await settle();
-    expect(
-      calls,
-      isEmpty,
-      reason: '临时隐藏期间逐句推原生缓存会反复拉起歌词服务，纯属白耗电',
-    );
+    expect(calls, isEmpty, reason: '临时隐藏期间逐句推原生缓存会反复拉起歌词服务，纯属白耗电');
 
-    // 回前台结束临时隐藏，再退后台：show 必须带当前句（本地缓存没丢）。
     controller.setAppForeground(true);
     await settle();
     calls.clear();
@@ -478,15 +436,15 @@ void main() {
     const codec = StandardMethodCodec();
     await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .handlePlatformMessage(
-      channel.name,
-      codec.encodeMethodCall(
-        const MethodCall('onVisibilityChanged', {
-          'visible': false,
-          'userClosed': true,
-        }),
-      ),
-      (ByteData? data) {},
-    );
+          channel.name,
+          codec.encodeMethodCall(
+            const MethodCall('onVisibilityChanged', {
+              'visible': false,
+              'userClosed': true,
+            }),
+          ),
+          (ByteData? data) {},
+        );
     await settle();
 
     expect(controller.desktopLyricsEnabled, isFalse);
@@ -506,13 +464,11 @@ void main() {
       await settle();
       expect(calls.map((c) => c.method), contains('show'));
 
-      // 暂停：收起悬浮窗，但必须是临时隐藏（保留原生缓存，继续播放可恢复）。
       calls.clear();
       fakeAudioPlayer.emitPlayerState(playing: false);
       await settle();
       expect(lastCall('hide').arguments, {'transient': true});
 
-      // 继续播放：悬浮窗回来。
       calls.clear();
       fakeAudioPlayer.emitPlayerState(playing: true);
       await settle();

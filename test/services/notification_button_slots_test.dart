@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shiyin_music/services/notification_button_slots.dart';
 
-/// 通知栏左右槽位配置（issue #34）：解析、对调规则、落盘与进程内值的同步。
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -33,13 +32,16 @@ void main() {
         NotificationSlotAction.fromStored('none', NotificationSlotAction.like),
         NotificationSlotAction.none,
       );
-      // 缺失与脏值都不能把按钮锁成未知种类。
+
       expect(
         NotificationSlotAction.fromStored(null, NotificationSlotAction.like),
         NotificationSlotAction.like,
       );
       expect(
-        NotificationSlotAction.fromStored('garbage', NotificationSlotAction.like),
+        NotificationSlotAction.fromStored(
+          'garbage',
+          NotificationSlotAction.like,
+        ),
         NotificationSlotAction.like,
       );
     });
@@ -129,7 +131,10 @@ void main() {
   group('load', () {
     test('prefs 没有记录时沿用默认（红心在左、词在右）', () async {
       await NotificationButtonSlots.load();
-      expect(NotificationButtonSlots.current.value, NotificationButtonSlots.defaults);
+      expect(
+        NotificationButtonSlots.current.value,
+        NotificationButtonSlots.defaults,
+      );
     });
 
     test('读回上次保存的两侧配置，脏值按各自的默认回退', () async {
@@ -173,8 +178,14 @@ void main() {
       await NotificationButtonSlots.save(next);
 
       final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString(NotificationButtonSlots.leftKey), 'desktop_lyrics');
-      expect(prefs.getString(NotificationButtonSlots.rightKey), 'playback_mode');
+      expect(
+        prefs.getString(NotificationButtonSlots.leftKey),
+        'desktop_lyrics',
+      );
+      expect(
+        prefs.getString(NotificationButtonSlots.rightKey),
+        'playback_mode',
+      );
       expect(NotificationButtonSlots.current.value, next);
       expect(notified, 1);
     });
@@ -196,8 +207,10 @@ void main() {
       NotificationButtonSlots.current.value = NotificationButtonSlots.defaults;
       await NotificationButtonSlots.load();
       expect(NotificationButtonSlots.current.value, swapped);
-      expect(NotificationButtonSlots.current.value.left,
-          isNot(NotificationButtonSlots.current.value.right));
+      expect(
+        NotificationButtonSlots.current.value.left,
+        isNot(NotificationButtonSlots.current.value.right),
+      );
     });
 
     test('值没变时不重复通知（避免无谓地重广播通知按钮）', () async {

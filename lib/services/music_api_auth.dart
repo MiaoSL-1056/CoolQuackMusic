@@ -1,14 +1,9 @@
 part of 'music_api.dart';
 
-/// 登录提示文案。
 const _registerHint = '若没有账号请先在酷狗音乐概念版App注册';
 
-/// 手机号绑定多个酷狗账号时后端可能返回的两种错误码。34175 是旧
-/// 上游信封，34176 是另一条网关/新接口分支；两者都必须进入账号选择，
-/// 否则会把「选哪个账号」误报成「请先注册」。
 const _multiAccountErrorCodes = <int>{34175, 34176};
 
-/// 登录 / 会话 / 用户资料 / 会员权益。
 mixin _MusicApiAuth on _MusicApiBase {
   void setSession(LoginSession? session) {
     if (session == null) {
@@ -31,15 +26,6 @@ mixin _MusicApiAuth on _MusicApiBase {
     }
   }
 
-  /// 只清客户端上属于「上一个账号」的 session key。
-  ///
-  /// 「添加账号」时用：多账号下 `_client.sessionId` 仍是当前账号的，紧接着的
-  /// [loginWithPhone] 会拿它当新会话的 sessionId 返回，于是 B 的会话、保存
-  /// 条目、活动键都写着 A 的会话 key。
-  ///
-  /// 刻意不等价于 `setSession(null)`：那会把 token/t1 一起清掉、还通知 Rust
-  /// 层作废会话，正在用的当前账号会被直接废掉（短信登录失败/要求选账号时
-  /// 用户就退回未登录了）。这里只动 sessionId 这一个字段。
   void clearClientSessionId() {
     _client.sessionId = null;
   }
@@ -68,8 +54,7 @@ mixin _MusicApiAuth on _MusicApiBase {
         },
       ),
     );
-    // 先解析候选账号：多账号选择必须真的拿到账号，否则 PhoneLoginResult 的
-    // requiresUserSelection 为 false，调用方会拿 null session 走成功分支。
+
     final accounts = asList(json['accounts'])
         .whereType<Map>()
         .map((item) => MobileLoginAccount.fromJson(asMap(item)))
@@ -84,8 +69,6 @@ mixin _MusicApiAuth on _MusicApiBase {
       );
     }
     if (!_isSuccess(json)) {
-      // 34175/34176 但没有可用账号：真实原因是账号列表缺失/不可用，
-      // 不能再提示「没有账号请先注册」，否则会误导用户去注册。
       final errorCode = asInt(json['errorCode'] ?? json['error_code']);
       if (_multiAccountErrorCodes.contains(errorCode)) {
         throw ApiException('该手机号绑定了多个账号，但未能获取账号列表，请稍后重试');
@@ -166,8 +149,7 @@ mixin _MusicApiAuth on _MusicApiBase {
     final errorCode = asInt(json['errorCode'] ?? json['error_code']);
     final accounts = asList(json['accounts']);
     if (requiresUserSelection == true) return true;
-    // 多账号错误码 + 候选账号才是选择信封；不能因为上封信封里带了
-    // requiresUserSelection:false 就忽略已经拿到的账号列表。
+
     return _multiAccountErrorCodes.contains(errorCode) && accounts.isNotEmpty;
   }
 

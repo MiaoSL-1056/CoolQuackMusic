@@ -1,9 +1,3 @@
-// #15 车机方向盘媒体键兜底：原生 Activity KeyEvent → MethodChannel →
-// Dart 播控分发（lib/services/media_key_service.dart）。
-//
-// 用 TestDefaultBinaryMessenger 模拟「原生 → Dart」的下行方法调用，不依赖
-// 真机；平台判定经构造参数注入（host 测试进程不是 Android），避免测试
-// 结果随运行平台漂移。
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -16,14 +10,12 @@ void main() {
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 
-  /// 排空平台通道的异步往返（handler 内部 await 播控回调）。
   Future<void> settle() async {
     for (var i = 0; i < 8; i++) {
       await Future<void>.delayed(Duration.zero);
     }
   }
 
-  /// 模拟 CarMediaKeyHandler 的原生下行 `channel.invokeMethod(method)`。
   Future<void> pushFromNative(String method) async {
     await messenger.handlePlatformMessage(
       channel.name,
@@ -33,22 +25,18 @@ void main() {
     await settle();
   }
 
-  /// 构造并 attach 一个服务：所有回调把命中的 method 名记进 [calls]。
   MediaKeyService attachService(List<String> calls) {
-    return MediaKeyService(channel: channel, isAndroid: true)
-      ..attach(
-        onTogglePlay: () async => calls.add(MediaKeyService.methodTogglePlay),
-        onPlay: () async => calls.add(MediaKeyService.methodPlay),
-        onPause: () async => calls.add(MediaKeyService.methodPause),
-        onNext: () async => calls.add(MediaKeyService.methodNext),
-        onPrevious: () async => calls.add(MediaKeyService.methodPrevious),
-        onStop: () async => calls.add(MediaKeyService.methodStop),
-      );
+    return MediaKeyService(channel: channel, isAndroid: true)..attach(
+      onTogglePlay: () async => calls.add(MediaKeyService.methodTogglePlay),
+      onPlay: () async => calls.add(MediaKeyService.methodPlay),
+      onPause: () async => calls.add(MediaKeyService.methodPause),
+      onNext: () async => calls.add(MediaKeyService.methodNext),
+      onPrevious: () async => calls.add(MediaKeyService.methodPrevious),
+      onStop: () async => calls.add(MediaKeyService.methodStop),
+    );
   }
 
   tearDown(() {
-    // 原生 → Dart 的 handler 按通道名注册在 BinaryMessenger 上，不随
-    // channel 对象销毁，必须显式清掉，避免用例间串扰。
     channel.setMethodCallHandler(null);
     messenger.setMockMethodCallHandler(channel, null);
   });
@@ -108,7 +96,6 @@ void main() {
           onStop: () async => calls.add(MediaKeyService.methodStop),
         );
 
-      // 不抛即通过（异常若冒泡，handlePlatformMessage 的 Future 会带错）。
       await pushFromNative(MediaKeyService.methodTogglePlay);
       expect(calls, isEmpty);
 
@@ -127,15 +114,13 @@ void main() {
 
       service.detach();
       expect(service.isAttached, isFalse);
-      // 重复 detach 应为 no-op，不抛。
+
       service.detach();
 
       await pushFromNative(MediaKeyService.methodNext);
-      expect(
-        calls,
-        <String>[MediaKeyService.methodNext],
-        reason: 'detach 后到达的媒体键不得再触发播控',
-      );
+      expect(calls, <String>[
+        MediaKeyService.methodNext,
+      ], reason: 'detach 后到达的媒体键不得再触发播控');
     });
 
     test('重复 attach 不叠加触发，只使用最新回调', () async {
@@ -143,7 +128,6 @@ void main() {
       final second = <String>[];
       final firstService = attachService(first);
 
-      // 同一个 service 再 attach 一次：只更新回调，不重复注册 handler。
       firstService.attach(
         onTogglePlay: () async => second.add(MediaKeyService.methodTogglePlay),
         onPlay: () async => second.add(MediaKeyService.methodPlay),
@@ -203,7 +187,6 @@ void main() {
       await pushFromNative(MediaKeyService.methodTogglePlay);
       expect(calls, isEmpty);
 
-      // detach 也应为 no-op（不抛、不影响其他已注册的 handler）。
       service.detach();
     });
   });

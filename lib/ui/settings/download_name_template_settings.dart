@@ -6,11 +6,6 @@ import '../widgets/toast.dart';
 import 'settings_widgets.dart';
 import '../cool/cool_sheet.dart';
 
-/// 「下载文件名」设置项（设置 → 存储与下载）。
-///
-/// 只决定**新下载**的命名顺序模板（[DownloadNameTemplate]）；已下载文件
-/// 不改名。直接读写 prefs、不经 [DownloadController]：模板不进控制器状态，
-/// 真正的消费方（DownloadService）在任务执行时自行读取。
 class DownloadNameTemplateSettings extends StatefulWidget {
   const DownloadNameTemplateSettings({super.key});
 
@@ -21,7 +16,6 @@ class DownloadNameTemplateSettings extends StatefulWidget {
 
 class _DownloadNameTemplateSettingsState
     extends State<DownloadNameTemplateSettings> {
-  /// 正在写入设置：忽略重复点击，并在瓦片图标位转圈（对齐下载音质项）。
   bool _saving = false;
 
   DownloadNameTemplate _template = DownloadNameTemplate.artistTitle;
@@ -38,7 +32,6 @@ class _DownloadNameTemplateSettingsState
     setState(() => _template = template);
   }
 
-  /// 瓦片副标题：模板名 + 示例文件名，一眼看懂各模板的差别。
   String get _subtitle => '${_template.label}（示例：${_template.example}）';
 
   Future<void> _selectTemplate() async {
@@ -71,8 +64,6 @@ class _DownloadNameTemplateSettingsState
       setState(() => _template = selected);
       debugPrint('[设置] 下载文件名模板已更新: ${selected.storedValue}');
     } catch (error) {
-      // 写 prefs 失败（存储异常/平台通道异常）时已选模板不会生效，必须
-      // 明确提示并对齐到原值，否则用户下次下载才发现命名没变。
       debugPrint('[设置] 保存下载文件名模板失败: $error');
       if (mounted) Toast.error('保存下载文件名设置失败');
     } finally {

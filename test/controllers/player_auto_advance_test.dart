@@ -1,5 +1,3 @@
-// 连续播放失败自动前进：坏源/断网时播放器不得永久卡在同一首的错误态。
-// 覆盖阈值前不跳、达阈值跳下一首、单曲队列不跳、跳过次数有上限（不扫光队列）。
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -75,10 +73,8 @@ class _RecordingAudioHandler extends Fake implements MusicAudioHandler {
 
   final AudioPlayer _audioPlayer;
 
-  /// 每次真正进入引擎加载的歌曲 hash（自动前进的观测点）。
   final List<String> loadedHashes = [];
 
-  /// 非 null 时 loadSong 抛出该错误，模拟坏源。
   Object? loadError;
 
   @override
@@ -111,8 +107,8 @@ class _RecordingAudioHandler extends Fake implements MusicAudioHandler {
     required Song song,
     required String url,
     required List<Song> queueSongs,
-    required int queueIndex,    Map<String, String>? headers,
-
+    required int queueIndex,
+    Map<String, String>? headers,
   }) async {
     loadedHashes.add(song.hash);
     final error = loadError;
@@ -139,7 +135,10 @@ class _MockMusicApi extends Fake implements MusicApi {
     AudioQuality quality = AudioQuality.standard,
     bool hashOnly = false,
   }) async {
-    return PlayUrl(url: 'https://example.com/${song.hash}.mp3', hash: song.hash);
+    return PlayUrl(
+      url: 'https://example.com/${song.hash}.mp3',
+      hash: song.hash,
+    );
   }
 
   @override
@@ -171,8 +170,6 @@ void main() {
   });
 
   tearDown(() async {
-    // 自动前进是脱离调用栈的级联（下一首失败还会继续跳）：dispose 前先让
-    // 有界级联（上限 min(队列长度, 5) 次）跑完，避免延迟回调通知已销毁对象。
     for (var i = 0; i < 12; i++) {
       await Future<void>.delayed(Duration.zero);
     }
@@ -180,11 +177,9 @@ void main() {
     fakeAudioPlayer.disposeStreams();
   });
 
-  /// 以 isRetry=true 直接触发"最终失败"路径（跳过 2s 的自动重试等待）。
   Future<void> failOnce(Song song) =>
       controller.playSong(song, queue: controller.queue, isRetry: true);
 
-  /// 让自动前进（Future.delayed(Duration.zero) → next()）跑完。
   Future<void> settle() async {
     for (var i = 0; i < 12; i++) {
       await Future<void>.delayed(Duration.zero);
@@ -201,7 +196,7 @@ void main() {
     await settle();
 
     expect(controller.currentSong?.hash, songs[0].hash);
-    // 只尝试过第一首（每次 playSong 一次 loadSong）。
+
     expect(handler.loadedHashes.every((h) => h == songs[0].hash), isTrue);
   });
 
@@ -215,13 +210,12 @@ void main() {
     await failOnce(songs[0]);
     await settle();
 
-    // 阈值前只尝试过第一首。
     expect(
       handler.loadedHashes.take(3).every((h) => h == songs[0].hash),
       isTrue,
       reason: '前两次失败不应跳转',
     );
-    // 达阈值后跳到第二首（此后第二/三首也失败，级联会继续，属预期）。
+
     expect(
       handler.loadedHashes,
       contains(songs[1].hash),
@@ -245,7 +239,6 @@ void main() {
   });
 
   test('跳过次数有上限：持续失败不会无限扫队列', () async {
-    // 两首队列：上限 = min(2, 5) = 2 次跳过，之后停下报错。
     final songs = [_song(1), _song(2)];
     controller.queue = songs;
     controller.currentSong = songs[0];
@@ -260,7 +253,6 @@ void main() {
       }
     });
 
-    // 触发首次跳过（3 次最终失败），随后让级联跑完。
     await failOnce(songs[0]);
     await failOnce(songs[0]);
     await failOnce(songs[0]);

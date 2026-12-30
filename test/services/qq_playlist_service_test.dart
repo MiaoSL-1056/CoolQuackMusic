@@ -1,12 +1,3 @@
-// QQ 歌单公开接口解析（QqPlaylistService）：
-// - 分享文本中的 QQ 链接提取（host 白名单、拒绝 userInfo）；
-// - 短链 302 最多 6 跳解析歌单编号，跳转到非 QQ 域立即拒绝；
-// - musicu.fcg 分页拉取 songlist（每页 100 首、上限 100 页），
-//   mid 去重、空页停止、重复页报错、超页上限报错、空歌单报错；
-// - 字段映射：name → title、singer[].name → artist（数组/对象/字符串容错）、
-//   interval（秒）→ duration；totalSongCount 回填。
-//
-// 全部使用 package:http/testing.dart 的 MockClient，不联网。
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -14,7 +5,6 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shiyin_music/services/qq_playlist_service.dart';
 
-/// 构造一页 QQ 接口响应（与真实 musicu.fcg 成功信封同构）。
 http.Response qqPage(
   List<Map<String, Object?>> songs, {
   int total = 1,
@@ -45,26 +35,26 @@ Map<String, Object?> qqSong(
   'mid': id,
   'name': title,
   'interval': interval,
-  'singer': singer ?? [
-    {'name': artist},
-  ],
+  'singer':
+      singer ??
+      [
+        {'name': artist},
+      ],
 };
 
-/// 从 musicu.fcg 请求的 data 参数里取分页偏移与 disstid。
 ({int disstid, int offset}) qqParam(http.Request request) {
   final data = jsonDecode(request.url.queryParameters['data']!);
   final param = data['req_0']['param'] as Map;
-  return (
-    disstid: param['disstid'] as int,
-    offset: param['song_begin'] as int,
-  );
+  return (disstid: param['disstid'] as int, offset: param['song_begin'] as int);
 }
 
 void main() {
   group('shareUri 链接提取', () {
     test('纯链接与子域链接均可识别', () {
       expect(
-        QqPlaylistService.shareUri('https://y.qq.com/n/ryqq/playlist/123')?.host,
+        QqPlaylistService.shareUri(
+          'https://y.qq.com/n/ryqq/playlist/123',
+        )?.host,
         'y.qq.com',
       );
       expect(
@@ -89,7 +79,9 @@ void main() {
         isNull,
       );
       expect(
-        QqPlaylistService.shareUri('https://y.qq.com.evil.example/playlist/123'),
+        QqPlaylistService.shareUri(
+          'https://y.qq.com.evil.example/playlist/123',
+        ),
         isNull,
       );
       expect(QqPlaylistService.shareUri('no link here'), isNull);
@@ -101,7 +93,9 @@ void main() {
         isNull,
       );
       expect(
-        QqPlaylistService.shareUri('https://y.qq.com@evil.example/playlist/123'),
+        QqPlaylistService.shareUri(
+          'https://y.qq.com@evil.example/playlist/123',
+        ),
         isNull,
       );
     });
@@ -115,7 +109,6 @@ void main() {
   });
 
   group('_resolveId 歌单编号解析（经 load 间接验证）', () {
-    /// 构造一个只接受 u.y.qq.com 请求的客户端，并记录首个请求。
     MockClient loadClient(void Function(http.Request request) onRequest) {
       return MockClient((request) async {
         onRequest(request);
@@ -183,13 +176,10 @@ void main() {
       final result = await QqPlaylistService(
         client,
       ).load(Uri.parse('https://c6.y.qq.com/base/fcgi-bin/u?__=abc'));
-      // 只在短链域名上发一次跳转请求，随后直接请求 musicu.fcg。
+
       expect(hosts, ['c6.y.qq.com', 'u.y.qq.com']);
       expect(result.importTracks.single.artist, '歌手甲');
-      expect(
-        result.importTracks.single.duration,
-        const Duration(seconds: 180),
-      );
+      expect(result.importTracks.single.duration, const Duration(seconds: 180));
     });
 
     test('跳转到非 QQ 域时立即拒绝（不请求 u.y.qq.com）', () async {
@@ -242,9 +232,8 @@ void main() {
 
     test('name/singer/interval 映射为 title/artist/duration', () async {
       final client = MockClient(
-        (_) async => qqPage([
-          qqSong('one', '歌手甲', title: '歌曲一', interval: 245),
-        ]),
+        (_) async =>
+            qqPage([qqSong('one', '歌手甲', title: '歌曲一', interval: 245)]),
       );
       final result = await QqPlaylistService(
         client,
@@ -330,10 +319,7 @@ void main() {
         final param = qqParam(request);
         offsets.add(param.offset);
         return param.offset == 0
-            ? qqPage([
-                qqSong('one', '歌手甲'),
-                qqSong('two', '歌手乙'),
-              ], total: 3)
+            ? qqPage([qqSong('one', '歌手甲'), qqSong('two', '歌手乙')], total: 3)
             : qqPage([qqSong('three', '歌手丙')], total: 3);
       });
       final result = await QqPlaylistService(
@@ -341,7 +327,7 @@ void main() {
       ).load(Uri.parse('https://y.qq.com/n/ryqq/playlist/123'));
       expect(offsets, [0, 2]);
       expect(result.importTracks, hasLength(3));
-      // 同名不同歌手不能被去重掉。
+
       expect(result.importTracks.map((track) => track.artist), [
         '歌手甲',
         '歌手乙',
@@ -371,10 +357,7 @@ void main() {
       var calls = 0;
       final client = MockClient((_) async {
         calls++;
-        return qqPage(
-          calls == 1 ? [qqSong('one', '歌手甲')] : const [],
-          total: 2,
-        );
+        return qqPage(calls == 1 ? [qqSong('one', '歌手甲')] : const [], total: 2);
       });
       final result = await QqPlaylistService(
         client,
@@ -422,9 +405,7 @@ void main() {
     });
 
     test('HTTP 非 200 报错', () async {
-      final client = MockClient(
-        (_) async => http.Response('bad gateway', 502),
-      );
+      final client = MockClient((_) async => http.Response('bad gateway', 502));
       await expectLater(
         QqPlaylistService(
           client,

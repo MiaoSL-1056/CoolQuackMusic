@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/services/app_update_service.dart';
 
 void main() {
-  /// 手工构造一条 Releases 列表 API 响应条目（字段缺失即不写该键）。
   Map<String, dynamic> release({
     String tag = 'v3.0.22',
     bool? prerelease,
@@ -52,9 +51,7 @@ void main() {
     });
 
     test('prerelease/draft 字段缺失时交给语法层兜底（保守不误杀）', () {
-      final pairs = stableReleasesFromApi([
-        release(tag: 'v3.0.21'),
-      ]);
+      final pairs = stableReleasesFromApi([release(tag: 'v3.0.21')]);
       expect(pairs.map((p) => p.$2.tag), ['v3.0.21']);
     });
 
@@ -68,10 +65,7 @@ void main() {
     });
 
     test('返回对保留原始 JSON 与摘要正文', () {
-      final json = release(
-        tag: 'v3.0.21',
-        body: '## 适用平台\n\n- android',
-      );
+      final json = release(tag: 'v3.0.21', body: '## 适用平台\n\n- android');
       final pairs = stableReleasesFromApi([json]);
       expect(pairs, hasLength(1));
       expect(identical(pairs.single.$1, json), isTrue);
@@ -85,26 +79,24 @@ void main() {
         ReleaseEntrySummary(tag: tag, body: '');
 
     test('高于天花板的纯正式 tag 条目被丢弃（v3.0.22 场景）', () {
-      final stable = dropPrereleasesAboveCeiling(
-        [entry('v3.0.22'), entry('v3.0.21'), entry('v3.0.20')],
-        '3.0.21',
-      );
+      final stable = dropPrereleasesAboveCeiling([
+        entry('v3.0.22'),
+        entry('v3.0.21'),
+        entry('v3.0.20'),
+      ], '3.0.21');
       expect(stable.map((e) => e.tag), ['v3.0.21', 'v3.0.20']);
     });
 
     test('等于天花板的条目保留', () {
-      final stable = dropPrereleasesAboveCeiling(
-        [entry('v3.0.21')],
-        '3.0.21',
-      );
+      final stable = dropPrereleasesAboveCeiling([entry('v3.0.21')], '3.0.21');
       expect(stable.map((e) => e.tag), ['v3.0.21']);
     });
 
     test('全部高于天花板 → 空列表', () {
-      final stable = dropPrereleasesAboveCeiling(
-        [entry('v3.0.22'), entry('v3.1.0')],
-        '3.0.21',
-      );
+      final stable = dropPrereleasesAboveCeiling([
+        entry('v3.0.22'),
+        entry('v3.1.0'),
+      ], '3.0.21');
       expect(stable, isEmpty);
     });
   });

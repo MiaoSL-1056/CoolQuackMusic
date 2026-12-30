@@ -1,9 +1,6 @@
 part of 'music_api.dart';
 
-/// 歌单域：我的歌单 / 推荐歌单 / 相似歌单 / 歌单详情与曲目管理 / 外部歌单解析。
 mixin _MusicApiPlaylist on _MusicApiBase {
-  /// 云歌单「下架曲名称」短缓存：开页/上滑/全量补全可能在同一歌单内多次
-  /// 触发补全，避免每页都重复请求 cloudlist。
   final Map<String, ({DateTime at, Map<String, Song> songs})>
   _shieldedMetaCache = {};
 
@@ -43,7 +40,6 @@ mixin _MusicApiPlaylist on _MusicApiBase {
         .toList();
   }
 
-  /// 获取相似歌单。
   Future<List<PlaylistSummary>> similarPlaylists(String ids) async {
     final raw = await _client.get('/playlist/similar', {'ids': ids});
     final json = asMap(raw);
@@ -83,16 +79,6 @@ mixin _MusicApiPlaylist on _MusicApiBase {
     return (await playlistSongsPageAll(id)).songs;
   }
 
-  /// 全量拉取歌单曲目，保留原始顺序与原始条数（[SongPage.rawItemCount]）。
-  ///
-  /// 上游 `/playlist/track/all` 会下发已下架/无版权（无 hash）的曲目，
-  /// [playlistSongPage] 的 [SongPage.songs] 会把它们过滤掉；[SongPage.allSongs]
-  /// 保留原始顺序供展示层置灰显示。原始条数累计后与过滤后条数之差
-  /// 即「不可播放」的数量，供歌单详情页对齐元信息 count 与可播放条数
-  /// （issue #6：收藏 530 首只显示 514 首）。
-  ///
-  /// [includeShieldedMeta] 为 true 时，额外用自家云歌单接口按 fileid 补全
-  /// 下架曲目的原始文件名/歌手（上游歌单接口对它们只返回 `{fileid, shield}`）。
   Future<SongPage> playlistSongsPageAll(
     String id, {
     bool includeShieldedMeta = false,
@@ -103,10 +89,7 @@ mixin _MusicApiPlaylist on _MusicApiBase {
     var rawItemCount = 0;
     var currentPage = 1;
     const perPage = 200;
-    // 与 rankAudioAll 同构：某页 rawItemCount 不足一页即终止；并设防御页数
-    // 上限，防止上游异常数据（永远满页）导致死循环。不提前按"过滤后为空"
-    // break：满页全是无 hash 下架歌曲时 rawItemCount 仍满页，提前 break 会
-    // 截断列表；空页 rawItemCount 为 0 同样能正确终止。
+
     const maxPages = 30;
     while (currentPage <= maxPages) {
       final songPage = await playlistSongPage(
@@ -145,9 +128,7 @@ mixin _MusicApiPlaylist on _MusicApiBase {
       }),
     );
     final items = asList(json['songs']);
-    // 无 hash（下架/无版权等）不进可播放列表，但仍保留在 allSongs 里：
-    // 设置开启时展示层可以按原始顺序置灰显示，rawItemCount 仍用接口条数
-    // 判断分页。
+
     var ordered = items
         .whereType<Map<String, dynamic>>()
         .map(Song.fromPlaylist)
@@ -163,12 +144,6 @@ mixin _MusicApiPlaylist on _MusicApiBase {
     );
   }
 
-  /// 自家云歌单里已下架/无版权曲目的原始文件名（fileid → Song，hash 恒空）。
-  ///
-  /// `/playlist/track/all` 对这类条目只给 `{fileid, shield:1}`，而 cloudlist
-  /// 接口（`/v4/get_list_all_file`）仍保留用户收藏时的文件名、时长与
-  /// mixsongid。仅对自己的歌单有效；收藏来的他人歌单会返回空，调用方静默
-  /// 保留占位即可。任何异常都返回空表，不能让「显示已下架歌曲」拖垮歌单加载。
   Future<Map<String, Song>> playlistUnavailableMeta(
     String playlistId, {
     String? listId,
@@ -186,7 +161,7 @@ mixin _MusicApiPlaylist on _MusicApiBase {
     }
     final meta = <String, Song>{};
     const pageSize = 200;
-    // 防御页数上限：异常 count 不应导致无限翻页。
+
     const maxPages = 20;
     for (var page = 1; page <= maxPages; page++) {
       final json = asMap(
@@ -210,7 +185,6 @@ mixin _MusicApiPlaylist on _MusicApiBase {
     return meta;
   }
 
-  /// 从 `collection_3_<userid>_<listid>_0` 解析出云歌单需要的数字 listid。
   String? _parseListId(String playlistId) {
     final match = RegExp(
       r'^collection_3_\d+_(\d+)_0$',
@@ -225,27 +199,17 @@ mixin _MusicApiPlaylist on _MusicApiBase {
   }) async {
     if (!songs.any((song) => song.hash.isEmpty)) return songs;
     try {
-      final meta = await playlistUnavailableMeta(
-        playlistId,
-        listId: listId,
-      );
+      final meta = await playlistUnavailableMeta(playlistId, listId: listId);
       if (meta.isEmpty) return songs;
       return [
         for (final song in songs)
           song.hash.isEmpty ? (meta[song.id] ?? song) : song,
       ];
     } catch (_) {
-      // 名称补全只是锦上添花：接口失败时保留「未知歌曲」占位，不影响加载/播放。
       return songs;
     }
   }
 
-  /// 把 cloudlist 条目转成仅用于展示的 [Song]。
-  ///
-  /// cloudlist 的 `name` 是用户收藏时的文件名（形如 `歌手 - 歌名.mp3`），
-  /// `singerinfo` 对已下架曲目通常为空名，需要从文件名前缀兜底解析歌手。
-  /// 注意：`hash` 是用户本地上传文件哈希，不是可播放源，必须保持为空，
-  /// 否则下架曲会被误当成可播放曲目加入队列。
   Song _songFromCloudList(Map<String, dynamic> json) {
     var name = (asString(json['name']) ?? '').trim();
     name = name.replaceFirst(
@@ -279,9 +243,7 @@ mixin _MusicApiPlaylist on _MusicApiBase {
       albumName: albumName != null && albumName.isNotEmpty ? albumName : null,
       coverUrl: normalizeImageUrl(asString(json['cover'])),
       duration: durationFromMilliseconds(json['timelen']),
-      artists: artist.isEmpty
-          ? const []
-          : [ArtistRef(id: '', name: artist)],
+      artists: artist.isEmpty ? const [] : [ArtistRef(id: '', name: artist)],
     );
   }
 
@@ -296,12 +258,6 @@ mixin _MusicApiPlaylist on _MusicApiBase {
     );
   }
 
-  /// 解析网易云 / QQ 音乐歌单分享链接，返回歌单名、曲目列表（QQ 含歌手/时长）。
-  ///
-  /// QQ 音乐公开歌单接口无需登录、且不是酷狗接口，按任务书约定允许 Dart 直连
-  /// （见 docs/upstream-sync/2026-10-26-next-batch-tasks.md 0.4 第 2 条例外）；
-  /// 酷狗相关请求仍必须走 Rust engine。其余平台（如网易云）继续走旧的
-  /// Rust `/playlist/external/parse`，保持双路径兼容。
   Future<ExternalPlaylistParseResult> parseExternalPlaylist(
     String sourceText,
   ) async {
@@ -383,15 +339,11 @@ mixin _MusicApiPlaylist on _MusicApiBase {
       query: {'listid': listId, 'fileids': ids.join(',')},
     );
     final map = result is Map<String, dynamic> ? result : null;
-    // Rust 层业务失败不抛错：这里必须校验 status/error_code，
-    // 否则调用方（toggleLike / 歌单删除）会误判为成功，
-    // 本地乐观状态在下次同步时被服务端真值打回。
+
     _ensurePlaylistOpSuccess(map, '删除');
     return map;
   }
 
-  /// 歌单写操作统一校验：成功 status 为 1/200 且 error_code 为 0/缺省。
-  /// 失败时抛错（含服务端 message），调用方回滚乐观状态并提示。
   void _ensurePlaylistOpSuccess(Map<String, dynamic>? resp, String action) {
     if (resp == null) return;
     final status = resp['status'];

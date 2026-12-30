@@ -56,8 +56,7 @@ class _FakeMusicApi implements MusicApi {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _FakePlayerController extends ChangeNotifier
-    implements PlayerController {
+class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
   bool isPersonalFmActive = false;
 
@@ -89,8 +88,9 @@ class _FakePlayerController extends ChangeNotifier
   List<Song> queue = [];
 
   @override
-  final ValueNotifier<Duration> positionListenable =
-      ValueNotifier(Duration.zero);
+  final ValueNotifier<Duration> positionListenable = ValueNotifier(
+    Duration.zero,
+  );
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -182,85 +182,70 @@ void main() {
   }
 
   group('ArtistDetailPage Tab 结构重构与预加载', () {
-    testWidgets(
-      'Test 1: 默认显示【精选单曲】Tab，直接展示歌曲表格且不被专辑区块下压',
-      (tester) async {
-        useDesktopSurface(tester);
-        await tester.pumpWidget(buildSubject());
-        await tester.pumpAndSettle();
+    testWidgets('Test 1: 默认显示【精选单曲】Tab，直接展示歌曲表格且不被专辑区块下压', (tester) async {
+      useDesktopSurface(tester);
+      await tester.pumpWidget(buildSubject());
+      await tester.pumpAndSettle();
 
-        // 验证 Tab 栏存在
-        expect(find.text('精选单曲'), findsOneWidget);
-        expect(find.text('所有专辑'), findsOneWidget);
+      expect(find.text('精选单曲'), findsOneWidget);
+      expect(find.text('所有专辑'), findsOneWidget);
 
-        // 验证默认显示单曲，专辑网格未显示
-        expect(find.byType(DesktopSongTableRow), findsNWidgets(5));
-        expect(find.text('歌曲 1'), findsOneWidget);
-        expect(find.byType(AlbumSliverGridSection), findsNothing);
-        expect(find.text('范特西'), findsNothing);
-      },
-    );
+      expect(find.byType(DesktopSongTableRow), findsNWidgets(5));
+      expect(find.text('歌曲 1'), findsOneWidget);
+      expect(find.byType(AlbumSliverGridSection), findsNothing);
+      expect(find.text('范特西'), findsNothing);
+    });
 
-    testWidgets(
-      'Test 2: 点击【所有专辑】Tab 切换视图展示专辑网格，点击【精选单曲】切回歌曲列表',
-      (tester) async {
-        useDesktopSurface(tester);
-        await tester.pumpWidget(buildSubject());
-        await tester.pumpAndSettle();
+    testWidgets('Test 2: 点击【所有专辑】Tab 切换视图展示专辑网格，点击【精选单曲】切回歌曲列表', (
+      tester,
+    ) async {
+      useDesktopSurface(tester);
+      await tester.pumpWidget(buildSubject());
+      await tester.pumpAndSettle();
 
-        // 点击【所有专辑】Tab
-        await tester.tap(find.text('所有专辑'));
-        await tester.pumpAndSettle();
+      await tester.tap(find.text('所有专辑'));
+      await tester.pumpAndSettle();
 
-        // 验证展示专辑网格，隐藏单曲表格
-        expect(find.byType(AlbumSliverGridSection), findsOneWidget);
-        expect(find.text('范特西'), findsOneWidget);
-        expect(find.text('八度空间'), findsOneWidget);
-        expect(find.byType(DesktopSongTableRow), findsNothing);
+      expect(find.byType(AlbumSliverGridSection), findsOneWidget);
+      expect(find.text('范特西'), findsOneWidget);
+      expect(find.text('八度空间'), findsOneWidget);
+      expect(find.byType(DesktopSongTableRow), findsNothing);
 
-        // 点击切回【精选单曲】Tab
-        await tester.tap(find.text('精选单曲'));
-        await tester.pumpAndSettle();
+      await tester.tap(find.text('精选单曲'));
+      await tester.pumpAndSettle();
 
-        // 验证切回歌曲表格，隐藏专辑网格
-        expect(find.byType(DesktopSongTableRow), findsNWidgets(5));
-        expect(find.byType(AlbumSliverGridSection), findsNothing);
-      },
-    );
+      expect(find.byType(DesktopSongTableRow), findsNWidgets(5));
+      expect(find.byType(AlbumSliverGridSection), findsNothing);
+    });
 
-    testWidgets(
-      'Test 3: 渐进式预加载：第1页加载完成后后台静默加载后续页，动态歌曲计数及 Tab 计数更新',
-      (tester) async {
-        useDesktopSurface(tester);
+    testWidgets('Test 3: 渐进式预加载：第1页加载完成后后台静默加载后续页，动态歌曲计数及 Tab 计数更新', (
+      tester,
+    ) async {
+      useDesktopSurface(tester);
 
-        // 模拟第 1 页 30 首歌 (满页 hasMore = true)，第 2 页 10 首歌 (hasMore = false)
-        api.songsForPage = (page) {
-          if (page == 1) {
-            return generateSongs(30, startIndex: 0);
-          } else if (page == 2) {
-            return generateSongs(10, startIndex: 30);
-          }
-          return const [];
-        };
+      api.songsForPage = (page) {
+        if (page == 1) {
+          return generateSongs(30, startIndex: 0);
+        } else if (page == 2) {
+          return generateSongs(10, startIndex: 30);
+        }
+        return const [];
+      };
 
-        await tester.pumpWidget(buildSubject());
-        // pump 初始加载第 1 页完成
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpWidget(buildSubject());
 
-        // 第 1 页完成后：hasMore 为 true，显示“已加载 30 首热门单曲”
-        expect(find.text('已加载 30 首热门单曲  2 张专辑'), findsOneWidget);
-        expect(find.text('30'), findsOneWidget); // Tab 上的歌曲计数 badge
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
 
-        // 前进时间触发渐进式预加载 (250ms 后请求第 2 页)
-        await tester.pump(const Duration(milliseconds: 300));
-        await tester.pumpAndSettle();
+      expect(find.text('已加载 30 首热门单曲  2 张专辑'), findsOneWidget);
+      expect(find.text('30'), findsOneWidget);
 
-        // 渐进式加载完成：全部 40 首加载完毕，hasMore 变为 false，显示“共 40 首热门单曲”
-        expect(find.text('共 40 首热门单曲  2 张专辑'), findsOneWidget);
-        expect(find.text('40'), findsOneWidget); // Tab 上的歌曲计数 badge 更新为 40
-        expect(api.audiosCallCount, greaterThanOrEqualTo(2));
-      },
-    );
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+
+      expect(find.text('共 40 首热门单曲  2 张专辑'), findsOneWidget);
+      expect(find.text('40'), findsOneWidget);
+      expect(api.audiosCallCount, greaterThanOrEqualTo(2));
+    });
   });
 }

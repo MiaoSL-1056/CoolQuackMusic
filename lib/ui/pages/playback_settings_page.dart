@@ -10,11 +10,6 @@ import '../widgets/audio_quality_sheet.dart';
 import '../widgets/lyric_motion_style_sheet.dart';
 import '../widgets/lyric_style_sheet.dart';
 
-/// 「播放设置」二级页。
-///
-/// 主设置页只保留入口，本页承载音质/音效、播放行为、后台与网络、歌词与设备、
-/// 内容与数据五组选项。设置页主体保持单列滚动，桌面端加最大宽度避免卡片
-/// 横跨整个窗口。
 class PlaybackSettingsPage extends StatelessWidget {
   const PlaybackSettingsPage({
     super.key,
@@ -28,7 +23,6 @@ class PlaybackSettingsPage extends StatelessWidget {
   final AuthController auth;
   final PlayerController player;
 
-  /// 由入口页按形态/车机模式计算后传入，见 [PlaybackSettingsSection]。
   final bool showLyricPageSkipButtons;
 
   Future<void> _selectDefaultAudioQuality(BuildContext context) async {
@@ -68,7 +62,12 @@ class PlaybackSettingsPage extends StatelessWidget {
         animation: player,
         builder: (context, _) {
           return ListView(
-            padding: EdgeInsets.fromLTRB(18, 10, 18, ThemeController.instance.isCoolQuack ? 140 : 32),
+            padding: EdgeInsets.fromLTRB(
+              18,
+              10,
+              18,
+              ThemeController.instance.isCoolQuack ? 140 : 32,
+            ),
             children: [
               PlaybackSettingsSection(
                 api: api,

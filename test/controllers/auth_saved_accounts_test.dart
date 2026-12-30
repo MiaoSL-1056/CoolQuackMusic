@@ -1,10 +1,3 @@
-// 多账号（已保存账号列表 + 一键切换）的控制器层回归。
-//
-// 覆盖参考实现的全部已知缺陷：切号与并发 refreshProfile 互相污染、切号后
-// 入队的红心写落到新账号、refreshToken 失效被静默吞掉、refreshToken 返回
-// 第三个 userId 无提示、切号不清 profile、离线切号红心为空、
-// removeAccount 不清理非当前账号数据、logout 服务端失败导致半登出、
-// 旧全局红心键的迁移归属判定。
 import 'dart:async';
 import 'dart:convert';
 
@@ -16,9 +9,6 @@ import 'package:shiyin_music/models/music_models.dart';
 import 'package:shiyin_music/services/cache_service.dart';
 import 'package:shiyin_music/services/music_api.dart';
 
-/// 假客户端：按 path 路由账号相关的端点，并按「当前 token 里包含的 uid」
-/// 决定返回哪个账号的数据（token 由 ApiClient 的 setSession 写入，因此切号
-/// 前后请求自然落到不同账号上，贴近真实行为）。
 class _FakeAccountsClient implements ApiClientInterface {
   @override
   String? token;
@@ -27,36 +17,24 @@ class _FakeAccountsClient implements ApiClientInterface {
   @override
   String? sessionId;
 
-  /// 断网：所有请求抛异常（离线切号用例）。
   bool offline = false;
 
-  /// /login/logout 抛错（服务端登出失败用例）。
   bool logoutThrows = false;
 
-  /// 这些账号的 /login/token 返回 status:0（登录态失效用例）。
   final Set<String> expiredAccounts = {};
 
-  /// /user/detail 的闸门：非 null 时请求挂起，测试手动放行（并发污染用例）。
   Completer<void>? detailGate;
 
-  /// /youth/month/vip/record 的闸门：非 null 时每日 VIP 领取挂起
-  /// （「领取在途时切号」用例）。
   Completer<void>? vipGate;
 
-  /// 领取请求「已经打到」查记录接口的信号：用例据此确认领取确实在途。
   Completer<void>? vipStarted;
 
-  /// /playlist/tracks/add 的闸门：非 null 时收藏请求挂起，
-  /// 用来构造「收藏在途时切号」的竞态。
   Completer<void>? addGate;
 
-  /// 每次 /user/detail 实际带上的 token（断言请求属于哪个账号）。
   final List<String> detailTokens = [];
 
-  /// /login/cellphone 的应答队列（按调用顺序弹出）。
   final List<Map<String, dynamic>> phoneLoginResponses = [];
 
-  /// 当前会话属于哪个账号：从 token 里认（'token-1001' / 'token-1002-refreshed'）。
   String? get _accountOf {
     final current = token;
     if (current == null) return null;
@@ -67,7 +45,6 @@ class _FakeAccountsClient implements ApiClientInterface {
 
   String _nicknameOf(String uid) => uid == '1002' ? '乙' : '甲';
 
-  /// 每次 GET 的 path（按调用顺序），用于断言「补排了一次领取」这类时序。
   final List<String> getPaths = [];
 
   @override
@@ -79,8 +56,6 @@ class _FakeAccountsClient implements ApiClientInterface {
     getPaths.add(path);
     switch (path) {
       case '/user/detail':
-        // 先按「发请求时的 token」确定账号，再等闸门：闸门放开时账号不会
-        // 因为切号而改变，正好模拟「旧账号响应晚到」。
         final uid = _accountOf ?? '1001';
         detailTokens.add(token ?? '');
         final gate = detailGate;
@@ -96,14 +71,11 @@ class _FakeAccountsClient implements ApiClientInterface {
       case '/playlist/track/all':
         return <String, dynamic>{'songs': <Map<String, dynamic>>[]};
       case '/youth/month/vip/record':
-        // 先标「已到达」再等闸门：闸门放开时这次响应的服务端语义仍属于
-        // 发请求的那个账号（正是切号竞态要防的）。
         final started = vipStarted;
         if (started != null && !started.isCompleted) started.complete();
         final vip = vipGate;
         if (vip != null) await vip.future;
-        // 默认回「今日已领取 tvip」：领取体走「升级」短路径，
-        // 不触发其中 1 秒的等待。
+
         final today = DateTime.now().toIso8601String().split('T').first;
         return <String, dynamic>{
           'status': 1,
@@ -116,7 +88,6 @@ class _FakeAccountsClient implements ApiClientInterface {
     }
   }
 
-  /// `/login/token` 的闸门：非 null 时请求挂起（构造「restore 卡在刷新令牌」）。
   Completer<void>? tokenGate;
 
   @override
@@ -128,8 +99,6 @@ class _FakeAccountsClient implements ApiClientInterface {
     if (offline) throw Exception('network down');
     switch (path) {
       case '/login/token':
-        // 先按「发请求时的 token」确定账号，再等闸门：闸门放开时即使已经
-        // 登出/切号，这次响应的服务端语义仍属于发请求的那个账号。
         final account = _accountOf;
         final tokenWait = tokenGate;
         if (tokenWait != null) await tokenWait.future;
@@ -151,8 +120,6 @@ class _FakeAccountsClient implements ApiClientInterface {
         if (logoutThrows) throw Exception('logout boom');
         return <String, dynamic>{'status': 1};
       case '/playlist/tracks/add':
-        // 用「发请求时的 token」判定归属，再等闸门：闸门放开时即使已经切号，
-        // 这次响应的服务端语义仍属于旧账号（正是要防的竞态）。
         final owner = _accountOf;
         final gate = addGate;
         if (gate != null) await gate.future;
@@ -177,7 +144,6 @@ const _sessionIdKey = 'shiyin_session_id';
 const _userIdKey = 'shiyin_user_id';
 const _savedAccountsKey = 'shiyin_saved_accounts';
 
-/// 保存列表条目的 JSON（与控制器写出的字段一一对应）。
 Map<String, Object?> _accountJson(
   String uid, {
   String? nickname,
@@ -197,7 +163,6 @@ Map<String, Object?> _accountJson(
   };
 }
 
-/// 活动会话（四个活动键）的预置值。
 Map<String, Object> _activeSession(String uid) {
   return <String, Object>{
     _tokenKey: 'token-$uid',
@@ -207,7 +172,6 @@ Map<String, Object> _activeSession(String uid) {
   };
 }
 
-/// CacheService 的条目格式（savedAt + payload），用于预置歌单缓存。
 String _cacheEntry(Map<String, Object?> payload) {
   return jsonEncode(<String, Object?>{
     'savedAt': DateTime.now().millisecondsSinceEpoch,
@@ -221,7 +185,6 @@ AuthController _buildAuth(_FakeAccountsClient client) {
   return auth;
 }
 
-/// 关闭 VIP 自动领取：本组用例只关心账号态，不想让后台领取任务打网络。
 Map<String, Object> _basePrefs() => <String, Object>{
   'settings.auto_claim_vip_enabled': false,
 };
@@ -266,7 +229,7 @@ void main() {
           'token': 'token-1002',
           't1': 't1-1002',
         },
-        // 第三次重新登录 1001：应合并到已有条目而不是新增。
+
         <String, dynamic>{
           'status': 1,
           'userid': 1001,
@@ -309,8 +272,6 @@ void main() {
     await auth.restore();
     expect(auth.profile?.nickname, '甲');
 
-    // 观察切换过程中的通知：必须出现过 profile == null 的一帧
-    // （否则就是「昵称/头像短暂显示上一账号」）。
     var sawClearedProfile = false;
     auth.addListener(() {
       if (auth.session?.userId == '1002' && auth.profile == null) {
@@ -349,7 +310,6 @@ void main() {
     await auth.restore();
     expect(auth.session?.userId, '1001');
 
-    // 切换前的活动键真值（restore 的 /login/token 已把 token 换成刷新后的）
     final prefs = await SharedPreferences.getInstance();
     final tokenBefore = prefs.getString(_tokenKey);
     final t1Before = prefs.getString(_t1Key);
@@ -384,7 +344,6 @@ void main() {
     final auth = _buildAuth(client);
     await auth.restore();
 
-    // 旧账号的资料刷新卡在网络上（模拟网络恢复/VIP 领取回调触发的并发刷新）。
     client.detailGate = Completer<void>();
     final staleRefresh = auth.refreshProfile(silent: true);
     await pumpEventQueue();
@@ -396,7 +355,7 @@ void main() {
 
     final switching = auth.switchAccount('1002');
     await pumpEventQueue();
-    // 放行旧请求：响应属于 1001（昵称「甲」），必须被代次守卫丢弃。
+
     final gate = client.detailGate;
     client.detailGate = null;
     gate!.complete();
@@ -435,7 +394,7 @@ void main() {
         _accountJson('1001', nickname: '甲', lastUsedAt: 100),
         _accountJson('1002', nickname: '乙', lastUsedAt: 200),
       ]),
-      // 目标账号的离线数据（按用户分键）
+
       'shiyin_liked_hashes_1002': jsonEncode(['h-offline']),
       'shiyin_liked_fileids_1002': jsonEncode({'h-offline': 55}),
       'cache_user_playlists_1002': _cacheEntry({
@@ -447,7 +406,6 @@ void main() {
     await auth.restore();
     expect(auth.session?.userId, '1001');
 
-    // 断网：刷新失败不能阻止切号，数据从目标账号的缓存装载。
     client.offline = true;
     final ok = await auth.switchAccount('1002');
 
@@ -572,7 +530,7 @@ void main() {
   test('旧全局红心键：无法认定归属（活动 userId 缺失）时不迁移', () async {
     SharedPreferences.setMockInitialValues({
       ..._basePrefs(),
-      // 只有 token/t1/session：userId 键缺失（历史脏数据），无法认定归属
+
       _tokenKey: 'token-1001',
       _t1Key: 't1-1001',
       _sessionIdKey: 'sid-1001',
@@ -602,7 +560,6 @@ void main() {
 
   test('每日 VIP 领取在途时切号：切号等领取结束才改写会话', () async {
     SharedPreferences.setMockInitialValues({
-      // 打开自动领取：restore 末尾会 schedule 一次领取。
       'settings.auto_claim_vip_enabled': true,
       ..._activeSession('1001'),
       _savedAccountsKey: jsonEncode([
@@ -616,7 +573,7 @@ void main() {
     final auth = _buildAuth(client);
 
     await auth.restore();
-    // restore 末尾的 schedule 已经把领取打到「查记录」接口并挂在那儿。
+
     await client.vipStarted!.future;
     expect(auth.vipClaim.isClaiming, isTrue);
 
@@ -624,16 +581,8 @@ void main() {
     await pumpEventQueue(times: 40);
 
     expect(auth.isLoading, isTrue, reason: '切号已经开始，正在等领取结束');
-    expect(
-      auth.session?.userId,
-      '1001',
-      reason: '领取在途时不得先改写会话（否则请求会落到新账号）',
-    );
-    expect(
-      client.token,
-      isNot(contains('1002')),
-      reason: '客户端会话同样必须等领取结束才改写',
-    );
+    expect(auth.session?.userId, '1001', reason: '领取在途时不得先改写会话（否则请求会落到新账号）');
+    expect(client.token, isNot(contains('1002')), reason: '客户端会话同样必须等领取结束才改写');
 
     client.vipGate!.complete();
     client.vipGate = null;
@@ -662,13 +611,11 @@ void main() {
 
     final switching = auth.switchAccount('1002');
     await tester.pump();
-    // 领取一直不返回：12s 超时后切号必须继续，不能被一次卡住的领取锁死。
+
     await tester.pump(const Duration(seconds: 13));
     expect(await switching, isTrue, reason: '超时也要继续切号');
     expect(auth.session?.userId, '1002');
 
-    // 放行那次「已经不属于当前身份」的领取：结果丢弃，并在它结束后补排
-    // 一次新账号的领取（否则新账号当天就漏领了）。
     client.vipGate!.complete();
     client.vipGate = null;
     for (var i = 0; i < 6; i++) {
@@ -709,18 +656,13 @@ void main() {
 
     await auth.login('13800138000', '111111');
     expect(auth.session?.userId, '1001');
-    // 真实客户端会把登录响应 header 里的 session key 记在 client 上；
-    // 多账号下此刻它属于 A。
+
     client.sessionId = 'sid-1001';
 
     await auth.login('13800138000', '222222');
 
     expect(auth.session?.userId, '1002');
-    expect(
-      auth.session?.sessionId,
-      isNull,
-      reason: 'B 的会话不能继承 A 的 sessionId',
-    );
+    expect(auth.session?.sessionId, isNull, reason: 'B 的会话不能继承 A 的 sessionId');
     expect(
       client.sessionId,
       isNull,
@@ -748,7 +690,6 @@ void main() {
     final auth = _buildAuth(client);
     await auth.restore();
 
-    // 直接给内存塞一个「我喜欢」，避免依赖接口字段解析：本用例只关心竞态。
     auth.playlists = const [
       PlaylistSummary(
         id: 'liked-1001',
@@ -769,7 +710,6 @@ void main() {
     await pumpEventQueue();
     expect(auth.isLiked(song), isTrue, reason: '乐观更新先落地');
 
-    // 点赞请求还没回来就切到 1002：这条写操作已经不属于新账号。
     final switching = auth.switchAccount('1002');
     await pumpEventQueue();
     client.addGate!.complete();
@@ -777,11 +717,7 @@ void main() {
     await like.catchError((Object _) {});
     expect(await switching, isTrue);
 
-    expect(
-      auth.isLiked(song),
-      isFalse,
-      reason: '切号后内存是目标账号的集合，旧账号在途的乐观项不得残留',
-    );
+    expect(auth.isLiked(song), isFalse, reason: '切号后内存是目标账号的集合，旧账号在途的乐观项不得残留');
     final prefs = await SharedPreferences.getInstance();
     final newAccountKey = prefs.getString('shiyin_liked_hashes_1002');
     expect(
@@ -816,13 +752,7 @@ void main() {
 
     expect(await auth.switchAccount('1002'), isTrue);
 
-    // 桌面骨架里首页可能已被 LazyIndexedStack 淘汰（监听不在），所以清理
-    // 必须发生在控制器提交点，不能只靠 HomePage 的 auth 监听。
-    expect(
-      prefs.getString('cache_home'),
-      isNull,
-      reason: '切号提交点必须删掉单槽首页缓存',
-    );
+    expect(prefs.getString('cache_home'), isNull, reason: '切号提交点必须删掉单槽首页缓存');
   });
 
   test('restore 卡在 /login/token 时用户退出登录：会话不得被写回来', () async {
@@ -840,8 +770,6 @@ void main() {
     await pumpEventQueue();
     expect(auth.isRestoring, isTrue, reason: 'restore 还卡在刷新令牌');
 
-    // 慢网启动时用户从设置页点了「退出登录」：restore 不进 _authOpLock，
-    // 两者会交错——它迟到的刷新结果绝不能把会话写回来。
     final loggingOut = auth.logout();
     await pumpEventQueue();
 
@@ -862,11 +790,11 @@ void main() {
     SharedPreferences.setMockInitialValues({
       ..._basePrefs(),
       ..._activeSession('1001'),
-      // 列表里已经没有 1001（removeAccount 第一步落盘的结果）
+
       _savedAccountsKey: jsonEncode([
         _accountJson('1002', nickname: '乙', lastUsedAt: 200),
       ]),
-      // 标记还在：说明 _clearSession 没跑完
+
       'shiyin_pending_account_removal': '1001',
     });
     final client = _FakeAccountsClient();
@@ -889,7 +817,6 @@ void main() {
   });
 
   test('活动会话不在保存列表里但没有移除标记：不误判为已移除', () async {
-    // 「列表写入曾失败」也会造成同样的形状，不能因此把用户踢下线。
     SharedPreferences.setMockInitialValues({
       ..._basePrefs(),
       ..._activeSession('1001'),

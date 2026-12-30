@@ -12,7 +12,6 @@ import '../models.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 import '../../ui/cool/cool_sheet.dart';
 
-/// 音源管理页：启用/禁用、能力矩阵、在线/本地导入、删除。
 class SourceManagerPage extends StatefulWidget {
   const SourceManagerPage({super.key});
 
@@ -136,14 +135,13 @@ class _SourceManagerPageState extends State<SourceManagerPage> {
     }
   }
 
-  /// 在线下载脚本：GitHub raw 在部分网络不可达时自动换镜像重试。
   Future<String> _downloadScript(String url) async {
     final uri = Uri.tryParse(url);
     if (uri == null) throw const FormatException('URL 格式不正确');
     final candidates = <String>[url];
     if (uri.host == 'raw.githubusercontent.com') {
       final rest = url.replaceFirst('https://raw.githubusercontent.com/', '');
-      // jsDelivr：gh/user/repo/branch/path
+
       final parts = rest.split('/');
       if (parts.length >= 4) {
         final repo = parts[0];
@@ -242,10 +240,8 @@ class _SourceTile extends StatelessWidget {
   final ValueChanged<bool> onToggle;
   final VoidCallback onDelete;
 
-  /// 重新初始化/检测该音源。
   final VoidCallback onRetry;
 
-  /// 花濑音乐登录。
   final VoidCallback onLoginHoilai;
 
   @override
@@ -323,7 +319,7 @@ class _SourceTile extends StatelessWidget {
               _CapChip(label: '推荐', on: caps.recommend, scheme: scheme),
             ],
           ),
-          // 花濑音乐需要登录后才能取播放地址。
+
           if (adapter.sourceId == 'hoilai') ...[
             const SizedBox(height: 10),
             Row(
@@ -342,7 +338,7 @@ class _SourceTile extends StatelessWidget {
               ],
             ),
           ],
-          // B站源直连官方接口，无需密钥；初始化失败时可手动重新检测。
+
           if (adapter.sourceId == SourceId.bilibili) ...[
             const SizedBox(height: 10),
             Row(

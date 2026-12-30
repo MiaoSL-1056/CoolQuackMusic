@@ -5,12 +5,6 @@ import '../../models/music_models.dart';
 import '../cool/cool_sheet.dart';
 import '../widgets/toast.dart';
 
-/// 播放页「下载」底部弹层：从屏幕底部上滑出现，选择要下载的音质档位。
-///
-/// 之前播放页的下载按钮直接用「当前播放音质」静默入队，用户无法选择；
-/// 现在统一走这个弹层：三档音质（标准 / 高品 / 无损）一屏可选，标注当前
-/// 播放档位与已下载状态，选完才入队。版式与 B 站播放器的下载弹层一致：
-/// 简洁的标题 + 列表行，不用卡片框、彩色圆形底与徽标。
 Future<void> showPlaybackDownloadSheet({
   required BuildContext context,
   required Song song,
@@ -40,13 +34,8 @@ Future<void> showPlaybackDownloadSheet({
   );
   if (picked == null) return;
 
-  await downloads.download(
-    song,
-    picked,
-    // 用户在这里明确选了档位：不再被「设置→下载音质」的跟随/固定档覆盖。
-    respectQualityOverride: false,
-  );
-  Toast.success('已加入下载队列 · ${picked.label}（${picked.badge}）');
+  await downloads.download(song, picked, respectQualityOverride: false);
+  Toast.success('已加入下载队列  ${picked.label}（${picked.badge}）');
 }
 
 class _DownloadQualitySheet extends StatelessWidget {
@@ -59,12 +48,6 @@ class _DownloadQualitySheet extends StatelessWidget {
   final Song song;
   final AudioQuality playbackQuality;
   final bool alreadyDownloaded;
-
-  static String _hintFor(AudioQuality q) => switch (q) {
-    AudioQuality.standard => '省流量，文件最小',
-    AudioQuality.high => '体积与音质均衡，推荐',
-    AudioQuality.lossless => '单曲约 30–50MB；无无损源时自动降级',
-  };
 
   static IconData _iconFor(AudioQuality q) => switch (q) {
     AudioQuality.standard => Icons.music_note_outlined,
@@ -97,13 +80,12 @@ class _DownloadQualitySheet extends StatelessWidget {
               leading: Icon(_iconFor(q), color: scheme.onSurfaceVariant),
               title: Text(
                 q.label,
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-              subtitle: Text(
-                '${q.badge} · ${_hintFor(q)}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              subtitle: Text(q.badge),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -135,18 +117,7 @@ class _DownloadQualitySheet extends StatelessWidget {
               ),
               onTap: () => Navigator.of(context).pop(q),
             ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 2, 20, 14),
-            child: Text(
-              alreadyDownloaded
-                  ? '这首歌已下载过；重新选择档位会补下新档位'
-                  : '下载文件保存到设置中的下载目录',
-              style: TextStyle(
-                fontSize: 12,
-                color: scheme.onSurfaceVariant.withValues(alpha: .8),
-              ),
-            ),
-          ),
+          const SizedBox(height: 8),
         ],
       ),
     );

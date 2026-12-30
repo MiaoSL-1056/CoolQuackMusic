@@ -2,25 +2,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/models/music_models.dart';
 import 'package:shiyin_music/services/local_song_matcher.dart';
 
-/// 移植自上游 kgka_Music_hl 3.2.0（`87c35a1` / `dc92cfd`）。
-///
-/// 覆盖本地歌曲元数据清洗与酷狗同名歌曲打分匹配的硬性规则：
-/// 未知值归空、文件名拆分、「歌手 - 」前缀剥离、标题严格相等、
-/// 未知歌手需时长接近（≤3s）、已知歌手时长差 >8s 丢弃、按时长差排序、
-/// 非酷狗/空 hash 过滤，以及 Live/伴奏/Remix 等版本词不被吞掉。
 Song kugou({
   String id = 'online-id',
   required String title,
   required String artist,
   String hash = 'ONLINE_HASH',
   Duration? duration,
-}) => Song(
-  id: id,
-  title: title,
-  artist: artist,
-  hash: hash,
-  duration: duration,
-);
+}) =>
+    Song(id: id, title: title, artist: artist, hash: hash, duration: duration);
 
 Song local({
   String id = '/Music/Test Artist - Test Song.mp3',
@@ -99,11 +88,7 @@ void main() {
 
     test('纯文件名（无分隔符）保持整名', () {
       final identity = LocalSongIdentity.fromSong(
-        local(
-          id: '/Music/Test Song.mp3',
-          title: '未知歌曲',
-          artist: '',
-        ),
+        local(id: '/Music/Test Song.mp3', title: '未知歌曲', artist: ''),
       );
       expect(identity.title, 'Test Song');
       expect(identity.artist, '');
@@ -280,8 +265,10 @@ void main() {
     test('未知标题不可搜索', () {
       const identity = LocalSongIdentity('未知歌曲', '', null);
       expect(identity.isSearchable, isFalse);
-      expect(identity.matchCandidates([kugou(title: '未知歌曲', artist: 'A')]),
-          isEmpty);
+      expect(
+        identity.matchCandidates([kugou(title: '未知歌曲', artist: 'A')]),
+        isEmpty,
+      );
     });
   });
 

@@ -4,11 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 import '../../controllers/theme_controller.dart';
+import '../../services/screen_corner_service.dart';
 import 'cool_widgets.dart';
 
-/// CQ 统一的底部弹层入口：MD3 原样调用 `showModalBottomSheet`，CQ 则换成
-/// 悬浮圆角玻璃片（内容自带 SafeArea 与滚动）。调用方原有的背景/圆角在 CQ
-/// 下被忽略，其余参数（是否滚动控制、拖拽、约束等）照常生效。
 Future<T?> showCoolBottomSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
@@ -29,10 +27,10 @@ Future<T?> showCoolBottomSheet<T>({
   RouteSettings? routeSettings,
   AnimationController? transitionAnimationController,
 }) {
-  // 底部弹层统一抬高最大高度：默认 9/16 在内容多/字体大时很憋屈。
   final screenHeight = MediaQuery.sizeOf(context).height;
   final effectiveConstraints =
-      constraints ?? BoxConstraints(maxHeight: math.max(240.0, screenHeight * .88));
+      constraints ??
+      BoxConstraints(maxHeight: math.max(240.0, screenHeight * .88));
   if (!ThemeController.instance.isCoolQuack) {
     return showModalBottomSheet<T>(
       context: context,
@@ -41,7 +39,15 @@ Future<T?> showCoolBottomSheet<T>({
       isScrollControlled: true,
       backgroundColor: backgroundColor,
       elevation: elevation,
-      shape: shape,
+      shape:
+          shape ??
+          RoundedSuperellipseBorder(
+            borderRadius: BorderRadius.vertical(
+              top: Radius.circular(
+                ScreenCornerService.instance.sheetRadius.value,
+              ),
+            ),
+          ),
       clipBehavior: clipBehavior,
       barrierColor: barrierColor,
       barrierLabel: barrierLabel,
@@ -72,12 +78,10 @@ Future<T?> showCoolBottomSheet<T>({
     useRootNavigator: useRootNavigator,
     routeSettings: routeSettings,
     transitionAnimationController: transitionAnimationController,
-    builder: (sheetContext) =>
-        CoolGlassSheet(child: Builder(builder: builder)),
+    builder: (sheetContext) => CoolGlassSheet(child: Builder(builder: builder)),
   );
 }
 
-/// CQ 设置选择项：底部弹出单选项列表（替代居中的 SimpleDialog/AlertDialog）。
 class CoolChoiceOption<T> {
   const CoolChoiceOption({
     required this.value,
@@ -114,9 +118,9 @@ Future<T?> showCoolChoiceSheet<T>({
                 padding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
                 child: Text(
                   title,
-                  style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: Theme.of(
+                    sheetContext,
+                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
                 ),
               ),
               for (final option in options)
@@ -190,9 +194,6 @@ Future<T?> showCoolChoiceSheet<T>({
   );
 }
 
-
-/// 苹果大圆角玻璃弹窗面板：加强磨砂与表面染色，保证内部文字可识别。
-/// 面板圆角与内部按钮圆角一致（默认 34）。
 class CoolAppleDialogPanel extends StatelessWidget {
   const CoolAppleDialogPanel({
     super.key,
@@ -213,7 +214,7 @@ class CoolAppleDialogPanel extends StatelessWidget {
       useOwnLayer: true,
       allowElevation: false,
       glowIntensity: 0,
-      // 弹窗只在出现时模糊一帧，用 minimal（实时磨砂）比 premium 更省、更清晰。
+
       quality: GlassQuality.minimal,
       settings: LiquidGlassSettings(
         thickness: 0,
@@ -264,7 +265,6 @@ class CoolAppleDialogPanel extends StatelessWidget {
   }
 }
 
-/// 苹果大圆角弹窗按钮：圆角与 [CoolAppleDialogPanel] 一致。
 class CoolAppleDialogButton extends StatelessWidget {
   const CoolAppleDialogButton({
     super.key,
@@ -289,7 +289,9 @@ class CoolAppleDialogButton extends StatelessWidget {
     final dark = scheme.brightness == Brightness.dark;
     final background = primary
         ? scheme.primary
-        : (dark ? Colors.white.withValues(alpha: .14) : Colors.white.withValues(alpha: .92));
+        : (dark
+              ? Colors.white.withValues(alpha: .14)
+              : Colors.white.withValues(alpha: .92));
     final foreground = primary
         ? scheme.onPrimary
         : destructive
@@ -297,7 +299,10 @@ class CoolAppleDialogButton extends StatelessWidget {
         : scheme.onSurface;
     return Material(
       color: background,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
+
+      shape: RoundedSuperellipseBorder(
+        borderRadius: BorderRadius.circular(radius),
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onPressed,
@@ -342,7 +347,6 @@ class CoolDialogActionSpec<T> {
   final IconData? icon;
 }
 
-/// 苹果大圆角玻璃弹窗（替代居中 AlertDialog）。
 Future<T?> showCoolRoundedDialog<T>({
   required BuildContext context,
   required String title,
@@ -388,8 +392,9 @@ Future<T?> showCoolRoundedDialog<T>({
                             primary: actions[i].primary,
                             destructive: actions[i].destructive,
                             radius: radius,
-                            onPressed: () =>
-                                Navigator.of(dialogContext).pop(actions[i].value),
+                            onPressed: () => Navigator.of(
+                              dialogContext,
+                            ).pop(actions[i].value),
                           ),
                         ),
                       ],

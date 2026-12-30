@@ -6,8 +6,6 @@ import 'package:shiyin_music/models/music_models.dart';
 import 'package:shiyin_music/ui/widgets/audio_quality_badge.dart';
 import 'package:shiyin_music/ui/widgets/desktop_song_table_row.dart';
 
-/// 最小 PlayerController 桩：表格行只消费 currentSong/isPlaying 与少量回调，
-/// 其余成员交给 noSuchMethod 兜底，避免为了一个徽标用例拖起真实播放器。
 class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
   bool isPersonalFmActive = false;
@@ -58,15 +56,11 @@ void main() {
   Widget wrap(Widget child) {
     return MaterialApp(
       home: Scaffold(
-        body: Center(
-          child: SizedBox(width: 800, child: child),
-        ),
+        body: Center(child: SizedBox(width: 800, child: child)),
       ),
     );
   }
 
-  /// 表格行唯一必需的业务数据；刻意不带 SQ/Hi-Res/VIP 字样，
-  /// 避免与标题猜出来的属性微标混淆，断言里只应出现我们传入的档位徽标。
   const testSong = Song(
     id: '9001',
     title: '晴天',
@@ -114,9 +108,7 @@ void main() {
       final colors = <Color?>[];
       for (final quality in AudioQuality.values) {
         await tester.pumpWidget(wrap(AudioQualityBadge(quality: quality)));
-        colors.add(
-          tester.widget<Text>(find.text(quality.badge)).style?.color,
-        );
+        colors.add(tester.widget<Text>(find.text(quality.badge)).style?.color);
       }
       expect(colors.whereType<Color>(), hasLength(3));
       expect(colors.toSet(), hasLength(3));
@@ -143,7 +135,6 @@ void main() {
         wrap(
           Center(
             child: GestureDetector(
-              // 用父级铺满的命中行为模拟真实列表行：徽标本身必须让点击穿透。
               behavior: HitTestBehavior.opaque,
               onTap: () => tapped = true,
               child: const Padding(
@@ -165,7 +156,7 @@ void main() {
     testWidgets('不传 trailingBadge 时不渲染档位徽标', (tester) async {
       await tester.pumpWidget(wrap(buildRow()));
       expect(find.byType(AudioQualityBadge), findsNothing);
-      // 默认 null 不占位：不传时行内不应冒出差一个 SizedBox 的空白。
+
       expect(
         tester.getSize(find.byType(DesktopSongTableRow)).height,
         DesktopSongTableRow.rowHeight,
@@ -200,10 +191,8 @@ void main() {
         ),
       );
 
-      // 行内会把 trailingBadge 包进 IgnorePointer（刻意让手势穿透），
-      // tester.tap(finder) 会因"命中结果不含该 widget"报警告，故按坐标点击。
       await tester.tapAt(tester.getCenter(find.byType(AudioQualityBadge)));
-      // 行内同时挂单击/双击识别器，单击要等双击超时后才落地。
+
       await tester.pump(const Duration(milliseconds: 350));
       await tester.pumpAndSettle();
       expect(tapCount, 1);

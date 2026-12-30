@@ -131,12 +131,10 @@ void main() {
       final rowTopLeft = tester.getTopLeft(find.byType(DesktopSongTableRow));
       final pressPoint = rowTopLeft + const Offset(100, 22);
 
-      // 单击：等待双击超时后仍不应播放
       await tester.tapAt(pressPoint);
       await tester.pump(const Duration(milliseconds: 350));
       expect(played, 0);
 
-      // 双击：触发播放
       await tester.tapAt(pressPoint);
       await tester.pump(const Duration(milliseconds: 50));
       await tester.tapAt(pressPoint);
@@ -177,7 +175,6 @@ void main() {
       expect(find.byIcon(Icons.more_horiz_rounded), findsNothing);
       await gesture.removePointer();
 
-      // 右键菜单只保留「下一首播放」，无收藏/歌单/下载操作
       final rowTopLeft = tester.getTopLeft(find.byType(DesktopSongTableRow));
       await tester.tapAt(
         rowTopLeft + const Offset(100, 22),

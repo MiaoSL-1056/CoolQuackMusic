@@ -268,7 +268,7 @@ class UserVipInfo {
     if (vip == null) return null;
     final end = vip.vipEndTime;
     if (end == null || end.isEmpty) return null;
-    // 只保留日期部分（去掉时分秒），文案改为「VIP将在 X 到期」。
+
     final dateOnly = end.length >= 10 ? end.substring(0, 10) : end;
     return 'VIP将在 $dateOnly 到期';
   }
@@ -280,7 +280,7 @@ class UserVipInfo {
       busiVip: asList(
         json['busi_vip'],
       ).whereType<Map>().map((e) => BusiVipInfo.fromJson(asMap(e))).toList(),
-      // 原始 API JSON 类型不稳定（可能下发 1/0），容错解析；缺失/为 null 时保持 null。
+
       isSuperVip: asBool(json['isSuperVip']),
       isConceptVip: asBool(json['isConceptVip']),
     );
@@ -316,8 +316,6 @@ class QrCheckResult {
   final String? nickname;
   final String? avatar;
 
-  // 酷狗概念版二维码状态码（参考 jsososo/kugou-concept、ImUpXuu/KuGouWebPlayer）：
-  //   0 = 已过期        1 = 等待扫码        2 = 已扫码待确认        4 = 登录成功
   bool get isWaitingForScan => status == 1;
   bool get isWaitingForConfirm => status == 2;
   bool get isExpired => status == 0;

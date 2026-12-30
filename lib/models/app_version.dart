@@ -15,11 +15,9 @@ enum AppUpdatePlatform {
   final String apiValue;
 }
 
-/// Windows 分发形态的附件标识（见 [pickUpdateAssetUrl]）。
 const kWindowsAssetPortable = 'portable';
 const kWindowsAssetSetup = 'setup';
 
-/// Linux 附件标识：优先 `.deb`（apt 安装），回退便携 `portable.tar.gz`。
 const kLinuxAssetDeb = 'deb';
 
 class AppVersionInfo {
@@ -46,8 +44,6 @@ class AppVersionInfo {
   bool get isNewerThanCurrent =>
       compareSemver(versionName, AppConfig.appVersion) > 0;
 
-  /// 标准字段覆写复制（平台相关性选版后需要用拼接的 changelog 覆写
-  /// [updateContent]，其余字段沿用 Release 原始数据）。
   AppVersionInfo copyWith({
     String? platform,
     String? versionName,
@@ -80,16 +76,6 @@ class AppVersionInfo {
     );
   }
 
-  /// 从 GitHub Releases API（`/releases/latest`）的 JSON 构造。
-  ///
-  /// - `tag_name`（去掉前导 `v`）作为 [versionName]
-  /// - `body` 作为更新说明 [updateContent]
-  /// - 附件选择：Android 按 [renderer]+[abi] 选 `-skia`/`-impeller` 与
-  ///   `-arm64`/`-arm32` 变体 `.apk`；
-  ///   Windows 按 [windowsAssetKind] 选 `-portable.zip` / `-setup.exe`；
-  ///   Linux 按 [linuxAsset] 选 `.deb` / `-portable.tar.gz`
-  ///   （规则见 [pickUpdateAssetUrl]）。选不中回退 Release 页面 [htmlUrl]
-  /// - GitHub 不提供"强制更新"，故 [forceUpdate] 恒为 false
   factory AppVersionInfo.fromGitHubRelease(
     Map<String, dynamic> json, {
     String htmlUrl = '',
@@ -99,9 +85,9 @@ class AppVersionInfo {
     bool linuxAsset = false,
   }) {
     final rawTag = asString(json['tag_name']) ?? '';
-    // 宽松解析：历史脏 tag（v1.1.5(33)）取干净版本号，避免括号进入
-    // versionName 影响 semver 比较与下载文件名。
-    final versionName = parseStableVersionFromTag(rawTag) ?? stripVersionTagPrefix(rawTag);
+
+    final versionName =
+        parseStableVersionFromTag(rawTag) ?? stripVersionTagPrefix(rawTag);
 
     final assets = <(String, String)>[];
     final assetJson = json['assets'];
@@ -138,20 +124,6 @@ class AppVersionInfo {
   }
 }
 
-/// 从 Release 附件 `(文件名, 直链)` 列表中选出当前平台/形态的下载直链。
-///
-/// - Windows 便携版：优先 `*-portable.zip`，回退任意 `.zip`；
-/// - Windows 安装版：优先 `*-setup.exe`，回退任意 `.exe`；
-/// - Linux：优先 `.deb`，回退 `*-portable.tar.gz`；
-/// - Android：按「渲染引擎 + ABI」逐级放宽匹配 `.apk`——
-///   1. 同时含 `-$renderer` 与 `-$abi`（如 `shiyin-v3.0.2-skia-arm32.apk`）；
-///   2. 含 `-$abi`（附件命名无渲染段的兜底）；
-///   3. 含 `-$renderer`（老 Release 无本 ABI 附件时只能拿另一架构——
-///      v3.0.2 前只发过 arm64，不存在 32 位正式用户，可接受）；
-///   4. 第一个 `.apk`（兼容双包之前的老 Release；发版时 impeller 包
-///      放前面，老客户端行为不变）。
-///
-/// 选不中返回空字符串，调用方回退 Release 页面。
 String pickUpdateAssetUrl(
   Iterable<(String, String)> assets, {
   String renderer = '',
@@ -220,7 +192,6 @@ String pickUpdateAssetUrl(
 String? _firstUrl(Iterable<(String, String)> assets) =>
     assets.isEmpty ? null : assets.first.$2;
 
-/// 去掉版本 tag 的前导 `v`/`V` 与首尾空白，例如 `v2.4.0` → `2.4.0`。
 String stripVersionTagPrefix(String tag) {
   var t = tag.trim();
   if (t.length > 1 && (t.startsWith('v') || t.startsWith('V'))) {
@@ -229,18 +200,6 @@ String stripVersionTagPrefix(String tag) {
   return t;
 }
 
-/// 截掉 Release notes 里的「📥 下载」产物清单区（应用内更新弹窗用）。
-///
-/// 该区是给 Release 网页访客看的下载指引（各平台产物表格 + sha256
-/// 校验说明，见 docs/release-process.md 笔记模板）；应用内弹窗只展示
-/// 更新内容本身，避免一大段与本机无关的产物列表刷屏。
-///
-/// 规则：标题行精确为 `## 📥 下载` / `### 下载`（模板格式契约，标题就是
-/// 「下载」两字，见 docs/release-process.md）时截到下一个二级标题或正文
-/// 结束（模板约定下载区为最后一节）；整行精确匹配避免把「## 下载管理
-/// 重构」这类真正的更新内容标题误当下载区吞掉。标题缺失的老 Release
-/// 原样返回。标题匹配不带 `\b`：CJK 字符不属于 ECMAScript 的 `\w`，
-/// `下载\b` 在中文后永远不成立。
 String stripReleaseDownloadSection(String body) {
   final headingPattern = RegExp(r'^#{2,3}\s*(?:📥\s*)?下载\s*$');
   final h2Pattern = RegExp(r'^##\s+');
@@ -255,7 +214,6 @@ String stripReleaseDownloadSection(String body) {
       }
       buffer.writeln(rawLine);
     } else if (h2Pattern.hasMatch(line)) {
-      // 下载区之后又出现二级标题：恢复输出（模板外的排版兜底）。
       inDownloadSection = false;
       buffer.writeln(rawLine);
     }
@@ -263,41 +221,23 @@ String stripReleaseDownloadSection(String body) {
   return buffer.toString().trimRight();
 }
 
-/// 是否为"正式版" tag：可选 v 前缀 + 纯数字点分段（`v2.4.0`、`2.4`）。
-///
-/// 预发布（`v2.6.0-beta`、`2.6.0-rc.1`）与任何带后缀的 tag 都不算——
-/// GitHub API 的 /releases/latest 只返回最新正式版，L2（Atom）/L3（302
-/// 探测）降级路径必须同样过滤，否则 API 限流时降级路径会把 beta 当正式
-/// 更新推给用户，与 L1 的语义不一致。
 bool isStableVersionTag(String tag) {
   return RegExp(r'^[vV]?\d+(\.\d+)*$').hasMatch(tag.trim());
 }
 
-/// 从 tag 提取可比较的版本号；不是版本 tag 时返回 null。
-///
-/// 比 [isStableVersionTag] 宽松：除标准 `v2.4.0` 外还接受历史遗留的
-/// 「版本号 + 构建号」写法（本仓库真实 tag：`v1.1.5(33)`、`v1.1.4.33.`），
-/// 尾随的括号构建号/点号/空白一律忽略。
-///
-/// 为什么必须宽松：L1（Releases 列表）拿到的是仓库全部 Release。若历史
-/// tag 全被判非法，`stableReleasesFromApi` 会返回空、`_fetchViaApi` 把
-/// 「全是脏 tag」误判成「确定无更新」并短路，L2/L3 再也不执行——检测看
-/// 起来「永远是最新版」。预发布（`v2.6.0-beta.1`）仍然返回 null：尾随
-/// 内容不在允许集合内。
 String? parseStableVersionFromTag(String tag) {
   final match = RegExp(r'^[vV]?(\d+(?:\.\d+)*)').firstMatch(tag.trim());
   if (match == null) {
     return null;
   }
   final rest = tag.trim().substring(match.end);
-  // 只放行构建号括号、点号、空白三类尾随字符（历史脏 tag 的全部形态）。
+
   if (!RegExp(r'^(?:\s*\(\s*\d+\s*\))?[.\s]*$').hasMatch(rest)) {
     return null;
   }
   return match.group(1);
 }
 
-/// 取语义化版本的前三段整数（不足补 0，忽略预发布/构建号）。
 List<int> _semverParts(String version) {
   final core = stripVersionTagPrefix(version).split('-').first.split('+').first;
   final segs = core.split('.');
@@ -305,7 +245,6 @@ List<int> _semverParts(String version) {
   return [at(0), at(1), at(2)];
 }
 
-/// 语义化版本比较：`a<b` → -1，相等 → 0，`a>b` → 1。
 int compareSemver(String a, String b) {
   final pa = _semverParts(a);
   final pb = _semverParts(b);
@@ -315,22 +254,11 @@ int compareSemver(String a, String b) {
   return 0;
 }
 
-/// 由语义化版本生成一个单调的整数 code
-/// （major*[_kMajorStride] + minor*[_kMinorStride] + patch）。
-/// 口径必须与 docs/release-process.md 及 pubspec `+<code>` 后缀一致
-/// （如 2.5.1 → 2005001）：fromGitHubRelease 用它与 AppConfig.appVersionCode
-///（经 normalizedVersionCode 归一）比较新旧，口径分叉会导致同版本恒判"有更新"。
-///
-/// 历史口径是 `major*100 + minor*10 + patch`，minor/patch 达到 10 即高位进位
-/// 破坏单调性（2.10.0 与 3.0.0 同为 300）。改为 3 位小数位后约束放宽到
-/// minor/patch < 1000；新 code 恒大于任何旧口径 code（旧值最多 3 位数，
-/// 新值最少 7 位数），跨版本升级比较不会倒退。
 int semverToCode(String version) {
   final p = _semverParts(version);
   return p[0] * _kMajorStride + p[1] * _kMinorStride + p[2];
 }
 
-/// 版本码十进制位宽（minor/patch 各占 [_kMinorStride] 的 3 位）。
 const int _kMajorStride = 1000000;
 const int _kMinorStride = 1000;
 
@@ -361,19 +289,6 @@ bool _asBool(Object? value) {
   return text == 'true' || text == '1';
 }
 
-/// 解析 Release 说明中的「适用平台」标记行。
-///
-/// 标记格式（发版规范见 docs/release-process.md）：notes 首部一行
-/// `> 适用平台：Windows、Linux`（blockquote，网页上人可读）。L1 拿到的
-/// 是原始 markdown（带 `>` 前缀），L2 Atom 正文经 htmlReleaseBodyToMarkdown
-/// 转换后是裸文本行，两者都要能解析。
-///
-/// 返回小写平台词集合：
-/// - null = 未写标记（历史/全平台 Release，视为影响所有平台，安全兜底）；
-/// - 含 'all' = 显式全平台；
-/// - 其余为具体平台词（'windows'/'linux'/'android'，未来多端新增词需同步
-///   此处词表与发版文档）。
-/// 标记存在但解析不出任何已知词 → {'all'}（宁多提示不漏提示）。
 @visibleForTesting
 Set<String>? parseApplicablePlatforms(String text) {
   final match = RegExp(
@@ -385,7 +300,6 @@ Set<String>? parseApplicablePlatforms(String text) {
   }
   final platforms = <String>{};
   for (final raw in match.group(1)!.split(RegExp(r'[、，,/\s]+'))) {
-    // 小写匹配：中文词无大小写，英文词（Windows/All 等）统一归一。
     switch (raw.trim().toLowerCase()) {
       case '全平台' || 'all':
         platforms.add('all');
@@ -394,7 +308,6 @@ Set<String>? parseApplicablePlatforms(String text) {
       case 'linux':
         platforms.add('linux');
       case 'pc' || '桌面' || '桌面端':
-        // PC/桌面端没有单一平台词，等价展开为两桌面平台。
         platforms
           ..add('windows')
           ..add('linux');
@@ -402,15 +315,12 @@ Set<String>? parseApplicablePlatforms(String text) {
         platforms.add('android');
     }
   }
-  // 标记存在但全是未知词：按全平台处理，宁可多提示不漏提示。
+
   return platforms.isEmpty ? const {'all'} : platforms;
 }
 
-/// Release 是否影响当前平台。[platforms] 为 [parseApplicablePlatforms] 的
-/// 结果；[myPlatform] 为 'android'/'windows'/'linux'。
 @visibleForTesting
 bool releaseAffectsPlatform(Set<String>? platforms, String myPlatform) {
-  // null = 未写标记的历史/全平台 Release，安全兜底视为影响所有平台。
   if (platforms == null) {
     return true;
   }

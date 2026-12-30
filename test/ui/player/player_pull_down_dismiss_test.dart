@@ -17,12 +17,10 @@ class _FakeApi implements MusicApi {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _FakePlayerController extends ChangeNotifier
-    implements PlayerController {
-  /// 车机播放页版式（issue #42）：本文件用例不验证版式，用默认沉浸即可。
+class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
   CarPlayerLayout carPlayerLayout = CarPlayerLayout.immersive;
-  /// 歌词样式设置（issue #42）：本文件用例不验证样式，用默认值即可。
+
   @override
   LyricAppearance lyricAppearance = LyricAppearance.defaults;
   @override
@@ -34,7 +32,6 @@ class _FakePlayerController extends ChangeNotifier
   @override
   Future<bool> startPersonalFm({List<Song>? initialSongs}) async => false;
 
-  /// PlayerPage 的 KEEP_SCREEN_ON 门控会读写这两个成员。
   @override
   bool keepScreenOnEnabled = true;
 
@@ -70,8 +67,9 @@ class _FakePlayerController extends ChangeNotifier
   Duration duration = const Duration(minutes: 4, seconds: 29);
 
   @override
-  final ValueNotifier<Duration> positionListenable =
-      ValueNotifier<Duration>(Duration.zero);
+  final ValueNotifier<Duration> positionListenable = ValueNotifier<Duration>(
+    Duration.zero,
+  );
 
   @override
   Duration position = const Duration(seconds: 30);
@@ -82,11 +80,9 @@ class _FakePlayerController extends ChangeNotifier
   @override
   bool isPlaying = false;
 
-  // 歌词页切歌键开关（issue #3）：默认关 = QQ 原版底栏。
   @override
   bool lyricPageSkipButtonsEnabled = false;
 
-  /// 歌词动效样式（issue #26）：播放页只读，测试默认标准样式。
   @override
   LyricMotionStyle get lyricMotionStyle => LyricMotionStyle.standard;
 
@@ -140,7 +136,6 @@ class _FakePlayerController extends ChangeNotifier
   @override
   MusicApi get api => _FakeApi();
 
-  // 歌词进度偏移（PlayerController 接口）：测试默认零偏移。
   @override
   Duration get lyricPosition => smoothPosition;
 
@@ -193,24 +188,25 @@ void main() {
         child: SizedBox(
           width: size.width,
           height: size.height,
-          child: PlayerPage(
-            player: player,
-            auth: auth,
-          ),
+          child: PlayerPage(player: player, auth: auth),
         ),
       ),
     );
   }
 
   group('PlayerPage 顶层下拉手势与动态圆角测试', () {
-    testWidgets('初始状态具有 player_body_dismiss_transform 且平移为0、顶部圆角为0', (tester) async {
+    testWidgets('初始状态具有 player_body_dismiss_transform 且平移为0、顶部圆角为0', (
+      tester,
+    ) async {
       final player = _FakePlayerController();
       final auth = _FakeAuthController();
 
       await tester.pumpWidget(buildTestApp(player: player, auth: auth));
       await tester.pump(const Duration(milliseconds: 100));
 
-      final transformFinder = find.byKey(const Key('player_body_dismiss_transform'));
+      final transformFinder = find.byKey(
+        const Key('player_body_dismiss_transform'),
+      );
       expect(transformFinder, findsOneWidget);
 
       final Transform transform = tester.widget(transformFinder);
@@ -224,7 +220,9 @@ void main() {
       expect(borderRadius.topRight, equals(Radius.zero));
     });
 
-    testWidgets('在 PosterPlayerPage 区域向下拉动 50px：整个页面平移 50px 且带出 12px 顶部圆角', (tester) async {
+    testWidgets('在 PosterPlayerPage 区域向下拉动 50px：整个页面平移 50px 且带出 12px 顶部圆角', (
+      tester,
+    ) async {
       final player = _FakePlayerController();
       final auth = _FakeAuthController();
 
@@ -237,7 +235,9 @@ void main() {
       await gesture.moveBy(const Offset(0, 50));
       await tester.pump();
 
-      final transformFinder = find.byKey(const Key('player_body_dismiss_transform'));
+      final transformFinder = find.byKey(
+        const Key('player_body_dismiss_transform'),
+      );
       final Transform transform = tester.widget(transformFinder);
       expect(transform.transform.getTranslation().y, closeTo(50.0, 1.0));
 
@@ -264,14 +264,15 @@ void main() {
       await gesture.moveBy(const Offset(0, 40));
       await tester.pump();
 
-      final transformFinder = find.byKey(const Key('player_body_dismiss_transform'));
+      final transformFinder = find.byKey(
+        const Key('player_body_dismiss_transform'),
+      );
       Transform transform = tester.widget(transformFinder);
       expect(transform.transform.getTranslation().y, closeTo(40.0, 1.0));
 
       await gesture.up();
       await tester.pump();
 
-      // 回弹动画 250ms
       await tester.pump(const Duration(milliseconds: 300));
 
       transform = tester.widget(transformFinder);
@@ -298,7 +299,9 @@ void main() {
       await gesture.moveBy(const Offset(0, 50));
       await tester.pump();
 
-      final transformFinder = find.byKey(const Key('player_body_dismiss_transform'));
+      final transformFinder = find.byKey(
+        const Key('player_body_dismiss_transform'),
+      );
       final Transform transform = tester.widget(transformFinder);
       expect(transform.transform.getTranslation().y, closeTo(50.0, 1.0));
 
@@ -337,7 +340,6 @@ void main() {
       }
       expect(find.byType(PlayerPage), findsOneWidget);
 
-      // 下拉 100px 并松手
       final gesture = await tester.startGesture(
         tester.getCenter(find.byType(Artwork).first),
       );
@@ -347,16 +349,16 @@ void main() {
       await gesture.up();
       await tester.pump();
 
-      // 释放后立即触发 pop（无 200ms 本地延时），推进路由退场动画直至完全退出
       for (var i = 0; i < 35; i++) {
         await tester.pump(const Duration(milliseconds: 25));
       }
 
-      // 播放页已完全 pop
       expect(find.byType(PlayerPage), findsNothing);
     });
 
-    testWidgets('快速向下甩动 (velocity > 800px/s) 释放：平滑滑出屏幕底部并退出播放页', (tester) async {
+    testWidgets('快速向下甩动 (velocity > 800px/s) 释放：平滑滑出屏幕底部并退出播放页', (
+      tester,
+    ) async {
       final player = _FakePlayerController();
       final auth = _FakeAuthController();
 
@@ -381,19 +383,13 @@ void main() {
       }
       expect(find.byType(PlayerPage), findsOneWidget);
 
-      await tester.fling(
-        find.byType(Artwork).first,
-        const Offset(0, 60),
-        1000,
-      );
+      await tester.fling(find.byType(Artwork).first, const Offset(0, 60), 1000);
       await tester.pump();
 
-      // 推进退场动画 (200ms dismiss + 300ms route pop)
       for (var i = 0; i < 35; i++) {
         await tester.pump(const Duration(milliseconds: 25));
       }
 
-      // 播放页已 pop
       expect(find.byType(PlayerPage), findsNothing);
     });
 
@@ -406,27 +402,31 @@ void main() {
         await tester.pump(const Duration(milliseconds: 25));
       }
 
-      // 水平向左滑动手势切换到歌词页 (第 1 页)
-      await tester.drag(find.byKey(const PageStorageKey('poster-player-page')), const Offset(-400, 0));
+      await tester.drag(
+        find.byKey(const PageStorageKey('poster-player-page')),
+        const Offset(-400, 0),
+      );
       for (var i = 0; i < 20; i++) {
         await tester.pump(const Duration(milliseconds: 25));
       }
 
-      // 验证歌词页已处于活动状态
-      final lyricPageFinder = find.byKey(const PageStorageKey('lyric-player-page'));
+      final lyricPageFinder = find.byKey(
+        const PageStorageKey('lyric-player-page'),
+      );
       expect(lyricPageFinder, findsOneWidget);
 
-      // 在歌词列表区域垂直向下拉动 100px
-      final gesture = await tester.startGesture(tester.getCenter(lyricPageFinder));
+      final gesture = await tester.startGesture(
+        tester.getCenter(lyricPageFinder),
+      );
       await gesture.moveBy(const Offset(0, 100));
       await tester.pump();
 
-      // 整页 Transform.translate 的 y 位移必须保持为 0，不被下拉触发
-      final transformFinder = find.byKey(const Key('player_body_dismiss_transform'));
+      final transformFinder = find.byKey(
+        const Key('player_body_dismiss_transform'),
+      );
       final Transform transform = tester.widget(transformFinder);
       expect(transform.transform.getTranslation().y, equals(0.0));
 
-      // 顶部圆角也保持为 0
       final clipFinder = find.byKey(const Key('player_body_dismiss_clip'));
       final CqClipRRect clip = tester.widget(clipFinder);
       final borderRadius = clip.borderRadius as BorderRadius;

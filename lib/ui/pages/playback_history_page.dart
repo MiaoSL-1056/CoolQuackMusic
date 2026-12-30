@@ -14,7 +14,6 @@ import '../adaptive_layout.dart';
 import '../player/song_tap_handler.dart';
 import 'artist_detail_page.dart';
 
-/// 播放历史页面：展示最近播放的歌曲列表，支持点击播放和清空。
 class PlaybackHistoryPage extends StatefulWidget {
   const PlaybackHistoryPage({
     super.key,
@@ -48,7 +47,6 @@ class _PlaybackHistoryPageState extends State<PlaybackHistoryPage> {
   }
 
   Future<void> _confirmClear() async {
-    // 与歌单删除/已下载清空同语言：18 圆角居中卡 + 双药丸按钮（内置连点守卫）。
     final confirmed = await showAppConfirmDialog(
       context,
       title: '清空播放历史',
@@ -176,8 +174,7 @@ class _PlaybackHistoryPageState extends State<PlaybackHistoryPage> {
   ) {
     return SliverAppBar(
       pinned: true,
-      // 全局 AppBarTheme 背景透明，歌曲上滑会从标题/清空按钮下透出来；
-      // 与歌单详情页同写法：不透明 surface 遮挡滚动内容。
+
       backgroundColor: colorScheme.surface,
       surfaceTintColor: Colors.transparent,
       title: const Text(
@@ -258,8 +255,6 @@ class _HistorySongRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 行视觉与歌单/搜索/歌手页统一见 AppSongRow；这里只组装
-    // 更多菜单（下一首/加歌单/看歌手/下载），序号与时长已收敛掉。
     return AppSongRow(
       song: song,
       player: player,

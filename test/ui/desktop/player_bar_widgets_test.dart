@@ -145,9 +145,7 @@ void main() {
     testWidgets('renders CustomPaint with bubble painter', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
-          home: Center(
-            child: CommentBubbleIcon(size: 18, color: Colors.white),
-          ),
+          home: Center(child: CommentBubbleIcon(size: 18, color: Colors.white)),
         ),
       );
       expect(find.byType(CommentBubbleIcon), findsOneWidget);
@@ -159,7 +157,7 @@ void main() {
       );
       expect(customPaint.size, const Size(18, 18));
       expect(customPaint.painter, isNotNull);
-      // 默认无角标：描边完整闭合
+
       final icon = tester.widget<CommentBubbleIcon>(
         find.byType(CommentBubbleIcon),
       );
@@ -215,28 +213,22 @@ void main() {
         ),
       );
 
-      // 未悬停时不显示 ExpandDetailIcon
       expect(find.byType(ExpandDetailIcon), findsNothing);
 
-      // 存在对应 tooltip 文案
       expect(find.byTooltip('展开歌曲详情页'), findsOneWidget);
 
-      // 鼠标移入封面
       final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
       await gesture.addPointer(location: Offset.zero);
       await tester.pump();
       await gesture.moveTo(tester.getCenter(find.byType(Artwork)));
       await tester.pump();
 
-      // 悬停后展示 ExpandDetailIcon
       expect(find.byType(ExpandDetailIcon), findsOneWidget);
 
-      // 点击触发 onTap（点击展开图标）
       await tester.tap(find.byType(ExpandDetailIcon));
       await tester.pump();
       expect(tapped, isTrue);
 
-      // 鼠标移出后 ExpandDetailIcon 消失
       await gesture.moveTo(const Offset(999, 999));
       await tester.pump();
       expect(find.byType(ExpandDetailIcon), findsNothing);
@@ -262,7 +254,6 @@ void main() {
         ),
       );
 
-      // 鼠标移入封面
       final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
       await gesture.addPointer(location: Offset.zero);
       await tester.pump();

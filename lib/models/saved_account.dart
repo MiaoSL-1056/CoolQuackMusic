@@ -1,14 +1,6 @@
 import 'model_parsing.dart';
 import 'user_vip.dart';
 
-/// 本机已保存的酷狗账号（多账号：免验证码一键切换）。
-///
-/// 只落在本机 SharedPreferences（[AuthController] 的 `savedAccounts`），不上传。
-/// [token]/[t1]/[sessionId] 是「上一次登录成功时的凭据」：切号时先用它建立
-/// 会话，再调 `/login/token` 换取新票据；换取失败才说明凭据确实过期。
-///
-/// [lastUsedAt]（毫秒时间戳）用于「最近使用」排序——列表恒按它降序，首个
-/// 即最近使用的账号。
 class SavedAccount {
   const SavedAccount({
     required this.userId,
@@ -20,7 +12,6 @@ class SavedAccount {
     required this.lastUsedAt,
   });
 
-  /// 唯一键。解析时会丢弃空 userId 的条目，因此有效条目恒非空。
   final String userId;
   final String? nickname;
   final String? avatarUrl;
@@ -70,12 +61,6 @@ class SavedAccount {
     'lastUsedAt': lastUsedAt,
   };
 
-  /// 容错解析（列表是本机自写的 JSON，但历史版本/手改/平台差异都可能让
-  /// 字段类型漂移）：
-  /// - `userId` 可能是 JSON 数字（酷狗接口有时下发 int 1001），统一转字符串，
-  ///   否则数字 1001 与字符串 '1001' 会被当成两个账号，切号时互相覆盖；
-  /// - 空串归一为空串（[isValid] 为 false，由调用方丢弃），不产生空条目；
-  /// - `lastUsedAt` 缺失/非法退 0（排到最后，但仍可切）。
   factory SavedAccount.fromJson(Map<String, dynamic> json) {
     return SavedAccount(
       userId: asString(json['userId'] ?? json['userid']) ?? '',

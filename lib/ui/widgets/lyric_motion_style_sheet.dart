@@ -4,9 +4,7 @@ import '../../models/lyric_motion_style.dart';
 import '../form_factor.dart';
 
 import '../cool/cool_sheet.dart';
-/// 选择播放页歌词动效样式（issue #26）。
-///
-/// 移动端底部弹层、PC 居中对话框；返回 null 表示用户取消。
+
 Future<LyricMotionStyle?> showLyricMotionStyleSheet({
   required BuildContext context,
   required LyricMotionStyle selected,
@@ -23,7 +21,7 @@ Future<LyricMotionStyle?> showLyricMotionStyleSheet({
           ),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 400),
-            // 三个选项在矮窗口下可能超出对话框高度：整体可滚动。
+
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
               child: Column(
@@ -68,7 +66,7 @@ Future<LyricMotionStyle?> showLyricMotionStyleSheet({
   return showCoolBottomSheet<LyricMotionStyle>(
     context: context,
     showDragHandle: true,
-    // 三个选项在矮屏/横屏下会超过默认半屏高度，允许更高并整体可滚动。
+
     isScrollControlled: true,
     backgroundColor: Theme.of(context).colorScheme.surface,
     builder: (sheetContext) {

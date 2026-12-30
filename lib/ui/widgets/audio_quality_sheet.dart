@@ -6,6 +6,7 @@ import 'desktop_anchored_menu.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
 import '../cool/cool_sheet.dart';
+
 Future<AudioQuality?> showAudioQualitySheet({
   required BuildContext context,
   required AudioQuality selected,
@@ -19,7 +20,8 @@ Future<AudioQuality?> showAudioQualitySheet({
       return Navigator.of(context, rootNavigator: true).push<AudioQuality>(
         DesktopAnchoredPopupRoute<AudioQuality>(
           anchor: anchor,
-          placement: placement ??
+          placement:
+              placement ??
               (anchor, menuSize, screenSize) {
                 if (anchor.dy > screenSize.height / 2) {
                   return placeAnchoredPanelAbove(
@@ -51,7 +53,9 @@ Future<AudioQuality?> showAudioQualitySheet({
         final colorScheme = Theme.of(dialogContext).colorScheme;
         return Dialog(
           backgroundColor: colorScheme.surface,
-          shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(28)),
+          shape: RoundedSuperellipseBorder(
+            borderRadius: BorderRadius.circular(28),
+          ),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 400),
             child: Padding(
@@ -65,9 +69,8 @@ Future<AudioQuality?> showAudioQualitySheet({
                     children: [
                       Text(
                         title,
-                        style: Theme.of(dialogContext).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w900,
-                        ),
+                        style: Theme.of(dialogContext).textTheme.titleLarge
+                            ?.copyWith(fontWeight: FontWeight.w900),
                       ),
                       IconButton(
                         icon: const Icon(Icons.close_rounded),
@@ -80,9 +83,8 @@ Future<AudioQuality?> showAudioQualitySheet({
                     const SizedBox(height: 4),
                     Text(
                       subtitle,
-                      style: Theme.of(dialogContext).textTheme.bodyMedium?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
+                      style: Theme.of(dialogContext).textTheme.bodyMedium
+                          ?.copyWith(color: colorScheme.onSurfaceVariant),
                     ),
                   ],
                   const SizedBox(height: 16),
@@ -94,7 +96,8 @@ Future<AudioQuality?> showAudioQualitySheet({
                       children: [
                         for (final quality in AudioQuality.values) ...[
                           ListTile(
-                            onTap: () => Navigator.of(dialogContext).pop(quality),
+                            onTap: () =>
+                                Navigator.of(dialogContext).pop(quality),
                             leading: Icon(_iconForQuality(quality)),
                             title: Text(quality.label),
                             subtitle: Text(quality.badge),
@@ -196,7 +199,6 @@ IconData _iconForQuality(AudioQuality quality) {
   };
 }
 
-/// PC 桌面级紧凑音质下拉/气泡菜单（类似 QQ 音乐 / 网易云 PC 客户端）。
 class DesktopAudioQualityMenu extends StatelessWidget {
   const DesktopAudioQualityMenu({
     super.key,
@@ -348,8 +350,8 @@ class _DesktopQualityMenuItemState extends State<_DesktopQualityMenuItem> {
                   color: widget.isSelected
                       ? colorScheme.primary.withValues(alpha: 0.14)
                       : (isDark
-                          ? Colors.white.withValues(alpha: 0.08)
-                          : Colors.black.withValues(alpha: 0.06)),
+                            ? Colors.white.withValues(alpha: 0.08)
+                            : Colors.black.withValues(alpha: 0.06)),
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Text(
@@ -370,4 +372,3 @@ class _DesktopQualityMenuItemState extends State<_DesktopQualityMenuItem> {
     );
   }
 }
-

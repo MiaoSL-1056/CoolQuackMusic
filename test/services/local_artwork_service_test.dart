@@ -7,11 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/services/local_artwork_service.dart';
 
-/// [root] 下的全部文件（递归）。
-List<File> _filesIn(Directory root) => root
-    .listSync(recursive: true)
-    .whereType<File>()
-    .toList();
+List<File> _filesIn(Directory root) =>
+    root.listSync(recursive: true).whereType<File>().toList();
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -50,7 +47,7 @@ void main() {
       ]) {
         final url = LocalArtworkService.artworkUrlFor(path);
         expect(LocalArtworkService.isArtworkUrl(url), isTrue);
-        // 路径不能以明文出现在 URL 里：`#`/`%` 会被当成 fragment/转义符。
+
         expect(url.contains('#'), isFalse);
         expect(LocalArtworkService.targetOf(url), path);
       }
@@ -65,10 +62,7 @@ void main() {
     });
 
     test('非本服务 URL 识别与还原都返回空', () {
-      expect(
-        LocalArtworkService.isArtworkUrl('http://cdn/a.jpg'),
-        isFalse,
-      );
+      expect(LocalArtworkService.isArtworkUrl('http://cdn/a.jpg'), isFalse);
       expect(LocalArtworkService.isArtworkUrl(null), isFalse);
       expect(LocalArtworkService.targetOf('http://cdn/a.jpg'), isNull);
       expect(LocalArtworkService.targetOf('localart://%zz'), isNull);
@@ -82,7 +76,7 @@ void main() {
       expect(first, isNotNull);
       expect(calls, 1);
       final second = await LocalArtworkService.load(r'D:\m\a.mp3');
-      // 必须复用同一实例：Image.memory 以字节对象身份做 ImageCache key。
+
       expect(identical(first, second), isTrue);
       expect(calls, 1);
       expect(LocalArtworkService.debugCacheStats.entries, 1);
@@ -95,7 +89,6 @@ void main() {
       expect(calls, 1);
       expect(LocalArtworkService.debugMissingEntries, 1);
 
-      // 同一路径后面真的读到图了，负缓存必须让位（换文件/补标签的场景）。
       reply = Uint8List.fromList(const [9]);
       LocalArtworkService.debugReset();
       expect(await LocalArtworkService.load(r'D:\m\noart.mp3'), isNotNull);
@@ -112,7 +105,7 @@ void main() {
     });
 
     test('字节预算超限时按 LRU 淘汰最旧条目', () async {
-      reply = Uint8List(1024 * 1024); // 1MB/张，预算 12MB
+      reply = Uint8List(1024 * 1024);
       for (var i = 0; i < 13; i++) {
         await LocalArtworkService.load('D:\\m\\song$i.mp3');
       }
@@ -135,17 +128,17 @@ void main() {
         var fail = true;
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(channel, (call) async {
-          if (call.method != 'getEmbeddedCover') return null;
-          calls++;
-          if (fail) {
-            throw PlatformException(code: 'cover_failed', message: 'io');
-          }
-          return Uint8List.fromList(const [9, 9]);
-        });
+              if (call.method != 'getEmbeddedCover') return null;
+              calls++;
+              if (fail) {
+                throw PlatformException(code: 'cover_failed', message: 'io');
+              }
+              return Uint8List.fromList(const [9, 9]);
+            });
 
         expect(await LocalArtworkService.load('/x/a.mp3'), isNull);
         expect(await LocalArtworkService.load('/x/a.mp3'), isNull);
-        expect(calls, 2); // 失败不缓存 → 重进视口重试
+        expect(calls, 2);
 
         fail = false;
         expect(await LocalArtworkService.load('/x/a.mp3'), const [9, 9]);
@@ -160,14 +153,14 @@ void main() {
         LocalArtworkService.debugReset();
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(channel, (call) async {
-          if (call.method != 'getEmbeddedCover') return null;
-          calls++;
-          return null;
-        });
+              if (call.method != 'getEmbeddedCover') return null;
+              calls++;
+              return null;
+            });
 
         expect(await LocalArtworkService.load('/y/b.flac'), isNull);
         expect(await LocalArtworkService.load('/y/b.flac'), isNull);
-        expect(calls, 1); // 确定无图 → 负缓存
+        expect(calls, 1);
         expect(LocalArtworkService.debugMissingEntries, 1);
       } finally {
         debugDefaultTargetPlatformOverride = null;
@@ -178,15 +171,23 @@ void main() {
   group('系统媒体会话封面落盘（issue #34）', () {
     late Directory root;
     final jpeg = Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3]);
-    final png = Uint8List.fromList(
-      [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 9],
-    );
+    final png = Uint8List.fromList([
+      0x89,
+      0x50,
+      0x4E,
+      0x47,
+      0x0D,
+      0x0A,
+      0x1A,
+      0x0A,
+      9,
+    ]);
 
     setUp(() {
       root = Directory.systemTemp.createTempSync('shiyin_localart_test');
       LocalArtworkService.debugSystemArtRootOverride = () async => root;
       LocalArtworkService.debugSystemArtByteCapOverride = null;
-      // 走 Android 分支（通道取图），不碰 Rust 引擎。
+
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
     });
 
@@ -215,7 +216,7 @@ void main() {
       final a = await LocalArtworkService.systemArtUriFor('/m/a.mp3');
       final b = await LocalArtworkService.systemArtUriFor('/m/b.mp3');
       final again = await LocalArtworkService.systemArtUriFor('/m/a.mp3');
-      // Android 10 上同一首歌可能按 content:// 读，是另一份独立文件。
+
       final byContentUri = await LocalArtworkService.systemArtUriFor(
         'content://media/external/audio/media/7',
       );
@@ -248,19 +249,21 @@ void main() {
 
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async {
-        if (call.method != 'getEmbeddedCover') return null;
-        throw PlatformException(code: 'cover_failed', message: 'io');
-      });
-      expect(await LocalArtworkService.systemArtUriFor('/m/broken.mp3'), isNull);
+            if (call.method != 'getEmbeddedCover') return null;
+            throw PlatformException(code: 'cover_failed', message: 'io');
+          });
+      expect(
+        await LocalArtworkService.systemArtUriFor('/m/broken.mp3'),
+        isNull,
+      );
 
-      // 读图正常但拿不到缓存目录（path_provider 通道不可用）：同样不外抛。
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async {
-        if (call.method != 'getEmbeddedCover') return null;
-        return jpeg;
-      });
-      LocalArtworkService.debugSystemArtRootOverride =
-          () async => throw StateError('no path_provider channel');
+            if (call.method != 'getEmbeddedCover') return null;
+            return jpeg;
+          });
+      LocalArtworkService.debugSystemArtRootOverride = () async =>
+          throw StateError('no path_provider channel');
       await expectLater(
         LocalArtworkService.systemArtUriFor('/m/a.mp3'),
         completion(isNull),
@@ -280,11 +283,13 @@ void main() {
       }
 
       reply = jpeg;
-      final written = (await LocalArtworkService.systemArtUriFor('/m/new.mp3'))!;
+      final written = (await LocalArtworkService.systemArtUriFor(
+        '/m/new.mp3',
+      ))!;
 
-      // 函数返回时淘汰已收尾：文件数回到上限。
-      final names =
-          _filesIn(root).map((file) => file.uri.pathSegments.last).toList();
+      final names = _filesIn(
+        root,
+      ).map((file) => file.uri.pathSegments.last).toList();
       expect(names, hasLength(64));
       expect(names, isNot(contains('old_0.jpg')), reason: '最旧的先淘汰');
       expect(names, containsAll(['old_1.jpg', 'old_63.jpg']));
@@ -304,11 +309,14 @@ void main() {
       }
 
       reply = jpeg;
-      final written = (await LocalArtworkService.systemArtUriFor('/m/new.mp3'))!;
+      final written = (await LocalArtworkService.systemArtUriFor(
+        '/m/new.mp3',
+      ))!;
 
-      final names =
-          _filesIn(root).map((file) => file.uri.pathSegments.last).toList();
-      // 3 × 600B + 新图 7B > 1000B：淘汰最旧的两张，保留最新旧图 + 新图。
+      final names = _filesIn(
+        root,
+      ).map((file) => file.uri.pathSegments.last).toList();
+
       expect(names, hasLength(2));
       expect(names, isNot(contains('old_0.jpg')));
       expect(names, isNot(contains('old_1.jpg')));
@@ -324,12 +332,12 @@ void main() {
 
       expect(ext([0xFF, 0xD8, 0xFF, 0xE0]), 'jpg');
       expect(ext([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]), 'png');
-      // RIFF....WEBP：RIFF 容器里第 8~11 字节才是格式标识。
+
       expect(
         ext([0x52, 0x49, 0x46, 0x46, 0x10, 0, 0, 0, 0x57, 0x45, 0x42, 0x50]),
         'webp',
       );
-      // RIFF 但不是 WEBP（如 WAV）不能认成图片。
+
       expect(
         ext([0x52, 0x49, 0x46, 0x46, 0x10, 0, 0, 0, 0x57, 0x41, 0x56, 0x45]),
         isNull,

@@ -5,8 +5,6 @@ import 'package:flutter/material.dart';
 import '../../controllers/theme_controller.dart';
 import 'background_crop_view.dart';
 
-/// MD3 页面级全局背景图：由页面转场 Builder 包在每个路由外，避免把背景
-/// 放在 Navigator 外层时透明页面互相透出。无图时只提供当前主题的表面底。
 class AppBackgroundImage extends StatelessWidget {
   const AppBackgroundImage({super.key, required this.child});
 
@@ -25,9 +23,7 @@ class AppBackgroundImage extends StatelessWidget {
         return Stack(
           fit: StackFit.expand,
           children: [
-            Positioned.fill(
-              child: ColoredBox(color: scheme.surface),
-            ),
+            Positioned.fill(child: ColoredBox(color: scheme.surface)),
             if (showImage) ...[
               Positioned.fill(
                 child: BackgroundCropView(
@@ -52,8 +48,6 @@ class AppBackgroundImage extends StatelessWidget {
   }
 }
 
-/// 把任意原生页面转场包一层 [AppBackgroundImage]，并在图片开启时保证
-/// MD3 各路由自带不透明背景，避免新页面透明时露出旧页面。
 class AppBackgroundPageTransitionsBuilder extends PageTransitionsBuilder {
   const AppBackgroundPageTransitionsBuilder(this.inner);
 
@@ -87,7 +81,6 @@ class AppBackgroundPageTransitionsBuilder extends PageTransitionsBuilder {
   }
 }
 
-/// 与 Flutter 各平台默认转场一致，唯一差异是包了全局背景图。
 const PageTransitionsTheme appBackgroundPageTransitionsTheme =
     PageTransitionsTheme(
       builders: {

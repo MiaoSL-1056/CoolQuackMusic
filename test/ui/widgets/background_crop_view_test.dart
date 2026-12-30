@@ -6,14 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/ui/background_crop.dart';
 import 'package:shiyin_music/ui/widgets/background_crop_view.dart';
 
-/// 不需要真实解码的图片 provider：直接给出 [ui.Image]。
-///
-/// widget 测试的 fake async 环境里做真实解码很容易卡住，这里用
-/// [createTestImage]（在 setUp 的真实异步里创建）包一层，测试只关心组件
-/// 生命周期与尺寸回调。
-///
-/// 注意：这些用例刻意依赖「同步投递 + 单次上报」的语义（模拟缓存命中）。
-/// 换成真实 FileImage 是异步解码，断言会全部失效——不要拿它替换。
 class _StubImageProvider extends ImageProvider<_StubImageProvider> {
   _StubImageProvider(this.image);
 
@@ -63,11 +55,6 @@ class _FailingImageProvider extends ImageProvider<_FailingImageProvider> {
   int get hashCode => 0;
 }
 
-/// [BackgroundCropView] 的渲染/生命周期测试。
-///
-/// 比例正确性由 background_crop_test.dart 的纯函数覆盖；这里只验证组件层面
-/// 最容易出 bug 的部分：原图尺寸回调、换图后重新解析、解码失败走
-/// errorBuilder、裁剪参数变化不重建解码流。
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -75,7 +62,6 @@ void main() {
   late ui.Image image6x3;
 
   setUpAll(() async {
-    // createTestImage 需要真实异步，必须在 testWidgets 之外创建。
     image4x2 = await createTestImage(width: 4, height: 2);
     image6x3 = await createTestImage(width: 6, height: 3);
   });
@@ -168,7 +154,7 @@ void main() {
     await tester.pump();
 
     expect(tester.takeException(), isNull);
-    // 只是重绘，不能重新解析/回调尺寸（否则裁剪页每拖一下就重置一次基准）。
+
     expect(reported, <Size>[const Size(4, 2)]);
     expect(
       find.descendant(

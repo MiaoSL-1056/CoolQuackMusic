@@ -14,8 +14,6 @@ import 'package:shiyin_music/ui/desktop/desktop_shell.dart';
 import 'package:shiyin_music/ui/form_factor.dart';
 import 'package:shiyin_music/ui/widgets/refresh_equalizer.dart';
 
-/// 可门控的假 API：dailyRecommend 首次直返（冷启动加载），
-/// 之后若挂上 [gate] 则挂起（测试中观察刷新在途的均衡器动画）。
 class _GateMusicApi implements MusicApi {
   int dailyRecommendCalls = 0;
   Completer<DailyRecommend>? gate;
@@ -46,15 +44,13 @@ class _GateMusicApi implements MusicApi {
     int page = 1,
     int pageSize = 30,
     bool fetchAll = false,
-  }) async =>
-      const [];
+  }) async => const [];
 
   @override
   Future<List<PlaylistSummary>> recommendedPlaylists({
     int categoryId = 0,
     int page = 1,
-  }) async =>
-      const [];
+  }) async => const [];
 
   @override
   Future<List<Song>> topSongs({int type = 21608, int page = 1}) async =>
@@ -67,8 +63,7 @@ class _GateMusicApi implements MusicApi {
   Future<List<RankCategory>> rankList({int withSong = 0}) async => const [];
 
   @override
-  Future<List<Song>> newSongs({int rankId = 0, int page = 1}) async =>
-      const [];
+  Future<List<Song>> newSongs({int rankId = 0, int page = 1}) async => const [];
 
   @override
   Future<List<FmClassGroup>> fmClassGroups() async => const [];
@@ -80,8 +75,7 @@ class _GateMusicApi implements MusicApi {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _FakePlayerController extends ChangeNotifier
-    implements PlayerController {
+class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
   bool isPersonalFmActive = false;
 
@@ -146,15 +140,15 @@ class _FakePlayerController extends ChangeNotifier
   Duration? sleepTimerRemaining;
 
   @override
-  final ValueNotifier<Duration> positionListenable =
-      ValueNotifier(Duration.zero);
+  final ValueNotifier<Duration> positionListenable = ValueNotifier(
+    Duration.zero,
+  );
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _FakeAuthController extends ChangeNotifier implements AuthController {
-
   @override
   int get likedRevision => 0;
 
@@ -207,22 +201,15 @@ class _FakeLocalMusicController extends ChangeNotifier
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-Song _song(int i) => Song(
-      id: 'id_$i',
-      title: '歌$i',
-      artist: '歌手$i',
-      hash: 'hash_$i',
-    );
+Song _song(int i) =>
+    Song(id: 'id_$i', title: '歌$i', artist: '歌手$i', hash: 'hash_$i');
 
-Finder _visibleEqualizer() => find.byWidgetPredicate(
-      (w) => w is RefreshEqualizer && w.visible,
-    );
+Finder _visibleEqualizer() =>
+    find.byWidgetPredicate((w) => w is RefreshEqualizer && w.visible);
 
 void main() {
-  // HomePage / DesktopShell 读取车机开关，默认 false。
   ThemeController();
 
-  // 可控时钟：驱动侧栏双击检测窗口（desktopShellNow）。
   var fakeNow = DateTime(2026, 1, 1);
   setUp(() => desktopShellNow = () => fakeNow);
   tearDown(() => desktopShellNow = DateTime.now);
@@ -252,7 +239,7 @@ void main() {
         ),
       ),
     );
-    // 冷启动加载落地（首次 dailyRecommend 直返）。
+
     await tester.pumpAndSettle();
     return api;
   }
@@ -260,33 +247,26 @@ void main() {
   testWidgets('桌面端：双击侧栏当前分区触发回顶刷新，顶部均衡器动画出现后收起', (tester) async {
     final api = await pumpShell(tester);
 
-    // 侧栏「推荐」是默认选中分区；标题文本同时出现在内容区工具条，
-    // 侧栏在布局树更前，取 first。
     final navItem = find.text('推荐').first;
     final before = api.dailyRecommendCalls;
 
     api.gate = Completer<DailyRecommend>();
-    await tester.tap(navItem); // 第一击：单击语义（选中当前分区，无刷新）
+    await tester.tap(navItem);
     await tester.pump();
     expect(api.dailyRecommendCalls, before, reason: '单击不触发刷新');
-    await tester.tap(navItem); // 第二击：与第一击间隔远小于 350ms，视为双击
-    // 回顶动画（已在顶部即回）后的微任务里才启动 refresh()，多 pump
-    // 两帧让 refresh 的 setState 落地、均衡器重建出来。
+    await tester.tap(navItem);
+
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 120));
 
     expect(api.dailyRecommendCalls, greaterThan(before), reason: '双击触发刷新');
-    expect(
-      _visibleEqualizer(),
-      findsWidgets,
-      reason: '刷新在途时顶部出现均衡器动画',
-    );
+    expect(_visibleEqualizer(), findsWidgets, reason: '刷新在途时顶部出现均衡器动画');
 
     api.gate!.complete(
       DailyRecommend(title: '每日推荐', songs: [_song(1), _song(2)]),
     );
     await tester.pumpAndSettle();
-    // 最短展示保持期（600ms）过后才真正收起。
+
     await tester.pump(const Duration(milliseconds: 700));
     expect(_visibleEqualizer(), findsNothing, reason: '刷新完成后均衡器收起');
   });
@@ -294,31 +274,26 @@ void main() {
   testWidgets('桌面端：切到电台后双击侧栏「电台」，电台刷新且顶部均衡器出现后收起', (tester) async {
     final api = await pumpShell(tester);
 
-    // 电台初始数据（首次直返），让电台 pane 渲染出内容。
     api.fmStations = const [FmStation(id: 'fm_1', name: '电台一', type: 2)];
-    await tester.tap(find.text('电台').first); // 单击切换到电台（不刷新）
+    await tester.tap(find.text('电台').first);
     await tester.pumpAndSettle();
     final before = api.fmRecommendedCalls;
     expect(before, greaterThan(0), reason: '前置：电台初始加载已发生');
 
     api.fmGate = Completer<List<FmStation>>();
-    await tester.tap(find.text('电台').first); // 第一击
+    await tester.tap(find.text('电台').first);
     await tester.pump();
-    await tester.tap(find.text('电台').first); // 第二击：视为双击
-    // 回顶（已在顶部即回）后的微任务里启动 refresh，多 pump 一帧。
+    await tester.tap(find.text('电台').first);
+
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 120));
 
     expect(api.fmRecommendedCalls, greaterThan(before), reason: '双击触发电台刷新');
-    expect(
-      _visibleEqualizer(),
-      findsWidgets,
-      reason: '刷新在途时顶部出现均衡器动画',
-    );
+    expect(_visibleEqualizer(), findsWidgets, reason: '刷新在途时顶部出现均衡器动画');
 
     api.fmGate!.complete(const [FmStation(id: 'fm_1', name: '电台一', type: 2)]);
     await tester.pumpAndSettle();
-    // 最短展示保持期（600ms）过后才真正收起。
+
     await tester.pump(const Duration(milliseconds: 700));
     expect(_visibleEqualizer(), findsNothing, reason: '刷新完成后均衡器收起');
   });
@@ -337,7 +312,11 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 120));
 
-    expect(api.dailyRecommendCalls, greaterThan(before), reason: '400ms 间隔仍视为双击');
+    expect(
+      api.dailyRecommendCalls,
+      greaterThan(before),
+      reason: '400ms 间隔仍视为双击',
+    );
     expect(_visibleEqualizer(), findsWidgets);
 
     api.gate!.complete(DailyRecommend(title: '每日推荐', songs: const []));
@@ -351,7 +330,7 @@ void main() {
     final before = api.dailyRecommendCalls;
 
     await tester.tap(navItem);
-    // 推进假时钟越过 500ms 双击窗口（与 pump 的帧时钟独立）。
+
     advanceClock(const Duration(milliseconds: 600));
     await tester.pump();
     await tester.tap(navItem);

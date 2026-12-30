@@ -6,17 +6,8 @@ import '../keyboard_focus_guard.dart';
 import 'desktop_window_controls.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
-/// 顶栏（自定义标题栏）总高。QQ 音乐 PC 同量级：40px 细条 + 30px 搜索胶囊。
-/// 搜索浮层（shell）按此常量贴着顶栏下缘定位。
 const double kDesktopTitleBarHeight = 40;
 
-/// 桌面沉浸式自定义标题栏（QQ 音乐 PC 式）。
-///
-/// 左侧品牌 Logo/标题（与侧栏 208 对齐），中间居中搜索胶囊（可输入，
-/// 聚焦时经 [onFocusChanged]/[onQueryChanged]/[onSubmitted] 交给
-/// shell 展示热门/历史浮层并提交搜索），右侧标准 Windows
-/// 最小化/最大化（还原）/关闭按钮。搜索框两侧保留拖拽区，保证空白处
-/// 仍可拖动窗口、双击最大化；搜索框自身在拖拽区之外，可正常点按聚焦。
 class DesktopTitleBar extends StatefulWidget {
   const DesktopTitleBar({
     super.key,
@@ -32,14 +23,10 @@ class DesktopTitleBar extends StatefulWidget {
     this.onOpenIdentify,
   });
 
-  /// 保留参数兼容旧调用点：播放信息已由底部播放栏展示，标题栏不再重复显示。
   final Object? player;
 
-  /// 搜索胶囊点击回调；为 null 时不展示搜索框（测试/旧调用兼容）。
-  /// 未提供可输入相关回调时仍作只读按钮使用。
   final VoidCallback? onSearch;
 
-  /// 顶栏搜索文本（桌面 shell 持有，便于提交后仍显示关键词）。
   final TextEditingController? controller;
 
   final FocusNode? focusNode;
@@ -48,13 +35,10 @@ class DesktopTitleBar extends StatefulWidget {
   final ValueChanged<String>? onSubmitted;
   final ValueChanged<bool>? onFocusChanged;
 
-  /// 搜索框内按下 Esc（收起浮层/清空焦点）。
   final VoidCallback? onEscape;
 
-  /// 点击标题栏非搜索区（品牌/拖拽区/窗口按钮）时回调，用于收起搜索浮层。
   final VoidCallback? onChromeTap;
 
-  /// 点击搜索胶囊右侧「听歌识曲」按钮时回调。
   final VoidCallback? onOpenIdentify;
 
   @override
@@ -105,7 +89,6 @@ class _DesktopTitleBarState extends State<DesktopTitleBar> with WindowListener {
       color: colorScheme.surface,
       child: Row(
         children: [
-          // 左侧品牌区（与侧栏宽度 208 对齐）
           SizedBox(
             width: 208,
             child: Listener(
@@ -129,8 +112,8 @@ class _DesktopTitleBarState extends State<DesktopTitleBar> with WindowListener {
                       Text(
                         'CoolQuack',
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ],
                   ),
@@ -139,8 +122,6 @@ class _DesktopTitleBarState extends State<DesktopTitleBar> with WindowListener {
             ),
           ),
 
-          // 中间：搜索胶囊居中（QQ 音乐 PC 式）。固定 420 宽，两侧拖拽区
-          // 贴到胶囊边缘——若用 Flexible 撑开，胶囊左右会留下不可拖的死区。
           Expanded(
             child: Row(
               children: [
@@ -181,9 +162,6 @@ class _DesktopTitleBarState extends State<DesktopTitleBar> with WindowListener {
             ),
           ),
 
-          // 右侧窗口控制按钮区（与全屏页面浮层共用同一套按钮）。
-          // 高度传标题栏全高：按钮贴窗口顶边，与原生 Windows 标题栏一致，
-          // 否则按钮矮于顶栏垂直居中时会在顶部留出空白。
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -235,11 +213,6 @@ class _DesktopTitleBarState extends State<DesktopTitleBar> with WindowListener {
   }
 }
 
-/// 标题栏空白拖拽区：填充剩余空间保证可拖动，双击切换最大化/还原。
-///
-/// [onTap] 用 PointerDown 即刻触发（而非 GestureDetector.onTap）：
-/// 手势竞技场会把 tap 推迟到与 DragToMoveArea 消歧之后，表现为
-/// 「点顶栏收起搜索浮层卡一下」；pointer down 无延迟。
 class _TitleBarDragSpacer extends StatelessWidget {
   const _TitleBarDragSpacer({super.key, this.onTap});
 
@@ -271,10 +244,6 @@ class _TitleBarDragSpacer extends StatelessWidget {
   }
 }
 
-/// 标题栏居中搜索胶囊。
-///
-/// 提供 [controller]/[focusNode] 时为可输入 TextField（QQ 音乐 PC 式）：
-/// 聚焦展示浮层、Enter 提交。否则退回只读按钮（测试/旧调用兼容）。
 class _TitleBarSearchField extends StatefulWidget {
   const _TitleBarSearchField({
     this.onTapLegacy,
@@ -304,13 +273,6 @@ class _TitleBarSearchFieldState extends State<_TitleBarSearchField> {
   var _hovering = false;
   var _focused = false;
 
-  /// 本次编辑动作发生时输入法是否仍在组词。
-  ///
-  /// framework 的 `_finalizeEditing` 在**没有**自定义 `onEditingComplete` 时
-  /// 会先 `clearComposing()` + `unfocus()`，然后才调 `onSubmitted`；所以
-  /// 「在 onSubmitted 里读 controller.value.composing」永远是空的（死守卫，
-  /// 见 keyboard_focus_guard.dart 的说明）。唯一能拿到组词态的挂点是
-  /// `onEditingComplete`：组词中的 Enter 是"选词"而非"确认提交"。
   var _imeComposingAtEditingComplete = false;
 
   bool get _interactive => widget.controller != null;
@@ -344,29 +306,18 @@ class _TitleBarSearchFieldState extends State<_TitleBarSearchField> {
     }
   }
 
-  /// 提交前的组词取样点（framework 保证它先于 onSubmitted，且此时
-  /// composing 尚未被清空）。
-  ///
-  /// 提供自定义 `onEditingComplete` 会顺带跳过 framework 默认的
-  /// `clearComposing() + unfocus()`，所以非组词时在这里补回，保持「回车提交
-  /// 后失焦、composing 被清空」的既有行为。
   void _handleEditingComplete() {
     final composing = isImeComposingActive(
       widget.controller?.value ?? TextEditingValue.empty,
     );
     _imeComposingAtEditingComplete = composing;
     if (!composing) {
-      // 合法但折叠的 composing（(0,0)/(n,n)）不算组词，可框架以前会顺手清掉；
-      // 不清会永久留在 controller 上，下次聚焦时把陈旧区间重新发给输入法。
       widget.controller?.clearComposing();
       widget.focusNode?.unfocus();
     }
   }
 
   void _handleSubmitted(String value) {
-    // 组词中的 Enter 是「选词」：既不能把拼音当关键词搜出去，也不能失焦
-    // （失焦会打断候选框/组词）。裁决在 onSubmitted 里做，因为组词态只能在
-    // 上一个挂点取样。
     if (_imeComposingAtEditingComplete) {
       _imeComposingAtEditingComplete = false;
       return;
@@ -378,12 +329,11 @@ class _TitleBarSearchFieldState extends State<_TitleBarSearchField> {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    // 聚焦描边用中性深灰而非 primary：金色主题下 primary 边框会像
-    // 「黄框」，与 QQ/网易云的灰底搜索胶囊观感不符。
+
     final borderColor = _focused
         ? colorScheme.onSurface.withValues(alpha: isDark ? .55 : .38)
         : colorScheme.outlineVariant.withValues(alpha: isDark ? .55 : .40);
-    // 浅色：固定浅灰 #F3F4F6（与首页搜索胶囊一致）；深色用中性容器色。
+
     final bg = isDark
         ? colorScheme.surfaceContainerHighest
         : (_hovering ? const Color(0xFFECEEF1) : const Color(0xFFF3F4F6));
@@ -394,126 +344,121 @@ class _TitleBarSearchFieldState extends State<_TitleBarSearchField> {
     return SizedBox(
       width: double.infinity,
       child: MouseRegion(
-      onEnter: (_) => setState(() => _hovering = true),
-      onExit: (_) => setState(() => _hovering = false),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 140),
-        height: 30,
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: CqSquircleDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(15),
-          border: Border.all(
-            color: borderColor,
-            width: 1,
+        onEnter: (_) => setState(() => _hovering = true),
+        onExit: (_) => setState(() => _hovering = false),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 140),
+          height: 30,
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: CqSquircleDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(15),
+            border: Border.all(color: borderColor, width: 1),
           ),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              Icons.search_rounded,
-              size: 16.5,
-              color: colorScheme.onSurfaceVariant.withValues(
-                alpha: isDark ? .65 : .5,
+          child: Row(
+            children: [
+              Icon(
+                Icons.search_rounded,
+                size: 16.5,
+                color: colorScheme.onSurfaceVariant.withValues(
+                  alpha: isDark ? .65 : .5,
+                ),
               ),
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: _interactive
-                  ? Focus(
-                      onKeyEvent: (node, event) {
-                        if (event is KeyDownEvent &&
-                            event.logicalKey == LogicalKeyboardKey.escape) {
-                          widget.onEscape?.call();
-                          return KeyEventResult.handled;
-                        }
-                        return KeyEventResult.ignored;
-                      },
-                      child: TextField(
-                      key: const ValueKey('desktop_title_bar_search'),
-                      controller: widget.controller,
-                      focusNode: widget.focusNode,
-                      textInputAction: TextInputAction.search,
-                      onChanged: widget.onQueryChanged,
-                      onEditingComplete: _handleEditingComplete,
-                      onSubmitted: _handleSubmitted,
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        color: colorScheme.onSurface,
-                      ),
-                      decoration: InputDecoration(
-                        isDense: true,
-                        // 全局 InputDecorationTheme 会填白底，盖住胶囊灰底，
-                        // 必须显式关掉 filled。
-                        filled: false,
-                        fillColor: Colors.transparent,
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        hintText: '搜索歌曲、歌手、专辑',
-                        hintStyle: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w400,
-                          color: hintColor,
-                        ),
-                        contentPadding: EdgeInsets.zero,
-                      ),
-                    ),
-                    )
-                  : Semantics(
-                      button: true,
-                      label: '搜索音乐',
-                      onTap: widget.onTapLegacy,
-                      child: InkWell(
-                        key: const ValueKey('desktop_title_bar_search'),
-                        onTap: widget.onTapLegacy,
-                        excludeFromSemantics: true,
-                        borderRadius: BorderRadius.circular(12),
-                        splashColor: Colors.transparent,
-                        highlightColor: Colors.transparent,
-                        hoverColor: Colors.transparent,
-                        mouseCursor: SystemMouseCursors.click,
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            '搜索音乐',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
+              const SizedBox(width: 6),
+              Expanded(
+                child: _interactive
+                    ? Focus(
+                        onKeyEvent: (node, event) {
+                          if (event is KeyDownEvent &&
+                              event.logicalKey == LogicalKeyboardKey.escape) {
+                            widget.onEscape?.call();
+                            return KeyEventResult.handled;
+                          }
+                          return KeyEventResult.ignored;
+                        },
+                        child: TextField(
+                          key: const ValueKey('desktop_title_bar_search'),
+                          controller: widget.controller,
+                          focusNode: widget.focusNode,
+                          textInputAction: TextInputAction.search,
+                          onChanged: widget.onQueryChanged,
+                          onEditingComplete: _handleEditingComplete,
+                          onSubmitted: _handleSubmitted,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            color: colorScheme.onSurface,
+                          ),
+                          decoration: InputDecoration(
+                            isDense: true,
+
+                            filled: false,
+                            fillColor: Colors.transparent,
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            hintText: '搜索歌曲、歌手、专辑',
+                            hintStyle: TextStyle(
                               fontSize: 13.5,
+                              fontWeight: FontWeight.w400,
                               color: hintColor,
+                            ),
+                            contentPadding: EdgeInsets.zero,
+                          ),
+                        ),
+                      )
+                    : Semantics(
+                        button: true,
+                        label: '搜索音乐',
+                        onTap: widget.onTapLegacy,
+                        child: InkWell(
+                          key: const ValueKey('desktop_title_bar_search'),
+                          onTap: widget.onTapLegacy,
+                          excludeFromSemantics: true,
+                          borderRadius: BorderRadius.circular(12),
+                          splashColor: Colors.transparent,
+                          highlightColor: Colors.transparent,
+                          hoverColor: Colors.transparent,
+                          mouseCursor: SystemMouseCursors.click,
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              '搜索音乐',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                color: hintColor,
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-            ),
-            if (!_interactive) ...[
-              const SizedBox(width: 6),
-              Text(
-                'Ctrl+F',
-                maxLines: 1,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: colorScheme.onSurfaceVariant.withValues(alpha: .45),
-                ),
               ),
+              if (!_interactive) ...[
+                const SizedBox(width: 6),
+                Text(
+                  'Ctrl+F',
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: colorScheme.onSurfaceVariant.withValues(alpha: .45),
+                  ),
+                ),
+              ],
+              if (widget.onOpenIdentify != null) ...[
+                const SizedBox(width: 4),
+                _DesktopIdentifyButton(onTap: widget.onOpenIdentify!),
+              ],
             ],
-            if (widget.onOpenIdentify != null) ...[
-              const SizedBox(width: 4),
-              _DesktopIdentifyButton(onTap: widget.onOpenIdentify!),
-            ],
-          ],
+          ),
         ),
       ),
-    ),
     );
   }
 }
 
-/// 顶栏搜索胶囊内部右侧「听歌识曲」按钮。
 class _DesktopIdentifyButton extends StatefulWidget {
   const _DesktopIdentifyButton({required this.onTap});
 

@@ -1,9 +1,3 @@
-// 歌词进度偏移（「调整歌词进度」功能的核心状态）：
-//   1. 语义：正 = 歌词提前 —— 偏移 +0.5s 让真实进度 10.0s 处显示 10.5s 那一句；
-//   2. 夹取：±20 秒，且 lyricPosition 不越出 [0, duration]；
-//   3. 持久化：按歌曲 hash 落盘、切歌互不串味、重启后自动带上；
-//   4. 同步：偏移变更后桌面歌词（悬浮窗）当前句与逐字进度立刻重推，
-//      而不是等下一句才更新。
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -112,8 +106,8 @@ class _FakeAudioHandler extends Fake implements MusicAudioHandler {
     required Song song,
     required String url,
     required List<Song> queueSongs,
-    required int queueIndex,    Map<String, String>? headers,
-
+    required int queueIndex,
+    Map<String, String>? headers,
   }) async {}
 
   @override
@@ -139,7 +133,10 @@ class _MockMusicApi extends Fake implements MusicApi {
     AudioQuality quality = AudioQuality.standard,
     bool hashOnly = false,
   }) async {
-    return PlayUrl(url: 'https://example.com/${song.hash}.mp3', hash: song.hash);
+    return PlayUrl(
+      url: 'https://example.com/${song.hash}.mp3',
+      hash: song.hash,
+    );
   }
 
   @override
@@ -153,7 +150,6 @@ Song _song(int index) => Song(
   hash: 'hash_$index',
 );
 
-/// 三行歌词：0s / 5s / 10s（曲长 30s）。
 const _lyrics = [
   LyricLine(time: Duration.zero, text: '第一句'),
   LyricLine(time: Duration(seconds: 5), text: '第二句'),
@@ -212,7 +208,9 @@ void main() {
         '−1 秒',
       );
       expect(
-        PlayerLyricOffsetLogic.formatSigned(const Duration(milliseconds: -1500)),
+        PlayerLyricOffsetLogic.formatSigned(
+          const Duration(milliseconds: -1500),
+        ),
         '−1.5 秒',
       );
     });
@@ -232,7 +230,6 @@ void main() {
       }
     }
 
-    /// 推进播放进度（位置流回调 → position/smoothPosition 落定）。
     Future<void> setPosition(Duration value) async {
       fakeAudioPlayer.emitPosition(value);
       await settle();
@@ -248,11 +245,12 @@ void main() {
       return matches.last;
     }
 
-    PlayerController buildController() => PlayerController(_MockMusicApi(), handler);
+    PlayerController buildController() =>
+        PlayerController(_MockMusicApi(), handler);
 
     setUp(() {
       SharedPreferences.setMockInitialValues(<String, Object>{});
-      // 移动端形态 + Android：桌面歌词走 MethodChannel 分支，便于断言推送。
+
       debugDesktopFormFactorOverride = false;
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       calls = <MethodCall>[];
@@ -318,11 +316,9 @@ void main() {
       await controller.setLyricOffset(const Duration(seconds: -30));
       expect(controller.lyricOffset, -kLyricOffsetLimit);
 
-      // 位置 0 + 负偏移：不能算出负数（否则开头几句永远点不亮）。
       await setPosition(Duration.zero);
       expect(controller.lyricPosition, Duration.zero);
 
-      // 曲长 30s + 正偏移：不能算出曲尾之后（否则高亮会落到不存在的行）。
       await controller.setLyricOffset(kLyricOffsetLimit);
       await setPosition(const Duration(seconds: 25));
       expect(controller.lyricPosition, const Duration(seconds: 30));
@@ -340,21 +336,17 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString(_offsetPrefsKey), '{"hash_1":750}');
 
-      // 切到没调过的歌：偏移必须归零（否则会拿上一首的修正值错位）。
       await controller.playSong(song2, queue: [song1, song2]);
       await settle();
       expect(controller.lyricOffset, Duration.zero);
       expect(controller.hasLyricOffset, isFalse);
 
-      // 切回：自动带上这首歌自己的偏移。
       await controller.playSong(song1, queue: [song1, song2]);
       await settle();
       expect(controller.lyricOffset, const Duration(milliseconds: 750));
     });
 
     test('重启后恢复：新控制器播放同一首歌仍带偏移', () async {
-      // 故意在构造函数恢复设置还没跑完时就调整：这是真实竞态
-      //（用户启动后立刻进详情调进度），恢复流程不得把它抹回 0。
       await controller.setLyricOffset(const Duration(milliseconds: -1000));
       await settle();
 
@@ -393,13 +385,11 @@ void main() {
       await controller.playSong(song1, queue: [song1]);
       await settle();
 
-      // 背靠背三连调（同防抖窗口内）：内存每次都跟手。
       await controller.setLyricOffset(kLyricOffsetStep);
       await controller.setLyricOffset(kLyricOffsetStep * 2);
       await controller.setLyricOffset(kLyricOffsetStep * 3);
       expect(controller.lyricOffset, kLyricOffsetStep * 3);
 
-      // 尾写在窗口结束后：等窗口过去再断言落盘（500ms 窗口＋余量）。
       await Future<void>.delayed(const Duration(milliseconds: 700));
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString(_offsetPrefsKey), '{"hash_1":1500}');
@@ -417,10 +407,9 @@ void main() {
       await controller.setLyricOffset(kLyricOffsetStep);
       await settle();
 
-      // 换句文本：当前句换成第二句（不能等下一次位置回调）。
       expect(lastCall('updateLyrics').arguments['current'], '第二句');
       expect(lastCall('updateLyrics').arguments['next'], '第三句');
-      // 逐字进度也按新的行重推（progress 属于新句的起点附近）。
+
       expect(
         calls.map((c) => c.method),
         contains('updateKaraokeProgress'),
@@ -429,8 +418,6 @@ void main() {
     });
 
     test('桌面歌词悬浮窗的进度指令落到同一份偏移状态', () async {
-      // 悬浮窗快捷菜单的「歌词进度」三键走既有 controlPlayback 动作通道
-      //（参数是动作名字符串），主窗据此调整同一份 lyricOffset。
       const codec = StandardMethodCodec();
       Future<void> sendAction(String action) async {
         await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger

@@ -14,22 +14,6 @@ import '../widgets/toast.dart';
 import 'download_path_input_dialog.dart';
 import 'settings_widgets.dart';
 
-/// 「下载位置」设置项（Android / 桌面共用）。
-///
-/// 选中目录写入 [DownloadService.downloadDirOverrideKey]，
-/// [DownloadService.downloadDir] 在该平台优先使用；设置后只影响新下载，
-/// 已有下载的索引是绝对路径仍有效，且下次对账会按「以文件为准」语义
-/// 搬入新目录。
-///
-/// 平台差异：
-/// - 桌面：file_picker 直接给绝对路径，探测可写后保存；
-/// - Android：file_picker 选系统公共文件夹只返回路径、不携带 SAF 授权，
-///   公共目录的按路径写入需要「所有文件访问」——探测失败时引导用户去
-///   系统设置授权后重试；Android 10 没有该开关，给出明确说明；
-/// - iOS 等未适配平台不展示本项（见 `storage_settings_section.dart`）。
-///
-/// 与桌面分节的托盘开关同模式：独立小组件自管状态，避免整页改
-/// Stateful。设了自定义位置时追加「恢复默认」一行。
 class DownloadLocationSettings extends StatefulWidget {
   const DownloadLocationSettings({super.key});
 
@@ -39,15 +23,10 @@ class DownloadLocationSettings extends StatefulWidget {
 }
 
 class _DownloadLocationSettingsState extends State<DownloadLocationSettings> {
-  /// null = 未设置自定义（跟随系统默认）。
   String? _custom;
 
-  /// 当前实际生效的下载目录（解析失败时为 null，配合 [_loaded] 区分
-  /// 「还在读」与「读不到」）。
   String? _effectivePath;
 
-  /// 配置了自定义目录但当前没生效时的可读原因（权限/目录不可写等），
-  /// 用于把「不能用」变成可操作的提示，而不是干巴巴一句不可用。
   String? _unavailableReason;
   bool _loaded = false;
   bool _picking = false;
@@ -64,12 +43,9 @@ class _DownloadLocationSettingsState extends State<DownloadLocationSettings> {
     try {
       effective = (await DownloadService().downloadDir()).path;
     } catch (e) {
-      // 目录解析失败（自定义位置所在卷未挂载、权限被回收等）：显示不可用态，
-      // 用户仍可在此改选或恢复默认。不能回填 custom 冒充生效目录。
       debugPrint('[设置] 解析下载位置失败: $e');
     }
-    // 默认位置固定展示新目录（首次下载会引导授权）；未授权时底层会暂用
-    // 应用专属目录，但设置项不应再把 Android/data/... 展示给用户。
+
     if (custom == null && Platform.isAndroid) {
       effective = '/storage/emulated/0/${AppConfig.publicMusicDirName}';
     }
@@ -86,7 +62,6 @@ class _DownloadLocationSettingsState extends State<DownloadLocationSettings> {
     });
   }
 
-  /// 诊断「自定义目录配置了却没生效」的具体原因（仅展示与日志，不修改设置）。
   Future<String> _diagnoseUnavailable(String custom) async {
     if (!Platform.isAndroid) return '目录无法访问（可能在已拔出的磁盘/共享盘上）';
     final status = await AndroidStorageAccess.status();
@@ -101,7 +76,7 @@ class _DownloadLocationSettingsState extends State<DownloadLocationSettings> {
     }
     try {
       await DownloadService.ensureWritableDir(custom);
-      // 探测能过说明只是上一次解析瞬时时序问题：下次下载会重新生效。
+
       return '目录可写，重新进入本页可刷新状态';
     } catch (error) {
       debugPrint('[设置] 自定义下载目录探测失败: $error');
@@ -109,14 +84,11 @@ class _DownloadLocationSettingsState extends State<DownloadLocationSettings> {
     }
   }
 
-  /// 默认下载位置的用户可读称呼（Android 是应用专属目录，桌面是系统下载目录）。
-  String get _defaultLocationLabel =>
-      Platform.isAndroid ? '酷鸭音乐文件夹' : '系统下载目录';
+  String get _defaultLocationLabel => Platform.isAndroid ? '酷鸭音乐文件夹' : '系统下载目录';
 
   Future<void> _pick() async {
     final custom = _custom;
-    // 已配置但没生效：先尝试修复（补齐授权 / 重建目录），而不是让用户
-    // 重新选一遍、或者以为设置丢了。
+
     if (custom != null && _effectivePath != custom) {
       await _repair(custom);
       return;
@@ -124,7 +96,6 @@ class _DownloadLocationSettingsState extends State<DownloadLocationSettings> {
     await _chooseFolder();
   }
 
-  /// 修复已配置但未生效的自定义目录，成功后刷新状态。
   Future<void> _repair(String custom) async {
     if (_picking) return;
     setState(() => _picking = true);
@@ -142,13 +113,10 @@ class _DownloadLocationSettingsState extends State<DownloadLocationSettings> {
 
   Future<void> _chooseFolder() async {
     if (_picking) return;
-    // 一个弹窗同时提供「输入路径」与「浏览选择」：不想逐级点选的用户
-    // 直接粘贴，习惯目录树的用户点「浏览...」走系统选择器。
+
     final directory = await showDialog<String>(
       context: context,
       builder: (_) => DownloadPathInputDialog(
-        // 已配置但不可用时优先预填那个路径：用户多半是想修一个拼错/失效
-        // 的路径，而不是从默认目录重新开始。
         initialPath: _custom ?? _effectivePath,
         onBrowse: _pickDirectoryNative,
       ),
@@ -165,7 +133,6 @@ class _DownloadLocationSettingsState extends State<DownloadLocationSettings> {
     }
   }
 
-  /// 调系统文件夹选择器；Windows 上 file_picker 异常时降级 WinForms 弹窗。
   Future<String?> _pickDirectoryNative(String? initialDirectory) async {
     try {
       return await FilePicker.getDirectoryPath(
@@ -174,21 +141,12 @@ class _DownloadLocationSettingsState extends State<DownloadLocationSettings> {
         lockParentWindow: true,
       );
     } catch (e) {
-      // file_picker 的 Windows COM 弹窗偶发 WindowsException（上游
-      // 长期存在的线程/初始化类 issue，无稳定复现路径）：降级到
-      // PowerShell 的 WinForms 弹窗——弹窗机制完全独立，不受影响；
-      // 取消返回 null 与主路径语义一致。
       if (!Platform.isWindows) rethrow;
       debugPrint('[设置] 文件夹选择器异常，降级 WinForms 弹窗: $e');
       return _pickDirectoryFallback(initialDirectory);
     }
   }
 
-  /// 探测可写并保存目录（调用方负责 loading 态与异常提示）。
-  ///
-  /// 先探测可写再保存：选到不可写目录（权限不足/只读介质）时当场报错，
-  /// 而不是存下来等下载时才失败。Android 公共目录还需「所有文件访问」，
-  /// 探测失败时引导授权后重试。
   Future<void> _applyDirectory(String directory) async {
     if (!await _ensureWritable(directory)) return;
     await DownloadService.setCustomDownloadDir(directory);
@@ -196,9 +154,6 @@ class _DownloadLocationSettingsState extends State<DownloadLocationSettings> {
     await _load();
   }
 
-  /// file_picker 失败时的兜底：PowerShell 跑 WinForms 路径输入框（可再开
-  /// 目录浏览器），stdout 回传所选路径；用户取消返回 null，PowerShell
-  /// 异常原样抛出。
   Future<String?> _pickDirectoryFallback(String? initialDirectory) async {
     final result = await Process.run('powershell.exe', [
       '-NoProfile',
@@ -216,7 +171,6 @@ class _DownloadLocationSettingsState extends State<DownloadLocationSettings> {
     return picked.isEmpty ? null : picked;
   }
 
-  /// 探测目录可写；Android 公共目录失败时引导「所有文件访问」授权后重试。
   Future<bool> _ensureWritable(String directory) async {
     try {
       await DownloadService.ensureWritableDir(directory);
@@ -231,11 +185,6 @@ class _DownloadLocationSettingsState extends State<DownloadLocationSettings> {
     return _retryWithAndroidPermission(directory);
   }
 
-  /// Android：权限不足导致不可写时的授权引导。
-  ///
-  /// - 已有「所有文件访问」仍写不进去（卷离线/只读介质）：直接报错；
-  /// - Android 10 及没有该开关的 ROM：明确说明不支持，保留默认目录；
-  /// - 其余情况：说明用途 → 拉起系统设置 → 返回后按真实状态重试探测。
   Future<bool> _retryWithAndroidPermission(String directory) async {
     final status = await AndroidStorageAccess.status();
     if (!mounted) return false;
@@ -246,29 +195,24 @@ class _DownloadLocationSettingsState extends State<DownloadLocationSettings> {
     if (!status.supported) {
       await _showNotice(
         title: '当前系统不支持自定义文件夹',
-        message: 'Android 10 不允许应用写入系统公共文件夹，歌曲会继续保存在'
+        message:
+            'Android 10 不允许应用写入系统公共文件夹，歌曲会继续保存在'
             '应用专属目录。升级到 Android 11 及以上后可改选系统文件夹。',
       );
       return false;
     }
-    // Android 11+ 是「所有文件访问」，Android 9 及以下是传统「存储」权限。
+
     final needsAllFiles = status.sdkInt >= 30;
     final confirmed = await _confirmPermissionDialog(needsAllFiles);
     if (!confirmed || !mounted) return false;
-    Toast.info(
-      needsAllFiles ? '请在弹出的设置页开启「所有文件访问」' : '请允许CoolQuack访问存储',
-    );
+    Toast.info(needsAllFiles ? '请在弹出的设置页开启「所有文件访问」' : '请允许CoolQuack访问存储');
     final granted = await AndroidStorageAccess.requestAccess().timeout(
       const Duration(minutes: 3),
       onTimeout: () => false,
     );
     if (!mounted) return false;
     if (!granted) {
-      Toast.error(
-        needsAllFiles
-            ? '未获得「所有文件访问」权限，下载位置未更改'
-            : '未获得存储权限，下载位置未更改',
-      );
+      Toast.error(needsAllFiles ? '未获得「所有文件访问」权限，下载位置未更改' : '未获得存储权限，下载位置未更改');
       return false;
     }
     try {
@@ -289,11 +233,11 @@ class _DownloadLocationSettingsState extends State<DownloadLocationSettings> {
         content: Text(
           needsAllFiles
               ? '把歌曲保存到系统文件夹（如「音乐」「下载」）需要授予CoolQuack'
-                  '「所有文件访问」权限。\n\n'
-                  '授权后只会把下载的歌曲写入你选择的文件夹，不会读取其他文件；'
-                  '也可以随时在系统设置里关闭。'
+                    '「所有文件访问」权限。\n\n'
+                    '授权后只会把下载的歌曲写入你选择的文件夹，不会读取其他文件；'
+                    '也可以随时在系统设置里关闭。'
               : '把歌曲保存到系统文件夹需要授予CoolQuack存储权限。\n\n'
-                  '授权后只会把下载的歌曲写入你选择的文件夹。',
+                    '授权后只会把下载的歌曲写入你选择的文件夹。',
         ),
         actions: [
           TextButton(
@@ -363,8 +307,7 @@ class _DownloadLocationSettingsState extends State<DownloadLocationSettings> {
         ),
         if (custom != null && !customActive) ...[
           SettingsDivider(),
-          // 已配置但未生效时给「修复」与「重新选」两条路，避免用户以为
-          // 必须先去系统设置里翻权限。
+
           SettingsTile(
             icon: Icons.build_circle_outlined,
             title: '修复下载位置',
@@ -393,13 +336,6 @@ class _DownloadLocationSettingsState extends State<DownloadLocationSettings> {
   }
 }
 
-/// 兜底弹窗的 PowerShell 脚本（WinForms 输入框 + 可选目录浏览器）。
-///
-/// 旧实现直接用 `FolderBrowserDialog`：只能逐级点选、不能输入/粘贴路径，
-/// 深层目录非常费劲。现在主窗口是一个可编辑的路径输入框，「浏览...」仍
-/// 打开原来的目录树供不熟悉路径的用户使用。
-///
-/// [initialDirectory] 里的 `'` 转义为 `''`（PS 单引号字符串规则）。
 @visibleForTesting
 String buildFolderBrowserScript(String? initialDirectory) {
   final setInitial = initialDirectory == null
@@ -452,11 +388,6 @@ if (\$form.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
 ''';
 }
 
-/// 编码 PowerShell 脚本为 `-EncodedCommand` 要求的 Base64(UTF-16LE)。
-///
-/// 用 Base64 传脚本的动机与 explorer /select 修复相同：Dart Process 的
-/// argv 重组与 powershell.exe 的命令行解析对引号/反斜杠的规则不一致，
-/// 编码后参数是纯 Base64 字符，从根上绕开全部转义问题。
 @visibleForTesting
 String encodePowerShellScript(String script) {
   final utf16le = Uint8List.fromList(

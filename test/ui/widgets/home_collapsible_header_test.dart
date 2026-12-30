@@ -66,33 +66,34 @@ void main() {
         onSectionChanged: (_) {},
       );
 
-      // minExtent = topPadding(0) + pinnedTopOffset(4) + tabBarHeight(36) + bottomPadding(6) = 46.0
       expect(delegate.minExtent, 46.0);
-      // maxExtent = topPadding(0) + topMargin(8) + searchBarHeight(36) + spacing(8) + tabBarHeight(36) + bottomPadding(6) = 94.0
+
       expect(delegate.maxExtent, 94.0);
       expect(delegate.maxExtent - delegate.minExtent, 48.0);
     });
 
-    test('computes minExtent and maxExtent with custom topPadding and heights', () {
-      final delegate = HomeCollapsibleHeaderDelegate(
-        api: api,
-        auth: auth,
-        player: player,
-        sectionIndex: 0,
-        onSectionChanged: (_) {},
-        topPadding: 24.0,
-        searchBarHeight: 48.0,
-        tabBarHeight: 40.0,
-        bottomPadding: 12.0,
-        spacing: 8.0,
-      );
+    test(
+      'computes minExtent and maxExtent with custom topPadding and heights',
+      () {
+        final delegate = HomeCollapsibleHeaderDelegate(
+          api: api,
+          auth: auth,
+          player: player,
+          sectionIndex: 0,
+          onSectionChanged: (_) {},
+          topPadding: 24.0,
+          searchBarHeight: 48.0,
+          tabBarHeight: 40.0,
+          bottomPadding: 12.0,
+          spacing: 8.0,
+        );
 
-      // minExtent = 24 + 4 + 40 + 12 = 80.0
-      expect(delegate.minExtent, 80.0);
-      // maxExtent = 24 + 8 + 48 + 8 + 40 + 12 = 140.0
-      expect(delegate.maxExtent, 140.0);
-      expect(delegate.maxExtent - delegate.minExtent, 60.0);
-    });
+        expect(delegate.minExtent, 80.0);
+
+        expect(delegate.maxExtent, 140.0);
+        expect(delegate.maxExtent - delegate.minExtent, 60.0);
+      },
+    );
 
     test('shouldRebuild returns true when relevant properties change', () {
       final delegate1 = HomeCollapsibleHeaderDelegate(
@@ -151,11 +152,7 @@ void main() {
   group('HomeIdentifyButton Widget', () {
     testWidgets('renders waveform identify icon', (tester) async {
       await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: HomeIdentifyButton(),
-          ),
-        ),
+        const MaterialApp(home: Scaffold(body: HomeIdentifyButton())),
       );
       await tester.pump();
 
@@ -166,15 +163,12 @@ void main() {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
-            body: HomeIdentifyButton(
-              style: HomeIdentifyIconStyle.brandLogo,
-            ),
+            body: HomeIdentifyButton(style: HomeIdentifyIconStyle.brandLogo),
           ),
         ),
       );
       await tester.pump();
 
-      // 品牌 Logo 已由线稿 SVG 换成应用图标位图（logo_light.png）。
       expect(
         find.byWidgetPredicate(
           (w) =>
@@ -193,11 +187,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: HomeSearchBar(
-              api: api,
-              auth: auth,
-              player: player,
-            ),
+            body: HomeSearchBar(api: api, auth: auth, player: player),
           ),
         ),
       );
@@ -210,11 +200,7 @@ void main() {
       var tapped = false;
       await tester.pumpWidget(
         MaterialApp(
-          home: Scaffold(
-            body: HomeSearchBar(
-              onTap: () => tapped = true,
-            ),
-          ),
+          home: Scaffold(body: HomeSearchBar(onTap: () => tapped = true)),
         ),
       );
 
@@ -222,15 +208,13 @@ void main() {
       expect(tapped, isTrue);
     });
 
-    testWidgets('navigates to SearchPage when tapped without custom onTap', (tester) async {
+    testWidgets('navigates to SearchPage when tapped without custom onTap', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: HomeSearchBar(
-              api: api,
-              auth: auth,
-              player: player,
-            ),
+            body: HomeSearchBar(api: api, auth: auth, player: player),
           ),
         ),
       );
@@ -270,7 +254,9 @@ void main() {
       expect(selected, 1);
     });
 
-    testWidgets('shows refresh button when onRefresh is provided', (tester) async {
+    testWidgets('shows refresh button when onRefresh is provided', (
+      tester,
+    ) async {
       var refreshCalled = false;
       await tester.pumpWidget(
         MaterialApp(
@@ -308,7 +294,6 @@ void main() {
     });
 
     testWidgets('支持任意数量标签：4 个 tab 渲染与点击不越界', (tester) async {
-      // 旧实现按 3 个固定宽度硬编码，tabs.length > 3 会 RangeError。
       int? selected;
       await tester.pumpWidget(
         MaterialApp(
@@ -360,14 +345,11 @@ void main() {
         ),
       );
 
-      // 初始：第 1 个 tab 高亮。
       expect(
         tester.widget<Text>(find.text('推荐')).style?.fontWeight,
         FontWeight.w800,
       );
 
-      // 编程式滑动到第 2 页：外部没有任何 setState，
-      // 胶囊/文字只凭 pageTracker（PageController）联动更新。
       // ignore: unawaited_futures
       controller.animateToPage(
         1,
@@ -388,7 +370,9 @@ void main() {
   });
 
   group('HomeCollapsibleHeader in CustomScrollView', () {
-    testWidgets('collapses search bar on scroll and pins tab bar', (tester) async {
+    testWidgets('collapses search bar on scroll and pins tab bar', (
+      tester,
+    ) async {
       var selected = 0;
       final scrollController = ScrollController();
 
@@ -409,10 +393,7 @@ void main() {
                   ),
                 ),
                 SliverToBoxAdapter(
-                  child: Container(
-                    height: 1200,
-                    color: Colors.blueGrey,
-                  ),
+                  child: Container(height: 1200, color: Colors.blueGrey),
                 ),
               ],
             ),
@@ -420,46 +401,50 @@ void main() {
         ),
       );
 
-      // Initially expanded
       expect(find.text('搜索歌曲、歌手、专辑'), findsOneWidget);
       expect(find.text('推荐'), findsOneWidget);
 
       final initialSearchOpacity = tester.widget<Opacity>(
-        find.ancestor(
-          of: find.text('搜索歌曲、歌手、专辑'),
-          matching: find.byType(Opacity),
-        ).first,
+        find
+            .ancestor(
+              of: find.text('搜索歌曲、歌手、专辑'),
+              matching: find.byType(Opacity),
+            )
+            .first,
       );
       expect(initialSearchOpacity.opacity, 1.0);
 
-      // Scroll down by 100 pixels (past 54px collapse extent)
       scrollController.jumpTo(100.0);
       await tester.pumpAndSettle();
 
-      // Search bar opacity should be 0.0 and IgnorePointer active
       final collapsedSearchOpacity = tester.widget<Opacity>(
-        find.ancestor(
-          of: find.text('搜索歌曲、歌手、专辑'),
-          matching: find.byType(Opacity),
-        ).first,
+        find
+            .ancestor(
+              of: find.text('搜索歌曲、歌手、专辑'),
+              matching: find.byType(Opacity),
+            )
+            .first,
       );
       expect(collapsedSearchOpacity.opacity, 0.0);
 
       final ignorePointer = tester.widget<IgnorePointer>(
-        find.ancestor(
-          of: find.text('搜索歌曲、歌手、专辑'),
-          matching: find.byType(IgnorePointer),
-        ).first,
+        find
+            .ancestor(
+              of: find.text('搜索歌曲、歌手、专辑'),
+              matching: find.byType(IgnorePointer),
+            )
+            .first,
       );
       expect(ignorePointer.ignoring, isTrue);
 
-      // Tabs should still be pinned and clickable
       expect(find.text('排行榜'), findsOneWidget);
       await tester.tap(find.text('排行榜'));
       expect(selected, 1);
     });
 
-    testWidgets('adapts to dark mode and transparent background', (tester) async {
+    testWidgets('adapts to dark mode and transparent background', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         MaterialApp(
           theme: ThemeData.dark().copyWith(

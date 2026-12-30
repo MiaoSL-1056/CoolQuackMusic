@@ -48,7 +48,6 @@ void main() {
   });
 
   group('ShortcutController（issue #31 改键）', () {
-    // SingleActivator 没实现 ==，只能逐字段比对（const 实例才靠 canonicalize）。
     void expectActivator(
       SingleActivator actual,
       LogicalKeyboardKey trigger, {
@@ -97,18 +96,18 @@ void main() {
 
     test('抢占同一组合：被抢的动作置为「未设置」，绝不回落默认键', () async {
       final controller = ShortcutController.instance;
-      // 把「快进」改成空格——空格原本属于「播放/暂停」。
+
       const binding = KeyBinding(LogicalKeyboardKey.space);
-      expect(await controller.setBinding(AppShortcutAction.seekForward, binding),
-          isTrue);
+      expect(
+        await controller.setBinding(AppShortcutAction.seekForward, binding),
+        isTrue,
+      );
 
       expect(controller.bindingsOf(AppShortcutAction.seekForward), [binding]);
-      // 关键：播放/暂停不能「回落默认空格」，否则两条记录共用一键，
-      // Shortcuts 表里后者覆盖前者 → 播放/暂停静默失效。
+
       expect(controller.bindingsOf(AppShortcutAction.playPause), isEmpty);
       expect(controller.activatorsOf(AppShortcutAction.playPause), isEmpty);
 
-      // 全表不允许出现重复组合。
       final seen = <KeyBinding, List<AppShortcutAction>>{};
       for (final action in AppShortcutAction.values) {
         for (final item in controller.bindingsOf(action)) {
@@ -130,14 +129,12 @@ void main() {
       );
       expect(controller.bindingsOf(AppShortcutAction.playPause), isEmpty);
 
-      // 模拟重启：清内存态后重新从 prefs 解码。
       controller.debugReset();
       await controller.load();
       expect(controller.bindingsOf(AppShortcutAction.playPause), isEmpty);
-      expect(
-        controller.bindingsOf(AppShortcutAction.volumeUp),
-        [const KeyBinding(LogicalKeyboardKey.space)],
-      );
+      expect(controller.bindingsOf(AppShortcutAction.volumeUp), [
+        const KeyBinding(LogicalKeyboardKey.space),
+      ]);
     });
 
     test('保留键（回车/ Ctrl+F / Esc / Tab）不允许改绑', () async {
@@ -149,8 +146,11 @@ void main() {
         KeyBinding(LogicalKeyboardKey.tab),
         KeyBinding(LogicalKeyboardKey.digit3, control: true),
       ]) {
-        expect(reservedBindingReason(binding), isNotNull,
-            reason: binding.label);
+        expect(
+          reservedBindingReason(binding),
+          isNotNull,
+          reason: binding.label,
+        );
         expect(
           await controller.setBinding(AppShortcutAction.playPause, binding),
           isFalse,
@@ -167,20 +167,19 @@ void main() {
     test('保留键只拦精确组合：带修饰键的回车/Esc/Tab 可改绑', () async {
       final controller = ShortcutController.instance;
 
-      // 焦点系统/固定表占用的是精确组合：裸 Esc/Tab/回车，以及
-      // Shift+Tab（框架的反向焦点遍历）——这些仍然拒绝。
       for (final binding in const [
         KeyBinding(LogicalKeyboardKey.escape),
         KeyBinding(LogicalKeyboardKey.tab),
         KeyBinding(LogicalKeyboardKey.tab, shift: true),
         KeyBinding(LogicalKeyboardKey.enter),
       ]) {
-        expect(reservedBindingReason(binding), isNotNull, reason: binding.label);
+        expect(
+          reservedBindingReason(binding),
+          isNotNull,
+          reason: binding.label,
+        );
       }
 
-      // 其余修饰组合（Ctrl/Alt/Shift 搭配回车、Esc、Tab）并未被任何
-      // 固定表占用，是空闲键位；一刀切拒绝会把它们挡在门外，且提示
-      // 文案（如「回车用于打开播放页」）对 Ctrl+回车这种组合是误导。
       for (final binding in const [
         KeyBinding(LogicalKeyboardKey.enter, control: true),
         KeyBinding(LogicalKeyboardKey.numpadEnter, alt: true),
@@ -200,17 +199,16 @@ void main() {
       SharedPreferences.setMockInitialValues({
         ShortcutController.prefsKey: jsonEncode({
           'playPause': ['0000:32'],
-          'seekForward': ['0000:32'], // 与 playPause 撞车
+          'seekForward': ['0000:32'],
         }),
       });
       final controller = ShortcutController.instance;
       controller.debugReset();
       await controller.load();
 
-      expect(
-        controller.bindingsOf(AppShortcutAction.playPause),
-        [const KeyBinding(LogicalKeyboardKey.space)],
-      );
+      expect(controller.bindingsOf(AppShortcutAction.playPause), [
+        const KeyBinding(LogicalKeyboardKey.space),
+      ]);
       expect(controller.bindingsOf(AppShortcutAction.seekForward), isEmpty);
     });
 
@@ -232,9 +230,6 @@ void main() {
     });
 
     test('整串配置是坏 JSON/非对象时回退默认表（不能让播放键全灭）', () async {
-      // 单条记录脏（tryDecode 返回 null）已有覆盖；这里钉的是整串 blob
-      // 级别的损坏：坏 JSON 抛 FormatException、合法 JSON 但不是对象、
-      // 显式 null——都必须回退默认表而不是把所有动作变成「未设置」。
       for (final raw in ['{oops', '[1,2]', '"配置"', 'null']) {
         SharedPreferences.setMockInitialValues({
           ShortcutController.prefsKey: raw,
@@ -271,9 +266,7 @@ void main() {
       tester.view.physicalSize = const Size(1200, 1400);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      await tester.pumpWidget(
-        const MaterialApp(home: KeyboardShortcutsPage()),
-      );
+      await tester.pumpWidget(const MaterialApp(home: KeyboardShortcutsPage()));
       await tester.pumpAndSettle();
     }
 
@@ -286,10 +279,10 @@ void main() {
           reason: action.name,
         );
       }
-      // 「播放 / 暂停」在应用内与全局两张表各出现一次。
+
       expect(find.text('播放 / 暂停'), findsWidgets);
       expect(find.text('空格'), findsOneWidget);
-      // 固定快捷键也在清单里（此前只写在更新日志里）。
+
       expect(find.text('Ctrl + F'), findsOneWidget);
       expect(find.text('Ctrl + 1 ~ 6'), findsOneWidget);
     });
@@ -323,8 +316,6 @@ void main() {
     });
 
     testWidgets('桌面最小窗口宽（360）下不溢出', (tester) async {
-      // 长标签 + 「未设置」+ 恢复 + 修改 同排时曾溢出 108px；
-      // 窄窗改为两行布局，键位与操作折行。
       ShortcutController.instance.debugSetBindings({
         AppShortcutAction.playPause: const [],
         AppShortcutAction.seekForward: const [
@@ -339,9 +330,7 @@ void main() {
       tester.view.physicalSize = const Size(360, 900);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      await tester.pumpWidget(
-        const MaterialApp(home: KeyboardShortcutsPage()),
-      );
+      await tester.pumpWidget(const MaterialApp(home: KeyboardShortcutsPage()));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.text('未设置'), findsOneWidget);
@@ -377,7 +366,7 @@ void main() {
       await pumpPage(tester);
 
       expect(find.text('未设置'), findsOneWidget);
-      // 没改过的行不该有恢复入口，避免满屏图标。
+
       expect(
         find.byKey(const ValueKey('shortcut_reset_seekBackward')),
         findsNothing,
@@ -391,7 +380,7 @@ void main() {
         controller.bindingsOf(AppShortcutAction.playPause),
         defaultBindingsFor(AppShortcutAction.playPause),
       );
-      // 空格被要回来，快进让位（一个组合仍只属于一个动作）。
+
       expect(controller.bindingsOf(AppShortcutAction.seekForward), isEmpty);
       expect(find.text('未设置'), findsWidgets);
     });
@@ -410,7 +399,7 @@ void main() {
         find.byKey(const ValueKey('shortcut_capture_save')),
       );
       expect(save.onPressed, isNull);
-      // 键位不受影响
+
       expect(
         ShortcutController.instance.bindingsOf(AppShortcutAction.seekBackward),
         defaultBindingsFor(AppShortcutAction.seekBackward),
@@ -420,13 +409,10 @@ void main() {
     testWidgets('录制新键位并保存后立即生效', (tester) async {
       await pumpPage(tester);
 
-      await tester.tap(
-        find.byKey(const ValueKey('shortcut_edit_playPause')),
-      );
+      await tester.tap(find.byKey(const ValueKey('shortcut_edit_playPause')));
       await tester.pumpAndSettle();
       expect(find.text('修改「播放 / 暂停」'), findsOneWidget);
 
-      // Ctrl+K：先按修饰键、再按主键，与真实用户操作一致。
       await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
       await tester.sendKeyDownEvent(LogicalKeyboardKey.keyK);
       await tester.pump();
@@ -449,9 +435,7 @@ void main() {
 
     testWidgets('Esc 取消录制，键位保持不变', (tester) async {
       await pumpPage(tester);
-      await tester.tap(
-        find.byKey(const ValueKey('shortcut_edit_seekForward')),
-      );
+      await tester.tap(find.byKey(const ValueKey('shortcut_edit_seekForward')));
       await tester.pumpAndSettle();
 
       await tester.sendKeyDownEvent(LogicalKeyboardKey.escape);

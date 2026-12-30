@@ -3,11 +3,6 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/models/music_models.dart';
 
-/// 逐字歌词缓存回归（上游 kgka_Music_hl 3.2.0 `87c35a1` 附带修复）。
-///
-/// KRC 歌词里词与词之间的空格本身也是「带时间的词」，`LyricWord.toCache()`
-/// 会把纯空白文本原样写进缓存。读取时若走 `asString`（会 trim、空白直接变
-/// null）就会丢掉词间空格，表现为「缓存过的逐字歌词单词连在一起」。
 Map<String, dynamic> _roundtrip(Map<String, dynamic> json) =>
     jsonDecode(jsonEncode(json)) as Map<String, dynamic>;
 

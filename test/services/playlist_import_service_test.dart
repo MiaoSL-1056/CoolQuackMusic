@@ -1,11 +1,3 @@
-// 歌单导入服务（PlaylistImportService）：
-// - match：歌名+歌手+时长匹配（复用 LocalSongIdentity），旧数据（无歌手无时长）
-//   要求标题完全相等，不能取搜索结果第一条；
-// - import：逐首 match → 目标歌单已有 hash（大小写不敏感）计 duplicate →
-//   addSongsToPlaylist 写歌单（失败计 failed）→ 进度快照；shouldCancel 中途
-//   取消后不再发起新的匹配/写入。
-//
-// fake MusicApi，不联网。
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -253,7 +245,7 @@ void main() {
         onProgress: (_) {},
         shouldCancel: () => cancelled,
       );
-      // 先让 match 停在搜索请求上，再请求取消并放行结果。
+
       await Future<void>.delayed(Duration.zero);
       cancelled = true;
       search.complete([candidate]);

@@ -25,13 +25,13 @@ class _FakeApiClient implements ApiClientInterface {
     lastQuery = query;
     return response;
   }
+
   @override
   Future<dynamic> post(
     String path, {
     Map<String, Object?> query = const {},
     Map<String, Object?>? body,
-  }) async =>
-      throw UnimplementedError();
+  }) async => throw UnimplementedError();
 
   @override
   void close() {}
@@ -40,7 +40,6 @@ class _FakeApiClient implements ApiClientInterface {
 void main() {
   group('MusicApi.searchSuggest 三种响应形态', () {
     test('分组数组（当前 transport 解包后的真实形态）', () async {
-      // 抓自本地引擎真实响应（searchtip.kugou.com/v2/getSearchTip）。
       final client = _FakeApiClient([
         {
           'LableName': '',
@@ -111,7 +110,10 @@ void main() {
     });
 
     test('空/异常响应返回空列表而不是抛错', () async {
-      expect(await MusicApi(_FakeApiClient(const [])).searchSuggest('x'), isEmpty);
+      expect(
+        await MusicApi(_FakeApiClient(const [])).searchSuggest('x'),
+        isEmpty,
+      );
       expect(await MusicApi(_FakeApiClient(null)).searchSuggest('x'), isEmpty);
       expect(
         await MusicApi(_FakeApiClient(const {'foo': 'bar'})).searchSuggest('x'),

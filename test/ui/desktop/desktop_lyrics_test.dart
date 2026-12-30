@@ -12,8 +12,6 @@ import 'package:shiyin_music/ui/desktop/lyrics_karaoke_line.dart';
 import 'package:shiyin_music/ui/desktop/lyrics_overlay_window.dart';
 import 'package:window_manager/window_manager.dart' show DragToMoveArea;
 
-/// 快捷菜单测试假具：窗口 780x408 画布（恒定窗口高）、窗口原点 (0,0)，
-/// hover 由光标轮询 mock 驱动（未锁定态命中测试不再走 MouseRegion）。
 class _QuickSettingsHarness {
   _QuickSettingsHarness({required this.moveCursor});
   final void Function(Offset pos) moveCursor;
@@ -25,50 +23,42 @@ void main() {
   group('WindowsDesktopLyricsBridge dimensions', () {
     test('悬浮窗尺寸为宽 780、常驻高 336（菜单带 212 + 卡片带 124）', () {
       expect(WindowsDesktopLyricsBridge.overlayWidth, 780);
-      // 历史 88 高度下 30px 按钮（y2~36）与双行歌词（约 y20~74）恒重叠
-      // 约 16px，故卡片带顶部辟出工具栏专属带（36 + 88 = 124）。
+
       expect(WindowsDesktopLyricsBridge.lyricsTopInset, 36);
       expect(WindowsDesktopLyricsBridge.overlayLyricsHeight, 88);
       expect(WindowsDesktopLyricsBridge.overlayHeight, 124);
-      // 常驻菜单带 + 卡片带 = 窗口常驻总高度：菜单收展纯 Flutter 动画，
-      // 窗口不再 resize（消除 DWM 拉伸中间帧导致的"点设置闪一下"）。
-      // 菜单带 212：新增「歌词进度」行后比历史 172 高一档。
+
       expect(WindowsDesktopLyricsBridge.overlayMenuPanelHeight, 212);
       expect(WindowsDesktopLyricsBridge.overlayWindowHeight, 336);
     });
 
     test('歌词带随模式与字号在 Flutter 层伸缩：单行恒 88，双行 48 → 135.68；窗口恒高 408', () {
-      // 单行：歌词带恒 88（历史行为不变）。
       const single = DesktopLyricsSettings(singleLine: true, fontSize: 48);
       expect(WindowsDesktopLyricsBridge.overlayLyricsHeightFor(single), 88);
 
-      // 双行默认字号 24：公式落在钳制下限 → 存量用户默认观感零变化。
       const dualDefault = DesktopLyricsSettings();
-      expect(WindowsDesktopLyricsBridge.overlayLyricsHeightFor(dualDefault), 88);
+      expect(
+        WindowsDesktopLyricsBridge.overlayLyricsHeightFor(dualDefault),
+        88,
+      );
 
-      // 双行 48（滑杆上限）：上行 48 + 下行 43.2 两行行高（1.4 设计系数）
-      // + 间距呼吸 8 = 135.68，歌词带在窗口内长高，双行大字号不再被
-      // FittedBox 压扁（历史 88 带高把双行每行物理封顶在 ~30px）。
       const dualMax = DesktopLyricsSettings(singleLine: false, fontSize: 48);
       expect(
         WindowsDesktopLyricsBridge.overlayLyricsHeightFor(dualMax),
         closeTo(48 * 1.4 * 1.9 + 8, 0.001),
       );
 
-      // 上限钳制：极端字号歌词带不再增长（FittedBox 兜底等比缩小）。
       const huge = DesktopLyricsSettings(singleLine: false, fontSize: 72);
       expect(WindowsDesktopLyricsBridge.overlayLyricsHeightFor(huge), 160);
 
-      // 卡片带 = 工具栏 36 + 歌词带。
-      expect(WindowsDesktopLyricsBridge.overlayHeightFor(dualMax),
-          closeTo(36 + 48 * 1.4 * 1.9 + 8, 0.001));
+      expect(
+        WindowsDesktopLyricsBridge.overlayHeightFor(dualMax),
+        closeTo(36 + 48 * 1.4 * 1.9 + 8, 0.001),
+      );
       expect(WindowsDesktopLyricsBridge.overlayHeightFor(huge), 36 + 160);
 
-      // 窗口恒高：容纳最大卡片（菜单带 212 + 工具栏 36 + 歌词带上限 160）。
-      // 原生窗口不随设置 resize——透明无框窗原生 resize 会 DWM 旧帧拉伸，
-      // 步进连点一卡一卡（历史上菜单收展闪帧同源）。
       expect(WindowsDesktopLyricsBridge.overlayFixedWindowHeight, 408);
-      // 336 是 v3.0.10 存量位置对应的窗口高度，仅迁移（四）换算用。
+
       expect(WindowsDesktopLyricsBridge.overlayWindowHeight, 336);
     });
   });
@@ -83,15 +73,15 @@ void main() {
       expect(settings.unplayedTextColor, 0xFF00BFFF);
       expect(settings.playedTextColor, 0xFFFFD700);
       expect(settings.fontSize, 24.0);
-      // 桌面默认双行两端对齐（split）：正在唱的上行居左、下一句下行居右。
+
       expect(settings.singleLine, isFalse);
-      // 默认左右分离：单行下与居中渲染一致，双行下即 QQ 音乐经典对角交错。
+
       expect(settings.alignment, DesktopLyricsAlignment.split);
       expect(settings.textOpacity, 1.0);
       expect(settings.backgroundColor, 0xFF1A1A2E);
-      // 显示翻译默认关闭（issue #36）：存量用户升级后悬浮窗观感不变。
+
       expect(settings.showTranslation, isFalse);
-      // 暂停隐藏默认关闭（issue #45）：不改变存量用户的悬浮窗行为。
+
       expect(settings.hideOnPause, isFalse);
       expect(
         DesktopLyricsSettings.platformDefault(isDesktop: false).showTranslation,
@@ -102,17 +92,18 @@ void main() {
     test('移动端默认左对齐：split 在原生悬浮窗归一化为 left', () {
       final mobile = DesktopLyricsSettings.platformDefault(isDesktop: false);
       expect(mobile.alignment, DesktopLyricsAlignment.left);
-      // 新安装默认锁定（issue #45）：先只显示歌词，解锁后才出现操作按钮。
+
       expect(mobile.locked, isTrue);
-      expect(DesktopLyricsSettings.platformDefault(isDesktop: true).locked, isTrue);
+      expect(
+        DesktopLyricsSettings.platformDefault(isDesktop: true).locked,
+        isTrue,
+      );
       expect(mobile.opacity, DesktopLyricsSettings.defaultMobileOpacity);
       expect(
-        const DesktopLyricsSettings()
-            .withDefaultMobileAppearance()
-            .alignment,
+        const DesktopLyricsSettings().withDefaultMobileAppearance().alignment,
         DesktopLyricsAlignment.left,
       );
-      // 存量 split（旧默认）与合法值在移动端的归一化。
+
       expect(
         DesktopLyricsAlignment.forMobile(DesktopLyricsAlignment.split),
         DesktopLyricsAlignment.left,
@@ -121,7 +112,7 @@ void main() {
         DesktopLyricsAlignment.forMobile(DesktopLyricsAlignment.center),
         DesktopLyricsAlignment.center,
       );
-      // 桌面默认仍是左右分离，不受移动端默认影响。
+
       expect(
         DesktopLyricsSettings.platformDefault(isDesktop: true).alignment,
         DesktopLyricsAlignment.split,
@@ -175,7 +166,6 @@ void main() {
     test(
       '兼容旧持久化字段：passthrough 保留，缺失字段取默认值，unplayedTextColor 回退到 textColor',
       () {
-        // 旧版本 JSON：locked + passthrough 同时存在。
         final legacy = DesktopLyricsSettings.fromMap(const {
           'opacity': 0.5,
           'locked': true,
@@ -191,19 +181,17 @@ void main() {
         expect(legacy.textOpacity, 1.0);
         expect(legacy.playedTextColor, 0xFFFFD700);
         expect(legacy.unplayedTextColor, 0xFF00BFFF);
-        // 旧持久化没有 showTranslation 键：按默认关闭解析（issue #36）。
+
         expect(legacy.showTranslation, isFalse);
-        // 旧持久化没有 hideOnPause 键：按默认关闭解析（issue #45）。
+
         expect(legacy.hideOnPause, isFalse);
 
-        // 旧配置仅含 textColor：unplayedTextColor 自动回退并同步 textColor
         final legacyTextColor = DesktopLyricsSettings.fromMap(const {
           'textColor': 0xFF123456,
         });
         expect(legacyTextColor.unplayedTextColor, 0xFF123456);
         expect(legacyTextColor.textColor, 0xFF123456);
 
-        // 同时包含 unplayedTextColor 与 textColor 时，unplayedTextColor 优先
         final dualColorMap = DesktopLyricsSettings.fromMap(const {
           'textColor': 0xFF111111,
           'unplayedTextColor': 0xFF222222,
@@ -211,7 +199,6 @@ void main() {
         expect(dualColorMap.unplayedTextColor, 0xFF222222);
         expect(dualColorMap.textColor, 0xFF222222);
 
-        // 字段全缺失时不抛异常，逐项取默认值。
         final minimal = DesktopLyricsSettings.fromMap(const {'locked': true});
         expect(minimal.locked, isTrue);
         expect(minimal.passthrough, isFalse);
@@ -228,7 +215,6 @@ void main() {
     test('相等性与 copyWith 完整覆盖所有新旧字段', () {
       const base = DesktopLyricsSettings();
 
-      // copyWith 各个新字段
       expect(base.copyWith(singleLine: true).singleLine, isTrue);
       expect(base.copyWith(alignment: 'right').alignment, 'right');
       expect(base.copyWith(textOpacity: 0.5).textOpacity, 0.5);
@@ -247,7 +233,6 @@ void main() {
       );
       expect(base.copyWith(showTranslation: true).showTranslation, isTrue);
 
-      // 相等性对比
       final modifiedSingleLine = base.copyWith(singleLine: true);
       expect(modifiedSingleLine, isNot(base));
       expect(modifiedSingleLine.hashCode, isNot(base.hashCode));
@@ -270,12 +255,10 @@ void main() {
       expect(modifiedUnplayedColor, isNot(base));
       expect(modifiedUnplayedColor.hashCode, isNot(base.hashCode));
 
-      // 显示翻译参与相等性：仅翻转它就是一份新设置（设置页据此刷新预览）。
       final modifiedShowTranslation = base.copyWith(showTranslation: true);
       expect(modifiedShowTranslation, isNot(base));
       expect(modifiedShowTranslation.hashCode, isNot(base.hashCode));
 
-      // 「恢复默认外观」把显示翻译一并还原（与显示行数同属外观）。
       expect(modifiedShowTranslation.showTranslation, isTrue);
       expect(
         modifiedShowTranslation.withDefaultMobileAppearance().showTranslation,
@@ -296,7 +279,7 @@ void main() {
       final unlocked = locked.copyWith(locked: false);
       expect(unlocked.locked, isFalse);
       expect(unlocked, const DesktopLyricsSettings());
-      // passthrough 字段保留解析，但 UI 已无该开关；锁定语义吸收穿透。
+
       expect(locked.copyWith(locked: false).passthrough, isFalse);
     });
   });
@@ -309,7 +292,6 @@ void main() {
       expect(names.toSet().length, DesktopLyricsColorScheme.presets.length);
 
       for (final scheme in DesktopLyricsColorScheme.presets) {
-        // 两色相同会让卡拉OK进度完全不可见——方案必须保证对比。
         expect(
           scheme.unplayedTextColor,
           isNot(scheme.playedTextColor),
@@ -334,7 +316,6 @@ void main() {
       );
       expect(DesktopLyricsColorScheme.matchFor(applied)?.name, '鎏金');
 
-      // 只换其中一色（设置页细调过）即不再命中任何方案。
       final halfCustom = applied.copyWith(playedTextColor: 0xFF123456);
       expect(DesktopLyricsColorScheme.matchFor(halfCustom), isNull);
       final allCustom = const DesktopLyricsSettings().copyWith(
@@ -356,7 +337,6 @@ void main() {
         receivedActions.add(action);
       });
 
-      // 模拟平台通道下发播控事件
       final binding =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       const codec = StandardMethodCodec();
@@ -403,7 +383,6 @@ void main() {
     const channel = MethodChannel('shiyin_music/desktop_lyrics');
 
     test('hide 会透传 transient 标记（切前台临时隐藏 vs 显式关闭）', () async {
-      // 伪装 Android 走 MethodChannel 分支（宿主是桌面系统时会走子窗桥接）。
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       addTearDown(() {
         debugDefaultTargetPlatformOverride = null;
@@ -411,9 +390,9 @@ void main() {
       final calls = <MethodCall>[];
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (MethodCall call) async {
-        calls.add(call);
-        return null;
-      });
+            calls.add(call);
+            return null;
+          });
       addTearDown(() {
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(channel, null);
@@ -432,7 +411,6 @@ void main() {
   group('DesktopLyricsService show', () {
     const channel = MethodChannel('shiyin_music/desktop_lyrics');
 
-    /// 伪装 Android 走 MethodChannel 分支并记录通道调用。
     List<MethodCall> mockChannel() {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       final calls = <MethodCall>[];
@@ -453,14 +431,17 @@ void main() {
       final calls = mockChannel();
       final service = DesktopLyricsService();
 
-      // 悬浮窗可见期间正常推送，主窗侧缓存随之更新。
-      await service.updateLyrics(current: '第一句', next: '第二句', activeOnBottom: false);
-      // App 切前台：悬浮窗被隐藏，此期间只更新主窗侧缓存（不发平台调用）。
+      await service.updateLyrics(
+        current: '第一句',
+        next: '第二句',
+        activeOnBottom: false,
+      );
+
       service.cacheLyrics(current: '第三句', next: '第四句', activeOnBottom: true);
       await service.show(title: '歌名', artist: '歌手');
 
       expect(calls.map((c) => c.method).toList(), ['updateLyrics', 'show']);
-      // 缓存期间不得产生平台调用：前台推送 updateLyrics 会把悬浮窗弹到应用上。
+
       expect(calls.first.arguments['current'], '第一句');
       expect(calls.last.arguments, {
         'title': '歌名',
@@ -468,7 +449,7 @@ void main() {
         'current': '第三句',
         'next': '第四句',
         'activeOnBottom': true,
-        // 未传翻译时按「无翻译」下发：原生不会沿用上一首的翻译行。
+
         'currentTranslation': '',
         'hasTranslation': false,
         'lyricPayload': true,
@@ -486,7 +467,7 @@ void main() {
         currentTranslation: '沿着这条道路前进 坡道与群山绵延不绝',
         hasTranslation: true,
       );
-      // 切前台隐藏期间换到一句没有翻译的歌词：只更新主窗侧缓存。
+
       service.cacheLyrics(
         current: '間奏',
         next: '続く',
@@ -498,7 +479,7 @@ void main() {
 
       expect(calls.first.arguments['currentTranslation'], '沿着这条道路前进 坡道与群山绵延不绝');
       expect(calls.first.arguments['hasTranslation'], isTrue);
-      // 翻译缓存跟随换句（空串 = 这句没有翻译），本歌带翻译的标记保留。
+
       expect(calls.last.arguments['currentTranslation'], '');
       expect(calls.last.arguments['hasTranslation'], isTrue);
     });
@@ -514,7 +495,7 @@ void main() {
         currentTranslation: '翻译',
         hasTranslation: true,
       );
-      // 新歌推送不带翻译参数（缺省）：主窗侧缓存必须回落到无翻译。
+
       service.cacheLyrics(current: '新歌', next: '', activeOnBottom: false);
       await service.show(title: '新歌', artist: '歌手');
 
@@ -531,7 +512,7 @@ void main() {
       );
 
       expect(calls.single.method, 'updateSettings');
-      // 键名与原生 LyricsOverlayService.EXTRA_SHOW_TRANSLATION 一致。
+
       expect(calls.single.arguments['showTranslation'], isTrue);
       await service.updateSettings(const DesktopLyricsSettings());
       expect(calls.last.arguments['showTranslation'], isFalse);
@@ -541,7 +522,11 @@ void main() {
       final calls = mockChannel();
       final service = DesktopLyricsService();
 
-      await service.updateLyrics(current: '上一首', next: '', activeOnBottom: false);
+      await service.updateLyrics(
+        current: '上一首',
+        next: '',
+        activeOnBottom: false,
+      );
       service.cacheLyrics(current: '', next: '', activeOnBottom: false);
       await service.show(title: '纯音乐', artist: '');
 
@@ -560,7 +545,7 @@ void main() {
         next: '第四句',
         activeOnBottom: true,
       );
-      // 缓存也要写进主窗侧镜像：随后 show 重建窗口带的就是这一句。
+
       await service.show(title: '歌名', artist: '歌手');
 
       expect(calls.map((c) => c.method).toList(), ['cacheLyrics', 'show']);
@@ -586,22 +571,14 @@ void main() {
   });
 
   group('WindowsDesktopLyricsBridge 就绪门控', () {
-    // 与 desktop_multi_window 0.2.1 源码（src/channels.dart）一致：
-    // - mixin.one/flutter_multi_window：窗口控制通道（createWindow/setFrame/close）。
-    // - mixin.one/flutter_multi_window_channel：窗口间消息通道
-    //   （主->子 invokeMethod；子->主经 setMethodHandler 分发，
-    //   入站信封为 {fromWindowId, arguments}）。
     const multiWindowChannel = MethodChannel('mixin.one/flutter_multi_window');
     const windowEventChannel = MethodChannel(
       'mixin.one/flutter_multi_window_channel',
     );
     const fakeWindowId = 42;
 
-    /// 记录主窗 -> 原生窗口控制通道的全部调用（含 createWindow 的初始
-    /// 参数：新建悬浮窗时红心状态就随参数下发，窗口一出来就是正确状态）。
     final windowControlCalls = <MethodCall>[];
 
-    /// 记录主窗 -> 子窗的全部消息（即被门控的推送路径）。
     final outgoing = <MethodCall>[];
 
     void setUpMultiWindowMocks(TestDefaultBinaryMessengerBinding binding) {
@@ -609,7 +586,7 @@ void main() {
         multiWindowChannel,
         (call) async {
           windowControlCalls.add(call);
-          // createWindow 返回固定窗口ID，其余窗口控制调用一律成功。
+
           return call.method == 'createWindow' ? fakeWindowId : null;
         },
       );
@@ -635,8 +612,6 @@ void main() {
       windowControlCalls.clear();
     }
 
-    /// 模拟子引擎经 windowEventChannel 向主窗上报消息
-    /// （desktop_multi_window 包装层从信封取 fromWindowId/arguments）。
     Future<void> simulateChildMessage(
       TestDefaultBinaryMessengerBinding binding,
       String method, [
@@ -671,8 +646,6 @@ void main() {
       expect(shown, isTrue);
       expect(bridge.isVisible, isTrue);
 
-      // 冷启动窗口期（子引擎未上报 overlayReady）：推送只更新缓存，
-      // 不产生任何通道调用，不再触发 MissingPluginException。
       await bridge.updateLyrics(
         current: '第一句',
         next: '第二句',
@@ -683,17 +656,15 @@ void main() {
       expect(pushesOf('updateLyric'), isEmpty);
       expect(pushesOf('updateSettings'), isEmpty);
 
-      // 子引擎完成初始化并注册 handler 后上报 overlayReady。
       await simulateChildMessage(binding, 'overlayReady');
 
-      // 就绪后主窗补发缓存歌词与设置。
       final lyricPushes = pushesOf('updateLyric');
       expect(lyricPushes, hasLength(1));
       final lyricPayload = pushPayload(lyricPushes.single);
       expect(lyricPayload['current'], '第一句');
       expect(lyricPayload['next'], '第二句');
       expect(lyricPayload['isPlaying'], isTrue);
-      // 双行交替高亮标志随歌词一起下发（子窗据此决定哪一行带动画进度）。
+
       expect(lyricPayload['activeOnBottom'], isTrue);
 
       final settingsPushes = pushesOf('updateSettings');
@@ -712,26 +683,21 @@ void main() {
       final bridge = WindowsDesktopLyricsBridge();
       await bridge.show(title: '标题', artist: '歌手');
 
-      // 首轮握手前：推送只更新缓存，不产生通道调用。
       await bridge.updateLyrics(current: 'A', next: 'B', activeOnBottom: false);
       expect(pushesOf('updateLyric'), isEmpty);
 
-      // 首轮握手：补发当时缓存。
       await simulateChildMessage(binding, 'overlayReady');
       expect(pushesOf('updateLyric'), hasLength(1));
       expect(pushPayload(pushesOf('updateLyric').single)['current'], 'A');
 
-      // 用户手动关闭子窗：就绪门控与可见性同步复位。
       await simulateChildMessage(binding, 'windowClosed');
       expect(bridge.isVisible, isFalse);
 
-      // 重新展示（重建子窗）：新引擎握手前推送仍被门控（缓存已更新为 C）。
       final reshow = await bridge.show(title: '标题', artist: '歌手');
       expect(reshow, isTrue);
       await bridge.updateLyrics(current: 'C', next: 'D', activeOnBottom: false);
       expect(pushesOf('updateLyric'), hasLength(1));
 
-      // 新一轮握手后补发最新缓存。
       await simulateChildMessage(binding, 'overlayReady');
       expect(pushesOf('updateLyric'), hasLength(2));
       final latest = pushesOf('updateLyric').last;
@@ -745,7 +711,7 @@ void main() {
 
       final bridge = WindowsDesktopLyricsBridge();
       await bridge.show(title: '标题', artist: '歌手');
-      // 首轮握手：空缓存也照常补发一次（以此次数为基线）。
+
       await simulateChildMessage(binding, 'overlayReady');
       final baseline = pushesOf('updateLyric').length;
       expect(baseline, 1);
@@ -757,7 +723,6 @@ void main() {
       );
       expect(pushesOf('updateLyric').length, baseline + 1);
 
-      // 重复 show：走复用分支并直接推送（若误重置门控，此处不会再推送）。
       final again = await bridge.show(title: '标题', artist: '歌手');
       expect(again, isTrue);
       expect(pushesOf('updateLyric').length, baseline + 2);
@@ -779,8 +744,6 @@ void main() {
       await simulateChildMessage(binding, 'overlayReady');
       outgoing.clear();
 
-      // 播放态变化必须走专用 updatePlayState 消息：复用 updateLyric 的话，
-      // 子窗的"换句重置进度"会顺带清掉当前句已唱的逐字高亮。
       await bridge.updatePlayState(isPlaying: false);
       expect(pushesOf('updatePlayState'), hasLength(1));
       expect(
@@ -789,7 +752,6 @@ void main() {
       );
       expect(pushesOf('updateLyric'), isEmpty);
 
-      // 换句仍走 updateLyric 全量推送（isPlaying 随歌词一起下发）。
       await bridge.updateLyrics(
         current: '第三句',
         next: '第四句',
@@ -811,18 +773,14 @@ void main() {
       await simulateChildMessage(binding, 'overlayReady');
       outgoing.clear();
 
-      // 子窗工具栏锁定按钮上报 setLyricsLocked=true → 主窗回调。
       await simulateChildMessage(binding, 'setLyricsLocked', true);
       expect(reported, [true]);
 
-      // 模拟主窗侧（PlayerController）处理回调：落盘 + 回推新设置，
-      // 子窗不本地直改锁定状态，统一经 updateSettings 重建。
       await bridge.updateSettings(const DesktopLyricsSettings(locked: true));
       final pushes = pushesOf('updateSettings');
       expect(pushes, hasLength(1));
       expect(pushPayload(pushes.single)['locked'], isTrue);
 
-      // 子窗请求解锁同样转发。
       await simulateChildMessage(binding, 'setLyricsLocked', false);
       expect(reported, [true, false]);
     });
@@ -837,7 +795,6 @@ void main() {
         final bridge = WindowsDesktopLyricsBridge();
         await bridge.show(title: '标题', artist: '歌手');
 
-        // 未就绪时调用 updateKaraokeProgress：只更新缓存，不推送
         await bridge.updateKaraokeProgress(
           progress: 0.35,
           lineDuration: const Duration(seconds: 4),
@@ -845,7 +802,6 @@ void main() {
         );
         expect(pushesOf('updateProgress'), isEmpty);
 
-        // overlayReady 握手后补发缓存进度
         await simulateChildMessage(binding, 'overlayReady');
         final progressPushes = pushesOf('updateProgress');
         expect(progressPushes, hasLength(1));
@@ -853,7 +809,6 @@ void main() {
         expect(payload['progress'], 0.35);
         expect(payload['isPlaying'], isTrue);
 
-        // 就绪后再次调用：立即推送
         await bridge.updateKaraokeProgress(
           progress: 0.75,
           lineDuration: const Duration(seconds: 4),
@@ -929,7 +884,6 @@ void main() {
         final toggled = <String>[];
         final bridge = WindowsDesktopLyricsBridge(onToggleLike: toggled.add);
 
-        // 建窗前已知道收藏态：随 createWindow 初始参数下发。
         await bridge.updateLikeState(
           liked: true,
           canLike: true,
@@ -945,7 +899,6 @@ void main() {
         expect(initialArgs['canLike'], isTrue);
         expect(initialArgs['songHash'], 'hash-a');
 
-        // 就绪前再变：只进缓存，不产生通道调用。
         await bridge.updateLikeState(
           liked: false,
           canLike: true,
@@ -953,7 +906,6 @@ void main() {
         );
         expect(pushesOf('updateLikeState'), isEmpty);
 
-        // 握手后补发最新缓存。
         await simulateChildMessage(binding, 'overlayReady');
         final likePushes = pushesOf('updateLikeState');
         expect(likePushes, hasLength(1));
@@ -961,21 +913,16 @@ void main() {
         expect(pushPayload(likePushes.single)['canLike'], isTrue);
         expect(pushPayload(likePushes.single)['songHash'], 'hash-a');
 
-        // 子窗红心：带点击时刻的歌曲 hash 上报，由主窗校验后切换收藏。
         await simulateChildMessage(binding, 'toggleLike', 'hash-a');
         expect(toggled, ['hash-a']);
 
-        // 就绪后变化立即推送。
         await bridge.updateLikeState(
           liked: true,
           canLike: true,
           songHash: 'hash-a',
         );
         expect(pushesOf('updateLikeState'), hasLength(2));
-        expect(
-          pushPayload(pushesOf('updateLikeState').last)['liked'],
-          isTrue,
-        );
+        expect(pushPayload(pushesOf('updateLikeState').last)['liked'], isTrue);
       },
     );
   });
@@ -1013,17 +960,15 @@ void main() {
         settings: const DesktopLyricsSettings(locked: true, singleLine: false),
       );
 
-      // 歌词文字仍在（含下一句）。
       expect(find.text('第一句歌词'), findsWidgets);
       expect(find.text('第二句歌词'), findsWidgets);
 
-      // 无工具栏 Tooltip。
       final content = find.byKey(contentKey);
       expect(
         find.descendant(of: content, matching: find.byType(Tooltip)),
         findsNothing,
       );
-      // 悬浮播控栏全部图标在锁定子树中一律不存在。
+
       const playbackToolbarIcons = [
         Icons.lock_open_rounded,
         Icons.close_rounded,
@@ -1042,7 +987,7 @@ void main() {
         ),
         findsNothing,
       );
-      // 包含解锁胶囊（Icons.lock_rounded + 解锁文字），初始透明度为 0.0
+
       expect(find.text('解锁'), findsOneWidget);
       final opacityWidget = tester.widget<AnimatedOpacity>(
         find.descendant(of: content, matching: find.byType(AnimatedOpacity)),
@@ -1083,15 +1028,13 @@ void main() {
         ),
       );
 
-      // 锁定即全穿透：不再受旧 passthrough 字段影响。
       await applyDesktopLyricsPassthrough(
         const DesktopLyricsSettings(locked: true, passthrough: false),
       );
       await applyDesktopLyricsPassthrough(
         const DesktopLyricsSettings(locked: true, passthrough: true),
       );
-      // 解锁：不再整体开启接收 —— 窗口常驻展开高度后上方菜单带平时必须
-      // 穿透（不挡下层应用点击），命中区域由未锁定态的光标轮询管理。
+
       await applyDesktopLyricsPassthrough(
         const DesktopLyricsSettings(locked: false),
       );
@@ -1107,9 +1050,6 @@ void main() {
         onApply: (settings) async => applied.add(settings.locked),
       );
 
-      // 窗口隐藏期间（插件创建子窗后默认 SW_HIDE）到达的设置：
-      // 只登记，绝不触碰原生层（隐藏期加 WS_EX_LAYERED 会让内容面
-      // 永久空白——锁定重开后歌词消失的根因）。
       await scheduler.apply(const DesktopLyricsSettings(locked: true));
       await scheduler.apply(const DesktopLyricsSettings(locked: false));
       await scheduler.apply(const DesktopLyricsSettings(locked: true));
@@ -1131,16 +1071,12 @@ void main() {
       await scheduler.apply(const DesktopLyricsSettings(locked: false));
       expect(applied, [true, false]);
 
-      // 无遗留 pending。
       await scheduler.flushPending();
       expect(applied, [true, false]);
     });
   });
 
   group('歌词主体高度自适应（防溢出黄黑条纹）', () {
-    // 悬浮窗固定 780x88：系统字体缩放（make text bigger）或设置页大字号
-    // （上限 48sp）下两行总高可能超过窗高。修复前 Column 直接溢出，
-    // 窗口底部常驻 RenderFlex 黄黑条纹。
     Future<void> pumpOverlay(
       WidgetTester tester, {
       required DesktopLyricsSettings settings,
@@ -1267,13 +1203,8 @@ void main() {
       await tester.pump();
     }
 
-    /// 歌词主体所在的 Column（限定在卡片带内：菜单常驻菜单带后，
-    /// 树里还有菜单自己的 Column，不能直接按类型找；卡片带是全树唯一
-    /// bottom: 0 的 Positioned，高度随模式/字号动态故不比对固定值）。
     final lyricsColumnFinder = find.descendant(
-      of: find.byWidgetPredicate(
-        (w) => w is Positioned && w.bottom == 0.0,
-      ),
+      of: find.byWidgetPredicate((w) => w is Positioned && w.bottom == 0.0),
       matching: find.byType(Column),
     );
 
@@ -1347,9 +1278,6 @@ void main() {
       final currentLine = karaokeLines[0];
       final nextLine = karaokeLines[1];
 
-      // 字号按行位置错落：上行（当前句）取设置字号原值，下行（下一句）
-      // 打 dualLineStaggerFactor 折扣；不再乘历史 0.82（窗口高度已随
-      // 字号动态增长，大字号双行不再被 FittedBox 压扁）。
       expect(currentLine.fontWeight, FontWeight.bold);
       expect(nextLine.fontWeight, FontWeight.bold);
       expect(currentLine.fontSize, closeTo(fontSize, 0.001));
@@ -1360,8 +1288,7 @@ void main() {
           0.001,
         ),
       );
-      // 基础（未播放）色 RGB 一致，"下一句"轻度弱化（0.85）但保持可读，
-      // 不再叠 textOpacity 折扣（背景全透明的悬浮窗上双重压暗会看不清）。
+
       expect(currentLine.unplayedColor.r, nextLine.unplayedColor.r);
       expect(currentLine.unplayedColor.g, nextLine.unplayedColor.g);
       expect(currentLine.unplayedColor.b, nextLine.unplayedColor.b);
@@ -1372,10 +1299,15 @@ void main() {
     });
 
     testWidgets('双行行字号随行位置恒定：乒乓换句（activeOnBottom 翻转）不跳字号', (tester) async {
-      Future<List<double>> pumpAndCollect({required bool activeOnBottom}) async {
+      Future<List<double>> pumpAndCollect({
+        required bool activeOnBottom,
+      }) async {
         await pumpCustomOverlay(
           tester,
-          settings: const DesktopLyricsSettings(singleLine: false, fontSize: 48),
+          settings: const DesktopLyricsSettings(
+            singleLine: false,
+            fontSize: 48,
+          ),
           current: '当前句歌词内容',
           next: '下一句歌词内容',
           activeOnBottom: activeOnBottom,
@@ -1386,9 +1318,6 @@ void main() {
             .toList();
       }
 
-      // 正在唱的句在哪一行，哪一行就带该行的字号——行字号只由行位置
-      // 决定，换句瞬间正在唱的文字不会变大变小（历史 0.85/0.75 按角色
-      // 定字号的观感问题）。
       final topActive = await pumpAndCollect(activeOnBottom: false);
       expect(topActive[0], closeTo(48, 0.001));
       expect(topActive[1], closeTo(48 * 0.9, 0.001));
@@ -1413,7 +1342,6 @@ void main() {
           .toList();
       expect(karaokeLines.length, 2);
 
-      // 上行 = 下一句（未播放、轻度弱化、无进度），下行 = 当前句（带动画进度）
       final topLine = karaokeLines[0];
       final bottomLine = karaokeLines[1];
       expect(topLine.text, '下一句歌词内容');
@@ -1423,12 +1351,10 @@ void main() {
       expect(bottomLine.progress, 0.5);
       expect(bottomLine.unplayedColor.a, closeTo(1.0, 0.001));
 
-      // 交错锚点不随高亮位置变化：上行恒居左、下行恒居右
       final column = tester.widget<Column>(lyricsColumnFinder);
       expect((column.children[0] as Align).alignment, Alignment.centerLeft);
       expect((column.children[2] as Align).alignment, Alignment.centerRight);
 
-      // 高亮交替而文字位置不变：两次换句后"当前句"仍在下行同一位置
       await pumpCustomOverlay(
         tester,
         settings: const DesktopLyricsSettings(singleLine: false),
@@ -1513,7 +1439,6 @@ void main() {
         next: '下一句歌词内容',
       );
 
-      // 歌词主体最外层的 Padding 必须预留顶部工具栏带高度
       final bodyPaddingFinder = find.byWidgetPredicate(
         (w) =>
             w is Padding &&
@@ -1527,7 +1452,6 @@ void main() {
       );
       expect(bodyPaddingFinder, findsOneWidget);
 
-      // 工具栏按钮（30px 高、top 2）底边 32 < 歌词带顶边 36 → 不重叠
       const toolbarButtonSize = 30.0;
       const toolbarTop = 2.0;
       expect(
@@ -1660,7 +1584,6 @@ void main() {
               if (result != null) return result;
             }
             if (call.method == 'getCursorScreenPoint') {
-              // vendored window_manager 返回 dx/dy/scale（scale=1 → 逻辑坐标原样）。
               return {'dx': cursor.dx, 'dy': cursor.dy, 'scale': 1.0};
             }
             if (call.method == 'getBounds' || call.method == 'getPosition') {
@@ -1668,8 +1591,7 @@ void main() {
                 'x': 0.0,
                 'y': 0.0,
                 'width': WindowsDesktopLyricsBridge.overlayWidth,
-                'height':
-                    WindowsDesktopLyricsBridge.overlayFixedWindowHeight,
+                'height': WindowsDesktopLyricsBridge.overlayFixedWindowHeight,
               };
             }
             return null;
@@ -1687,15 +1609,13 @@ void main() {
           ),
         ),
       );
-      // 首个轮询拍（80ms）让光标命中生效、工具栏淡入完成。
+
       await tester.pump(const Duration(milliseconds: 80));
       await tester.pumpAndSettle();
 
       return _QuickSettingsHarness(moveCursor: (pos) => cursor = pos);
     }
 
-    /// 菜单可见性 = 菜单带内「字体大小」文本所在 AnimatedOpacity 的值
-    /// （菜单常驻菜单带、收起时以 opacity 0 隐藏）。
     double menuOpacity(WidgetTester tester) {
       final finder = find
           .ancestor(
@@ -1801,7 +1721,6 @@ void main() {
         ),
       );
 
-      // 工具栏专属带贴卡片顶（窗口底上 88 = 专属带底边），高 36。
       final positionedToolbar = tester.widget<Positioned>(
         find
             .ancestor(
@@ -1819,7 +1738,6 @@ void main() {
         WindowsDesktopLyricsBridge.lyricsTopInset,
       );
 
-      // 工具栏在 IgnorePointer 内直接是 Align，不再有外层 DecoratedBox 半透黑色胶囊背景
       final toolbarRow = find
           .ancestor(
             of: find.byIcon(Icons.settings_rounded),
@@ -1845,7 +1763,6 @@ void main() {
         findsNothing,
       );
 
-      // 按钮尺寸扩大为 30x30
       final buttonContainers = tester.widgetList<AnimatedContainer>(
         find.descendant(
           of: toolbarRow,
@@ -1858,7 +1775,6 @@ void main() {
         expect(container.constraints?.maxHeight, 30.0);
       }
 
-      // 工具栏播控与设置按钮默认图标统一为 20
       final icons = tester.widgetList<Icon>(
         find.descendant(of: toolbarRow, matching: find.byType(Icon)),
       );
@@ -1881,17 +1797,14 @@ void main() {
         ),
       );
 
-      // 初始未展开：菜单常驻菜单带但隐藏（opacity 0）。
       expect(menuOpacity(tester), 0.0);
 
-      // 点击设置按钮展开
       await tester.tap(find.byIcon(Icons.settings_rounded));
       await tester.pumpAndSettle();
 
       expect(menuOpacity(tester), 1.0);
       expect(find.text('更多设置'), findsOneWidget);
 
-      // 点击菜单带空白（窗口左上角属于菜单带）收起菜单
       await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
 
@@ -1924,16 +1837,13 @@ void main() {
       await tester.tap(find.byIcon(Icons.settings_rounded));
       await tester.pumpAndSettle();
 
-      // 当前字号 24
       expect(find.text('24'), findsOneWidget);
 
-      // 点击 [+] -> 26
       await tester.tap(find.byIcon(Icons.add));
       await tester.pumpAndSettle();
       expect(updatedSettings?.fontSize, 26.0);
       expect(find.text('26'), findsOneWidget);
 
-      // 点击 [-] -> 24
       await tester.tap(find.byIcon(Icons.remove));
       await tester.pumpAndSettle();
       expect(updatedSettings?.fontSize, 24.0);
@@ -1965,7 +1875,6 @@ void main() {
       await tester.tap(find.byIcon(Icons.settings_rounded));
       await tester.pumpAndSettle();
 
-      // 默认配色命中「经典」方案（天蓝未播放 + 金黄已播放）。
       expect(
         DesktopLyricsColorScheme.matchFor(
           updatedSettings ?? const DesktopLyricsSettings(),
@@ -1973,7 +1882,6 @@ void main() {
         '经典',
       );
 
-      // 点击「鎏金」方案：歌词色与高亮色同步变化（白词 + 金黄高亮）。
       final gilded = DesktopLyricsColorScheme.presets[1];
       expect(gilded.name, '鎏金');
       await tester.tap(find.byKey(ValueKey('scheme_${gilded.name}')));
@@ -1983,7 +1891,6 @@ void main() {
       expect(updatedSettings?.textColor, gilded.unplayedTextColor);
       expect(updatedSettings?.playedTextColor, gilded.playedTextColor);
 
-      // 再点「月白」：蓝灰词 + 纯白高亮。
       final mono = DesktopLyricsColorScheme.presets[5];
       expect(mono.name, '月白');
       await tester.tap(find.byKey(ValueKey('scheme_${mono.name}')));
@@ -2019,7 +1926,6 @@ void main() {
       await tester.tap(find.byIcon(Icons.settings_rounded));
       await tester.pumpAndSettle();
 
-      // 单行模式下文案为“切换双行”
       expect(find.text('切换双行'), findsOneWidget);
       await tester.tap(find.text('切换双行'));
       await tester.pumpAndSettle();
@@ -2027,7 +1933,6 @@ void main() {
       expect(updatedSettings?.singleLine, isFalse);
       expect(find.text('切换单行'), findsOneWidget);
 
-      // 再次点击切回单行
       await tester.tap(find.text('切换单行'));
       await tester.pumpAndSettle();
       expect(updatedSettings?.singleLine, isTrue);
@@ -2058,7 +1963,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(openedDetailed, isTrue);
-      // 菜单已淡出收起
+
       expect(menuOpacity(tester), 0.0);
       expect(tester.takeException(), isNull);
     });
@@ -2090,20 +1995,16 @@ void main() {
       );
       geometryCalls.clear();
 
-      // 1. 展开菜单：不得触碰窗口几何（历史实现 setBounds 124↔296，
-      //    DWM 拉伸旧帧即"点设置闪一下"的根因）。
       await tester.tap(find.byIcon(Icons.settings_rounded));
       await tester.pumpAndSettle();
       expect(menuOpacity(tester), 1.0);
       expect(geometryCalls, isEmpty);
 
-      // 2. 收起：同样零几何调用。
       await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
       expect(menuOpacity(tester), 0.0);
       expect(geometryCalls, isEmpty);
 
-      // 3. 再展开后销毁组件：亦无防御性还原调用（窗口几何从未改变）。
       await tester.tap(find.byIcon(Icons.settings_rounded));
       await tester.pumpAndSettle();
       await tester.pumpWidget(const SizedBox.shrink());
@@ -2129,8 +2030,6 @@ void main() {
       await tester.tap(find.byIcon(Icons.settings_rounded));
       await tester.pumpAndSettle();
 
-      // 根容器恒为常驻窗口高度 408（容纳最大卡片；不读 MediaQuery，杜绝
-      // metrics 竞态中间帧；原生窗口不随设置 resize，避免 DWM 撕裂）。
       final rootSizedBox = tester.widget<SizedBox>(
         find.descendant(
           of: find.byType(HoverableOverlay),
@@ -2142,7 +2041,6 @@ void main() {
         WindowsDesktopLyricsBridge.overlayFixedWindowHeight,
       );
 
-      // 歌词卡片贴窗口底（bottom: 0），默认设置下高 124。
       final lyricsCardFinder = find.descendant(
         of: find.byType(HoverableOverlay),
         matching: find.byWidgetPredicate(
@@ -2157,8 +2055,6 @@ void main() {
       );
       expect(lyricsCardFinder, findsOneWidget);
 
-      // 菜单带（含卡片伸缩预留死区）恒占窗口顶部（top: 0），底边恰为
-      // 卡片顶：恒定窗口高 - 卡片带高。
       final menuBandFinder = find.descendant(
         of: find.byType(HoverableOverlay),
         matching: find.byWidgetPredicate(
@@ -2173,7 +2069,7 @@ void main() {
         ),
       );
       expect(menuBandFinder, findsOneWidget);
-      // 菜单内容在带内（淡入动画容器）。
+
       expect(find.byType(OverlayQuickSettingsMenu), findsOneWidget);
     });
 
@@ -2198,12 +2094,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(menuOpacity(tester), 1.0);
 
-      // 第一轮轮询观察到"本窗是前台窗口"→ 武装失焦判定。
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pumpAndSettle();
       expect(menuOpacity(tester), 1.0);
 
-      // 用户点了别的软件：本窗不再是前台窗口 → 菜单自动收起。
       focused = false;
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pumpAndSettle();
@@ -2222,7 +2116,7 @@ void main() {
           onControlPlayback: (_) {},
           onToggleLock: (_) {},
           onClose: () {},
-          // 恒为 false：悬浮窗在不抢焦点的环境下 isFocused 永远不成立。
+
           appFocusedProvider: () async => false,
         ),
       );
@@ -2230,12 +2124,10 @@ void main() {
       await tester.tap(find.byIcon(Icons.settings_rounded));
       await tester.pumpAndSettle();
 
-      // 多轮轮询后菜单仍在（没有被误判为"已失焦"而立刻关掉）。
       await tester.pump(const Duration(milliseconds: 600));
       await tester.pumpAndSettle();
       expect(menuOpacity(tester), 1.0);
 
-      // 鼠标移出整个窗口：兜底计时器 800ms 后收起。
       harness.moveCursor(const Offset(1500, 300));
       await tester.pump(const Duration(milliseconds: 80));
       await tester.pump(const Duration(milliseconds: 900));
@@ -2262,25 +2154,19 @@ void main() {
       );
       ignoreCalls.clear();
 
-      // 光标移出窗口 → 恢复穿透（菜单带不挡下层应用点击）。
       harness.moveCursor(const Offset(1500, 300));
       await tester.pump(const Duration(milliseconds: 80));
       expect(ignoreCalls, isNotEmpty);
       expect(ignoreCalls.last, isTrue);
 
-      // 光标回到卡片带 → 解除穿透（hover 卡片/工具栏/拖动）。
-      // 卡片带 = 窗口底部 overlayHeightFor 高（默认设置 [284, 408]）。
       harness.moveCursor(const Offset(390, 340));
       await tester.pump(const Duration(milliseconds: 80));
       expect(ignoreCalls.last, isFalse);
 
-      // 光标进入菜单带/死区（菜单收起）→ 仍穿透。
       harness.moveCursor(const Offset(390, 100));
       await tester.pump(const Duration(milliseconds: 80));
       expect(ignoreCalls.last, isTrue);
 
-      // 菜单展开期间，光标在菜单带内也保持可交互（能点到菜单项）。
-      // 先回卡片带让 hover 工具栏出现，才能点开菜单。
       harness.moveCursor(const Offset(390, 340));
       await tester.pump(const Duration(milliseconds: 80));
       await tester.tap(find.byIcon(Icons.settings_rounded));
@@ -2293,72 +2179,56 @@ void main() {
 
   group('clampOverlayOriginToVisibleAreas（拔显示器/屏幕外位置钳制，底边语义）', () {
     const primary = Rect.fromLTWH(0, 0, 1920, 1080);
-    // 窗口完整矩形由底边反推：底边 - 窗口高（恒 408，非设置的函数）。
+
     Future<Offset> clamp(
       Offset origin,
       List<Rect> areas, {
       Offset fallback = const Offset(100, 100),
       double windowHeight = WindowsDesktopLyricsBridge.overlayFixedWindowHeight,
-    }) async =>
-        WindowsDesktopLyricsBridge.clampOverlayOriginToVisibleAreas(
-          origin,
-          areas,
-          fallback: fallback,
-          windowHeight: windowHeight,
-        );
+    }) async => WindowsDesktopLyricsBridge.clampOverlayOriginToVisibleAreas(
+      origin,
+      areas,
+      fallback: fallback,
+      windowHeight: windowHeight,
+    );
 
     test('主屏内可见位置原样返回', () async {
-      // 底边 (500, 900)：顶边 = 900 - 408 = 492，整窗在主屏内。
       final origin = await clamp(const Offset(500, 900), [primary]);
       expect(origin, const Offset(500, 900));
     });
 
     test('位置在已拔掉的副屏（屏幕外）→ 钳回主屏右下可见区', () async {
       final origin = await clamp(const Offset(3840, 2000), [primary]);
-      // 右/下至少留 80px 可见（底边语义钳的是底边）。
+
       expect(origin.dx, primary.right - 80);
       expect(origin.dy, primary.bottom - 80);
     });
 
     test('与主屏仅数像素交集（DPI 换算贴边残余）→ 钳回可见区', () async {
-      // 窗口宽 780：左沿 1915 只剩 5px 可见。
       final origin = await clamp(const Offset(1915, 500), [primary]);
       expect(origin.dx, primary.right - 80);
       expect(origin.dy, 500);
     });
 
     test('底边在屏内但可见不足 80px → 仍判不可见并钳回（底边语义回归）', () async {
-      // 底边 (500, 79)：顶边 = 79 - 408 = -329，屏内只剩 79px < 80px
-      // 可见阈值。旧顶边语义下 (500, 79) 会被误判为可见——底边语义的
-      // 专属回归位。点钳制取安全带下沿：底边 = 区域顶 + 80。
       final origin = await clamp(const Offset(500, 79), [primary]);
       expect(origin.dx, 500);
       expect(origin.dy, primary.top + 80);
     });
 
     test('无显示器信息时返回 fallback（无从钳制）', () async {
-      final origin = await clamp(
-        const Offset(-5000, -5000),
-        const <Rect>[],
-      );
+      final origin = await clamp(const Offset(-5000, -5000), const <Rect>[]);
       expect(origin, const Offset(100, 100));
     });
 
     test('多显示器：副屏内可见位置不误钳', () async {
       const secondary = Rect.fromLTWH(1920, 0, 1920, 1080);
-      final origin = await clamp(
-        const Offset(2500, 900),
-        [primary, secondary],
-      );
+      final origin = await clamp(const Offset(2500, 900), [primary, secondary]);
       expect(origin, const Offset(2500, 900));
     });
   });
 
   group('降级路径（screenRetriever 不可用时的固定落点）', () {
-    // screenRetriever 抛异常时 _initialFrame 拿不到显示器信息：钳制退化
-    // （visibleAreas 为空时 clamp 原样返回 fallback），窗口按本组断言的
-    // 固定原点落位，且该原点会经 clamp→loadStoredOverlayOrigin 回写进
-    // prefs——必须是底边语义，否则窗口大半出屏、存量位置被回写成坏值。
     test('降级原点是底边语义：换算 frame 后窗口完整落在 (100, 100)', () {
       final frame = WindowsDesktopLyricsBridge.overlayFrameForBottomOrigin(
         WindowsDesktopLyricsBridge.overlayDegradedFallbackOrigin,
@@ -2380,7 +2250,10 @@ void main() {
         scaleFactor: 1.5,
       );
       expect(frame.topLeft, const Offset(150, 150));
-      expect(frame.height, 1.5 * WindowsDesktopLyricsBridge.overlayFixedWindowHeight);
+      expect(
+        frame.height,
+        1.5 * WindowsDesktopLyricsBridge.overlayFixedWindowHeight,
+      );
     });
   });
 
@@ -2402,9 +2275,7 @@ void main() {
               WindowsDesktopLyricsBridge.windowMenuProgressRowMigratedPrefKey,
             ) ==
             true &&
-        prefs.getBool(
-              WindowsDesktopLyricsBridge.windowBottomMigratedPrefKey,
-            ) ==
+        prefs.getBool(WindowsDesktopLyricsBridge.windowBottomMigratedPrefKey) ==
             true;
 
     test('全新安装（无存量坐标）：不写坐标，但四枚语义键置位', () async {
@@ -2417,8 +2288,7 @@ void main() {
       );
 
       expect(origin, isNull, reason: '无存量位置时由调用方落主屏默认点');
-      // 回归：全新安装的首次坐标由子窗落盘（拖动/关窗），语义键不置位
-      // 会让第二次启动把它当迁移前旧值再减 248px。
+
       expect(semanticsKeysAllSet(prefs), isTrue);
       expect(
         prefs.getDouble(WindowsDesktopLyricsBridge.windowBottomLeftPrefKey),
@@ -2442,9 +2312,6 @@ void main() {
         windowHeight: WindowsDesktopLyricsBridge.overlayFixedWindowHeight,
       );
 
-      // 顶边链：900 - 36（工具栏带）- 212（常驻菜单带）= 652（固定 336 高
-      // 窗口的顶边）；迁移（四）：底边 = 652 + 336 = 988。屏幕位置不变
-      // （窗口底边本就是 652 + 336）。
       expect(origin, const Offset(400, 988));
       expect(
         prefs.getDouble(WindowsDesktopLyricsBridge.windowBottomLeftPrefKey),
@@ -2454,7 +2321,7 @@ void main() {
         prefs.getDouble(WindowsDesktopLyricsBridge.windowBottomYPrefKey),
         988.0,
       );
-      // 旧键冻结停写（保留仅供排查）。
+
       expect(prefs.getDouble(WindowsDesktopLyricsBridge.windowTopPrefKey), 900);
       expect(semanticsKeysAllSet(prefs), isTrue);
     });
@@ -2473,8 +2340,6 @@ void main() {
         windowHeight: WindowsDesktopLyricsBridge.overlayFixedWindowHeight,
       );
 
-      // 迁移（三）只补减菜单带增量 212 - 172 = 40 → 顶边 860；
-      // 迁移（四）：底边 = 860 + 336 = 1196。
       expect(origin, const Offset(400, 1196));
       expect(semanticsKeysAllSet(prefs), isTrue);
     });
@@ -2494,11 +2359,9 @@ void main() {
         windowHeight: WindowsDesktopLyricsBridge.overlayFixedWindowHeight,
       );
 
-      // 顶边 700 不再补偿 → 底边 = 700 + 336 = 1036。
       expect(origin, const Offset(300, 1036));
       expect(semanticsKeysAllSet(prefs), isTrue);
 
-      // 第二次启动走底边快速路径：结果一致，不重复迁移。
       final second = await WindowsDesktopLyricsBridge.loadStoredOverlayOrigin(
         visibleAreas: const [primary],
         fallback: fallback,
@@ -2509,7 +2372,6 @@ void main() {
 
     test('底边语义键已存在（新版自身落盘）→ 直接使用，旧键不再参与', () async {
       final prefs = await mockPrefs(<String, Object>{
-        // 新键是当前事实；旧键是迁移遗留的陈值，必须被忽略。
         WindowsDesktopLyricsBridge.windowBottomLeftPrefKey: 500.0,
         WindowsDesktopLyricsBridge.windowBottomYPrefKey: 900.0,
         WindowsDesktopLyricsBridge.windowLeftPrefKey: 300.0,
@@ -2581,7 +2443,7 @@ void main() {
       await persistOverlayWindowPosition();
 
       final prefs = await SharedPreferences.getInstance();
-      // 底边语义：bottom = 顶边 456 + 活窗口高度 408 = 864。
+
       expect(
         prefs.getDouble(WindowsDesktopLyricsBridge.windowBottomLeftPrefKey),
         123.0,
@@ -2590,8 +2452,7 @@ void main() {
         prefs.getDouble(WindowsDesktopLyricsBridge.windowBottomYPrefKey),
         864.0,
       );
-      // 活坐标 = 现行语义：四枚键必须同一次落盘置位（漏置会让下次启动
-      // 把该坐标当迁移前旧值再减 248px）。
+
       expect(
         prefs.getBool(WindowsDesktopLyricsBridge.windowInsetMigratedPrefKey),
         isTrue,
@@ -2613,9 +2474,6 @@ void main() {
     });
 
     test('全链路回归：全新安装首次落盘后，第二次启动不再上跳 248px', () async {
-      // 复现历史 bug 的最小链路：全新安装 → 子窗落盘活坐标（用户拖动，或
-      // 关闭悬浮窗时的补存）→ 第二次启动。旧实现在第三步会把现行语义坐标
-      // 再迁移一遍，歌词整体上跳 36+212=248px。
       SharedPreferences.setMockInitialValues(<String, Object>{});
       const primary = Rect.fromLTWH(0, 0, 1920, 1080);
       const defaultOrigin = Offset(570, 624);
@@ -2637,7 +2495,6 @@ void main() {
             .setMockMethodCallHandler(channel, null),
       );
 
-      // 1) 首次启动：无存量坐标，用默认落点，只置位语义键。
       final firstStart =
           await WindowsDesktopLyricsBridge.loadStoredOverlayOrigin(
             visibleAreas: const [primary],
@@ -2646,10 +2503,8 @@ void main() {
           );
       expect(firstStart, isNull);
 
-      // 2) 子窗落盘用户的活坐标 (400, 700)：底边 = 700 + 408 = 1108。
       await persistOverlayWindowPosition();
 
-      // 3) 第二次启动：底边坐标原样恢复，不再迁移。
       final secondStart =
           await WindowsDesktopLyricsBridge.loadStoredOverlayOrigin(
             visibleAreas: const [primary],
@@ -2661,10 +2516,6 @@ void main() {
   });
 
   group('锁定态靠近悬浮「🔒 解锁」胶囊与鼠标动态穿透', () {
-    /// 卡片带顶边的全局坐标 = 窗口顶边 + (恒定窗口高 - 卡片带高)。
-    ///
-    /// 光标坐标全部由它推导：卡片带随设置在窗口内伸缩（窗口恒高）时不必
-    /// 逐个改硬编码数字，测试也不至于因为窗口长高就假失败。
     double cardBandTop(Offset windowPos) =>
         windowPos.dy +
         (WindowsDesktopLyricsBridge.overlayFixedWindowHeight -
@@ -2692,7 +2543,6 @@ void main() {
       );
       addTearDown(() => tester.pumpWidget(const SizedBox.shrink()));
 
-      // 80ms 定时轮询
       await tester.pump(const Duration(milliseconds: 80));
 
       final opacityFinder = find.descendant(
@@ -2730,10 +2580,9 @@ void main() {
       );
       expect(tester.widget<AnimatedOpacity>(opacityFinder).opacity, 0.0);
 
-      // 光标移入卡片带内（卡片带 = 窗口底部 124 高，非胶囊横向范围 (200, …)）
       cursorPos = Offset(200, cardBandTop(windowPos) + 60);
       await tester.pump(const Duration(milliseconds: 80));
-      // 推进 AnimatedOpacity 动画 180ms
+
       await tester.pump(const Duration(milliseconds: 180));
 
       expect(tester.widget<AnimatedOpacity>(opacityFinder).opacity, 1.0);
@@ -2754,8 +2603,6 @@ void main() {
       );
       addTearDown(() => tester.pumpWidget(const SizedBox.shrink()));
 
-      // 胶囊所在 Positioned = 卡片顶专属带：贴卡片顶（bottom = 歌词带高度 88），
-      // 带高 lyricsTopInset(36)。
       final pillBandFinder = find.descendant(
         of: find.byType(LockedLyricsBody),
         matching: find.byWidgetPredicate(
@@ -2808,18 +2655,12 @@ void main() {
       await tester.pump(const Duration(milliseconds: 80));
       expect(mouseEventsCalls, isEmpty);
 
-      // 胶囊水平居中于卡片带顶：pillLeft = 100 + (780 - 84)/2 = 448，
-      // 卡片带顶 = 窗口顶 100 + (408 - 默认卡片 124) = 384，
-      // pillTop = 384 + 2 = 386, pillHeight = 24
-      // 光标移入胶囊矩形内 (450, 392)
       cursorPos = Offset(450, cardBandTop(windowPos) + 8);
       await tester.pump(const Duration(milliseconds: 80));
 
       expect(mouseEventsCalls, contains(false));
       expect(mouseEventsCalls.last, isFalse);
 
-      // 光标在胶囊上方但在卡片带内 (450, 384) 恢复穿透
-      // （卡片带顶 384 <= 384 < pillTop = 386）
       cursorPos = Offset(450, cardBandTop(windowPos));
       await tester.pump(const Duration(milliseconds: 80));
       expect(mouseEventsCalls.last, isTrue);
@@ -2848,17 +2689,12 @@ void main() {
       await tester.pumpWidget(buildWith(opacity: 1.0));
       addTearDown(() => tester.pumpWidget(const SizedBox.shrink()));
 
-      // 悬浮胶囊：穿透解除（false）
       await tester.pump(const Duration(milliseconds: 80));
       expect(mouseEventsCalls.last, isFalse);
 
-      // 主窗推送设置更新（如拖动不透明度滑杆）：updateSettings 会无条件
-      // 重施 setIgnoreMouseEvents(true)（外部写入，不经过 setter 记录）。
       await tester.pumpWidget(buildWith(opacity: 0.9));
       await tester.pump(const Duration(milliseconds: 80));
 
-      // 光标仍在胶囊上：轮询必须把它当作"新进入胶囊"重新解除穿透，
-      // 否则本地 hover 标记仍为 true，穿透永远恢复不了（胶囊死锁）。
       expect(mouseEventsCalls.last, isFalse);
       expect(mouseEventsCalls.where((c) => !c).length, greaterThanOrEqualTo(2));
     });
@@ -2917,7 +2753,6 @@ void main() {
       );
       addTearDown(() => tester.pumpWidget(const SizedBox.shrink()));
 
-      // 悬浮在胶囊上
       await tester.pump(const Duration(milliseconds: 80));
       await tester.pump(const Duration(milliseconds: 180));
       expect(mouseEventsCalls.last, isFalse);
@@ -2928,7 +2763,6 @@ void main() {
       );
       expect(tester.widget<AnimatedOpacity>(opacityFinder).opacity, 1.0);
 
-      // 光标移出窗口
       cursorPos = const Offset(0, 0);
       await tester.pump(const Duration(milliseconds: 80));
 
@@ -2939,18 +2773,9 @@ void main() {
     });
   });
 
-  // ---------------------------------------------------------------------
-  // issue #23：桌面歌词拖不到屏幕顶部（"会弹下来不少、无法固定在屏幕顶部"）
-  //
-  // 根因：拖动走 window_manager 的原生 SC_MOVE 模态移动循环，Windows 会把
-  // 窗口**顶边**钳在显示器顶边；而可见卡片贴窗口底边，上方压着 212px 常驻
-  // 菜单带 + 36px 工具栏带，于是卡片最高只能到屏幕顶下方近 300px。
-  // 修复：Flutter 侧自定义拖动（窗口顶边可越过屏幕上沿）+ 卡片带完整可见
-  // 的落点钳制 + 贴顶后展开快捷菜单的临时让位。
-  // ---------------------------------------------------------------------
   group('clampOverlayDragOrigin（拖动落点：卡片带可贴屏幕上沿）', () {
     const primary = Rect.fromLTWH(0, 0, 1920, 1080);
-    // 默认设置（双行 24 号）卡片带 = 工具栏 36 + 歌词带 88。
+
     const cardBandHeight = WindowsDesktopLyricsBridge.overlayHeight;
 
     Offset clamp(
@@ -2964,13 +2789,10 @@ void main() {
     );
 
     test('屏内正常位置原样返回', () {
-      // 底边 (500, 900)：窗口顶边 = 900 - 408 = 492，整窗在屏内。
       expect(clamp(const Offset(500, 900)), const Offset(500, 900));
     });
 
     test('往上拖可以贴到屏幕顶：窗口顶边为负，卡片带顶边恰在屏幕顶端', () {
-      // 卡片带顶边 = 底边 - 卡片高；贴顶时底边 = 区域顶 + 卡片高 = 124，
-      // 窗口顶边 = 124 - 408 = -284（原生拖动永远到不了这个位置）。
       const bottomLeft = Offset(500, cardBandHeight);
       final clamped = clamp(bottomLeft);
 
@@ -2979,12 +2801,11 @@ void main() {
         clamped.dy - WindowsDesktopLyricsBridge.overlayFixedWindowHeight,
         -284,
       );
-      // 卡片带顶边（= 歌词可见区域的上沿）正好落在屏幕顶边。
+
       expect(clamped.dy - cardBandHeight, primary.top);
     });
 
     test('贴顶后再往上拖会被钳住，卡片带不会被屏幕上沿切掉', () {
-      // 底边只剩 80px：卡片带顶边 = -44（会被切掉工具栏带 + 一点歌词）。
       final clamped = clamp(const Offset(500, 80));
       expect(clamped.dy, primary.top + cardBandHeight);
       expect(clamped.dy - cardBandHeight, primary.top);
@@ -3003,7 +2824,7 @@ void main() {
 
     test('跨屏拖动不被边界弹住：与任一可见区仍有 80px 重叠即放行', () {
       const secondary = Rect.fromLTWH(1920, 0, 1920, 1080);
-      // 左沿 1900：与主屏仅 20px 重叠，但与副屏重叠 760px → 放行。
+
       final clamped = clamp(
         const Offset(1900, 500),
         areas: const [primary, secondary],
@@ -3027,11 +2848,13 @@ void main() {
       const upper = Rect.fromLTWH(0, -1080, 1920, 1080);
       const lower = Rect.fromLTWH(0, 0, 1920, 1080);
       const areas = <Rect>[lower, upper];
-      // 恰好跨在两屏交界：卡片带一半在顶屏一半在下屏。按"卡片中心归属单屏"
-      // 钳制会把底边从 -60 弹到 -80（往上）或从 60 弹到 124（往下）。
-      expect(clamp(const Offset(500, -60), areas: areas), const Offset(500, -60));
+
+      expect(
+        clamp(const Offset(500, -60), areas: areas),
+        const Offset(500, -60),
+      );
       expect(clamp(const Offset(500, 60), areas: areas), const Offset(500, 60));
-      // 越过顶屏上沿才钳住；越过底屏下沿才钳住。
+
       expect(
         clamp(const Offset(500, -1080), areas: areas),
         Offset(500, upper.top + cardBandHeight),
@@ -3053,7 +2876,7 @@ void main() {
   group('menuNudgeForMenuVisibility（贴顶后展开快捷菜单的临时让位）', () {
     const primary = Rect.fromLTWH(0, 0, 1920, 1080);
     const cardBandHeight = WindowsDesktopLyricsBridge.overlayHeight;
-    // 菜单面板高 212、底边距卡片顶 4 → 卡片顶需在区域顶下方 216px。
+
     const requiredCardTop =
         WindowsDesktopLyricsBridge.overlayMenuPanelHeight +
         WindowsDesktopLyricsBridge.overlayMenuPanelGap;
@@ -3071,7 +2894,6 @@ void main() {
     });
 
     test('卡片顶边已在上沿下方 216px 以内：只补差额', () {
-      // 卡片顶边在 100 → 还差 116。
       expect(nudge(const Offset(500, 100 + cardBandHeight)), 116);
     });
 
@@ -3112,11 +2934,11 @@ void main() {
       expect(
         WindowsDesktopLyricsBridge.decodeVisibleAreas(<Object>[
           [0, 0, 1920, 1040],
-          [0, 0, 100], // 字段不足
-          ['a', 0, 1, 2], // 非数字
+          [0, 0, 100],
+          ['a', 0, 1, 2],
           [0, 0, double.nan, 10],
-          [0, 0, 0, 1040], // 零宽
-          [0, 0, 1920, -1], // 负高
+          [0, 0, 0, 1040],
+          [0, 0, 1920, -1],
         ]),
         const [Rect.fromLTWH(0, 0, 1920, 1040)],
       );
@@ -3127,7 +2949,6 @@ void main() {
     const primary = Rect.fromLTWH(0, 0, 1920, 1080);
 
     test('存量贴顶位置（底边 88）按卡片高 124 回抬，工具栏不再被切在屏外', () {
-      // 不传卡片高：沿用历史的"窗口至少 80px 可见"→ 原样保留。
       expect(
         WindowsDesktopLyricsBridge.clampOverlayOriginToVisibleAreas(
           const Offset(500, 88),
@@ -3137,7 +2958,7 @@ void main() {
         ),
         const Offset(500, 88),
       );
-      // 传卡片高：卡片带必须完整可见 → 底边抬到 124。
+
       expect(
         WindowsDesktopLyricsBridge.clampOverlayOriginToVisibleAreas(
           const Offset(500, 88),
@@ -3171,8 +2992,6 @@ void main() {
       WindowsDesktopLyricsBridge.overlayFixedWindowHeight,
     );
 
-    /// 组装一个可拖动悬浮窗：窗口位置由 [position] 与 [writes] 模拟，
-    /// 光标的屏幕坐标由 [cursor] 决定（须与按下点 + 窗口位置自洽）。
     Future<void> pumpDraggable(
       WidgetTester tester, {
       required Offset startTopLeft,
@@ -3188,8 +3007,7 @@ void main() {
       addTearDown(() => debugSetOverlayMenuNudge(Offset.zero));
 
       var position = startTopLeft;
-      // 落盘走真实的 persistOverlayWindowPosition（window_manager.getBounds），
-      // 这里让它读到模拟窗口位置。
+
       const channel = MethodChannel('window_manager');
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async {
@@ -3235,8 +3053,6 @@ void main() {
       await tester.pump();
     }
 
-    /// 起手一小步越过鼠标 pan slop（此时 `_beginDrag` 以当前光标/窗口算
-    /// 抓取偏移），返回后可再改光标模拟真实拖动。
     Future<TestGesture> startOverlayDrag(WidgetTester tester) async {
       final gesture = await tester.startGesture(
         const Offset(390, 340),
@@ -3261,8 +3077,7 @@ void main() {
 
     testWidgets('往上拖到屏幕顶：窗口顶边被设成负值（原生拖动做不到）', (tester) async {
       final writes = <Offset>[];
-      // 窗口顶边 200；按下点 (390,340) 在卡片带内（窗口 y 284~408），
-      // 对应的光标屏幕坐标为 (890,540)。
+
       var cursor = const Offset(890, 540);
       await pumpDraggable(
         tester,
@@ -3273,7 +3088,7 @@ void main() {
       expect(find.byType(DragToMoveArea), findsNothing);
 
       final gesture = await startOverlayDrag(tester);
-      // 真实光标上移到屏幕外的方向：落点会被"卡片带完整可见"钳在屏幕顶。
+
       cursor = const Offset(890, -469);
       await gesture.moveBy(const Offset(0, -1009));
       await tester.pump();
@@ -3281,9 +3096,9 @@ void main() {
       await gesture.up();
       await tester.pump();
 
-      // 卡片带顶边 = 窗口顶边 + 408 - 124 恰好落在屏幕顶边。
       expect(
-        writes.last.dy + WindowsDesktopLyricsBridge.overlayFixedWindowHeight -
+        writes.last.dy +
+            WindowsDesktopLyricsBridge.overlayFixedWindowHeight -
             WindowsDesktopLyricsBridge.overlayHeight,
         primary.top,
       );
@@ -3293,7 +3108,7 @@ void main() {
 
     testWidgets('屏内拖动与光标 1:1：不被窗口自身位移与边界干扰', (tester) async {
       final writes = <Offset>[];
-      // 按下点 (390,340) + 窗口 (500,500) → 光标屏幕坐标 (890,840)。
+
       var cursor = const Offset(890, 840);
       await pumpDraggable(
         tester,
@@ -3303,8 +3118,7 @@ void main() {
       );
 
       final gesture = await startOverlayDrag(tester);
-      // 光标移动 (-40,-60)：窗口应严格跟随到 (460,440)，与"窗口自己在动"
-      // 无关（这正是不能用 DragUpdateDetails.delta 的原因）。
+
       cursor = const Offset(850, 780);
       await gesture.moveBy(const Offset(-40, -60));
       await tester.pump();
@@ -3317,7 +3131,7 @@ void main() {
 
     testWidgets('贴顶展开菜单时单击卡片：菜单收起并还原位置，不改写落盘坐标', (tester) async {
       final writes = <Offset>[];
-      // 贴顶：窗口顶边 -284（底边 124），光标在卡片带内（屏幕 y 0~124）。
+
       var cursor = const Offset(890, 60);
       await pumpDraggable(
         tester,
@@ -3332,8 +3146,6 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       expect(writes, [const Offset(500, -68)]);
 
-      // 在歌词卡片上单击（不移动）：菜单收起 → 临时下移还原；单击不算拖动，
-      // 不得落盘（否则贴顶坐标会被临时位移覆盖）。
       await tester.tapAt(const Offset(390, 340));
       await tester.pump(const Duration(milliseconds: 100));
       expect(writes, [const Offset(500, -68), const Offset(500, -284)]);
@@ -3348,7 +3160,7 @@ void main() {
 
     testWidgets('贴顶展开菜单时拖动卡片：先还原临时位移，落盘为还原后的位置', (tester) async {
       final writes = <Offset>[];
-      // 贴顶态：窗口顶边 -284（底边 124），光标在卡片带内（屏幕 y 0~124）。
+
       var cursor = const Offset(890, 60);
       await pumpDraggable(
         tester,
@@ -3363,8 +3175,6 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       expect(writes, [const Offset(500, -68)]);
 
-      // 菜单展开后把光标移到卡片带（屏幕 y 216~340，窗口顶边 -68），
-      // 按下并轻微移动：窗口先还原（-284），再以还原后的位置起算。
       cursor = const Offset(890, 272);
       final gesture = await startOverlayDrag(tester);
       cursor = const Offset(890, 271);
@@ -3375,7 +3185,7 @@ void main() {
       await tester.pump();
 
       expect(writes.take(2), [const Offset(500, -68), const Offset(500, -284)]);
-      // 落盘必须是还原后的贴顶坐标（底边 124），不是让位时的 340。
+
       final prefs = await SharedPreferences.getInstance();
       expect(
         prefs.getDouble(WindowsDesktopLyricsBridge.windowBottomYPrefKey),
@@ -3385,7 +3195,7 @@ void main() {
 
     testWidgets('贴顶后展开快捷菜单：窗口临时下移让菜单带完整可见，收起后移回', (tester) async {
       final writes = <Offset>[];
-      // 贴顶状态：窗口顶边 -284（底边 124），光标在卡片带内（屏幕 y 0~124）。
+
       await pumpDraggable(
         tester,
         startTopLeft: const Offset(500, -284),
@@ -3393,17 +3203,14 @@ void main() {
         cursor: () => const Offset(890, 60),
       );
 
-      // 悬停卡片带 → 工具栏淡入（首个轮询拍 80ms + 淡入 180ms）。
       await tester.pump(const Duration(milliseconds: 80));
       await tester.pump(const Duration(milliseconds: 200));
 
       await tester.tap(find.byIcon(Icons.settings_rounded));
       await tester.pump(const Duration(milliseconds: 100));
 
-      // 菜单面板高 212 + 间隙 4：窗口需下移 216 才有完整展示空间。
       expect(writes, [const Offset(500, -68)]);
 
-      // 点菜单带空白收起 → 原路移回。
       await tester.tapAt(const Offset(10, 10));
       await tester.pump(const Duration(milliseconds: 100));
 
@@ -3435,7 +3242,7 @@ void main() {
       addTearDown(() => debugSetOverlayMenuNudge(Offset.zero));
 
       final writes = <Offset>[];
-      var position = const Offset(500, -284); // 贴顶：底边 124
+      var position = const Offset(500, -284);
       Widget build({required bool locked}) => MaterialApp(
         home: Align(
           alignment: Alignment.topLeft,
@@ -3466,7 +3273,6 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       expect(writes, [const Offset(500, -68)]);
 
-      // 锁定：未锁定子树整体销毁 → dispose 里先还原窗口位置。
       await tester.pumpWidget(build(locked: true));
       await tester.pump();
       expect(writes, [const Offset(500, -68), const Offset(500, -284)]);
@@ -3483,7 +3289,6 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async {
             if (call.method == 'getBounds') {
-              // 让位展开态：底边 340 = 贴顶底边 124 + 216。
               return <String, dynamic>{
                 'x': 500.0,
                 'y': -68.0,
@@ -3512,9 +3317,6 @@ void main() {
     });
   });
 
-  // ── 卡片自定义拖动的"丢鼠标捕获"收尾（flutter/flutter#189583）──────────
-  // 悬浮窗是 WS_EX_NOACTIVATE，永远收不到 WM_NCACTIVATE（window_manager 的
-  // blur 事件源），原来靠失焦结束拖动的兜底已失效；改为轮询线程级鼠标捕获。
   group('卡片拖动：鼠标捕获丢失后自动收尾', () {
     Future<_DragHarness> pumpAndStartDrag(
       WidgetTester tester, {
@@ -3545,7 +3347,7 @@ void main() {
             onControlPlayback: (_) {},
             onToggleLock: (_) {},
             onClose: () {},
-            // 非空才走 Flutter 侧自定义拖动（否则退回原生 DragToMoveArea）。
+
             visibleAreas: const [Rect.fromLTWH(0, 0, 1920, 1080)],
             cursorPositionProvider: () async => cursor,
             windowPositionProvider: () async => const Offset(0, 700),
@@ -3589,21 +3391,15 @@ void main() {
       );
       expect(h.writes, isNotEmpty, reason: '拖动开始后应下发过窗口位置');
 
-      // 捕获被抢走：引擎不再补 pointer up，只能由看门狗收尾。
       captured = false;
       await tester.pump(const Duration(milliseconds: 450));
       await tester.pump();
 
       final before = h.writes.length;
-      // 收尾后再移动：手势已被丢弃，不得再改写窗口位置。
-      await h.move(const Offset(0, -40));
-      expect(
-        h.writes.length,
-        before,
-        reason: '丢失捕获后拖动应立即结束，不再跟随光标',
-      );
 
-      // 再等几拍：看门狗必须只收尾一次，不能反复写入。
+      await h.move(const Offset(0, -40));
+      expect(h.writes.length, before, reason: '丢失捕获后拖动应立即结束，不再跟随光标');
+
       await tester.pump(const Duration(milliseconds: 900));
       await tester.pump();
       expect(h.writes.length, before, reason: '看门狗不得重复收尾/抖动');
@@ -3617,7 +3413,6 @@ void main() {
       );
       expect(h.writes, isNotEmpty);
 
-      // 连过三拍看门狗（每拍都查询到"仍持有捕获"）。
       await tester.pump(const Duration(milliseconds: 1200));
       await tester.pump();
 
@@ -3631,8 +3426,6 @@ void main() {
     });
 
     testWidgets('捕获状态恒为不可用：看门狗必须沉默，不得打断正常拖动', (tester) async {
-      // 插件未移植 / 线程不符 / 永远取不到"持有"时的失败模式：
-      // 若把"未持有"直接当丢失，每一次鼠标拖动都会在 400ms 后被掐断。
       final h = await pumpAndStartDrag(
         tester,
         captured: () async => false,
@@ -3680,22 +3473,16 @@ void main() {
       );
       expect(h.writes, isNotEmpty, reason: '触摸拖动同样应驱动窗口位置');
 
-      // 触摸场景"未捕获"是常态：过几拍后仍必须能继续拖动。
       await tester.pump(const Duration(milliseconds: 1200));
       await tester.pump();
 
       final before = h.writes.length;
       await h.move(const Offset(0, -40));
-      expect(
-        h.writes.length,
-        greaterThan(before),
-        reason: '触摸拖动不应被鼠标捕获看门狗打断',
-      );
+      expect(h.writes.length, greaterThan(before), reason: '触摸拖动不应被鼠标捕获看门狗打断');
     });
   });
 }
 
-/// 拖动测试脚手架：窗口位置写入记录 + 继续拖动（同时推进假光标）。
 class _DragHarness {
   _DragHarness(this.writes, this.move);
 

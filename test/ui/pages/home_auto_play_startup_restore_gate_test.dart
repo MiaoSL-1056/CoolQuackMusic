@@ -1,13 +1,3 @@
-// 首页开机自启消费前必须等「启动恢复」收尾的回归测试。
-//
-// 修复前：_checkAndAutoPlay 在首页数据到达时**同步**读 hasRestoredPlaybackState
-// 的快照决定「续播 or 每日推荐起播」。冷启动 prefs 首次加载慢于首页首帧时，
-// 每日推荐先起播、_restorePlaybackState 晚到，用上次队列整队覆盖在播会话，
-// 在途的地址解析/曲末切歌被 playSong 的「已切歌」守卫放弃 —— 开机自启静默
-// 失败或播完第一首停在曲尾。
-//
-// 修复后：_checkAndAutoPlay 先 await player.startupRestored 再读状态、再消费。
-// 本用例断言两半：门未开时不起播；门开后只起播一次、且用每日推荐首曲。
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -24,7 +14,6 @@ import 'package:shiyin_music/ui/form_factor.dart';
 import 'package:shiyin_music/ui/pages/home_page.dart';
 
 class _FakeMusicApi implements MusicApi {
-  /// 非空时每日推荐请求挂起，模拟「今天的推荐还没加载出来」。
   Completer<DailyRecommend>? dailyGate;
 
   @override
@@ -71,17 +60,12 @@ class _FakeMusicApi implements MusicApi {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// 可控的启动恢复门：startupRestored 在测试放行前一直挂起，模拟冷启动
-/// 「prefs 首次加载还没回来」的窗口。
-class _FakePlayerController extends ChangeNotifier
-    implements PlayerController {
+class _FakePlayerController extends ChangeNotifier implements PlayerController {
   final gate = Completer<void>();
 
-  /// playSong 收到的队列（首曲与整队替换后的队列）。
   final List<List<Song>> playedQueues = [];
   int resumeCalls = 0;
 
-  /// 启动恢复信号被读取的次数（证明自启路径确实在消费前 await 了它）。
   int startupRestoredReads = 0;
 
   @override
@@ -125,7 +109,6 @@ class _FakePlayerController extends ChangeNotifier
   @override
   List<Song> queue = [];
 
-  // 开机自启已开启、恢复尚未落地：正是竞态窗口内的状态。
   @override
   bool autoPlayOnStartupEnabled = true;
 
@@ -136,8 +119,9 @@ class _FakePlayerController extends ChangeNotifier
   bool hasRestoredPlaybackState = false;
 
   @override
-  final ValueNotifier<Duration> positionListenable =
-      ValueNotifier(Duration.zero);
+  final ValueNotifier<Duration> positionListenable = ValueNotifier(
+    Duration.zero,
+  );
 
   @override
   Future<void> playSong(
@@ -187,7 +171,6 @@ class _FakeAuthController extends ChangeNotifier implements AuthController {
 class _FakeCache implements CacheService {
   _FakeCache({this.cachedJson});
 
-  /// 非空时模拟冷启动命中磁盘缓存（SWR 先上屏旧数据，再静默刷新）。
   Map<String, dynamic>? cachedJson;
 
   @override
@@ -220,15 +203,10 @@ class _FakeLocalMusicController extends ChangeNotifier
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-Song _song(int i) => Song(
-  id: 'id_$i',
-  title: '歌曲$i',
-  artist: '歌手$i',
-  hash: 'hash_$i',
-);
+Song _song(int i) =>
+    Song(id: 'id_$i', title: '歌曲$i', artist: '歌手$i', hash: 'hash_$i');
 
 void main() {
-  // 首页分区读取车机开关，默认 false。
   ThemeController();
 
   testWidgets('startupRestored 未完成时不起播每日推荐，完成后只起播一次', (tester) async {
@@ -255,7 +233,7 @@ void main() {
         ),
       ),
     );
-    // 首页数据已到达（每日推荐 2 首），但启动恢复的门还关着。
+
     await tester.pumpAndSettle();
     expect(
       player.startupRestoredReads,
@@ -265,27 +243,20 @@ void main() {
     expect(
       player.playedQueues,
       isEmpty,
-      reason: '启动恢复未收尾前不得消费自启机会：此刻 hasRestoredPlaybackState '
+      reason:
+          '启动恢复未收尾前不得消费自启机会：此刻 hasRestoredPlaybackState '
           '还是快照值，先起播会被晚到的恢复整队覆盖',
     );
 
-    // 门开（恢复落地：无快照 → hasRestoredPlaybackState 仍为 false）。
-    // 起播链是「await 放行 → postFrame 回调 → delayed（移动端 0，Windows
-    // 300ms）」，测试里没有持续调度的帧，必须逐段手动 pump 才能推到底。
     player.gate.complete();
-    await tester.pump(); // 放行 await，注册 postFrame 回调
-    // postFrame 回调只在帧末执行，而 addPostFrameCallback 本身不排帧
-    // （实机上帧是连续调度的，测试里要显式排一帧）。
+    await tester.pump();
+
     tester.binding.scheduleFrame();
-    await tester.pump(); // 帧末执行 postFrame 回调 → 注册 delayed
-    // Windows 上起播还要多等 300ms（just_audio WinRT 线程就绪），假时钟直接推过去。
+    await tester.pump();
+
     await tester.pump(const Duration(milliseconds: 500));
 
-    expect(
-      player.playedQueues.length,
-      1,
-      reason: '恢复落地后应只起播一次（重入闸挡住重复消费）',
-    );
+    expect(player.playedQueues.length, 1, reason: '恢复落地后应只起播一次（重入闸挡住重复消费）');
     expect(player.playedQueues.single.first.hash, 'hash_1');
     expect(player.playedQueues.single.length, 2, reason: '每日推荐应整队替换');
     expect(player.resumeCalls, 0, reason: '无恢复状态应走每日推荐分支，而非续播');
@@ -306,11 +277,7 @@ void main() {
 
     expect(player.playedQueues.length, 1);
     expect(player.playedQueues.single.first.hash, 'hash_101');
-    expect(
-      player.playedQueues.single.length,
-      2,
-      reason: '指定歌单应整队替换，保留续播能力',
-    );
+    expect(player.playedQueues.single.length, 2, reason: '指定歌单应整队替换，保留续播能力');
     expect(player.resumeCalls, 0, reason: '指定来源优先于续播上次会话');
   });
 
@@ -371,7 +338,6 @@ void main() {
     final yesterday = DateTime.now().subtract(const Duration(days: 1));
     final cache = _FakeCache(
       cachedJson: <String, dynamic>{
-        // 与 _FakeAuthController.currentUserId 一致，通过归属校验。
         'ownerUid': 'test_uid',
         'daily': DailyRecommend(
           title: '每日推荐',
@@ -382,16 +348,17 @@ void main() {
       },
     );
 
-    await _pumpHome(tester, player: player, api: api, cache: cache, settle: false);
+    await _pumpHome(
+      tester,
+      player: player,
+      api: api,
+      cache: cache,
+      settle: false,
+    );
     await _passStartupGate(tester, player);
 
-    expect(
-      player.playedQueues,
-      isEmpty,
-      reason: '磁盘里昨天的每日推荐不能被当成今天的播放',
-    );
+    expect(player.playedQueues, isEmpty, reason: '磁盘里昨天的每日推荐不能被当成今天的播放');
 
-    // 今天的推荐到达：同一个自启机会此时才被消费。
     api.dailyGate!.complete(_FakeMusicApi.freshDaily());
     await tester.pump();
     tester.binding.scheduleFrame();
@@ -425,8 +392,6 @@ Future<void> _pumpHome(
     MaterialApp(
       home: Scaffold(
         body: HomePage(
-          // 测试间树会被复用：唯一 Key 强制每次用例拿到全新的 State
-          // （否则上一条用例的 _latestHomeData 等实例状态会泄漏进来）。
           key: UniqueKey(),
           api: api,
           auth: _FakeAuthController(),
@@ -442,13 +407,11 @@ Future<void> _pumpHome(
   if (settle) {
     await tester.pumpAndSettle();
   } else {
-    // 网络请求被刻意挂起时不能 pumpAndSettle：刷新均衡器动画会一直调度帧。
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
   }
 }
 
-/// 放行启动恢复门，并把「postFrame → delayed → 来源解析」的异步推到底。
 Future<void> _passStartupGate(
   WidgetTester tester,
   _FakePlayerController player,
@@ -458,7 +421,7 @@ Future<void> _passStartupGate(
   tester.binding.scheduleFrame();
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 500));
-  // 指定来源还要 await 歌单/榜单/FM：多推几帧让微任务链跑完。
+
   await tester.pump();
   await tester.pump();
 }

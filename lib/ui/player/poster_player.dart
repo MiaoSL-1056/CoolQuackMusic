@@ -49,9 +49,6 @@ class PosterPlayerPage extends StatefulWidget {
   final AuthController auth;
   final ValueChanged<Song> onArtistTap;
 
-  /// 本页是否可见（播放页 PageView 的当前页）。划到歌词页后本页被
-  /// `AutomaticKeepAliveClientMixin` 留在树上，不门控的话海报歌词预览
-  /// 仍会以 ~30Hz setState 空转。
   final bool isPageVisible;
   final VoidCallback? onLyricTap;
   final VoidCallback? onCoverTap;
@@ -70,7 +67,6 @@ class _PosterPlayerPageState extends State<PosterPlayerPage>
   @override
   bool get wantKeepAlive => true;
 
-  /// B站歌曲：是否用视频播放框替换封面。
   bool _showVideo = false;
 
   SongResult? get _biliSong {
@@ -83,7 +79,6 @@ class _PosterPlayerPageState extends State<PosterPlayerPage>
   void didUpdateWidget(covariant PosterPlayerPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.song.hash != widget.song.hash) {
-      // 换歌后回到封面形态。
       _showVideo = false;
     }
   }
@@ -101,11 +96,7 @@ class _PosterPlayerPageState extends State<PosterPlayerPage>
       child: LayoutBuilder(
         builder: (context, constraints) {
           final compact = constraints.maxHeight < 650;
-          // 矮横屏（手机开横屏模式、矮高平板）：固定块（歌名/歌词预览/
-          // 操作栏/进度/控制按钮）合计约 340dp，Spacer 已无弹性可收，
-          // 控制按钮会被整段挤出屏幕（对齐上游 PR#111 的问题）。
-          // short 档封面改 Expanded+FittedBox 弹性缩放吸收高度缺口；
-          // tiny 档再隐藏歌词预览与操作栏，优先保证歌名与控制按钮完整。
+
           final short = constraints.maxHeight < 560;
           final tiny = constraints.maxHeight < 400;
           final horizontalPadding = compact ? 20.0 : 28.0;
@@ -138,28 +129,32 @@ class _PosterPlayerPageState extends State<PosterPlayerPage>
                 ? BilibiliVideoBox(song: biliSong)
                 : Hero(
                     tag: kPlayerCoverHeroTag,
-                    // 飞行期间始终按当前尺寸渲染高清封面，圆角在底栏圆形
-                    // 与播放页圆角之间连续插值（避免低清放大/形状突变）。
+
                     flightShuttleBuilder:
-                        (flightContext, animation, direction, fromContext, toContext) =>
-                            buildPlayerCoverFlightShuttle(
-                              flightContext,
-                              animation,
-                              direction,
-                              fromContext,
-                              toContext,
-                              widget.song.coverUrl,
-                            ),
+                        (
+                          flightContext,
+                          animation,
+                          direction,
+                          fromContext,
+                          toContext,
+                        ) => buildPlayerCoverFlightShuttle(
+                          flightContext,
+                          animation,
+                          direction,
+                          fromContext,
+                          toContext,
+                          widget.song.coverUrl,
+                        ),
                     child: Artwork(
                       url: widget.song.coverUrl,
                       size: double.infinity,
                       borderRadius: 8,
-                      // 播放页海报大图：任何形态都保持 2x/600 解码档。
+
                       highRes: true,
                     ),
                   ),
           );
-          // B站歌曲：封面右上角提供「看视频 / 返回封面」切换。
+
           final coverArea = Stack(
             fit: StackFit.expand,
             children: [
@@ -185,8 +180,7 @@ class _PosterPlayerPageState extends State<PosterPlayerPage>
                             : Icons.play_circle_fill_rounded,
                         color: Colors.white,
                       ),
-                      onPressed: () =>
-                          setState(() => _showVideo = !_showVideo),
+                      onPressed: () => setState(() => _showVideo = !_showVideo),
                     ),
                   ),
                 ),
@@ -202,7 +196,7 @@ class _PosterPlayerPageState extends State<PosterPlayerPage>
             ),
             child: Column(
               children: [
-                if (!short) const Spacer(),
+                if (!short) const Spacer(flex: 1),
                 if (short)
                   Expanded(
                     child: Center(
@@ -220,7 +214,7 @@ class _PosterPlayerPageState extends State<PosterPlayerPage>
                     constraints: BoxConstraints(maxWidth: artworkMaxWidth),
                     child: AspectRatio(aspectRatio: 1, child: coverArea),
                   ),
-                SizedBox(height: compact ? 12 : 20),
+                SizedBox(height: compact ? 10 : 14),
                 PosterSongInfoRow(
                   song: widget.song,
                   player: widget.player,
@@ -228,7 +222,7 @@ class _PosterPlayerPageState extends State<PosterPlayerPage>
                   onArtistTap: widget.onArtistTap,
                 ),
                 if (!tiny) ...[
-                  SizedBox(height: compact ? 8 : 14),
+                  SizedBox(height: compact ? 10 : 18),
                   PosterLyricPreview(
                     player: widget.player,
                     onLyricTap: widget.onLyricTap,
@@ -242,7 +236,7 @@ class _PosterPlayerPageState extends State<PosterPlayerPage>
                     auth: widget.auth,
                   ),
                 ],
-                if (!short) const Spacer(),
+                if (!short) const Spacer(flex: 2),
                 Progress(player: widget.player, bright: true),
                 SizedBox(height: compact ? 6 : 10),
                 Controls(
@@ -292,14 +286,12 @@ class PosterSongInfoRow extends StatelessWidget {
                   color: Colors.white,
                 ),
               ),
-              // 当前播放源（外部源才显示，酷狗不显示）。
+
               if (song.source != SongSource.kugou)
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
                   child: Text(
-                    song.source == SongSource.local
-                        ? '本地音频'
-                        : '外部音源  视频音频',
+                    song.source == SongSource.local ? '本地音频' : '外部音源  视频音频',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
@@ -339,8 +331,7 @@ class PosterSongInfoRow extends StatelessWidget {
           listenable: auth,
           builder: (context, _) {
             final liked = auth.isLiked(song);
-            // 与顶栏/车机面板统一：仅酷狗源可喜欢，非酷狗禁用
-            // （喜欢走歌单 fileId 体系，非酷狗无稳定映射）
+
             final likeEnabled = song.source == SongSource.kugou;
             return SizedBox(
               width: 44,
@@ -396,7 +387,6 @@ class PosterActionRail extends StatelessWidget {
         builder: (context, _) {
           final downloaded = ctrl.isDownloaded(song);
           if (downloaded) {
-            // 已下载：直接显示文字，不再用蓝色图标。
             return TextButton(
               onPressed: () => Toast.info('歌曲已下载'),
               style: TextButton.styleFrom(
@@ -444,7 +434,6 @@ class PosterActionRail extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceAround,
       children: [
-        // 1. 收藏到歌单
         IconButton(
           iconSize: 24,
           tooltip: '添加到歌单',
@@ -454,7 +443,6 @@ class PosterActionRail extends StatelessWidget {
               showAddToPlaylistSheet(context: context, auth: auth, song: song),
         ),
 
-        // 2. 音效 / 定时
         AnimatedBuilder(
           animation: player,
           builder: (context, _) {
@@ -479,10 +467,8 @@ class PosterActionRail extends StatelessWidget {
           },
         ),
 
-        // 3. 下载
         _buildDownloadButton(context),
 
-        // 4. 评论
         PlayerCommentButton(
           player: player,
           song: song,
@@ -520,9 +506,6 @@ class PosterLyricPreview extends StatefulWidget {
   final VoidCallback? onLyricTap;
   final bool compact;
 
-  /// 本页是否可见。不可见时停掉 ticker：本组件由海报页持有，而海报页
-  /// 在划到歌词页后仍被 keep-alive 缓存，否则会持续 ~30Hz setState。
-  /// （移动端歌词列表对同一问题已有门控，见 MobileLyricList._syncTicker。）
   final bool isPageVisible;
 
   @override
@@ -573,8 +556,7 @@ class _PosterLyricPreviewState extends State<PosterLyricPreview> {
     if (!mounted || widget.player.isScrubbing) {
       return;
     }
-    // 歌词高亮按字推进，~30Hz 刷新视觉足够；无阈值逐帧 setState 会把
-    // 预览子树在高刷屏上推到 165Hz 重建（对齐 mobile_lyric_list 的做法）。
+
     final next = widget.player.lyricPosition;
     if ((next - _position).abs() < const Duration(milliseconds: 20)) {
       return;
@@ -623,7 +605,6 @@ class _PosterLyricPreviewState extends State<PosterLyricPreview> {
       fontWeight: FontWeight.w700,
     );
 
-    // 歌词预览每帧更新位置，仅桌面 Windows 排除语义树（AXTree 竞态）
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: widget.onLyricTap,
@@ -706,7 +687,6 @@ class _MarqueeSingleLineState extends State<MarqueeSingleLine>
   double _overflow = 0;
   double _contentWidth = 0;
 
-  /// 两份文本之间的空白间隔。
   static const double _marqueeGap = 56;
 
   @override
@@ -747,10 +727,12 @@ class _MarqueeSingleLineState extends State<MarqueeSingleLine>
     }
     setState(() => _overflow = overflow);
     if (overflow > 0) {
-      // 一轮 = 一份文本 + 间隔：播完一遍后空出一段再重复。
       _controller
         ..duration = Duration(
-          milliseconds: ((content + _marqueeGap) * 42).round().clamp(2000, 20000),
+          milliseconds: ((content + _marqueeGap) * 42).round().clamp(
+            2000,
+            20000,
+          ),
         )
         ..repeat();
     } else {
@@ -792,7 +774,7 @@ class _MarqueeSingleLineState extends State<MarqueeSingleLine>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     RepaintBoundary(key: _contentKey, child: widget.child),
-                    // 间隔 + 第二份：播完一遍空一段后再接上。
+
                     if (_overflow > 0) const SizedBox(width: _marqueeGap),
                     if (_overflow > 0) widget.child,
                   ],

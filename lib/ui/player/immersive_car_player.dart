@@ -13,19 +13,6 @@ import 'lyric_toggle_controller.dart';
 import 'player_controls.dart';
 import 'square_cover_art.dart';
 
-/// 车机「沉浸」播放页（issue #42 第三条：照 md3Music 的全屏样式）。
-///
-/// 与分栏版式的差别都在这层壳上：
-/// - 顶栏只剩返回 + 音质胶囊 + 更多，歌名不在顶部重复出现；
-/// - 左栏是一张完整播放卡：方形封面 + 歌名/歌手  专辑 + 进度 + 控制，
-///   自上而下排开（issue #42 复核：控制不再横在右栏底部，封面也不再
-///   吃掉大半屏高）；
-/// - 歌词独占右栏整列；
-/// - 背景沿用播放页原来的全屏模糊封面（[ArtworkBackground]），这里不再铺底。
-///
-/// 与分栏版式共用：译/音开关（[LyricToggleController]，同一份持久化键）、
-/// 歌词面板（[LandscapeLyricPanel]，含灵动样式与歌词样式设置）、进度与
-/// 控制（Progress / Controls，车机尺寸在后者内部判定）。
 class ImmersiveCarPlayerContent extends StatefulWidget {
   const ImmersiveCarPlayerContent({
     super.key,
@@ -50,8 +37,6 @@ class ImmersiveCarPlayerContent extends StatefulWidget {
 class _ImmersiveCarPlayerContentState extends State<ImmersiveCarPlayerContent> {
   final _toggles = LyricToggleController();
 
-  /// Zen 沉浸模式：长按封面收起顶栏与左栏 chrome，只留封面 + 歌词。
-  /// 车机行驶中想少点视觉噪声时用，再长按一次恢复。
   bool _zenMode = false;
 
   void _toggleZen() => setState(() => _zenMode = !_zenMode);
@@ -68,7 +53,6 @@ class _ImmersiveCarPlayerContentState extends State<ImmersiveCarPlayerContent> {
     super.dispose();
   }
 
-  /// 长按/右键歌词打开「歌词进度」锚定面板（与分栏版式同一弹层）。
   void _openLyricOffsetMenu(Offset anchor) {
     unawaited(
       showLyricOffsetMenu(context, player: widget.player, anchor: anchor),
@@ -98,7 +82,6 @@ class _ImmersiveCarPlayerContentState extends State<ImmersiveCarPlayerContent> {
             ),
             child: Column(
               children: [
-                // Zen 下顶栏折成 0 高：AnimatedSize 让封面在折叠过程中平滑长高。
                 AnimatedSize(
                   duration: const Duration(milliseconds: 260),
                   curve: Curves.easeOutCubic,
@@ -113,7 +96,7 @@ class _ImmersiveCarPlayerContentState extends State<ImmersiveCarPlayerContent> {
                               song: widget.song,
                               onClose: widget.onClose,
                               compact: compact,
-                              // 沉浸版式：歌名压在封面下方，顶部只留返回 / 音质 / 更多。
+
                               showTitle: false,
                               showQualityPill: true,
                               showTranslation: _toggles.showTranslation,
@@ -131,15 +114,12 @@ class _ImmersiveCarPlayerContentState extends State<ImmersiveCarPlayerContent> {
                 Expanded(
                   child: LayoutBuilder(
                     builder: (context, rowConstraints) {
-                      // 左栏固定占 46%（封顶 640）：里面的封面自己让位给
-                      // 歌名/进度/控制，右栏歌词始终拿到过半宽度。
                       final leftWidth = immersiveLeftColumnWidth(
                         availableWidth: rowConstraints.maxWidth,
                       );
                       return Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          // 左：完整播放卡（封面 + 歌名 + 进度 + 控制）
                           SizedBox(
                             width: leftWidth,
                             child: _ImmersivePlayerColumn(
@@ -155,11 +135,7 @@ class _ImmersiveCarPlayerContentState extends State<ImmersiveCarPlayerContent> {
                             ),
                           ),
                           SizedBox(width: compact ? 16 : 30),
-                          // 右：歌词独占整列高度。
-                          //
-                          // 不再加「播放队列」页签：控制行的队列按钮弹层已
-                          // 带定位/删除/清空，右栏再来一份既重复又有对比度、
-                          // 定位问题（issue #42 复核后按用户意见收敛）。
+
                           Expanded(
                             child: LandscapeLyricPanel(
                               player: player,
@@ -185,22 +161,9 @@ class _ImmersiveCarPlayerContentState extends State<ImmersiveCarPlayerContent> {
   }
 }
 
-/// 沉浸版式左栏宽度（播放卡：封面 + 歌名 + 进度 + 控制，issue #42 复核）。
-///
-/// 取可用宽度的 46%，超宽车机封顶 640：
-/// - 46% 与参考版式一致，右栏歌词始终拿到过半宽度；
-/// - 640 上限足够放下车机尺寸的控制行（含收藏时约 528dp），再宽只会把
-///   封面推到 600 解码档之外白占地方。
-///
-/// 封面边长不再由它决定：左栏里扣掉文字/进度/控制后，剩余宽高取小即封面。
-/// 抽成纯函数便于单测（1280x720 肉眼难看出问题，比例错了就是歌词被挤没）。
 double immersiveLeftColumnWidth({required double availableWidth}) =>
     math.min(availableWidth * .46, 640.0);
 
-/// 沉浸版式左栏播放卡：方形封面 + 居中歌名/歌手  专辑 + 进度 + 控制。
-///
-/// 封面放在 Expanded 里，自动让位给下方固定高度的进度/控制区（issue #42
-/// 复核：原先把进度/控制横在右栏底部，封面能长到行高的 83%，头重脚轻）。
 class _ImmersivePlayerColumn extends StatelessWidget {
   const _ImmersivePlayerColumn({
     required this.song,
@@ -219,7 +182,6 @@ class _ImmersivePlayerColumn extends StatelessWidget {
   final AuthController auth;
   final bool compact;
 
-  /// Zen 沉浸模式：只留封面，歌名/进度/控制折叠为 0。
   final bool zenMode;
   final VoidCallback onToggleZen;
   final VoidCallback onQueue;
@@ -235,9 +197,9 @@ class _ImmersivePlayerColumn extends StatelessWidget {
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      // Zen 沉浸：长按封面收起/恢复 chrome（再长按一次退出）。
+
       onLongPress: onToggleZen,
-      // 与分栏版式一致：封面横向滑动切歌（车机触屏肌肉记忆）。
+
       onHorizontalDragEnd: (details) {
         final velocity = details.primaryVelocity ?? 0.0;
         if (velocity < -200) {
@@ -248,9 +210,6 @@ class _ImmersivePlayerColumn extends StatelessWidget {
       },
       child: LayoutBuilder(
         builder: (context, constraints) {
-          // 高度紧张时（矮窗口，或大字号把行高吃掉）再收一档：控制行用
-          // dense、间距压紧，保证进度/控制不被封面挤出去。只看屏幕高度
-          // 不够——640x360 在系统字号 2.0 下仍会溢出。
           final tight = compact || constraints.maxHeight < 360;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -258,9 +217,6 @@ class _ImmersivePlayerColumn extends StatelessWidget {
               Expanded(
                 child: LayoutBuilder(
                   builder: (context, coverConstraints) {
-                    // 封面吃剩余空间里较小的边（1:1），上限 600 = 播放页
-                    // 大图的 2x/600 解码档；大字号时文字块长高，这里自然
-                    // 让位，绝不把进度/控制挤出屏幕。
                     final side = math.min(
                       math.min(
                         coverConstraints.maxWidth,
@@ -269,8 +225,6 @@ class _ImmersivePlayerColumn extends StatelessWidget {
                       600.0,
                     );
                     return Center(
-                      // 暂停时轻收一档（md3Music 同款节奏）：车机远看也能
-                      // 感知播放态，但不至于像手机播放页缩得那么多。
                       child: AnimatedScale(
                         scale: player.isPlaying ? 1.0 : .92,
                         duration: const Duration(milliseconds: 400),
@@ -284,7 +238,7 @@ class _ImmersivePlayerColumn extends StatelessWidget {
                             child: SquareCoverArt(
                               coverUrl: song.coverUrl,
                               side: side,
-                              // 压在模糊封面上，投影要重一点才压得住。
+
                               shadowAlpha: .42,
                             ),
                           ),
@@ -294,8 +248,7 @@ class _ImmersivePlayerColumn extends StatelessWidget {
                   },
                 ),
               ),
-              // Zen 下整块 chrome 折成 0 高：封面在 AnimatedSize 的折叠
-              // 过程中平滑吃满左栏，而不是先跳一下再长。
+
               AnimatedSize(
                 duration: const Duration(milliseconds: 260),
                 curve: Curves.easeOutCubic,
@@ -319,8 +272,7 @@ class _ImmersivePlayerColumn extends StatelessWidget {
                             ),
                           ),
                           SizedBox(height: tight ? 2 : 6),
-                          // 纯展示，不做点击：车机的歌曲/歌手详情页是桌面版式，
-                          // 分栏版式同样只显示不跳转（见 LandscapeHeader 同一取舍）。
+
                           Text(
                             subtitle,
                             maxLines: 1,
@@ -334,11 +286,7 @@ class _ImmersivePlayerColumn extends StatelessWidget {
                                 ),
                           ),
                           SizedBox(height: tight ? 6 : 12),
-                          Progress(
-                            player: player,
-                            bright: true,
-                            compact: true,
-                          ),
+                          Progress(player: player, bright: true, compact: true),
                           SizedBox(height: tight ? 0 : 2),
                           Controls(
                             player: player,

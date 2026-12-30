@@ -8,15 +8,9 @@ import '../adaptive_layout.dart';
 import '../widgets/toast.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
-/// 运行日志与诊断页面。
-///
-/// 数据源是 [AppLogService] 的内存环形缓存 + 实时广播流；磁盘上的历史归档
-/// 通过「导出全部日志」取出（导出/复制前统一脱敏）。本页只做查看、筛选、
-/// 复制、导出与清空，不改日志配置，也不影响播放主流程。
 class DiagnosticsLogPage extends StatefulWidget {
   const DiagnosticsLogPage({super.key});
 
-  /// 日志筛选（纯函数，便于单测）：级别 + 关键词（消息或通道 tag 命中）。
   static List<LogEntry> filterEntries(
     List<LogEntry> entries, {
     String keyword = '',
@@ -44,7 +38,6 @@ class DiagnosticsLogPage extends StatefulWidget {
 }
 
 class _DiagnosticsLogPageState extends State<DiagnosticsLogPage> {
-  /// 页面最多保留的条数（日志服务环形缓存 1000，这里留一倍余量防长会话）。
   static const int _kMaxViewEntries = 2000;
 
   final ScrollController _scrollController = ScrollController();
@@ -542,7 +535,6 @@ class _DiagnosticsLogPageState extends State<DiagnosticsLogPage> {
   }
 }
 
-/// 统计头：文件数/总体积/内存条数/文件时间范围/当前日志路径（可复制）。
 class _StatsHeader extends StatelessWidget {
   const _StatsHeader({
     required this.stats,

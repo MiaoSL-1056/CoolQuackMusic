@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../services/screen_corner_service.dart';
 import 'package:flutter/physics.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
@@ -9,7 +10,6 @@ import '../theme/squircle.dart';
 import '../widgets/artwork.dart';
 import 'cool_theme.dart';
 
-/// 弹簧按压：按下缩小、松手按 snappy 弹簧回弹（与触摸绑定）。
 class CoolPress extends StatefulWidget {
   const CoolPress({
     super.key,
@@ -30,11 +30,12 @@ class CoolPress extends StatefulWidget {
 
 class _CoolPressState extends State<CoolPress>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _c =
-      AnimationController.unbounded(vsync: this, value: 1);
+  late final AnimationController _c = AnimationController.unbounded(
+    vsync: this,
+    value: 1,
+  );
 
   void _to(double v) {
-    // 系统「减弱动效」：不做弹簧，直接落位。
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
       _c.value = v;
       return;
@@ -77,7 +78,6 @@ class _CoolPressState extends State<CoolPress>
   }
 }
 
-/// 实心 squircle 卡片（内容层，不用玻璃）。
 class CoolCard extends StatelessWidget {
   const CoolCard({
     super.key,
@@ -102,9 +102,13 @@ class CoolCard extends StatelessWidget {
     final dark = scheme.brightness == Brightness.dark;
     final card = Container(
       decoration: ShapeDecoration(
-        color: color ??
+        color:
+            color ??
             (dark ? CoolPalette.darkSurface : CoolPalette.lightSurface),
-        shape: squircle(radius, side: BorderSide(color: scheme.onSurface.withValues(alpha: .05))),
+        shape: squircle(
+          radius,
+          side: BorderSide(color: scheme.onSurface.withValues(alpha: .05)),
+        ),
         shadows: [
           BoxShadow(
             color: Colors.black.withValues(alpha: dark ? .34 : .06),
@@ -117,19 +121,21 @@ class CoolCard extends StatelessWidget {
       child: child,
     );
     if (onTap == null && onLongPress == null) return card;
-    return CoolPress(onTap: onTap, onLongPress: onLongPress, scale: .97, child: card);
+    return CoolPress(
+      onTap: onTap,
+      onLongPress: onLongPress,
+      scale: .97,
+      child: card,
+    );
   }
 }
 
-/// CQ 玻璃光学参数：不要白色边缘高光/灰色暗边，靠高饱和折射下方
-/// 物体颜色产生层次；加一点磨砂避免完全透明。
 LiquidGlassSettings coolGlassSettings(BuildContext context) {
   final dark = Theme.of(context).brightness == Brightness.dark;
   return LiquidGlassSettings(
-    // 背景文字在边缘被拉得太夸张会显得不自然；保留折射但降低厚度/折射率。
     thickness: 15,
     blur: .45,
-    // 只留很薄的一层磨砂云，避免下方文字被拉出大块灰边。
+
     frost: 1.0,
     frostOpacity: dark ? .26 : .19,
     frostClamp: 0,
@@ -148,8 +154,6 @@ LiquidGlassSettings coolGlassSettings(BuildContext context) {
   );
 }
 
-/// 小型玻璃按钮参数：折射更克制、frost 更薄，避免小按钮下方文字出现
-/// 灰色光晕（定位按钮和图标按钮共用）。
 LiquidGlassSettings coolGlassSmallSettings(BuildContext context) {
   final dark = Theme.of(context).brightness == Brightness.dark;
   return LiquidGlassSettings(
@@ -173,8 +177,6 @@ LiquidGlassSettings coolGlassSmallSettings(BuildContext context) {
   );
 }
 
-/// 弹出详情窗口（底部弹层）：更不透明 + 更强磨砂以防透出下方文字，
-/// 但仍保留高饱和折射色彩。
 LiquidGlassSettings coolGlassSheetSettings(BuildContext context) {
   final scheme = Theme.of(context).colorScheme;
   final dark = scheme.brightness == Brightness.dark;
@@ -199,11 +201,10 @@ LiquidGlassSettings coolGlassSheetSettings(BuildContext context) {
   );
 }
 
-/// 关闭液态玻璃（关闭折射）时使用的磨砂玻璃参数。
-///
-/// minimal 路径只做 BackdropFilter + 饱和度 + surface 染色，不做折射，
-/// 但仍是磨砂玻璃；开关关闭不等于变成实色块。
-LiquidGlassSettings coolFrostedSettings(BuildContext context, {bool sheet = false}) {
+LiquidGlassSettings coolFrostedSettings(
+  BuildContext context, {
+  bool sheet = false,
+}) {
   final scheme = Theme.of(context).colorScheme;
   final dark = scheme.brightness == Brightness.dark;
   return LiquidGlassSettings(
@@ -227,8 +228,6 @@ LiquidGlassSettings coolFrostedSettings(BuildContext context, {bool sheet = fals
   );
 }
 
-/// 滚动内容里的玻璃：premium 折射在滚动重排/合成时会出现整块发黑，
-/// 这里改用 minimal 实时磨砂（无折射），仍然透出并虚化背景。
 LiquidGlassSettings coolGlassScrollSettings(
   BuildContext context, {
   bool bar = false,
@@ -258,7 +257,6 @@ LiquidGlassSettings coolGlassScrollSettings(
   );
 }
 
-/// 导航层玻璃面板（内容层不要用）。
 class CoolGlassPanel extends StatelessWidget {
   const CoolGlassPanel({
     super.key,
@@ -274,7 +272,6 @@ class CoolGlassPanel extends StatelessWidget {
   final double radius;
   final EdgeInsetsGeometry padding;
 
-  /// 放在可滚动内容里时传 true：避开 premium 折射在滚动时的黑块。
   final bool scrollSafe;
 
   @override
@@ -300,7 +297,6 @@ class CoolGlassPanel extends StatelessWidget {
   }
 }
 
-/// CQ 底部弹层玻璃底板：悬浮圆角玻璃片，统一三点菜单/播放列表等弹层。
 class CoolGlassSheet extends StatelessWidget {
   const CoolGlassSheet({super.key, required this.child});
 
@@ -315,22 +311,24 @@ class CoolGlassSheet extends StatelessWidget {
     final glass = CqGlassScope.glassEnabledOf(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-      child: GlassContainer(
-        useOwnLayer: true,
-        quality: glass ? coolGlassQuality : GlassQuality.minimal,
-        glowIntensity: 0,
-        settings: glass
-            ? coolGlassSheetSettings(context)
-            : coolFrostedSettings(context, sheet: true),
-        shape: const LiquidRoundedSuperellipse(borderRadius: 28),
-        clipBehavior: Clip.antiAlias,
-        child: content,
+      child: ValueListenableBuilder<double>(
+        valueListenable: ScreenCornerService.instance.sheetRadius,
+        builder: (context, radius, _) => GlassContainer(
+          useOwnLayer: true,
+          quality: glass ? coolGlassQuality : GlassQuality.minimal,
+          glowIntensity: 0,
+          settings: glass
+              ? coolGlassSheetSettings(context)
+              : coolFrostedSettings(context, sheet: true),
+          shape: LiquidRoundedSuperellipse(borderRadius: radius),
+          clipBehavior: Clip.antiAlias,
+          child: content,
+        ),
       ),
     );
   }
 }
 
-/// CQ 顶栏/吸顶栏：与大面积玻璃同一套折射参数（关闭玻璃开关时退回磨砂）。
 class CoolFrostedBar extends StatelessWidget {
   const CoolFrostedBar({super.key, required this.child, this.radius = 0});
 
@@ -340,8 +338,7 @@ class CoolFrostedBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final glass = CqGlassScope.glassEnabledOf(context);
-    // 吸顶栏/歌单横幅位于滚动区域，premium 折射在滚动时会出现黑块；
-    // 这里固定用实时磨砂（minimal），保留模糊/染色但不做折射。
+
     return GlassContainer(
       useOwnLayer: true,
       allowElevation: false,
@@ -357,7 +354,6 @@ class CoolFrostedBar extends StatelessWidget {
   }
 }
 
-/// 玻璃圆形图标按钮。
 class CoolGlassIconButton extends StatelessWidget {
   const CoolGlassIconButton({
     super.key,
@@ -425,7 +421,6 @@ class CoolGlassIconButton extends StatelessWidget {
   }
 }
 
-/// 分区标题：小号大写感 + 胶囊计数。
 class CoolSectionTitle extends StatelessWidget {
   const CoolSectionTitle({
     super.key,
@@ -479,7 +474,6 @@ class CoolSectionTitle extends StatelessWidget {
   }
 }
 
-/// 歌曲行：封面 squircle + 歌名/歌手 + 右侧序号或自定义尾部。
 class CoolSongRow extends StatelessWidget {
   const CoolSongRow({
     super.key,
@@ -499,7 +493,6 @@ class CoolSongRow extends StatelessWidget {
   final double coverSize;
   final bool showCover;
 
-  /// 当前播放：歌名与歌手用主题色标记（与其余歌曲列表一致）。
   final bool active;
 
   @override
@@ -560,7 +553,6 @@ class CoolSongRow extends StatelessWidget {
   }
 }
 
-/// 胶囊标签。
 class CoolPill extends StatelessWidget {
   const CoolPill({
     super.key,
@@ -612,7 +604,6 @@ class CoolPill extends StatelessWidget {
   }
 }
 
-/// 空状态占位（新风格）。
 class CoolEmpty extends StatelessWidget {
   const CoolEmpty({super.key, required this.message, this.icon});
 

@@ -1,21 +1,11 @@
 part of 'music_api.dart';
 
-/// 推荐 / 新歌 / 排行榜 / 电台 FM。
 mixin _MusicApiRank on _MusicApiBase {
   Future<DailyRecommend> dailyRecommend() async {
     final json = asMap(await _client.get('/recommend/songs'));
     return DailyRecommend.fromJson(json);
   }
 
-  /// 获取酷狗官方「猜你喜欢」（红心 Radio + 根据口味的私人 FM）。
-  ///
-  /// 不传播放反馈时是刷新推荐；传 [hash]/[songId]/[playtime] 时向服务端上报
-  /// 当前歌曲的播放行为，服务端据此返回下一批推荐（见
-  /// [PlayerController.startPersonalFm] 与私人 FM 会话的续批逻辑）。
-  ///
-  /// 注意参数名：本 fork 的 Rust 引擎 `/personal/fm` 路由按 snake_case 解析
-  /// （song_pool_id / is_overplay / remain_song_cnt），与上游 .NET 后端的
-  /// camelCase 查询参数不同。
   Future<List<Song>> personalFm({
     String? hash,
     String? songId,
@@ -27,8 +17,7 @@ mixin _MusicApiRank on _MusicApiBase {
     final raw = await _client.get('/personal/fm', {
       'mode': 'normal',
       'song_pool_id': 0,
-      // 上游后端 action 缺省是 play，Rust 引擎缺省是 refresh；显式传 play
-      // 保持与上游行为一致（无反馈字段时即纯刷新）。
+
       'action': 'play',
       if (hasPlaybackFeedback) ...{
         'hash': hash,
@@ -39,9 +28,7 @@ mixin _MusicApiRank on _MusicApiBase {
       },
     });
     final json = asMap(raw);
-    // transport 已把 data 提升为根；失败信封（status/error_code 非成功）会
-    // 原样透传且没有 song_list。两种情况都兜住，避免把服务故障伪装成
-    // 「暂时没有推荐」。
+
     final songList = asList(
       json['song_list'] ?? asMap(json['data'])['song_list'],
     );
@@ -74,10 +61,6 @@ mixin _MusicApiRank on _MusicApiBase {
     return songs;
   }
 
-  /// 首页「推荐歌曲」6 组横滑卡（上游 3.2.0 /top/card）。
-  ///
-  /// 每组定义各自的 card_id 与展示标题，6 组并发请求；单组失败只丢该组
-  /// （debugPrint 留痕）不影响其它组与首页首屏，空 `song_list` 组同样过滤。
   Future<List<RecommendedSongCard>> recommendedSongCards() async {
     const definitions = <(int, String)>[
       (1, '私人专属好歌'),
@@ -111,7 +94,6 @@ mixin _MusicApiRank on _MusicApiBase {
     return cards.whereType<RecommendedSongCard>().toList();
   }
 
-  /// 新歌速递。
   Future<List<Song>> topSongs({int type = 21608, int page = 1}) async {
     final raw = await _client.get('/top/song', {'type': type, 'page': page});
     final json = asMap(raw);
@@ -124,10 +106,6 @@ mixin _MusicApiRank on _MusicApiBase {
         .where((song) => song.hash.isNotEmpty)
         .toList();
   }
-
-  // -------------------------------------------------------------------------
-  // 排行榜 (Rank)
-  // -------------------------------------------------------------------------
 
   Future<List<RankCategory>> rankList({int withSong = 0}) async {
     final json = asMap(await _client.get('/rank/list', {'withsong': withSong}));
@@ -177,22 +155,13 @@ mixin _MusicApiRank on _MusicApiBase {
         .map(Song.fromRank)
         .where((s) => s.hash.isNotEmpty)
         .toList();
-    // total 只在服务端真的下发时才有值（未知保持 0）：它被 rankAudioAll /
-    // RankDetailPage 用来做分页终止判定，若回退成本页过滤后条数，会把
-    // 「本页恰好 N 条」误当「全榜单共 N 条」，第一页就提前终止翻页。
-    // songlist 支持顶层 / data 嵌套两种形态，total 同样需要两处都看。
+
     final total = raw is List
         ? 0
         : asInt(asMap(raw)['total'] ?? asMap(asMap(raw)['data'])['total']) ?? 0;
     return RankSongPage(songs: songs, total: total);
   }
 
-  /// 拉取榜单全部分页歌曲（排行榜详情页"播放全部"与后台补全播放队列用）。
-  ///
-  /// 终止判定优先用服务端 total：song 列表已按空 hash 过滤，页内被过滤掉
-  /// 几条时按「过滤后条数 < pageSize」比较会把非末页误判为末页，导致
-  /// "播放全部"队列缺歌。total 未知（<=0）时退回页大小启发式，并加空页
-  /// 兜底与 [maxPages] 防御上限（防止上游异常数据导致死循环）。
   Future<List<Song>> rankAudioAll({
     required int rankId,
     int rankCid = 0,

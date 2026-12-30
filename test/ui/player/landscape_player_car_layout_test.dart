@@ -1,5 +1,3 @@
-// 车机播放页版式（issue #42）：封面改方形大图、歌名/歌手字号抬升、
-// 译文行不再吃 flutter_lyric 默认的 12dp。
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -24,7 +22,6 @@ const _lyrics = [
 ];
 
 class _FakePlayerController extends ChangeNotifier implements PlayerController {
-  /// 歌词样式设置（issue #42）：本文件用例不验证样式，用默认值即可。
   @override
   LyricAppearance lyricAppearance = LyricAppearance.defaults;
   @override
@@ -36,7 +33,6 @@ class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
   Future<bool> startPersonalFm({List<Song>? initialSongs}) async => false;
 
-  /// 歌词动效样式（issue #26）：播放页只读，测试默认标准样式。
   @override
   LyricMotionStyle lyricMotionStyle = LyricMotionStyle.standard;
 
@@ -95,10 +91,10 @@ class _FakePlayerController extends ChangeNotifier implements PlayerController {
   DownloadController? downloadController;
 
   @override
-  final ValueNotifier<Duration> positionListenable =
-      ValueNotifier<Duration>(Duration.zero);
+  final ValueNotifier<Duration> positionListenable = ValueNotifier<Duration>(
+    Duration.zero,
+  );
 
-  // 歌词进度偏移（PlayerController 接口）：测试默认零偏移。
   @override
   Duration get lyricPosition => smoothPosition;
 
@@ -117,8 +113,6 @@ class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
   Future<void> resetLyricOffset() async {}
 
-  // 「更多」菜单构建期要读的档位/状态标签（issue #42 把译/音收进菜单后，
-  // 这些用例会真正打开该菜单）。
   @override
   String get playbackSpeedLabel => '1x';
 
@@ -155,7 +149,7 @@ void main() {
 
   Future<void> pumpContent(WidgetTester tester, {required bool desktop}) async {
     debugDesktopFormFactorOverride = desktop;
-    // 车机常见的 1280x720 横屏。
+
     tester.view.physicalSize = const Size(1280, 720);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -183,8 +177,7 @@ void main() {
       expect(artwork, findsOneWidget);
       final size = tester.getSize(artwork);
       expect(size.width, size.height, reason: '车机封面应为正方形');
-      // 圆盘外壳、4 层圆环描边与盘心那枚「小白点」都随圆盘一起消失；
-      // 封面也不再被逐帧 Transform.rotate 包着。
+
       expect(
         find.ancestor(of: artwork, matching: find.byType(Transform)),
         findsNothing,
@@ -206,7 +199,7 @@ void main() {
           .getSize(find.byType(LandscapeArtworkShowcase))
           .width;
       final panelWidth = tester.getSize(find.byType(LandscapeRightPanel)).width;
-      // 桌面封面是硬限 330dp 的唱片：放宽左栏不会让封面更大，只会压缩歌词。
+
       expect(artworkWidth / panelWidth, closeTo(9 / 12, 0.01));
     });
 
@@ -243,7 +236,7 @@ void main() {
           .widgetList<Text>(find.text('测试歌手'))
           .map((t) => t.style?.fontSize)
           .toList();
-      // 顶部 Artist = 13.5，歌词上方 Artist = 15.5（原先分别是 12 / 14）。
+
       expect(artistSizes, containsAll(<double>[13.5, 15.5]));
     });
 
@@ -264,7 +257,7 @@ void main() {
     test('译文行不再使用 flutter_lyric 默认的 12dp', () {
       final style = landscapeLyricStyleFor(textTheme(), compact: false);
       expect(style.translationStyle.fontSize, 22);
-      // 主行 34dp 的 0.65 量级：不能再出现 12dp 的「小字」层级。
+
       expect(style.translationStyle.fontSize! / 34.0, greaterThan(0.6));
       expect(style.translationLineGap, greaterThan(0));
       expect(style.activeStyle.fontSize, 34);

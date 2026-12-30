@@ -1,11 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
-/// 可折叠长文本卡片（歌手简介 / 专辑简介）。
-///
-/// 默认收起为 [collapsedMaxLines] 行，只有实际超出时才显示「详细」按钮；
-/// 展开后按钮变「收起」。用 [TextPainter] 预判是否溢出，避免短简介也挂一个
-/// 无意义的展开按钮。
 class ExpandableIntro extends StatefulWidget {
   const ExpandableIntro({
     super.key,
@@ -67,11 +62,7 @@ class _ExpandableIntroState extends State<ExpandableIntro> {
             text: TextSpan(text: text, style: bodyStyle),
             maxLines: widget.collapsedMaxLines,
             textDirection: Directionality.of(context),
-            // 必须与真正的 Text 用同一套字体缩放/语言环境：车机大字体经
-            // MediaQuery.textScaler 放大后，正文可能已超行被省略号截断，
-            // 测量却按 1.0 尺度判"未溢出" → "详细"按钮永不出现，全文看不到
-            // （反之缩小字体会挂出无意义的按钮）。同款约定见
-            // desktop_song_table_row.dart 的行高测量。
+
             textScaler: MediaQuery.textScalerOf(context),
             locale: Localizations.maybeLocaleOf(context),
           )..layout(maxWidth: constraints.maxWidth);

@@ -140,11 +140,7 @@ void main() {
     });
 
     test('「我喜欢」歌单可编辑曲目', () {
-      const liked = PlaylistSummary(
-        id: 'liked_1',
-        title: '我喜欢',
-        isDefault: 2,
-      );
+      const liked = PlaylistSummary(id: 'liked_1', title: '我喜欢', isDefault: 2);
 
       expect(liked.isLikedPlaylist, isTrue);
       expect(liked.canEditTracks, isTrue);
@@ -232,14 +228,11 @@ void main() {
   group('DesktopSongTableRow 删除按钮展示控制', () {
     Widget wrap(Widget child) {
       return MaterialApp(
-        home: Scaffold(
-          body: SizedBox(width: 900, child: child),
-        ),
+        home: Scaffold(body: SizedBox(width: 900, child: child)),
       );
     }
 
-    testWidgets('canDelete 为 false（他人的歌单）时悬停展示更多图标而不是删除垃圾桶图标',
-        (tester) async {
+    testWidgets('canDelete 为 false（他人的歌单）时悬停展示更多图标而不是删除垃圾桶图标', (tester) async {
       final player = _FakePlayerController();
       final auth = _TestAuthController();
 
@@ -250,7 +243,7 @@ void main() {
             index: 1,
             player: player,
             auth: auth,
-            canDelete: false, // 他人的歌单
+            canDelete: false,
             selecting: false,
             selected: false,
             isFocused: false,
@@ -265,25 +258,21 @@ void main() {
         ),
       );
 
-      // 模拟鼠标悬停
       final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
       await gesture.addPointer(location: Offset.zero);
       await gesture.moveTo(tester.getCenter(find.byType(DesktopSongTableRow)));
       await tester.pumpAndSettle();
 
-      // 他人歌单：绝不展示「从歌单删除」垃圾桶图标
       expect(find.byIcon(Icons.delete_outline_rounded), findsNothing);
       expect(find.byTooltip('从歌单删除'), findsNothing);
 
-      // 展示「更多」菜单图标
       expect(find.byIcon(Icons.more_horiz_rounded), findsOneWidget);
       expect(find.byTooltip('更多'), findsOneWidget);
 
       await gesture.removePointer();
     });
 
-    testWidgets('canDelete 为 true（自建歌单）时悬停展示「从歌单删除」垃圾桶图标',
-        (tester) async {
+    testWidgets('canDelete 为 true（自建歌单）时悬停展示「从歌单删除」垃圾桶图标', (tester) async {
       final player = _FakePlayerController();
       final auth = _TestAuthController();
       var deleteCalled = false;
@@ -295,7 +284,7 @@ void main() {
             index: 1,
             player: player,
             auth: auth,
-            canDelete: true, // 自建歌单
+            canDelete: true,
             selecting: false,
             selected: false,
             isFocused: false,
@@ -310,13 +299,11 @@ void main() {
         ),
       );
 
-      // 模拟鼠标悬停
       final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
       await gesture.addPointer(location: Offset.zero);
       await gesture.moveTo(tester.getCenter(find.byType(DesktopSongTableRow)));
       await tester.pumpAndSettle();
 
-      // 自建歌单：展示「从歌单删除」垃圾桶图标
       final deleteIcon = find.byIcon(Icons.delete_outline_rounded);
       expect(deleteIcon, findsOneWidget);
       expect(find.byTooltip('从歌单删除'), findsOneWidget);

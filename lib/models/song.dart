@@ -21,20 +21,7 @@ enum AudioQuality {
   }
 }
 
-/// 歌曲来源平台。
-enum SongSource {
-  /// 酷狗音乐（默认）
-  kugou,
-
-  /// 本地音乐
-  local,
-
-  /// 已下线的外部平台歌曲（历史版本缓存里的网易云歌曲）。
-  ///
-  /// 只用于反序列化旧缓存：外链播放已移除，这类歌曲没有可用音源，
-  /// 播放器按确定性无音源一次即跳，UI 按「非酷狗」处理（不给红心等）。
-  removed,
-}
+enum SongSource { kugou, local, removed }
 
 class Song {
   const Song({
@@ -66,20 +53,12 @@ class Song {
   final Duration? duration;
   final List<ArtistRef> artists;
 
-  /// 纯净歌名（已去除冗余歌手名前缀）。
   String get cleanTitle => title;
 
-  /// 标记是否为云盘歌曲。云盘歌曲的播放地址需通过 `/user/cloud/url` 获取。
   final bool isCloudDrive;
 
-  /// 歌曲来源平台。
   final SongSource source;
 
-  /// 本地歌在媒体库里的 `content://` 地址（仅 Android 会填）。
-  ///
-  /// 分区存储下裸路径不一定可读：Android 10 直接拒绝按路径读其它应用的
-  /// 媒体文件（11 才恢复），这类机器上只有 MediaStore 的 content URI 能读。
-  /// 播放/封面据此做兜底，见 `PlayerController._resolveLocalSourceUrl`。
   final String? localContentUri;
 
   factory Song.fromSearch(Map<String, dynamic> json) {
@@ -117,10 +96,6 @@ class Song {
               asString(json['singer_name']) ??
               '未知艺人';
 
-    // 首选酷狗原始歌名：OriSongName 本身不带歌手前缀，Suffix 为「(Live)」
-    // 等版本后缀；后缀为空时直接用歌名，避免多余空格。此路径已是纯净歌名，
-    // 不再走前缀剥离。字段缺失（非标内容/历史接口）时回退到备选字段链，
-    // 再经 cleanSongTitle 剥离「歌手 - 」前缀兜底。
     final oriSongName = asString(json['OriSongName']);
     final suffix = asString(json['Suffix']) ?? '';
     final oriTitle = oriSongName == null || oriSongName.isEmpty
@@ -138,11 +113,7 @@ class Song {
     final rawTitle = oriTitle ?? fallbackRaw;
     final cleanedTitle =
         oriTitle ??
-        cleanSongTitle(
-          fallbackRaw,
-          artist: resolvedArtist,
-          artists: artists,
-        );
+        cleanSongTitle(fallbackRaw, artist: resolvedArtist, artists: artists);
 
     return Song(
       id: songId ?? hash,
@@ -196,11 +167,6 @@ class Song {
     );
   }
 
-  /// 首页「推荐歌曲」（/top/card）下发的单曲。
-  ///
-  /// 字段形态对齐上游 3.2.0（f230444）：songname / author_name / hash /
-  /// time_length（带小数的秒，62ae541 修复）/ album_id / songid / mixsongid /
-  /// sizable_cover。本 fork 无 releaseDate 字段，故不解析。
   factory Song.fromTopCard(Map<String, dynamic> json) {
     final songId = asString(json['songid']);
     final mixSongId = asString(json['mixsongid']);
@@ -219,14 +185,12 @@ class Song {
       artist: resolvedArtist,
       hash: hash,
       albumId: asString(json['album_id']),
-      // 播放地址（/song/url 的 album_audio_id 参数）优先用专辑音频 id，
-      // 缺失时才回退 mixsongid/songid（上游 3.3.0 #156）。
+
       albumAudioId: asString(json['album_audio_id']) ?? mixSongId ?? songId,
       albumName: asString(json['album_name']),
       coverUrl: normalizeImageUrl(asString(json['sizable_cover'])),
       artists: artists,
-      // /top/card 的 time_length 是带小数的秒数（如 259.16），优先按毫秒
-      // 解析；字段缺失/异形时依次回退整数秒与 timelen 毫秒（上游 3.3.0）。
+
       duration:
           durationFromTopCardSeconds(json['time_length']) ??
           durationFromSeconds(json['time_length']) ??
@@ -263,8 +227,7 @@ class Song {
           asString(json['hash_flac']) ??
           '',
       albumId: asString(json['album_id']),
-      // 与 fromTopCard 对齐：album_audio_id 优先，缺失回退 mixsongid/songid
-      // （上游 3.3.0 #156）。
+
       albumAudioId:
           asString(json['album_audio_id']) ??
           asString(json['mixsongid']) ??
@@ -280,12 +243,6 @@ class Song {
     );
   }
 
-  /// 酷狗官方「猜你喜欢」/私人 FM 下发的单曲。
-  ///
-  /// 字段形态来自上游 .NET 后端的 PersonalFmSong（见 api.json）：songname /
-  /// author_name / hash / time_length(秒) / album_id / songid / mixsongid /
-  /// singerinfo / trans_param。该链路播放时只依赖 hash（见
-  /// [MusicApi.songUrl] 的 hashOnly），专辑/音频 id 仅作展示与缓存键兜底。
   factory Song.fromPersonalFm(Map<String, dynamic> json) {
     final songId = asString(json['songid']);
     final mixSongId = asString(json['mixsongid']);
@@ -526,9 +483,7 @@ class Song {
       artist: resolvedArtist,
       hash: asString(audioInfo['hash']) ?? '',
       albumId: asString(base['album_id']),
-      // /album/songs 的 base.album_audio_id 才是数字音频 ID；旧实现用
-      // audio_info.hash 冒充，会让 /song/url 的 CDN 令牌（mx）错误。
-      // 缺失时保持 null，由 songUrl 决定是否下发（上游 165eb46）。
+
       albumAudioId:
           asString(base['album_audio_id']) ?? asString(json['album_audio_id']),
       albumName: asString(albumInfo['album_name']),
@@ -539,9 +494,6 @@ class Song {
   }
 
   factory Song.fromRank(Map<String, dynamic> json) {
-    // 兼容两种格式：
-    // 1. 扁平格式：hash/filename/singername 在顶层
-    // 2. 嵌套格式：base/audio_info/album_info（与 fromAlbum 相同）
     final base = asMap(json['base']);
     final audioInfo = asMap(json['audio_info']);
     final albumInfo = asMap(json['album_info']);
@@ -660,9 +612,7 @@ class Song {
         )
         .where((artist) => artist.name.isNotEmpty)
         .toList();
-    // [toCache] 写入的 title 已是清洗结果，这里直接使用：
-    // cleanSongTitle 非幂等，对「X - Y - Z」型标题二次清洗会继续切割丢前缀。
-    // rawTitle 缺失就保持缺失，不回填清洗后标题（否则原始名永久丢失）。
+
     return Song(
       id: asString(json['id']) ?? '',
       title: title,
@@ -672,19 +622,12 @@ class Song {
       albumId: asString(json['albumId']),
       albumAudioId: asString(json['albumAudioId']),
       albumName: asString(json['albumName']),
-      // 幂等补一次 normalize：隐式依赖「写入侧已 normalize」太脆，旧版本
-      // 缓存或异常路径混入 {size} 占位符时会变成死链。
+
       coverUrl: normalizeImageUrl(asString(json['coverUrl'])),
       duration: durationFromMilliseconds(json['durationMs']),
       artists: artists,
       isCloudDrive: json['isCloudDrive'] == true,
-      // 网易云歌曲与其外链播放已移除。历史缓存里 source='netease' 的歌曲
-      // 若回退成酷狗，会用 ne_ 前缀的假 hash 打酷狗 API，并被 UI 当成可收藏
-      // 的酷狗歌曲。统一标记为 removed：UI 按非酷狗处理，播放按无音源跳过。
-      //
-      // 云盘优先：早期版本可能存在 isCloudDrive=true 且 source='netease' 的
-      // 混杂条目，它们走 cloudSongUrl 可播，不能被无条件判成 removed 后
-      // 永远无法自愈（_resolvePlayUrl 的 removed 检查在云盘分支之前）。
+
       source: json['isCloudDrive'] == true
           ? SongSource.kugou
           : json['source'] == 'netease'
@@ -726,11 +669,6 @@ _SongDisplayName _splitSongDisplayName(String? value) {
   );
 }
 
-/// 清洗歌曲名称，剥离多余的「歌手名 - 」前缀，保留纯正歌名。
-///
-/// 当 [rawTitle] 包含 `歌手名 - 歌名` 格式，且前半部与 [artist] / [artists] 匹配时，
-/// 自动剔除前半部与分隔符。若前半部与歌手无关（例如《Part 1 - The Beginning》），
-/// 则安全保留原名不误切。
 String cleanSongTitle(
   String? rawTitle, {
   String? artist,
@@ -770,12 +708,10 @@ String cleanSongTitle(
   final prefixNorm = prefix.toLowerCase();
   final artistNorm = cleanArtist.toLowerCase();
 
-  // 1. 完全相同
   if (prefixNorm == artistNorm) {
     return suffix;
   }
 
-  // 2. 归一化多歌手分隔符（支持 /、\、顿号、逗号、& 等）
   String normArtists(String s) => s
       .toLowerCase()
       .split(RegExp(r'[/、\\,，&+]|\s+'))
@@ -787,13 +723,11 @@ String cleanSongTitle(
     return suffix;
   }
 
-  // 3. 检查 artists 引用列表
   if (artists != null &&
       artists.any((a) => a.name.trim().toLowerCase() == prefixNorm)) {
     return suffix;
   }
 
-  // 4. 检查 prefix 是否为 cleanArtist 中的任一子歌手
   final subArtists = cleanArtist
       .split(RegExp(r'[/、\\,，&+]'))
       .map((e) => e.trim().toLowerCase())
@@ -803,7 +737,6 @@ String cleanSongTitle(
     return suffix;
   }
 
-  // 5. 若 prefix 包含多个歌手，且每一个都在 cleanArtist 里
   final prefixSubArtists = prefix
       .split(RegExp(r'[/、\\,，&+]'))
       .map((e) => e.trim().toLowerCase())
@@ -814,7 +747,6 @@ String cleanSongTitle(
     return suffix;
   }
 
-  // 不匹配歌手前缀，安全保留原标题
   return trimmed;
 }
 
@@ -911,11 +843,8 @@ class PlayUrl {
   final String url;
   final String hash;
 
-  /// 外部音源需要的请求头（B站 CDN 等）；酷狗音源为 null。
   final Map<String, String>? headers;
 
-  /// 权限状态：1 = 需要 VIP，10 = 需要购买专辑。
-  /// 上游可能返回 integer 或 string，统一用 asInt 解析。
   final int privStatus;
 
   bool get requiresVip => privStatus == 1;
@@ -930,7 +859,6 @@ class PlayUrl {
   }
 }
 
-/// 播放地址需要 VIP 权限时抛出，供播放器捕获后自动领取并重试。
 class VipRequiredException implements Exception {
   const VipRequiredException([this.message = '该歌曲需要 VIP 才能播放']);
 
@@ -940,12 +868,6 @@ class VipRequiredException implements Exception {
   String toString() => message;
 }
 
-/// 本曲**确定**没有可播放音源时抛出（地址解析成功但为空：版权下架、
-/// 需购买专辑等），与网络/解码这类「可能只是暂时不行」的失败区分开。
-///
-/// 播放器据此走「一次即判定、立即自动跳过」，而不是按连续失败阈值等
-/// 第 N 次——收藏列表里零散的无音源歌夹在能播的歌之间时，成功起播会把
-/// 连续失败计数清零，永远等不到阈值（issue #25）。
 class NoPlayableSourceException implements Exception {
   const NoPlayableSourceException([this.message = '这首歌暂时没有可播放地址']);
 
@@ -955,12 +877,6 @@ class NoPlayableSourceException implements Exception {
   String toString() => message;
 }
 
-/// 本地音频文件不存在/读不到时抛出（被移动、删除、外接盘未挂载、
-/// MediaStore 里是过期条目）。见 issue #32。
-///
-/// 与 [NoPlayableSourceException] 一样属于**确定性**失败：重试没有意义，
-/// 播放器一次即判跳过。单独成类型是为了给出可行动的提示（"文件不在了"
-/// 而不是含糊的"暂无可播放音源"），并顺带触发一次本地库重扫。
 class LocalAudioMissingException implements Exception {
   const LocalAudioMissingException(this.path);
 
@@ -970,8 +886,6 @@ class LocalAudioMissingException implements Exception {
   String toString() => '本地文件已不存在：$path';
 }
 
-/// 本地音频格式不被当前播放内核支持时抛出（如 Android 的 APE/WMA/AIFF，
-/// ExoPlayer 没有对应解析器）。判定见 `services/local_audio_formats.dart`。
 class LocalAudioFormatException implements Exception {
   const LocalAudioFormatException(this.message);
 
@@ -1071,27 +985,20 @@ class LyricLine {
   }
 }
 
-/// 词曲作者（从歌词正文提取的弱数据：有就展示，无则隐藏对应行）。
 class LyricCredits {
   const LyricCredits({this.lyricist, this.composer});
 
-  /// 作词。
   final String? lyricist;
 
-  /// 作曲。
   final String? composer;
 
   bool get isEmpty => lyricist == null && composer == null;
 }
 
-/// 从歌词正文提取词曲作者：大量 LRC/KRC 头部即 `作词：xxx` / `作曲：xxx`。
-///
-/// 只扫前 [maxLines] 行（署名行都在头部）；冒号兼容半角/全角；
-/// 命中多条时取第一条。无命中返回空 [LyricCredits]，调用方隐藏对应行。
 LyricCredits extractLyricCredits(List<LyricLine> lines, {int maxLines = 12}) {
   String? lyricist;
   String? composer;
-  // 行首允许残留时间标签（如 `[00:00.00]`，未解析的原始行也能处理）。
+
   final pattern = RegExp(r'^(?:\[[^\]]*\]\s*)*(作词|作曲)\s*[:：]\s*(.+?)\s*$');
   for (final line in lines.take(maxLines)) {
     final match = pattern.firstMatch(line.text.trim());
@@ -1141,14 +1048,12 @@ class LyricWord {
     return LyricWord(
       time: Duration(milliseconds: asInt(json['timeMs']) ?? 0),
       duration: Duration(milliseconds: asInt(json['durationMs']) ?? 0),
-      // KRC 的空格是带时间的独立词，trim 会改掉缓存后的逐字歌词（词间空格
-      // 丢失）。与上游 87c35a1 的修复一致，这里不要走 asString 的 trim。
+
       text: json['text']?.toString() ?? '',
     );
   }
 }
 
-/// 逐字歌词列表的值比较（LyricLine == 的辅助，避免 List == 走同一性）。
 bool _lyricWordsEqual(List<LyricWord> a, List<LyricWord> b) {
   if (identical(a, b)) return true;
   if (a.length != b.length) return false;
@@ -1158,7 +1063,6 @@ bool _lyricWordsEqual(List<LyricWord> a, List<LyricWord> b) {
   return true;
 }
 
-/// 歌曲高潮片段信息（/song/climax）。
 class SongClimax {
   const SongClimax({
     required this.startTime,

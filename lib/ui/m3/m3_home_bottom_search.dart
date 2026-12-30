@@ -8,10 +8,6 @@ import '../theme/coolquack_ui.dart';
 import '../widgets/artwork.dart';
 import '../widgets/now_playing_disc.dart';
 
-/// 首页底部（悬浮底栏之上）的操作区：搜索胶囊。
-///
-/// 设计稿：搜索胶囊 304×48 位于底栏正上方（y=672，底栏 y=734）。
-/// 只在首页出现；「我的」页不显示。
 class M3HomeBottomSearch extends StatelessWidget {
   const M3HomeBottomSearch({
     super.key,
@@ -24,13 +20,11 @@ class M3HomeBottomSearch extends StatelessWidget {
 
   final ValueChanged<String> onSearch;
 
-  /// 听歌识曲：圆形按钮放在「搜索」按钮左侧（设计稿要求）。
   final VoidCallback? onIdentify;
 
   final TextEditingController? controller;
   final FocusNode? focusNode;
 
-  /// 需要额外抬高的距离（例如键盘弹出）。
   final double bottomOffset;
 
   @override
@@ -48,11 +42,6 @@ class M3HomeBottomSearch extends StatelessWidget {
   }
 }
 
-/// 右下角圆形唱片：首页底栏与其他页面的悬浮唱片共用同一实现。
-///
-/// 64px 外圈环形播放进度（主题色加亮）+ 液态玻璃盘 + 旋转封面；
-/// 点击进播放器、长按播放/暂停。视觉与交互统一走 [NowPlayingDisc]，
-/// 其他页面由 `MiniPlayer` 以同样的 64/64/50 参数挂载，两处不再有差异。
 class M3DiscWithProgress extends StatelessWidget {
   const M3DiscWithProgress({
     super.key,
@@ -65,7 +54,6 @@ class M3DiscWithProgress extends StatelessWidget {
   final VoidCallback onTap;
   final double size;
 
-  /// 封面直径 = 外径 - 14（64 → 50），与 MiniPlayer.coverSize 一致。
   static const double coverInset = 14;
 
   @override
@@ -108,13 +96,6 @@ class M3DiscWithProgress extends StatelessWidget {
   }
 }
 
-/// 封面（圆形裁切，按 cover 铺满正方形）；无封面时给默认封面。
-///
-/// 注意必须给 Image 一个正方形紧约束：只写 `fit: BoxFit.cover` 但让 Image
-/// 自己按原始宽高比布局时，B 站 16:9 横图会先变成一条横带，再被外层
-/// ClipOval 裁掉上下，视觉上像被压扁/缺一块。这里固定 `SizedBox.square`
-/// 并同时设置 width/height，`BoxFit.cover` 才会真正执行「等比放大铺满 +
-/// 居中裁掉两侧」。
 class CoverWidget extends StatelessWidget {
   const CoverWidget({super.key, required this.url, required this.size});
 
@@ -131,7 +112,7 @@ class CoverWidget extends StatelessWidget {
       image = RetryableNetworkImage(
         url: url!,
         fit: BoxFit.cover,
-        // 只指定宽度：高度按原图比例解码，横图不会被拉成正方形。
+
         cacheWidth: (size * 3).round(),
         errorBuilder: (_, _, _) => fallback,
       );
@@ -142,5 +123,4 @@ class CoverWidget extends StatelessWidget {
   }
 }
 
-/// 识曲入口可用性（供首页布局判断）。
 bool get identifyEntryAvailable => IdentifyService.isSupported;

@@ -1,13 +1,9 @@
-// issue #18 回归：一个手机号绑定多个酷狗账号时，后端（上游 KA Music API /
-// 本仓库 Rust 引擎）返回账号选择信封，前端必须进入「选择登录账号」流程，
-// 并在用户选定后把 userId 带回 /login/cellphone 完成二次登录。
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/core/api_client.dart' show ApiException, unwrapData;
+import 'package:shiyin_music/core/api_client.dart'
+    show ApiException, unwrapData;
 import 'package:shiyin_music/core/api_client_interface.dart';
 import 'package:shiyin_music/services/music_api.dart';
 
-/// 只服务 /login/cellphone 的假客户端：按调用次数依次返回脚本化响应，
-/// 并记录最后一次请求体，用于断言 userId 透传。
 class _FakeLoginClient implements ApiClientInterface {
   _FakeLoginClient(this.responses);
 
@@ -58,19 +54,14 @@ void main() {
             'appId': 3116,
             'username': 'acc1',
           },
-          {
-            'userId': '1002',
-            'nickname': '乙',
-            'appId': '1001',
-          },
+          {'userId': '1002', 'nickname': '乙', 'appId': '1001'},
         ],
       },
     ]);
 
-    final result = await MusicApi(client).loginWithPhone(
-      mobile: '13800138000',
-      code: '123456',
-    );
+    final result = await MusicApi(
+      client,
+    ).loginWithPhone(mobile: '13800138000', code: '123456');
 
     expect(result.requiresUserSelection, isTrue);
     expect(result.errorCode, 34175);
@@ -80,7 +71,7 @@ void main() {
     expect(result.accounts[0].nickname, '甲');
     expect(result.accounts[0].appId, 3116);
     expect(result.accounts[1].userId, '1002');
-    // 首次请求不应带 userId（由用户在弹层里选）。
+
     expect(client.bodies.single.containsKey('userId'), isFalse);
   });
 
@@ -125,20 +116,19 @@ void main() {
   });
 
   test('clearClientSessionId 只清 session key：token/t1 不动，新会话不继承', () async {
-    // 「添加账号」路径：已登录 A 时再登录 B，客户端上 A 的 session key 不能
-    // 被 loginWithPhone 当成 B 的会话 id 返回（B 的会话/保存条目都会写错）。
-    final client = _FakeLoginClient([
-      {
-        'status': 1,
-        'error_code': 0,
-        'userid': 1002,
-        'token': 'token-1002',
-        't1': 't1-1002',
-      },
-    ])
-      ..token = 'token-1001'
-      ..t1 = 't1-1001'
-      ..sessionId = 'sid-1001';
+    final client =
+        _FakeLoginClient([
+            {
+              'status': 1,
+              'error_code': 0,
+              'userid': 1002,
+              'token': 'token-1002',
+              't1': 't1-1002',
+            },
+          ])
+          ..token = 'token-1001'
+          ..t1 = 't1-1001'
+          ..sessionId = 'sid-1001';
     final api = MusicApi(client);
 
     api.clearClientSessionId();
@@ -191,9 +181,7 @@ void main() {
     ]);
 
     await expectLater(
-      MusicApi(
-        client,
-      ).loginWithPhone(mobile: '13800138000', code: '123456'),
+      MusicApi(client).loginWithPhone(mobile: '13800138000', code: '123456'),
       throwsA(
         isA<ApiException>().having(
           (error) => error.message,
@@ -216,12 +204,8 @@ void main() {
       ],
     };
 
-    // RustApiClient._request 会对引擎 JSON 调 unwrapData；没有 data 字段时
-    // 必须原样返回，否则错误码/候选账号会被吞掉（issue #18 的根因）。
     expect(unwrapData(envelope), same(envelope));
 
-    // 反向确认根因：酷狗原始响应若带 data.info_list，unwrapData 会展开 data
-    // 并丢掉根节点的 error_code——所以引擎侧必须归一且不能保留 data。
     final raw = <String, dynamic>{
       'status': 0,
       'error_code': 34175,

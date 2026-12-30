@@ -15,11 +15,7 @@ import 'background_crop_page.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
 import '../cool/cool_sheet.dart';
-/// 「外观与个性化」二级页：外观模式 + 皮肤配色 + 自定义背景图 +
-/// 字体大小/横屏/车机模式 + 车机显示。
-///
-/// 这些选项原先散落在主设置页的「个性化」分节与「车机显示」分节里，
-/// 主页面只保留一个入口，避免一屏堆 5–9 个同类选项。
+
 class PersonalizationSettingsPage extends StatefulWidget {
   const PersonalizationSettingsPage({
     super.key,
@@ -30,11 +26,8 @@ class PersonalizationSettingsPage extends StatefulWidget {
 
   final ThemeController themeController;
 
-  /// 播放控制器：车机显示分节里的「播放页版式」需要它（issue #42）。
-  /// 允许缺省，老调用点与测试不必补一套 fake。
   final PlayerController? player;
 
-  /// 免登录模式锁定 CQ 壳层，不允许切到 MD3。
   final bool lockUiStyle;
 
   @override
@@ -44,8 +37,6 @@ class PersonalizationSettingsPage extends StatefulWidget {
 
 class _PersonalizationSettingsPageState
     extends State<PersonalizationSettingsPage> {
-  /// 选图/安装进行中：选图是异步的（相册、复制、解码探测），连点会并发装
-  /// 出两张图，每次落盘都是新文件名，先完成的那张就成了文档目录里的孤儿。
   bool _pickingBackgroundImage = false;
 
   Future<void> _applyUiStyle(UiStyle style) async {
@@ -70,14 +61,8 @@ class _PersonalizationSettingsPageState
         builder: (context, _) {
           final tc = widget.themeController;
           return ListView(
-            padding: EdgeInsets.fromLTRB(
-              16,
-              8,
-              16,
-              tc.isCoolQuack ? 140 : 32,
-            ),
+            padding: EdgeInsets.fromLTRB(16, 8, 16, tc.isCoolQuack ? 140 : 32),
             children: [
-              // ===== 外观模式 =====
               SectionHeader(title: '外观模式'),
               const SizedBox(height: 8),
               SettingsCard(
@@ -92,9 +77,8 @@ class _PersonalizationSettingsPageState
                       icon: Icons.dark_mode_rounded,
                       title: '深色界面',
                       value: Theme.of(context).brightness == Brightness.dark,
-                      onChanged: (v) => tc.setThemeMode(
-                        v ? ThemeMode.dark : ThemeMode.light,
-                      ),
+                      onChanged: (v) =>
+                          tc.setThemeMode(v ? ThemeMode.dark : ThemeMode.light),
                     ),
                     const SettingsDivider(),
                     SettingsSwitchTile(
@@ -107,9 +91,8 @@ class _PersonalizationSettingsPageState
                 ],
               ),
               const SizedBox(height: 24),
-              // CoolQuack 主题不允许切换主题色：整段配色方案隐藏。
+
               if (!tc.isCoolQuack) ...[
-                // ===== 配色方案 =====
                 SectionHeader(title: '配色方案'),
                 const SizedBox(height: 8),
                 SettingsCard(
@@ -121,8 +104,7 @@ class _PersonalizationSettingsPageState
                         runSpacing: 14,
                         children: ThemeController.presetColors.map((preset) {
                           final selected = tc.seedColor == preset.color;
-                          // 颜色示例随「谷歌风格」同步：开启时展示该色的
-                          // Material You 派生主色，关闭时展示纯色本身。
+
                           final shown = tc.googlePalette
                               ? ColorScheme.fromSeed(
                                   seedColor: preset.color,
@@ -144,8 +126,7 @@ class _PersonalizationSettingsPageState
                       ),
                     ),
                     const SettingsDivider(),
-                    // Google 风格（Monet 动态取色）开关：关闭时用上面的纯色，
-                    // 打开时按 M3 tonalSpot 算法派生整套角色色。
+
                     SettingsSwitchTile(
                       icon: Icons.palette_outlined,
                       title: '谷歌风格配色',
@@ -166,7 +147,7 @@ class _PersonalizationSettingsPageState
                 ),
               ],
               const SizedBox(height: 24),
-              // ===== 自定义背景图 =====
+
               SectionHeader(title: '全局背景图'),
               const SizedBox(height: 8),
               SettingsCard(
@@ -234,7 +215,6 @@ class _PersonalizationSettingsPageState
               ),
               const SizedBox(height: 24),
               if (!widget.lockUiStyle) ...[
-                // ===== 界面主题 =====
                 SectionHeader(title: '界面主题'),
                 const SizedBox(height: 8),
                 SettingsCard(
@@ -263,7 +243,7 @@ class _PersonalizationSettingsPageState
                       ),
                     ),
                     const SettingsDivider(),
-                    // 启动页面：紧跟在两个主题按钮下方；选项随主题变化。
+
                     SettingsTile(
                       icon: Icons.rocket_launch_rounded,
                       title: '启动页面',
@@ -274,7 +254,7 @@ class _PersonalizationSettingsPageState
                 ),
                 const SizedBox(height: 24),
               ],
-              // ===== 字体与布局 =====
+
               SectionHeader(title: '字体与布局'),
               const SizedBox(height: 8),
               SettingsCard(
@@ -294,10 +274,9 @@ class _PersonalizationSettingsPageState
                         .$2,
                     onTap: () => _selectAppFont(context),
                   ),
-                  // 「首页识曲图标」设置项已移除：识曲入口统一进搜索框。
+
                   const SettingsDivider(),
-                  // 云盘入口位置（issue #45 的布局改动做成可选项）：默认回到
-                  // 改动前的「我的页底部折叠分组」，喜欢的用户可在这里打开。
+
                   SettingsSwitchTile(
                     icon: Icons.cloud_rounded,
                     title: '云盘入口并入快捷区',
@@ -326,16 +305,12 @@ class _PersonalizationSettingsPageState
                       subtitle: '横屏时使用左侧播放面板布局并放大文字',
                       value: tc.carModeEnabled,
                       onChanged: (value) async {
-                        // 返回值 = 是否已成功落盘。写失败时本次会话仍按用户
-                        // 选择生效，但重启会回退，必须明确告诉用户，别再让
-                        // 「车机模式自己又变回关闭」变成一个无解谜案（#24）。
                         final persisted = await tc.setCarModeEnabled(value);
                         if (!persisted) {
                           Toast.error('车机模式设置未能保存，重启后可能恢复原状');
                           return;
                         }
-                        // 通知渠道在启动时按车机模式定向，切换后需完全重启
-                        // 进程才生效；原生车机设备始终走静默渠道，无需提示。
+
                         if (!tc.isAutomotiveDevice) {
                           Toast.show(
                             '车机模式已切换，建议重启应用以同步通知栏显示方式',
@@ -347,12 +322,12 @@ class _PersonalizationSettingsPageState
                   ],
                 ],
               ),
-              // 车机显示分节：仅车机模式开启（移动形态）时有意义。
+
               if (!isDesktopFormFactor && tc.carModeEnabled) ...[
                 const SizedBox(height: 24),
                 CarDisplaySettingsSection(theme: tc, player: widget.player),
               ],
-              // ===== 背景预览区域 =====
+
               if (tc.backgroundImagePath != null) ...[
                 const SizedBox(height: 24),
                 SectionHeader(title: '当前背景预览'),
@@ -370,7 +345,6 @@ class _PersonalizationSettingsPageState
     );
   }
 
-
   Future<void> _selectStartupPage(BuildContext context) async {
     final tc = widget.themeController;
     final selected = await showCoolChoiceSheet<StartupPage>(
@@ -378,7 +352,8 @@ class _PersonalizationSettingsPageState
       title: '启动页面',
       selectedOf: () => tc.startupPage,
       options: [
-        for (final page in (tc.isCoolQuack
+        for (final page
+            in (tc.isCoolQuack
                 ? StartupPage.coolOptions
                 : StartupPage.md3Options))
           CoolChoiceOption(value: page, label: page.label),
@@ -389,7 +364,6 @@ class _PersonalizationSettingsPageState
     }
   }
 
-  /// 选择字体大小：统一底部弹层（桌面/移动一致）。
   Future<void> _selectAppFont(BuildContext context) async {
     final tc = widget.themeController;
     await showCoolBottomSheet<void>(
@@ -406,9 +380,9 @@ class _PersonalizationSettingsPageState
               children: [
                 Text(
                   '应用字体',
-                  style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w900,
-                  ),
+                  style: Theme.of(
+                    sheetContext,
+                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
                 ),
                 const SizedBox(height: 8),
                 for (final option in ThemeController.appFontOptions)
@@ -544,8 +518,9 @@ class _PersonalizationSettingsPageState
               children: [
                 Text(
                   '字体大小',
-                  style: Theme.of(sheetContext).textTheme.titleLarge
-                      ?.copyWith(fontWeight: FontWeight.w900),
+                  style: Theme.of(
+                    sheetContext,
+                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
                 ),
                 const SizedBox(height: 12),
                 buildOptions(sheetContext),
@@ -563,24 +538,14 @@ class _PersonalizationSettingsPageState
 
   Future<void> _pickImage() async {
     if (_pickingBackgroundImage) return;
-    // 用 setState 进入/退出「处理中」：选图→裁剪→安装这段时间里要禁用
-    // 开关/移除/调整等入口，避免 install 在写盘期间被反向操作插队（安装
-    // 会同时写路径与构图，竞态下会出现两个相反的提示与半状态）。
+
     setState(() => _pickingBackgroundImage = true);
     try {
-      // 选图与安装拆成两步：中间插一页裁剪，用户确认构图后才复制落盘；
-      // 取消裁剪就什么都不写，旧背景完全不受影响。
       final source = await widget.themeController.pickBackgroundSourceFile();
       if (source == null || !mounted) return;
       final sourceProvider = buildBackgroundImageProvider(source.path);
-      // 必须推到根 Navigator：桌面端设置页在内层内容导航里，内层导航在
-      // AppShortcutScope / DesktopShell.Shortcuts 子树内，会把空格（播放）、
-      // ←/→（seek）、↑/↓（音量）、Enter（整屏播放页）带进裁剪页；点侧栏
-      // 或 Ctrl+4/5/6 还会 _popToContentRoot 把正在编辑的页面一起弹掉。
-      final crop = await Navigator.of(
-        context,
-        rootNavigator: true,
-      )
+
+      final crop = await Navigator.of(context, rootNavigator: true)
           .push<BackgroundCrop>(
             MaterialPageRoute(
               fullscreenDialog: true,
@@ -590,8 +555,7 @@ class _PersonalizationSettingsPageState
               ),
             ),
           );
-      // 裁剪页已退出：临时文件的解码结果不会再被用到，主动逐出，避免它
-      // 按 LRU 一直占着全尺寸解码位（安装后主层用的是新路径的键）。
+
       await sourceProvider.evict();
       if (crop == null || !mounted) return;
       await widget.themeController.installBackgroundImage(source, crop: crop);
@@ -609,17 +573,12 @@ class _PersonalizationSettingsPageState
     }
   }
 
-  /// 对已选中的背景图重新调整构图（不重新选图、不复制文件，只更新裁剪参数）。
   Future<void> _adjustBackgroundCrop(BuildContext context) async {
     final tc = widget.themeController;
     final path = tc.backgroundImagePath;
     if (path == null) return;
-    // 同「选新图」：推到根 Navigator，避免桌面内层导航的全局快捷键与
-    // 侧栏切换把正在编辑的裁剪页一起弹掉。
-    final crop = await Navigator.of(
-      context,
-      rootNavigator: true,
-    )
+
+    final crop = await Navigator.of(context, rootNavigator: true)
         .push<BackgroundCrop>(
           MaterialPageRoute(
             fullscreenDialog: true,
@@ -673,7 +632,7 @@ class _PersonalizationSettingsPageState
     if (confirmed == true) {
       final cleared = await widget.themeController.clearBackgroundImage();
       if (!mounted) return;
-      // 持久化失败时什么都不该改：提示失败让用户重试，而不是假装移除成功。
+
       if (cleared) {
         Toast.success('已移除背景图');
       } else {
@@ -682,8 +641,6 @@ class _PersonalizationSettingsPageState
     }
   }
 }
-
-// ===== 颜色选择圆点 =====
 
 class _ColorDot extends StatelessWidget {
   const _ColorDot({
@@ -750,8 +707,6 @@ class _ColorDot extends StatelessWidget {
     );
   }
 }
-
-// ===== 背景透明度滑块 =====
 
 class _BackgroundOpacitySlider extends StatefulWidget {
   const _BackgroundOpacitySlider({
@@ -841,8 +796,6 @@ class _BackgroundOpacitySliderState extends State<_BackgroundOpacitySlider> {
   }
 }
 
-// ===== 背景预览卡片 =====
-
 class _BackgroundPreviewCard extends StatelessWidget {
   const _BackgroundPreviewCard({
     required this.imagePath,
@@ -852,11 +805,8 @@ class _BackgroundPreviewCard extends StatelessWidget {
 
   final String imagePath;
 
-  /// 当前背景透明度（0.0 ~ 0.8），预览必须与全局背景层一致，
-  /// 不能固定成某一个值，否则用户调完滑杆看到的还是旧效果。
   final double opacity;
 
-  /// 与全局背景层同一套裁剪参数，预览即所见。
   final BackgroundCrop crop;
 
   @override
@@ -871,7 +821,6 @@ class _BackgroundPreviewCard extends StatelessWidget {
         child: Stack(
           children: [
             Positioned.fill(
-              // 缩略图按小上限解码，避免为一个 160 高的小卡片解一张整屏大图。
               child: BackgroundCropView(
                 image: buildBackgroundImageProvider(
                   imagePath,
@@ -920,8 +869,6 @@ class _BackgroundPreviewCard extends StatelessWidget {
   }
 }
 
-// ===== 全屏背景预览 =====
-
 class _FullBackgroundPreview extends StatelessWidget {
   const _FullBackgroundPreview({
     required this.imagePath,
@@ -943,7 +890,6 @@ class _FullBackgroundPreview extends StatelessWidget {
       body: Stack(
         children: [
           Positioned.fill(
-            // 与全局背景层同一 provider + 同一裁剪参数，预览即所见。
             child: BackgroundCropView(
               image: buildBackgroundImageProvider(imagePath),
               crop: crop,
@@ -996,11 +942,6 @@ class _FullBackgroundPreview extends StatelessWidget {
   }
 }
 
-
-
-
-
-/// 界面主题单选卡：默认 / CoolQuack（鸭子素材）。
 class _UiStyleChoice extends StatelessWidget {
   const _UiStyleChoice({
     required this.label,
@@ -1058,11 +999,7 @@ class _UiStyleChoice extends StatelessWidget {
                     ),
                   )
                 else
-                  Icon(
-                    Icons.palette_outlined,
-                    size: 30,
-                    color: scheme.primary,
-                  ),
+                  Icon(Icons.palette_outlined, size: 30, color: scheme.primary),
                 const SizedBox(height: 5),
                 Text(
                   label,

@@ -7,8 +7,6 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() {
-    // 本机跑的是 Windows 宿主，默认 isDesktopFormFactor=true 会让车机
-    // 显示 getter 恒返回中性值；这里按移动形态验证真实读写。
     debugDesktopFormFactorOverride = false;
   });
 
@@ -35,7 +33,7 @@ void main() {
     await theme.setCarDisplayScale(1.15);
     expect(theme.carDisplayScale, 1.15);
 
-    await theme.setCarDisplayScale(1.23); // 非白名单档位
+    await theme.setCarDisplayScale(1.23);
     expect(theme.carDisplayScale, 1.0);
 
     await theme.setCarMarginTop(150);

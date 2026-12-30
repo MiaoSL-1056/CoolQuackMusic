@@ -18,7 +18,9 @@ void main() {
         ),
       );
 
-      final badge = tester.widget<NowPlayingBadge>(find.byType(NowPlayingBadge));
+      final badge = tester.widget<NowPlayingBadge>(
+        find.byType(NowPlayingBadge),
+      );
       expect(badge.barCount, 3);
       final customPaintFinder = find.descendant(
         of: find.byType(NowPlayingBadge),
@@ -26,7 +28,8 @@ void main() {
       );
       expect(customPaintFinder, findsOneWidget);
       final painter =
-          tester.widget<CustomPaint>(customPaintFinder).painter as NowPlayingPainter;
+          tester.widget<CustomPaint>(customPaintFinder).painter
+              as NowPlayingPainter;
       expect(painter.barCount, 3);
     });
 
@@ -44,7 +47,9 @@ void main() {
         ),
       );
 
-      final badge = tester.widget<NowPlayingBadge>(find.byType(NowPlayingBadge));
+      final badge = tester.widget<NowPlayingBadge>(
+        find.byType(NowPlayingBadge),
+      );
       expect(badge.barCount, 4);
       final customPaintFinder = find.descendant(
         of: find.byType(NowPlayingBadge),
@@ -52,7 +57,8 @@ void main() {
       );
       expect(customPaintFinder, findsOneWidget);
       final painter =
-          tester.widget<CustomPaint>(customPaintFinder).painter as NowPlayingPainter;
+          tester.widget<CustomPaint>(customPaintFinder).painter
+              as NowPlayingPainter;
       expect(painter.barCount, 4);
     });
 
@@ -81,60 +87,62 @@ void main() {
       expect(box, const Size(24, 24));
     });
 
-    testWidgets('animation starts when playing=true and pauses when playing=false', (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: NowPlayingBadge(
-              active: true,
-              playing: true,
-              color: Colors.white,
-              barCount: 4,
+    testWidgets(
+      'animation starts when playing=true and pauses when playing=false',
+      (tester) async {
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: NowPlayingBadge(
+                active: true,
+                playing: true,
+                color: Colors.white,
+                barCount: 4,
+              ),
             ),
           ),
-        ),
-      );
+        );
 
-      await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump(const Duration(milliseconds: 100));
 
-      // Switch to playing: false
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: NowPlayingBadge(
-              active: true,
-              playing: false,
-              color: Colors.white,
-              barCount: 4,
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: NowPlayingBadge(
+                active: true,
+                playing: false,
+                color: Colors.white,
+                barCount: 4,
+              ),
             ),
           ),
-        ),
-      );
-      await tester.pump();
-      final customPaintFinder = find.descendant(
-        of: find.byType(NowPlayingBadge),
-        matching: find.byType(CustomPaint),
-      );
-      final painter =
-          tester.widget<CustomPaint>(customPaintFinder).painter as NowPlayingPainter;
-      expect(painter.progress, 0.42);
+        );
+        await tester.pump();
+        final customPaintFinder = find.descendant(
+          of: find.byType(NowPlayingBadge),
+          matching: find.byType(CustomPaint),
+        );
+        final painter =
+            tester.widget<CustomPaint>(customPaintFinder).painter
+                as NowPlayingPainter;
+        expect(painter.progress, 0.42);
 
-      // Switch back to playing: true
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: NowPlayingBadge(
-              active: true,
-              playing: true,
-              color: Colors.white,
-              barCount: 4,
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: NowPlayingBadge(
+                active: true,
+                playing: true,
+                color: Colors.white,
+                barCount: 4,
+              ),
             ),
           ),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(find.byType(NowPlayingBadge), findsOneWidget);
-    });
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(find.byType(NowPlayingBadge), findsOneWidget);
+      },
+    );
 
     testWidgets('paints 4 bars correctly on canvas', (tester) async {
       await tester.pumpWidget(
@@ -162,7 +170,6 @@ void main() {
       final customPaint = tester.widget<CustomPaint>(customPaintFinder);
       expect(customPaint.painter, isNotNull);
 
-      // Verify painting executes without error on a recording canvas
       final recorder = PictureRecorder();
       final canvas = Canvas(recorder);
       customPaint.painter!.paint(canvas, const Size(20, 20));
@@ -172,41 +179,60 @@ void main() {
   });
 
   group('NowPlayingPainter Unit Tests', () {
-    test('shouldRepaint returns true when properties change and false when identical', () {
-      const painter = NowPlayingPainter(
-        progress: 0.5,
-        color: Colors.white,
-        barCount: 3,
-      );
+    test(
+      'shouldRepaint returns true when properties change and false when identical',
+      () {
+        const painter = NowPlayingPainter(
+          progress: 0.5,
+          color: Colors.white,
+          barCount: 3,
+        );
 
-      expect(
-        painter.shouldRepaint(
-          const NowPlayingPainter(progress: 0.5, color: Colors.white, barCount: 3),
-        ),
-        isFalse,
-      );
+        expect(
+          painter.shouldRepaint(
+            const NowPlayingPainter(
+              progress: 0.5,
+              color: Colors.white,
+              barCount: 3,
+            ),
+          ),
+          isFalse,
+        );
 
-      expect(
-        painter.shouldRepaint(
-          const NowPlayingPainter(progress: 0.6, color: Colors.white, barCount: 3),
-        ),
-        isTrue,
-      );
+        expect(
+          painter.shouldRepaint(
+            const NowPlayingPainter(
+              progress: 0.6,
+              color: Colors.white,
+              barCount: 3,
+            ),
+          ),
+          isTrue,
+        );
 
-      expect(
-        painter.shouldRepaint(
-          const NowPlayingPainter(progress: 0.5, color: Colors.red, barCount: 3),
-        ),
-        isTrue,
-      );
+        expect(
+          painter.shouldRepaint(
+            const NowPlayingPainter(
+              progress: 0.5,
+              color: Colors.red,
+              barCount: 3,
+            ),
+          ),
+          isTrue,
+        );
 
-      expect(
-        painter.shouldRepaint(
-          const NowPlayingPainter(progress: 0.5, color: Colors.white, barCount: 4),
-        ),
-        isTrue,
-      );
-    });
+        expect(
+          painter.shouldRepaint(
+            const NowPlayingPainter(
+              progress: 0.5,
+              color: Colors.white,
+              barCount: 4,
+            ),
+          ),
+          isTrue,
+        );
+      },
+    );
 
     test('paints both 3-bar and 4-bar configurations cleanly', () {
       for (final count in [3, 4]) {

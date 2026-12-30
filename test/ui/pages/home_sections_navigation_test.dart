@@ -26,8 +26,7 @@ class _FakeMusicApi implements MusicApi {
   Future<List<PlaylistSummary>> recommendedPlaylists({
     int categoryId = 0,
     int page = 1,
-  }) async =>
-      playlists;
+  }) async => playlists;
 
   @override
   Future<List<Song>> topSongs({int type = 21608, int page = 1}) async =>
@@ -55,8 +54,7 @@ class _FakeMusicApi implements MusicApi {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _FakePlayerController extends ChangeNotifier
-    implements PlayerController {
+class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
   bool isPersonalFmActive = false;
 
@@ -75,8 +73,9 @@ class _FakePlayerController extends ChangeNotifier
   Song? playedSong;
 
   @override
-  final ValueNotifier<Duration> positionListenable =
-      ValueNotifier(Duration.zero);
+  final ValueNotifier<Duration> positionListenable = ValueNotifier(
+    Duration.zero,
+  );
   @override
   Duration get duration => Duration.zero;
   @override
@@ -149,8 +148,7 @@ class _FakeCache implements CacheService {
     String key, {
     required T Function(Map<String, dynamic> json) decode,
     Duration ttl = const Duration(hours: 24),
-  }) async =>
-      null;
+  }) async => null;
 
   @override
   Future<void> write(String key, Map<String, dynamic> payload) async {}
@@ -177,18 +175,15 @@ class _FakeLocalMusicController extends ChangeNotifier
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-Song _song(int i) => Song(
-      id: 'id_$i',
-      title: '歌曲_$i',
-      artist: '歌手_$i',
-      hash: 'hash_$i',
-    );
+Song _song(int i) =>
+    Song(id: 'id_$i', title: '歌曲_$i', artist: '歌手_$i', hash: 'hash_$i');
 
 void main() {
   ThemeController();
 
-  testWidgets('点击首页「推荐歌单」标题可以跳转到 RecommendedPlaylistsPage 且不包含播放全部按钮',
-      (tester) async {
+  testWidgets('点击首页「推荐歌单」标题可以跳转到 RecommendedPlaylistsPage 且不包含播放全部按钮', (
+    tester,
+  ) async {
     debugDesktopFormFactorOverride = false;
     addTearDown(() => debugDesktopFormFactorOverride = null);
 
@@ -236,7 +231,6 @@ void main() {
     expect(find.text('播放全部'), findsNothing);
     expect(find.text('歌单0'), findsOneWidget);
 
-    // 验证固定置顶返回按钮可点击返回
     final backBtn = find.byIcon(Icons.arrow_back_rounded);
     expect(backBtn, findsOneWidget);
     await tester.tap(backBtn);
@@ -246,9 +240,9 @@ void main() {
     expect(find.byType(HomePage), findsOneWidget);
   });
 
-  testWidgets(
-      '点击首页「新歌速递」标题可以跳转到 TopSongsPage，不含播放全部按钮且支持点歌播放与返回',
-      (tester) async {
+  testWidgets('点击首页「新歌速递」标题可以跳转到 TopSongsPage，不含播放全部按钮且支持点歌播放与返回', (
+    tester,
+  ) async {
     debugDesktopFormFactorOverride = false;
     addTearDown(() => debugDesktopFormFactorOverride = null);
 
@@ -286,10 +280,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(TopSongsPage), findsOneWidget);
-    // 验证新歌速递二级页已去除「播放全部」按钮
+
     expect(find.text('播放全部'), findsNothing);
 
-    // 点击歌曲进行播放
     final songItem = find.text('歌曲_100');
     expect(songItem, findsOneWidget);
     await tester.tap(songItem);
@@ -299,7 +292,6 @@ void main() {
     expect(fakePlayer.playedSong?.title, '歌曲_100');
     expect(fakePlayer.queue.length, 8);
 
-    // 验证固定置顶返回按钮可点击返回
     final backBtn = find.byIcon(Icons.arrow_back_rounded);
     expect(backBtn, findsOneWidget);
     await tester.tap(backBtn);

@@ -1,21 +1,3 @@
-// 「听歌时长跨会话累计」回归（上游 3.3.0 e9dde17 #151 的回移实现）。
-//
-// 背景：fork 此前与上游 3.2.0 逐字相同——30min 上报 / 1min 检查，且
-// `_pendingListenTime` 只在内存里；进程被杀（尤其移动端后台）时，未满
-// 一个上报周期的听歌时长直接丢失。本实现改为 5min/15s，并把余量持久化到
-// `settings.pending_listen_time_ms`，重启后接着累计。
-//
-// 覆盖点：
-//   1) 启动时读回未上报余量；
-//   2) 播放中暂停（与切歌/dispose 同路径）→ 本段时长并入余量并落盘；
-//   3) 上报成功 → 同步一次、本地统计 +5min、剩余余量落盘；
-//   4) 关闭开关（重置）→ 清零并落盘（否则下次启动读回旧值继续上报）；
-//   5) 上报失败（网络异常）→ 余量不丢、不写脏数据、不崩溃；
-//   6) 余量不足一个上报周期 → 不发起上报。
-//
-// 说明：听歌时长由 Timer(15s) + DateTime 驱动，单测无法真实等待 5min；
-// 这里通过预置持久化余量把 `_trackedListeningTime()` 推过阈值，再用
-// `@visibleForTesting` 的单次上报触发点确定性验证上报/失败路径。
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -32,8 +14,7 @@ const _pendingKey = 'settings.pending_listen_time_ms';
 class _Engine {
   bool playing = false;
   ProcessingState state = ProcessingState.idle;
-  /// 当前播放位置：休眠/冻结场景下由用例手动推进，用来给"空档是否真实
-  /// 播放"提供位置证据。
+
   Duration position = Duration.zero;
   final stateCtrl = StreamController<PlayerState>.broadcast();
   final processingCtrl = StreamController<ProcessingState>.broadcast();
@@ -149,7 +130,6 @@ class _EngineAudioHandler extends Fake implements MusicAudioHandler {
 class _MockMusicApi extends Fake implements MusicApi {
   int addListeningTimeCalls = 0;
 
-  /// 非 null 时 `addListeningTime` 抛该异常（模拟断网/服务端失败）。
   Object? addListeningTimeError;
 
   @override
@@ -171,7 +151,6 @@ Song _song(int index) => Song(
   duration: const Duration(seconds: 300),
 );
 
-/// 让控制器内部异步链（_restoreSettings/unawaited 落盘）跑完。
 Future<void> settle([int rounds = 40]) async {
   for (var i = 0; i < rounds; i++) {
     await Future<void>.delayed(Duration.zero);
@@ -230,7 +209,6 @@ void main() {
     final c = create();
     await settle();
 
-    // 模拟引擎进入播放态（真实链路里由 playerStateStream 驱动）。
     c.currentSong = _song(1);
     engine!.playing = true;
     engine!.emit();
@@ -336,11 +314,7 @@ void main() {
       reason: '上报失败不得扣减/清零余量，等下次检查再重试',
     );
     final prefs = await SharedPreferences.getInstance();
-    expect(
-      prefs.getInt(_pendingKey),
-      10 * 60 * 1000,
-      reason: '失败路径不应改写已落盘的余量',
-    );
+    expect(prefs.getInt(_pendingKey), 10 * 60 * 1000, reason: '失败路径不应改写已落盘的余量');
   });
 
   test('余量不足一个上报周期：不发上报', () async {
@@ -407,22 +381,13 @@ void main() {
 
     await playFor80ms();
     final second = (await PlaybackStatsService().getStats()).totalListenTime;
-    expect(
-      second,
-      greaterThan(first),
-      reason: '第二段播放应继续累加，而不是因锚点重置而停止',
-    );
+    expect(second, greaterThan(first), reason: '第二段播放应继续累加，而不是因锚点重置而停止');
     expect(
       second - first,
       lessThan(const Duration(minutes: 1)),
       reason: '每段只累计真实时长，不能把上一段重复计入',
     );
   });
-
-  // ── 休眠 / 时钟跳变（墙钟差 ≠ 听歌时长）────────────────────────────────
-  // 听歌时长只能靠 15s 心跳采样墙钟差。合盖休眠期间定时器不跑、恢复后墙钟
-  // 却前进了数十分钟，若直接结算就会把整段休眠记成听歌时长。真实等待不可能，
-  // 这里注入假时钟 + 手动心跳来复现。
 
   test('休眠 30 分钟：未观测空档不计入本地统计', () async {
     var now = DateTime(2026, 1, 1, 9);
@@ -436,14 +401,12 @@ void main() {
     await settle();
     expect(c.isPlaying, isTrue);
 
-    // 正常播放两次心跳（各 15s）。
     for (var i = 0; i < 2; i++) {
       now = now.add(const Duration(seconds: 15));
       c.tickListeningTimeForTest();
       await settle();
     }
 
-    // 合盖休眠 30 分钟：定时器一次没跑，墙钟直接前进。
     now = now.add(const Duration(minutes: 30));
     c.tickListeningTimeForTest();
     await settle();
@@ -476,7 +439,6 @@ void main() {
     c.tickListeningTimeForTest();
     await settle();
 
-    // 休眠 20 分钟后引擎报暂停：暂停路径的 force 结清最容易把整段算进去。
     now = now.add(const Duration(minutes: 20));
     engine!.playing = false;
     engine!.emit();
@@ -505,7 +467,6 @@ void main() {
     c.tickListeningTimeForTest();
     await settle();
 
-    // 休眠 30 分钟后用户在设置里关掉开关：这里同样走 force 结清。
     now = now.add(const Duration(minutes: 30));
     await c.setAddListeningTimeEnabled(false);
     await settle();
@@ -536,12 +497,10 @@ void main() {
     c.tickListeningTimeForTest();
     await settle();
 
-    // 墙钟回拨 10 分钟：旧锚点落在"未来"，delta 恒为负。
     now = now.subtract(const Duration(minutes: 10));
     c.tickListeningTimeForTest();
     await settle();
 
-    // 回拨后继续播 15s 再暂停（force 结清）。
     now = now.add(const Duration(seconds: 15));
     engine!.playing = false;
     engine!.emit();
@@ -560,11 +519,6 @@ void main() {
     );
   });
 
-  // ── 位置证据：空档到底是不是"真的在放" ──────────────────────────────────
-  // 2 分钟阈值本身分不清两种情况：进程被冻住但音频一直在放（移动端后台长播、
-  // 断点卡住 UI 线程）vs 系统休眠把音频一起停了。前者丢掉会让统计少算整夜，
-  // 后者照单全收会多算整夜——用播放位置是否同步前进区分。
-
   test('冻结期间音频继续播放（位置同步前进）：整段照常计入，不丢数', () async {
     var now = DateTime(2026, 1, 1, 9);
     final c = create();
@@ -576,19 +530,16 @@ void main() {
     engine!.emit();
     await settle();
 
-    // 正常一跳。
     now = now.add(const Duration(seconds: 15));
     engine!.position = const Duration(seconds: 15);
     c.tickListeningTimeForTest();
     await settle();
 
-    // 后台被冻结 10 分钟，但音频在放：墙钟与播放位置同步前进。
     now = now.add(const Duration(minutes: 10));
     engine!.position += const Duration(minutes: 10);
     c.tickListeningTimeForTest();
     await settle();
 
-    // 暂停结清（force flush）。
     engine!.playing = false;
     engine!.emit();
     await settle();
@@ -617,7 +568,6 @@ void main() {
     c.tickListeningTimeForTest();
     await settle();
 
-    // 合盖休眠 30 分钟：墙钟前进，位置只多走了休眠前那几十毫秒。
     now = now.add(const Duration(minutes: 30));
     engine!.position += const Duration(milliseconds: 80);
     c.tickListeningTimeForTest();

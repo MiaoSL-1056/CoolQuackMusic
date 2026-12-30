@@ -1,14 +1,3 @@
-// 系统媒体会话歌词（LyricInfo）与手环/AVRCP 标题同步的控制器接线：
-//   1. 位置流推进时按「行变化 / 歌词换新 / 恢复播放 / 切歌」推送当前行、
-//      翻译、音译与整首 LRC；同一行重复 tick 不得重复重建 MediaItem；
-//   2. 暂停 / 切歌 / 播放中无歌词时清空（幂等，不每 tick 重复 add）；
-//   3. 系统歌词推送**不依赖**车载蓝牙歌词开关（通用系统能力）；
-//   4. 手环标题同步 = 「车载蓝牙歌词 && 标题同步」的合成开关，切换后立即
-//      补推当前行；关闭车载蓝牙歌词立即撤销标题覆盖；
-//   5. 非 Android 平台短路（桌面 SMTC/MPRIS 无歌词消费方）。
-//
-// 测试用 Fake AudioPlayer + Fake MusicAudioHandler，禁止创建真实 AudioPlayer
-// （参照 test/controllers/player_lyric_offset_test.dart 的模式）。
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -100,10 +89,8 @@ class _RecordingAudioHandler extends Fake implements MusicAudioHandler {
 
   final AudioPlayer _audioPlayer;
 
-  /// updateLyricMetadata 的调用记录（null 字段 = 清空）。
   final List<_LyricMetadataCall> lyricCalls = <_LyricMetadataCall>[];
 
-  /// setBluetoothLyricsTitleSync 的历史值（合成开关下发记录）。
   final List<bool> titleSyncStates = <bool>[];
 
   @override
@@ -159,8 +146,8 @@ class _RecordingAudioHandler extends Fake implements MusicAudioHandler {
     required Song song,
     required String url,
     required List<Song> queueSongs,
-    required int queueIndex,    Map<String, String>? headers,
-
+    required int queueIndex,
+    Map<String, String>? headers,
   }) async {}
 
   @override
@@ -227,13 +214,11 @@ void main() {
       }
     }
 
-    /// 推进播放进度：位置流回调 → 平滑位置/歌词行落定 → 各歌词通道同步。
     Future<void> emitPosition(Duration value) async {
       fakeAudioPlayer.emitPosition(value);
       await settle();
     }
 
-    /// 让当前歌进入「播放中 + 有歌词」的常规状态。
     void preparePlayingSong({Song? song, List<LyricLine> lyrics = _lyrics}) {
       controller.currentSong = song ?? _song(1);
       controller.lyrics = lyrics;
@@ -243,13 +228,13 @@ void main() {
 
     setUp(() {
       SharedPreferences.setMockInitialValues(<String, Object>{});
-      // 移动端 + Android：系统歌词同步的平台门控生效。
+
       debugDesktopFormFactorOverride = false;
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       fakeAudioPlayer = _FakeAudioPlayer();
       handler = _RecordingAudioHandler(fakeAudioPlayer);
       controller = PlayerController(_MockMusicApi(), handler);
-      // 状态栏悬浮歌词通道：记录调用，模拟已授权悬浮窗。
+
       statusCalls = <MethodCall>[];
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(statusChannel, (call) async {
@@ -371,7 +356,6 @@ void main() {
       await emitPosition(Duration.zero);
       expect(handler.lyricCalls, hasLength(1));
 
-      // 模拟缓存歌词先到、带翻译/音译的在线歌词后到：行号假设不变。
       controller.lyrics = const [
         LyricLine(
           time: Duration.zero,
@@ -497,17 +481,14 @@ void main() {
       expect(updates, hasLength(1));
       expect(updates.single.arguments['text'], '第二句');
 
-      // 同一行内 tick 不重复下发（每次都是一次平台通道调用）。
       statusCalls.clear();
       await emitPosition(const Duration(seconds: 6));
       expect(statusCalls, isEmpty);
 
-      // 暂停（默认「暂停时显示」关闭）：收起。
       controller.isPlaying = false;
       await emitPosition(const Duration(seconds: 7));
       expect(statusCalls.map((c) => c.method), contains('hide'));
 
-      // 继续播放：恢复当前行。
       statusCalls.clear();
       controller.isPlaying = true;
       await emitPosition(const Duration(seconds: 7));

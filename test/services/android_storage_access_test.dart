@@ -2,12 +2,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/services/android_storage_access.dart';
 
-/// Android 自定义下载目录的权限桥：通道结果解析、平台兜底与路径归属判定。
-///
-/// 真实权限弹窗（系统设置页）无法在单测环境复现，这里覆盖 Dart 侧决策：
-/// - 原生返回的状态如何映射为「可用 / 可申请 / 不可申请」；
-/// - 通道未注册或非 Android 宿主时不得抛错，按保守值回退；
-/// - 应用专属目录前缀判断（免「所有文件访问」）的边界。
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -74,7 +68,6 @@ void main() {
     });
 
     test('原生通道未注册时不抛错，按不可用处理', () async {
-      // 不设置 mock handler：调用方拿不到原生实现，应降级而不是崩溃。
       final status = await AndroidStorageAccess.status();
       expect(status.granted, isFalse);
       expect(status.canRequest, isFalse);
@@ -159,10 +152,9 @@ void main() {
         isTrue,
       );
       expect(
-        isPathWithinDirectories(
-          '$androidFiles/shiyin_downloads',
-          const [androidFiles],
-        ),
+        isPathWithinDirectories('$androidFiles/shiyin_downloads', const [
+          androidFiles,
+        ]),
         isTrue,
       );
     });
@@ -185,17 +177,11 @@ void main() {
 
     test('忽略末尾分隔符与反斜杠（Windows 风格路径）', () {
       expect(
-        isPathWithinDirectories(
-          r'D:\Music',
-          const [r'D:\Music\'],
-        ),
+        isPathWithinDirectories(r'D:\Music', const [r'D:\Music\']),
         isTrue,
       );
       expect(
-        isPathWithinDirectories(
-          r'D:\Music2',
-          const [r'D:\Music'],
-        ),
+        isPathWithinDirectories(r'D:\Music2', const [r'D:\Music']),
         isFalse,
       );
     });

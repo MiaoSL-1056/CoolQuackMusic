@@ -8,18 +8,20 @@ import 'desktop_anchored_menu.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
 import '../cool/cool_sheet.dart';
+
 Future<void> showSleepTimerSheet({
   required BuildContext context,
   required PlayerController player,
 }) {
   if (isDesktopFormFactor) {
-    // 桌面形态用居中小窗，替代全宽底部弹层（与倍速面板同一形态）。
     return showDialog<void>(
       context: context,
       builder: (dialogContext) {
         return Dialog(
           backgroundColor: Theme.of(dialogContext).colorScheme.surface,
-          shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(24)),
+          shape: RoundedSuperellipseBorder(
+            borderRadius: BorderRadius.circular(24),
+          ),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 400),
             child: _SleepTimerSheet(player: player),
@@ -36,10 +38,6 @@ Future<void> showSleepTimerSheet({
   );
 }
 
-/// PC 二级菜单：定时选项（播放栏「更多」菜单二级进入，不弹窗）。
-///
-/// 时长点击即设并关闭；「播完当前歌曲再停止」为开关项；
-/// 已激活时提供「关闭定时」。
 Future<void> showDesktopSleepTimerMenu({
   required BuildContext context,
   required Offset anchor,
@@ -90,7 +88,8 @@ class _DesktopSleepTimerMenuState extends State<_DesktopSleepTimerMenu> {
   @override
   Widget build(BuildContext context) {
     final player = widget.player;
-    final isActive = player.isSleepTimerActive || player.isSleepFinishCurrentSong;
+    final isActive =
+        player.isSleepTimerActive || player.isSleepFinishCurrentSong;
     final remaining = formatSleepRemaining(player.sleepTimerRemaining);
 
     return DesktopPopupMenuPanel(
@@ -156,7 +155,9 @@ class _SleepTimerSheetState extends State<_SleepTimerSheet> {
   void initState() {
     super.initState();
     widget.player.addListener(_onPlayerUpdate);
-    _finishSong = widget.player.isSleepFinishCurrentSong || widget.player.sleepFinishCurrentSongOption;
+    _finishSong =
+        widget.player.isSleepFinishCurrentSong ||
+        widget.player.sleepFinishCurrentSongOption;
   }
 
   @override
@@ -168,7 +169,9 @@ class _SleepTimerSheetState extends State<_SleepTimerSheet> {
   void _onPlayerUpdate() {
     if (mounted) {
       setState(() {
-        _finishSong = widget.player.isSleepFinishCurrentSong || widget.player.sleepFinishCurrentSongOption;
+        _finishSong =
+            widget.player.isSleepFinishCurrentSong ||
+            widget.player.sleepFinishCurrentSongOption;
       });
     }
   }
@@ -186,7 +189,8 @@ class _SleepTimerSheetState extends State<_SleepTimerSheet> {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final player = widget.player;
-    final isActive = player.isSleepTimerActive || player.isSleepFinishCurrentSong;
+    final isActive =
+        player.isSleepTimerActive || player.isSleepFinishCurrentSong;
 
     return SafeArea(
       child: Padding(
@@ -221,7 +225,7 @@ class _SleepTimerSheetState extends State<_SleepTimerSheet> {
               _ActiveTimerDisplay(player: player),
             ],
             const SizedBox(height: 16),
-            // Finish song toggle
+
             Material(
               color: colorScheme.surfaceContainer,
               borderRadius: BorderRadius.circular(12),
@@ -244,7 +248,7 @@ class _SleepTimerSheetState extends State<_SleepTimerSheet> {
               ),
             ),
             const SizedBox(height: 16),
-            // Time presets
+
             Wrap(
               spacing: 10,
               runSpacing: 10,
@@ -293,7 +297,8 @@ class _ActiveTimerDisplay extends StatelessWidget {
       if (remaining != null && remaining > Duration.zero) {
         final m = remaining.inMinutes;
         final s = remaining.inSeconds.remainder(60);
-        text = '播完歌曲再停止  ${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
+        text =
+            '播完歌曲再停止  ${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
       } else {
         text = '播完当前歌曲后停止';
       }
@@ -315,7 +320,11 @@ class _ActiveTimerDisplay extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.timer_outlined, size: 18, color: colorScheme.onPrimaryContainer),
+          Icon(
+            Icons.timer_outlined,
+            size: 18,
+            color: colorScheme.onPrimaryContainer,
+          ),
           const SizedBox(width: 8),
           Text(
             text,

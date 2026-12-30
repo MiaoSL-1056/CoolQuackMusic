@@ -8,7 +8,7 @@ import 'player_comment_button.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
 import '../cool/cool_sheet.dart';
-/// QQ 音乐风格带 `on` / `off` 状态角标的药丸按键。
+
 class LyricTogglePill extends StatelessWidget {
   const LyricTogglePill({
     super.key,
@@ -85,7 +85,6 @@ class LyricTogglePill extends StatelessWidget {
   }
 }
 
-/// 歌词字号与排版弹层入口按钮 `[词]`
 class _LyricSettingsPill extends StatelessWidget {
   const _LyricSettingsPill({required this.onTap});
 
@@ -125,7 +124,6 @@ class _LyricSettingsPill extends StatelessWidget {
   }
 }
 
-/// 歌词页底部圆形播放/暂停按键
 class _LyricRoundPlayPauseButton extends StatelessWidget {
   const _LyricRoundPlayPauseButton({required this.player});
 
@@ -175,8 +173,6 @@ class _LyricRoundPlayPauseButton extends StatelessWidget {
   }
 }
 
-/// 歌词页底部上一首/下一首切歌键（issue #3：看歌词时免滑回封面页即可切歌）。
-/// 与封面页 Controls 同一 player API，仅样式更收敛以塞进药丸行。
 class _LyricSkipButton extends StatelessWidget {
   const _LyricSkipButton.previous({
     required this.onPressed,
@@ -218,12 +214,6 @@ class _LyricSkipButton extends StatelessWidget {
   }
 }
 
-/// 歌词页底部 QQ 音乐风格控制栏：
-/// - 左侧：评论按钮（自绘气泡 + 实时评论数角标）
-/// - 右侧：`[词]` 字号入口、`[译 on/off]`、`[音 on/off]` 及圆形播放/暂停键
-/// - [showSkipButtons] 为 true 时播放键两侧并入上一首/下一首
-///   （issue #3，设置-播放-歌词页切歌键，默认关保持原版观感）
-/// - 右侧控件组在极窄宽度下由 FittedBox 整体等比缩小，避免切歌键被裁出屏幕
 class LyricBottomBar extends StatelessWidget {
   const LyricBottomBar({
     super.key,
@@ -270,10 +260,6 @@ class LyricBottomBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        // 关闭切歌键时维持原版常量间距（QQ 音乐底栏观感不变）。
-        // 开启后右侧变挤，按可用宽度分档收紧间距与按钮：
-        // <380（360dp 主流安卓）pill 间距 10、切歌 36px；
-        // <340（320dp 小屏/部分车机）pill 间距 8、切歌 32px、水平边距 12。
         final width = constraints.maxWidth;
         final pillGap = !showSkipButtons
             ? 14.0
@@ -283,17 +269,13 @@ class LyricBottomBar extends StatelessWidget {
         final skipIcon = width < 340 ? 20.0 : (width < 380 ? 22.0 : 26.0);
         final hPadding = !showSkipButtons ? 16.0 : (width < 340 ? 12.0 : 16.0);
 
-        // 右侧控件组按内在宽度排布，剩余空间由 Expanded 吃掉并右对齐；
-        // 空间不足时 FittedBox 等比缩小兜底（见下方 Row 注释）。
         final rightCluster = Row(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            // [词] 字号调节
             _LyricSettingsPill(onTap: () => _showFontSizeSheet(context)),
             SizedBox(width: pillGap),
 
-            // [译 on/off]
             if (hasTranslation) ...[
               LyricTogglePill(
                 label: '译',
@@ -307,7 +289,6 @@ class LyricBottomBar extends StatelessWidget {
               SizedBox(width: pillGap),
             ],
 
-            // [音 on/off]
             if (hasRomanization) ...[
               LyricTogglePill(
                 label: '音',
@@ -321,7 +302,6 @@ class LyricBottomBar extends StatelessWidget {
               SizedBox(width: pillGap),
             ],
 
-            // 上一首 / 播放暂停 / 下一首（可选，见 showSkipButtons）
             if (showSkipButtons) ...[
               _LyricSkipButton.previous(
                 onPressed: player.previous,
@@ -347,7 +327,6 @@ class LyricBottomBar extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              // 左侧：评论入口
               PlayerCommentButton(
                 player: player,
                 song: song,
@@ -355,11 +334,7 @@ class LyricBottomBar extends StatelessWidget {
                 iconColor: Colors.white.withValues(alpha: 0.85),
                 onOpenComment: onOpenComment,
               ),
-              // 右侧：Expanded 把剩余空间全部给右对齐的控件组。
-              // 极窄宽度（分屏/小窗/折叠屏/超大系统显示尺寸）下，即使三档
-              // 紧凑参数也放不下时，FittedBox 会等比缩小整组而不是让 Row
-              // 溢出把「下一首」裁出屏幕；正常宽度下 scaleDown 不缩放，
-              // 与原布局像素级一致。
+
               Expanded(
                 child: Align(
                   alignment: Alignment.centerRight,
@@ -409,9 +384,7 @@ class _LyricFontSizeSheetState extends State<_LyricFontSizeSheet> {
   @override
   Widget build(BuildContext context) {
     final isCool = ThemeController.instance.isCoolQuack;
-    // CQ 下外层 [CoolGlassSheet] 已经提供玻璃底板，内部不再叠一层带边框/
-    // 阴影的容器，避免「大框套小框」；MD3 仍保留可见容器作为弹层底板。
-    // SafeArea + SingleChildScrollView 兜底窄屏/大字体下的纵向溢出。
+
     return SafeArea(
       child: Container(
         margin: const EdgeInsets.all(16),
@@ -420,9 +393,7 @@ class _LyricFontSizeSheetState extends State<_LyricFontSizeSheet> {
             : CqSquircleDecoration(
                 color: const Color(0xFF1E1E24).withValues(alpha: 0.95),
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.12),
-                ),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: 0.4),
@@ -437,8 +408,6 @@ class _LyricFontSizeSheetState extends State<_LyricFontSizeSheet> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Wrap 兜底：窄屏/大字体时「恢复默认」换到下一行，标题
-                // 允许换行/省略，避免 Row 横向溢出。
                 Wrap(
                   alignment: WrapAlignment.spaceBetween,
                   crossAxisAlignment: WrapCrossAlignment.center,
@@ -505,8 +474,7 @@ class _LyricFontSizeSheetState extends State<_LyricFontSizeSheet> {
                         min: 0.7,
                         max: 1.5,
                         divisions: 8,
-                        // 去掉拖动时上方浮出的百分比气泡，百分比由下方
-                        // 常驻文字展示。
+
                         activeColor: Colors.white,
                         inactiveColor: Colors.white.withValues(alpha: 0.24),
                         onChanged: (val) => _update(val),

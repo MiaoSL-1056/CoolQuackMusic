@@ -1,17 +1,3 @@
-// 本地下载识别补强（P1-4.5）：下载索引 key 归一（trim + 小写）回归。
-//
-// 背景：同一首歌在不同入口（歌单导入 / 搜索 / 云盘 / 历史恢复）返回的
-// hash 大小写可能不一致。旧实现按原始 hash 存/查下载索引，大小写不同即
-// 「明明已下载却判未下载而走网络」（歌单导入链路已用小写 hash 比对）。
-//
-// 修复口径：
-// - 下载识别键统一 `trim + lowercase`（_downloadKey/_normalizeHash）；
-// - 旧索引兼容采用「加载时迁移」：持久化 JSON 只存 Song 对象、不存 map
-//   key，索引键始终由 Song.hash 派生，加载插入时归一即完成迁移（幂等，
-//   无需回写 prefs，也不改写 Song.hash 原始值——播放地址接口仍按它请求）；
-// - play-cache 同曲映射（_playCacheByHash）按归一 hash 建表/查询；
-// - 移除/取消/清空/磁盘对账（目录重写）等路径与表 key 同口径；
-// - localPathFor 的同步文件存在性校验保持不动（本文件含回归用例）。
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -64,7 +50,6 @@ void main() {
     return file;
   }
 
-  /// 预置下载索引（模拟旧版本持久化：存原始大小写 hash 的 Song 对象）。
   Future<void> seedDownloads(List<_SeedEntry> entries) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
@@ -111,7 +96,7 @@ void main() {
       expect(controller.isDownloaded(lower), isTrue);
       expect(controller.entryFor(lower)?.filePath, file.path);
       expect(controller.entryFor(rawSong)?.filePath, file.path);
-      // 归一后同一条目：不会因为大小写不同出现第二条。
+
       expect(controller.downloadEntries, hasLength(1));
     });
 
@@ -157,9 +142,9 @@ void main() {
         artist: '歌手',
         hash: 'flac_hash',
       );
-      // 同音质：归一后直接命中（旧实现 cacheKey 字符串比较会漏判）。
+
       expect(controller.localPathFor(lower, AudioQuality.lossless), file.path);
-      // 跨音质：exact 不命中（保持既有语义），AnyQuality 降级命中。
+
       expect(controller.localPathFor(lower, AudioQuality.standard), isNull);
       expect(
         controller.localPathForAnyQuality(
@@ -184,7 +169,6 @@ void main() {
       await controller.initialize();
       expect(controller.isDownloaded(rawSong), isTrue);
 
-      // 启动对账已跑完，之后外部删除：索引仍在（既有行为），本地路径不可用。
       file.deleteSync();
       final lower = const Song(
         id: '4',
@@ -217,10 +201,9 @@ void main() {
       );
       expect(controller.isDownloaded(song), isTrue);
       expect(controller.isDownloaded(lower), isTrue);
-      // Song 原始 hash 必须保留：播放地址等接口仍按原值请求。
+
       expect(controller.entryFor(lower)?.song.hash, 'MiXeDKey');
 
-      // 持久化索引同样保留原始 Song（key 由加载时归一派生）。
       final persisted = await readIndex();
       expect(persisted, hasLength(1));
       expect((persisted.single as Map)['song']['hash'], 'MiXeDKey');
@@ -408,9 +391,9 @@ void main() {
         artist: '歌手',
         hash: 'cache2_key',
       );
-      // cacheKey 按原始 hash 生成 → 精确查不中，经归一 hash 同曲索引兜底。
+
       expect(controller.localPathFor(lower, AudioQuality.standard), isNotNull);
-      // 跨音质 exact 仍不命中（保持既有语义，交给 AnyQuality 降级）。
+
       expect(controller.localPathFor(lower, AudioQuality.lossless), isNull);
     });
 
@@ -435,20 +418,19 @@ void main() {
         artist: '歌手',
         hash: 'cache_key',
       );
-      // 首选音质（lossless）无缓存 → 降级走 _playCacheByHash[归一 hash]。
+
       final path = controller.localPathForAnyQuality(
         lower,
         preferredQuality: AudioQuality.lossless,
       );
       expect(path, isNotNull);
       expect(File(path!).existsSync(), isTrue);
-      // 归一后只索引一次（_playCacheByHash 不重复建 key）。
+
       expect(controller.playCacheEntries.single.song.hash, 'CACHE_KEY');
     });
   });
 }
 
-/// 预置索引条目。
 class _SeedEntry {
   const _SeedEntry(this.song, this.quality, this.filePath);
 
@@ -463,8 +445,6 @@ Future<void> _drain() async {
   }
 }
 
-/// 以真实临时目录驱动的下载服务替身：download/cacheForPlayback 真正落盘，
-/// 便于验证 localPathFor 的同步 existsSync 与对账搬移路径。
 class _FakeDownloadService implements DownloadService {
   _FakeDownloadService({required this.currentDir, required this.legacyDirs});
 
@@ -562,7 +542,6 @@ class _FakeDownloadService implements DownloadService {
     Set<String> excludePaths = const {},
   }) async {}
 
-  /// 让下一次 [download] 挂起（取消用例）。
   void hangNextDownload() => _hangTransfer = Completer<void>();
 
   @override

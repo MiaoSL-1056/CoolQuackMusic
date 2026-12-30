@@ -5,17 +5,6 @@ import '../bridge/js_engine.dart';
 import '../models.dart';
 import 'audio_source_adapter.dart';
 
-/// 洛雪（LX Music）脚本适配器。
-///
-/// 严格按官方协议实现（https://lxmusic.toside.cn/desktop/custom-source）：
-/// - 脚本通过 `lx.on(EVENT_NAMES.request, handler)` 注册回调，
-///   **handler 必须返回 Promise**，宿主 await 它拿结果；
-/// - `lx.send(EVENT_NAMES.inited, {sources})` 用于声明源与能力；
-/// - `lx.request(url, options, callback)` 的 callback 形如 `(err, resp)`，
-///   `resp.body` 是响应体。
-///
-/// 之前的实现误以为结果通过 `send('response')` 回传，方向是错的，
-/// 这是「所有脚本源都用不了」的根因。
 class LxAdapter implements AudioSourceAdapter, SourceErrorReporter {
   LxAdapter({required this.script, required this.sourceId, this.name});
 
@@ -33,7 +22,6 @@ class LxAdapter implements AudioSourceAdapter, SourceErrorReporter {
   @override
   String? get lastError => _lastError;
 
-  /// 已解析的 inited 载荷。
   Map<String, dynamic>? _inited;
   Completer<Map<String, dynamic>>? _initedWaiter;
 
@@ -55,7 +43,6 @@ class LxAdapter implements AudioSourceAdapter, SourceErrorReporter {
       final meta = RegExp(r'@name\s+(.+)').firstMatch(script);
       _displayName = meta?.group(1)?.trim() ?? (name ?? '自定义源');
 
-      // 先注入宿主 API，再执行脚本（脚本一上来就会调用 lx.on）。
       _injectLx(engine);
       final ran = engine.evaluate(script);
       if (ran == null) {
@@ -64,7 +51,6 @@ class LxAdapter implements AudioSourceAdapter, SourceErrorReporter {
         return;
       }
 
-      // 脚本应在末尾 send(inited)；给它一点时间，未收到则视为失败。
       final payload = await _awaitInited(engine);
       if (payload == null) {
         _lastError = '脚本未发送 inited 事件';
@@ -93,7 +79,6 @@ class LxAdapter implements AudioSourceAdapter, SourceErrorReporter {
     }
   }
 
-  /// 注入 globalThis.lx（宿主侧实现）。
   void _injectLx(JsEngine engine) {
     engine.evaluate('''
       globalThis.__pendingCallbacks = {};
@@ -170,7 +155,7 @@ class LxAdapter implements AudioSourceAdapter, SourceErrorReporter {
     engine.setupBridge('__dart_request', (args) {
       _onJsRequest(args);
     });
-    // 最小工具桩：仅保证脚本不因缺少符号而报错。
+
     engine.setupBridge('__dart_md5', (args) {});
     engine.setupBridge('__dart_random', (args) {});
   }
@@ -251,14 +236,12 @@ class LxAdapter implements AudioSourceAdapter, SourceErrorReporter {
       lyric: lyric,
       recommend: false,
     );
-    // 标准协议里源只声明 musicUrl；搜索由宿主用 musicInfo 直接调，
-    // 因此只要脚本有 request handler 就按「可播放」处理。
+
     if (!mediaUrl && _inited != null) {
       _caps = _caps.copyWith(mediaUrl: true);
     }
   }
 
-  /// 调用脚本的 request 回调并等待 Promise 结果。
   Future<Map<String, dynamic>> _call(
     String action,
     Map<String, dynamic> info,
@@ -285,24 +268,26 @@ class LxAdapter implements AudioSourceAdapter, SourceErrorReporter {
     return decoded.cast<String, dynamic>();
   }
 
-  /// LX 协议里没有「搜索」action：脚本只提供 musicUrl。
-  /// 因此脚本源不参与关键词搜索（由 UI 明确标注）。
   @override
   Future<List<SongResult>> search(String keyword, {int page = 1}) async {
     if (!_caps.search) return const [];
     final data = await _call('search', {'keyword': keyword, 'page': page});
     final list = data['data'];
     if (list is! List) return const [];
-    return list.whereType<Map>().map((e) {
-      return SongResult(
-        id: (e['songmid'] ?? e['id'] ?? '').toString(),
-        name: (e['name'] ?? '').toString(),
-        artist: (e['singer'] ?? '').toString(),
-        album: (e['albumName'] ?? '').toString(),
-        sourceId: sourceId,
-        raw: e,
-      );
-    }).where((s) => s.id.isNotEmpty).toList();
+    return list
+        .whereType<Map>()
+        .map((e) {
+          return SongResult(
+            id: (e['songmid'] ?? e['id'] ?? '').toString(),
+            name: (e['name'] ?? '').toString(),
+            artist: (e['singer'] ?? '').toString(),
+            album: (e['albumName'] ?? '').toString(),
+            sourceId: sourceId,
+            raw: e,
+          );
+        })
+        .where((s) => s.id.isNotEmpty)
+        .toList();
   }
 
   @override
@@ -312,7 +297,7 @@ class LxAdapter implements AudioSourceAdapter, SourceErrorReporter {
       'type': quality ?? '320k',
       'musicInfo': raw is Map ? raw : song.toMap(),
     });
-    // 协议要求返回字符串 URL；部分脚本返回 {url}。
+
     final url = data is String ? data : (data['url'] ?? data['data']);
     if (url is! String || url.isEmpty) {
       throw SourceException(sourceId, '未返回播放地址');

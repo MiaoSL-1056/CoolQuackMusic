@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/controllers/player_controller.dart';
-import 'package:shiyin_music/models/music_models.dart';
 import 'package:shiyin_music/ui/player/player_controls.dart';
 
-/// 轻量 fake：只实现 Controls 渲染需要的播放状态。
 class _FakeControlsPlayer extends ChangeNotifier implements PlayerController {
   bool _playing = true;
 
@@ -52,11 +50,9 @@ void main() {
     );
     await tester.pump();
 
-    // 播放中：暂停图标 + tooltip 为「暂停」。
     expect(find.byTooltip('暂停'), findsOneWidget);
     expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
 
-    // 控制器状态变化（如点了暂停）后按钮必须跟着变，不能停在播放态。
     await player.togglePlay();
     await tester.pump();
 

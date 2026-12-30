@@ -1,10 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
-/// QQ 音乐同款时间播放胶囊 [ ▶ mm:ss ]。
-///
-/// 移动端竖屏歌词列表与车机横屏歌词面板共用：用户滚动歌词时出现在
-/// 焦点/锚点行右侧，点击跳转播放到该行时间。
 class LyricSeekPointerButton extends StatelessWidget {
   const LyricSeekPointerButton({
     super.key,

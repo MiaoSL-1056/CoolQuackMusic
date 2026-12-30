@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../design_tokens.dart' show AppSpacing;
 
-/// 统一的空状态视图：图标 + 标题 + 副文案 + 可选操作。
 class AppEmptyState extends StatelessWidget {
   const AppEmptyState({
     super.key,
@@ -62,25 +61,16 @@ class AppEmptyState extends StatelessWidget {
   }
 }
 
-/// 将底层异常转换为面向用户的友好文案，避免把 ApiException / URL / 堆栈
-/// 直接透出到页面（排行榜、电台无网络时曾直接展示 gateway.kugou.com 等内部细节）。
-///
-/// 规则：
-/// - 命中网络/超时信号 -> 返回可行动的网络提示；
-/// - 其余一律返回通用服务提示，不回显原始 [error] 文本。
 String friendlyServiceErrorMessage(Object error) {
   final raw = error.toString().toLowerCase();
-  // 超时优先：(408) / timeout / 超时（Rust 侧超时已被包装为 408 ApiException）。
-  // 用 '(408)' 而非裸 '408'，避免把端口号/ID（如 4808）误判为超时。
+
   if (raw.contains('(408)') ||
       raw.contains('timeout') ||
       raw.contains('timed out') ||
       raw.contains('超时')) {
     return '请求超时，请检查网络后重试';
   }
-  // 无网络 / 上游不可达：Socket、DNS、连接被拒/重置、Rust reqwest 的
-  // "error sending request"（会被包装成 ApiException(500): Upstream API error）
-  // 以及网关 502/503/504 等。本分支刻意不回显 URL 与原始异常。
+
   const networkSignals = [
     'socket',
     'failed host lookup',
@@ -116,7 +106,6 @@ String friendlyServiceErrorMessage(Object error) {
   return '服务暂时不可用，请稍后重试';
 }
 
-/// 统一的错误视图：图标 + 标题 + 错误信息 + 可选重试。
 class AppErrorView extends StatelessWidget {
   const AppErrorView({
     super.key,

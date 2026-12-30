@@ -5,7 +5,7 @@ void main() {
   group('friendlyServiceErrorMessage', () {
     test('hides upstream URL leak behind network hint', () {
       const raw =
-          'ApiException(500): Upstream API error: HTTP 发送失败: error sending request for url (https://gateway.kugou.com/v1/rcmd_list?ap···';
+          'ApiException(500): Upstream API error: HTTP 发送失败: error sending request for url (https://gateway.kugou.com/v1/rcmd_list?ap      ';
       final message = friendlyServiceErrorMessage(raw);
       expect(message, '网络连接失败，请检查网络设置后重试');
       expect(message, isNot(contains('gateway')));

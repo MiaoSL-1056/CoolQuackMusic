@@ -20,22 +20,11 @@ import 'settings_widgets.dart';
 import '../cool/cool_sheet.dart';
 import 'startup_play_picker.dart';
 
-/// 「歌词样式」瓦片副标题：字重  对齐  行距（issue #42）。
-///
-/// 抽成纯函数便于单测（本分节构建一次要拉十几个控制器字段，单测成本过高）。
 String lyricAppearanceSummary(LyricAppearance appearance) =>
     '${appearance.fontWeight.label}  '
     '${appearance.alignment.label}  '
     '行距${appearance.lineSpacing.label}';
 
-/// 设置页「播放」二级页的内容分节。
-///
-/// 主设置页只保留「播放设置」入口；进入本页后按「音质与音效 / 播放行为 /
-/// 后台与网络 / 歌词与设备 / 内容与数据」分组，避免原来一个 15 项长卡片混在
-/// 一起。分组内条目仍按平台形态与开关前置条件动态显隐，空分组不渲染。
-///
-/// [onSelectDefaultAudioQuality] 由页面注入（默认音质选择弹窗保留在
-/// `PlaybackSettingsPage`）。
 class PlaybackSettingsSection extends StatelessWidget {
   const PlaybackSettingsSection({
     super.key,
@@ -53,19 +42,10 @@ class PlaybackSettingsSection extends StatelessWidget {
   final PlayerController player;
   final VoidCallback onSelectDefaultAudioQuality;
 
-  /// 打开「歌词动效」选择弹层（移动端歌词页与 PC 播放页共用）。
-  ///
-  /// 可选：仅测试里直接构造本分节时允许缺省（该行不可点）。
   final VoidCallback? onSelectLyricMotionStyle;
 
-  /// 打开「歌词样式」弹层（字重 / 对齐 / 行距，issue #42）。
-  ///
-  /// 同样允许缺省：缺省时该行不可点，不影响其余分节。桌面形态整行隐藏
-  /// （PC 分栏歌词走 DesktopLyricList，不消费 LyricAppearance）。
   final VoidCallback? onSelectLyricStyle;
 
-  /// 是否展示「歌词页切歌键」开关：仅手机/平板形态需要（移动端歌词页
-  /// 底栏才有切歌键）；PC 与车机隐藏，避免「看得到但无效」。
   final bool showLyricPageSkipButtons;
 
   String _audioInterruptionSummary(PlayerController player) {
@@ -76,26 +56,18 @@ class PlaybackSettingsSection extends StatelessWidget {
     return parts.isEmpty ? '未开启' : parts.join('  ');
   }
 
-  /// 当前环境是否会往通知栏注入自定义按钮。与 MusicAudioHandler 的判定同
-  /// 口径（Android + 非车机）；按 `defaultTargetPlatform` 判断而非 `Platform`
-  /// 是为了让 widget 测试能在桌面宿主上覆盖到这条分支。
   bool get _hasNotificationButtons =>
       !isDesktopFormFactor &&
       defaultTargetPlatform == TargetPlatform.android &&
       !ThemeController.instance.carModeEnabled &&
       !ThemeController.instance.isAutomotiveDevice;
 
-  /// 语音点歌设置是否可见：MEDIA_PLAY_FROM_SEARCH 的 intent-filter 与
-  /// `shiyin_music/voice_search` 通道都只有 Android 有实现，其余平台显示出来
-  /// 也是「看得到但无效」。与 [_hasNotificationButtons] 同口径按平台判。
   bool get _showsVoiceSearch =>
       !isDesktopFormFactor && defaultTargetPlatform == TargetPlatform.android;
 
   String _voiceSearchModeLabel(String mode) =>
       mode == 'first' ? '仅播首曲（插入当前队列）' : '全部结果（替换播放队列）';
 
-  /// 语音点歌策略二选一。用 SimpleDialog 而不是 RadioListTile：只有两个
-  /// 互斥选项，点一下就走，不用再点确定。
   Future<void> _selectVoiceSearchMode(
     BuildContext context,
     PlayerController player,
@@ -116,7 +88,6 @@ class PlaybackSettingsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // ---- 音质与音效 ----
     final qualityTiles = <Widget>[
       SettingsTile(
         icon: Icons.high_quality_rounded,
@@ -149,10 +120,7 @@ class PlaybackSettingsSection extends StatelessWidget {
       SettingsSwitchTile(
         icon: Icons.volume_up_rounded,
         title: '响度均衡',
-        // 平台差异如实标注：macOS 无分析通道（Rust 引擎未接入，
-        // 见 form_factor.dart 清单）。Windows 迁移 mpv 后端后放大/
-        // 衰减能力与 Linux 一致，不再需要差异化文案。
-        // 移动端无需显示桌面平台专属限制提示。
+
         subtitle: !isDesktopFormFactor
             ? '基于 EBU R128 LUFS 标准化，降低各首歌曲音量差异'
             : switch (defaultTargetPlatform) {
@@ -164,10 +132,7 @@ class PlaybackSettingsSection extends StatelessWidget {
       ),
     );
 
-    // ---- 播放行为 ----
     final behaviorTiles = <Widget>[
-      // issue #6-3：默认关 = 搜索点单曲只插入当前队列（不摧毁正在听的
-      // 歌单）；打开 = 旧行为（用搜索结果整体替换播放队列）。
       SettingsSwitchTile(
         icon: Icons.queue_music_rounded,
         title: '搜索点歌替换播放队列',
@@ -177,8 +142,7 @@ class PlaybackSettingsSection extends StatelessWidget {
         value: player.searchPlayReplaceQueue,
         onChanged: player.setSearchPlayReplaceQueue,
       ),
-      // 语音点歌（系统助手/车机语音说「播放稻香」）：与上面的搜索点歌同属
-      // 播放行为，但只在 Android 有原生入口，故跟平台门控。
+
       if (_showsVoiceSearch) ...[
         const SettingsDivider(),
         SettingsTile(
@@ -196,7 +160,7 @@ class PlaybackSettingsSection extends StatelessWidget {
         value: player.autoPlayOnStartupEnabled,
         onChanged: player.setAutoPlayOnStartupEnabled,
       ),
-      // 来源选择只在开关打开时出现（issue #43）：关着时调来源没有意义。
+
       if (player.autoPlayOnStartupEnabled) ...[
         const SettingsDivider(),
         SettingsTile(
@@ -224,11 +188,7 @@ class PlaybackSettingsSection extends StatelessWidget {
         ),
       );
       behaviorTiles.add(const SettingsDivider());
-      // 可见性只跟形态走（与「后台打断机制」同口径），不叠
-      // defaultTargetPlatform 判断：Windows 上用
-      // `--dart-define=FORCE_MOBILE=true` 预览移动端布局时，
-      // isDesktopFormFactor 被强制为 false 而宿主平台仍是 windows，
-      // 叠加平台判断会让这个开关在移动端预览里凭空消失。
+
       behaviorTiles.add(
         SettingsSwitchTile(
           icon: Icons.stay_current_portrait_rounded,
@@ -239,8 +199,6 @@ class PlaybackSettingsSection extends StatelessWidget {
         ),
       );
       if (showLyricPageSkipButtons) {
-        // 歌词页切歌键：仅手机/平板形态提供；PC 与车机没有移动端
-        // 歌词页底栏（车机横屏走分栏布局），隐藏以免无效开关。
         behaviorTiles.add(const SettingsDivider());
         behaviorTiles.add(
           SettingsSwitchTile(
@@ -254,7 +212,6 @@ class PlaybackSettingsSection extends StatelessWidget {
       }
     }
 
-    // ---- 后台与网络（移动端/车机专属）----
     final backgroundTiles = <Widget>[];
     if (!isDesktopFormFactor) {
       backgroundTiles.add(
@@ -270,7 +227,7 @@ class PlaybackSettingsSection extends StatelessWidget {
         ),
       );
       backgroundTiles.add(const SettingsDivider());
-      // 移动端/车机专属：桌面无蜂窝网络，显示纯属摆设。
+
       backgroundTiles.add(
         SettingsSwitchTile(
           icon: Icons.wifi_rounded,
@@ -292,17 +249,13 @@ class PlaybackSettingsSection extends StatelessWidget {
           onChanged: player.setAddListeningTimeEnabled,
         ),
       );
-      // 通知栏按钮：只有 Android 且非车机才有自定义按钮（车机通知渠道
-      // 静默、自定义按钮整体不注入，见 main.dart 的 MusicAudioHandler
-      // 构造），其余平台隐藏以免「看得到但无效」。
+
       if (_hasNotificationButtons) {
         backgroundTiles.add(const SettingsDivider());
         backgroundTiles.add(const NotificationButtonsSettings());
       }
     }
 
-    // ---- 歌词与设备 ----
-    // 歌词动效不依赖桌面歌词开关，移动端/PC 播放页都有，恒显示。
     final lyricTiles = <Widget>[
       SettingsTile(
         icon: Icons.animation_rounded,
@@ -312,11 +265,7 @@ class PlaybackSettingsSection extends StatelessWidget {
             '${player.lyricMotionStyle.description}',
         onTap: onSelectLyricMotionStyle,
       ),
-      // 歌词样式（issue #42）：车机用户反馈字重/行距/对齐都改不了。
-      // 与「歌词动效」并列放在最前，两者都是播放页歌词的观感设置。
-      //
-      // 仅非桌面形态提供：PC 分栏歌词走 DesktopLyricList，不消费
-      // LyricAppearance，桌面显示会变成「看得到但无效」。
+
       if (!isDesktopFormFactor) ...[
         const SettingsDivider(),
         SettingsTile(
@@ -370,9 +319,7 @@ class PlaybackSettingsSection extends StatelessWidget {
           onChanged: player.setBluetoothLyricsEnabled,
         ),
       );
-      // 手环/AVRCP 标题同步是车载蓝牙歌词的下级能力：只有车机
-      // 广播开启时才可见（关闭后隐藏，避免「看得到但无效」），
-      // 默认关闭——覆盖 title 会让锁屏/车机的歌名变成歌词行。
+
       if (player.bluetoothLyricsEnabled) {
         lyricTiles.add(const SettingsDivider());
         lyricTiles.add(
@@ -387,7 +334,6 @@ class PlaybackSettingsSection extends StatelessWidget {
       }
     }
 
-    // 状态栏悬浮歌词（issue #45）：Android 专属，独立于桌面歌词。
     if (!isDesktopFormFactor &&
         defaultTargetPlatform == TargetPlatform.android) {
       if (lyricTiles.isNotEmpty) lyricTiles.add(const SettingsDivider());
@@ -407,10 +353,7 @@ class PlaybackSettingsSection extends StatelessWidget {
       );
     }
 
-    // ---- 内容与数据 ----
     final dataTiles = <Widget>[
-      // 已下架/无版权歌曲：默认隐藏（保持现状，仅提示数量）；打开后
-      // 按原始顺序置灰显示、不可播放，方便用户按名单找替代版本。
       SettingsSwitchTile(
         icon: Icons.visibility_off_rounded,
         title: '显示已下架/无版权歌曲',

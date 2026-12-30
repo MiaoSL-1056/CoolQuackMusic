@@ -59,7 +59,7 @@ void main() {
     test('已存在的超长历史在读取时也会自动截断至上限 10 条', () async {
       final prefs = await SharedPreferences.getInstance();
       final old20 = List.generate(20, (i) => '旧历史$i');
-      // 直接写入 20 条模拟旧版本数据
+
       await prefs.setString('search_history', '["${old20.join('","')}"]');
 
       final history = await service.getHistory();

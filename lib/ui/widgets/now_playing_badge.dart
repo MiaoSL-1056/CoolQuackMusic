@@ -38,9 +38,6 @@ class _NowPlayingBadgeState extends State<NowPlayingBadge>
     _syncAnimation();
   }
 
-  /// 仅在窗口真正不可见（hidden/paused/detached）时冻结跳动动画：
-  /// 最小化后桌面端仍会出帧，列表里每个当前播放行都空耗一帧没有意义。
-  /// 仅失焦（inactive）但可见时保持跳动，桌面多软件并排不受影响。
   static bool _isHiddenState(AppLifecycleState state) =>
       state != AppLifecycleState.resumed && state != AppLifecycleState.inactive;
 

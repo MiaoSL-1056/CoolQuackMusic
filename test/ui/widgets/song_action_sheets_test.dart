@@ -85,10 +85,8 @@ void main() {
       await tester.tap(find.text('Open Menu'));
       await tester.pumpAndSettle();
 
-      // 验证桌面弹窗已弹出（通过 Dialog 呈现）
       expect(find.byType(Dialog), findsOneWidget);
 
-      // 验证弹窗宽度在 220~240px 范围内
       final containerFinder = find.descendant(
         of: find.byType(Dialog),
         matching: find.byWidgetPredicate(
@@ -97,19 +95,16 @@ void main() {
       );
       expect(containerFinder, findsOneWidget);
 
-      // 验证顶部歌曲简要信息（标题、歌手）。
       expect(find.text('晴天'), findsOneWidget);
       expect(find.text('周杰伦'), findsOneWidget);
-      // PC 上下文菜单规范：无 X 关闭按钮（点击菜单外/Esc 关闭）。
+
       expect(find.byIcon(Icons.close_rounded), findsNothing);
 
-      // 验证操作项内容
       expect(find.text('下一首播放'), findsOneWidget);
       expect(find.text('添加到歌单'), findsOneWidget);
       expect(find.byIcon(Icons.queue_music_rounded), findsOneWidget);
       expect(find.byIcon(Icons.playlist_add_rounded), findsOneWidget);
 
-      // 点击操作项：关闭弹窗并触发回调
       await tester.tap(find.text('下一首播放'));
       await tester.pumpAndSettle();
 
@@ -141,7 +136,6 @@ void main() {
       final actionFinder = find.text('下一首播放');
       expect(actionFinder, findsOneWidget);
 
-      // 验证手型光标
       final mouseRegionFinder = find.ancestor(
         of: actionFinder,
         matching: find.byWidgetPredicate(
@@ -150,18 +144,18 @@ void main() {
       );
       expect(mouseRegionFinder, findsAtLeastNWidgets(1));
 
-      // 模拟鼠标悬停
       final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
       await gesture.addPointer(location: Offset.zero);
       await gesture.moveTo(tester.getCenter(actionFinder));
       await tester.pumpAndSettle();
 
-      // 验证 AnimatedContainer 悬停高亮
       final animatedContainer = tester.widget<AnimatedContainer>(
-        find.ancestor(
-          of: actionFinder,
-          matching: find.byType(AnimatedContainer),
-        ).first,
+        find
+            .ancestor(
+              of: actionFinder,
+              matching: find.byType(AnimatedContainer),
+            )
+            .first,
       );
       final decoration = animatedContainer.decoration as BoxDecoration?;
       expect(decoration?.color, isNot(Colors.transparent));
@@ -193,7 +187,6 @@ void main() {
 
       expect(find.byType(Dialog), findsOneWidget);
 
-      // 点击弹窗外的空白处（右上角）：仅关闭，不触发 action。
       await tester.tapAt(const Offset(1260, 40));
       await tester.pumpAndSettle();
 
@@ -219,7 +212,6 @@ void main() {
         ),
       ];
 
-      // 锚点在屏幕右下角：菜单应翻转并保留边距，而不是居中。
       await tester.pumpWidget(
         buildHostWidget(
           size: const Size(1280, 800),
@@ -235,19 +227,19 @@ void main() {
       expect(find.text('晴天'), findsOneWidget);
       expect(find.text('下一首播放'), findsOneWidget);
 
-      // 锚定面板宽 220（PC 规格 200~220），且整体位于屏幕边距内（翻转生效）。
-      final positioned = tester.widgetList<Positioned>(
-        find.byWidgetPredicate(
-          (w) => w is Positioned && w.width != null && w.height != null,
-        ),
-      ).first;
+      final positioned = tester
+          .widgetList<Positioned>(
+            find.byWidgetPredicate(
+              (w) => w is Positioned && w.width != null && w.height != null,
+            ),
+          )
+          .first;
       expect(positioned.width, 220);
       expect(positioned.left, greaterThanOrEqualTo(0));
       expect(positioned.top, greaterThanOrEqualTo(0));
       expect(positioned.left! + positioned.width!, lessThanOrEqualTo(1280));
       expect(positioned.top! + positioned.height!, lessThanOrEqualTo(800));
 
-      // 点击菜单项后正常关闭。
       await tester.tap(find.text('下一首播放'));
       await tester.pumpAndSettle();
       expect(find.text('下一首播放'), findsNothing);
@@ -276,18 +268,13 @@ void main() {
       await tester.tap(find.text('Open Menu'));
       await tester.pumpAndSettle();
 
-      // PC 桌面惯例：右键菜单不出现半透明遮罩（QQ 音乐/网易云/系统
-      // 右键菜单均无压暗效果），仅以透明 barrier 承接点击外部关闭。
-      final route = ModalRoute.of(
-        tester.element(find.text('下一首播放')),
-      );
+      final route = ModalRoute.of(tester.element(find.text('下一首播放')));
       expect(route?.barrierColor, Colors.transparent);
       expect(route?.barrierDismissible, isTrue);
     });
 
     for (final scale in [1.0, 1.5, 2.0]) {
-      testWidgets('锚定菜单 textScale=$scale 条目不溢出（行高随字体缩放）',
-          (tester) async {
+      testWidgets('锚定菜单 textScale=$scale 条目不溢出（行高随字体缩放）', (tester) async {
         debugDesktopFormFactorOverride = true;
         tester.view.physicalSize = const Size(1280, 800);
         tester.view.devicePixelRatio = 1.0;
@@ -295,9 +282,9 @@ void main() {
 
         await tester.pumpWidget(
           MediaQuery(
-            data: const MediaQueryData(size: Size(1280, 800)).copyWith(
-              textScaler: TextScaler.linear(scale),
-            ),
+            data: const MediaQueryData(
+              size: Size(1280, 800),
+            ).copyWith(textScaler: TextScaler.linear(scale)),
             child: MaterialApp(
               home: Scaffold(
                 body: Builder(
@@ -385,7 +372,9 @@ void main() {
   });
 
   group('移动端形态保持 (isDesktopFormFactor = false)', () {
-    testWidgets('竖屏形态下唤起底部弹窗 (ModalBottomSheet)，不使用 PC 桌面 Dialog', (tester) async {
+    testWidgets('竖屏形态下唤起底部弹窗 (ModalBottomSheet)，不使用 PC 桌面 Dialog', (
+      tester,
+    ) async {
       debugDesktopFormFactorOverride = false;
       tester.view.physicalSize = const Size(400, 800);
       tester.view.devicePixelRatio = 1.0;
@@ -406,7 +395,6 @@ void main() {
       await tester.tap(find.text('Open Menu'));
       await tester.pumpAndSettle();
 
-      // 移动端应使用 BottomSheet，而不是桌面 Dialog
       expect(find.byType(Dialog), findsNothing);
       expect(find.byType(BottomSheet), findsOneWidget);
       expect(find.text('下一首播放'), findsOneWidget);
@@ -434,7 +422,6 @@ void main() {
       await tester.tap(find.text('Open Menu'));
       await tester.pumpAndSettle();
 
-      // 车机模式应是左侧 320 宽度的车机弹窗，包含 GridView
       expect(find.byType(Dialog), findsNothing);
       expect(find.byType(GridView), findsOneWidget);
       expect(find.text('下一首播放'), findsOneWidget);

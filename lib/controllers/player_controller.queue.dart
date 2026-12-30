@@ -1,4 +1,3 @@
-// player_controller.queue.dart —— PlayerController 的职责分片：播放队列与切歌导航（模式切换/加入队列/上下曲/预缓存/播放状态持久化）。成员声明与字段见 player_controller.dart。
 part of 'player_controller.dart';
 
 mixin _PlayerQueue on _PlayerControllerBase {
@@ -29,30 +28,13 @@ mixin _PlayerQueue on _PlayerControllerBase {
     return added > 0;
   }
 
-  /// 将歌曲插入到「下一首」位置播放
   Future<bool> insertNext(Song song) => addToQueue(song);
 
-  /// 播放单曲但保留当前播放队列（搜索 / 听歌识曲点单曲的默认语义）。
-  ///
-  /// 与 [playSong] 传 `queue` 的区别：不整体替换播放队列，只把该曲插到
-  /// 当前曲之后并立即起播；与 [insertNext] 的区别：会立刻切歌（后者只是
-  /// 排队，「下一首播放」语义）。
-  ///
-  /// - 当前队列为空（冷启动/从未播放过）时退化为一次普通播放：有
-  ///   [fallbackQueue] 用它当新队列（搜索/识曲结果列表，保留“连着试听”
-  ///   的体验），否则只播这一首。
-  /// - 点的就是当前在播歌曲：不重新载入（不打断进度），暂停中则恢复。
-  /// - 歌曲已在队列中：直接按队列原位置起播，不重排。
-  /// - 否则插到 `currentIndex + 1`（而不是末尾再跳转）：播完后「下一首」
-  ///   回到原队列的下一首，顺序不断裂；末尾跳转会因曲末回绕跑到队列开头。
   Future<void> playSongKeepingQueue(
     Song song, {
     List<Song>? fallbackQueue,
     Duration? initialPosition,
   }) async {
-    // 队列定位/去重统一走歌曲身份：hash 非空按 hash（与旧 keyOf 等价），
-    // 空 hash 退回专辑音频 id/歌曲 id。旧 keyOf 在空 hash 且无 id 时让两首
-    // 不同的歌互相误判为同一首（点歌不重播 / 已在队列的判定失效）。
     if (queue.isEmpty) {
       final nextQueue = fallbackQueue != null && fallbackQueue.isNotEmpty
           ? List<Song>.of(fallbackQueue)
@@ -85,13 +67,9 @@ mixin _PlayerQueue on _PlayerControllerBase {
     await playSong(song, queue: nextQueue, initialPosition: initialPosition);
   }
 
-  /// 批量插入到「下一首」位置，只更新一次队列与系统媒体会话。
-  /// 用新列表替换播放队列（不切歌），用于歌单分页后台补全。
   Future<void> replaceQueue(List<Song> songs) async {
     if (songs.isEmpty) return;
-    // 整队替换后不可能还是 FM 批次（FM 只经 _loadNextPersonalFmBatch 追加）：
-    // 来源标记必须一起清，否则新队列里的普通歌会继续按 hash-only 解析音源
-    // （丢掉 album id，音质/VIP 判定走偏）。见 _isPersonalFmQueue。
+
     _isPersonalFmQueue = false;
     queue = List<Song>.of(songs);
     if (playbackMode == PlaybackMode.shuffle) {
@@ -159,14 +137,12 @@ mixin _PlayerQueue on _PlayerControllerBase {
 
   @override
   Future<void> next() async {
-    // 用户显式切歌：作废自动恢复与断连保护（与 togglePlay 同源）。
     _handleManualPlay();
     await _advanceToNext();
   }
 
   @override
   Future<void> _advanceToNext() async {
-    // 私人 FM：队列末尾的「下一首」= 续拉下一批推荐（不循环回第一首）。
     if (_isPersonalFmActive && _isAtQueueEnd) {
       await _loadNextPersonalFmBatch(isOverplay: false);
       return;
@@ -181,8 +157,6 @@ mixin _PlayerQueue on _PlayerControllerBase {
     );
   }
 
-  /// 边界回零（空队列/单曲/首曲 previous）：引擎异常时落错误态而非上抛，
-  /// 调用方（按钮直引/快捷键 unawaited）都不接错，上抛即未处理异常。
   Future<void> _seekToStartSafe() async {
     try {
       await seek(Duration.zero);
@@ -201,7 +175,6 @@ mixin _PlayerQueue on _PlayerControllerBase {
       return;
     }
 
-    // 私人 FM：严格线性回退（不受随机播放模式影响）；已在会话第一首就回零。
     if (_isPersonalFmActive) {
       final fmIndex = currentIndex;
       if (fmIndex > 0) {
@@ -224,11 +197,7 @@ mixin _PlayerQueue on _PlayerControllerBase {
       }
       final prevIndex = _shuffleQueue.previous(queue.length);
       if (prevIndex >= 0 && prevIndex < queue.length) {
-        await playSong(
-          queue[prevIndex],
-          queue: queue,
-          userInitiated: false,
-        );
+        await playSong(queue[prevIndex], queue: queue, userInitiated: false);
         return;
       }
     }
@@ -248,7 +217,7 @@ mixin _PlayerQueue on _PlayerControllerBase {
 
     final totalMs = duration.inMilliseconds;
     final currentMs = position.inMilliseconds;
-    // 至少播放 15 秒（防快切）
+
     if (currentMs < 15000) return;
     final progress = totalMs > 0 ? currentMs / totalMs : 0.0;
     final remainMs = totalMs - currentMs;
@@ -257,9 +226,6 @@ mixin _PlayerQueue on _PlayerControllerBase {
       _precachedForSongHash = song.hash;
       final next = _nextSong(peek: true);
       if (next != null && next.hash != song.hash) {
-        // 蜂窝网络且用户未放行时：只预取歌词（几 KB），不下载音频，
-        // 避免移动流量翻倍。_precacheTrack 内部同样有门控，这里
-        // 提前标记 hash 避免每 tick 重复触发歌词请求。
         unawaited(_precacheTrack(next));
       }
     }
@@ -268,22 +234,18 @@ mixin _PlayerQueue on _PlayerControllerBase {
   Future<void> _precacheTrack(Song song) async {
     _isPrecaching = true;
     try {
-      // 1. 预拉取歌词并缓存（流量可忽略，蜂窝网络也执行）
       unawaited(loadLyrics(song));
 
-      // 2. 蜂窝门控：未放行时不下载音频，只预取歌词
       if (!isAudioPrecacheAllowed) {
         debugPrint('[KGGM][player] 蜂窝网络跳过音频预缓存: ${song.title}');
         return;
       }
 
-      // 3. 检查音频是否已有本地文件（已下载或播放缓存）
       final local = downloadController?.localPathFor(song, audioQuality);
       if (local != null || song.source == SongSource.local) {
         return;
       }
 
-      // 4. 异步解析音频 URL 并后台下载落盘到 PlayCache
       final playUrl = await _resolvePlayUrl(song);
       if (playUrl.url.isNotEmpty) {
         await downloadController?.cacheForPlayback(

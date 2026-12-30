@@ -9,12 +9,6 @@ import 'package:shiyin_music/models/music_models.dart';
 import 'package:shiyin_music/services/download_service.dart';
 import 'package:shiyin_music/services/music_api.dart';
 
-/// 下载索引对账（reconcileDownloads）：
-/// - 外部删除：文件到处不存在 → 移除条目并持久化；
-/// - 历史目录迁移：文件仍在旧目录 → 搬入当前目录并重写路径；
-/// - 改名错位找回：索引指向 shiyin 名目录、文件留在 ka_music 目录；
-/// - 当前目录同名采用 / 同名冲突（同大小采用、异大小换名保留）；
-/// - 在播文件与下载中条目不受对账影响。
 void main() {
   late Directory tmpRoot;
   late Directory currentDir;
@@ -45,10 +39,6 @@ void main() {
     return file;
   }
 
-  /// 以真实磁盘目录驱动对账：当前目录 + 两个历史目录候选。
-  ///
-  /// [customDirUnavailable] 模拟「自定义下载目录配置了却解析不到」（如
-  /// Android「所有文件访问」被回收）：此时不应按外部删除裁剪索引。
   DownloadController buildController({
     bool withLegacyDirs = true,
     bool customDirUnavailable = false,
@@ -63,7 +53,6 @@ void main() {
     );
   }
 
-  /// 预置下载索引（一条已下载记录，[filePath] 任意，不必存在）。
   Future<void> seedIndex(Song song, String filePath) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
@@ -85,8 +74,6 @@ void main() {
   }
 
   test('外部删除：文件到处不存在 → 移除条目并持久化', () async {
-    // 目录仍在、文件被删才是可判定的「外部删除」；目录整个不可见
-    // （卷离线口径）走下面的保留用例。
     final goneDir = Directory('${tmpRoot.path}/gone')..createSync();
     File('${goneDir.path}/a.mp3').writeAsBytesSync([1, 2, 3]);
     File('${goneDir.path}/a.mp3').deleteSync();
@@ -97,14 +84,11 @@ void main() {
 
     expect(controller.downloadEntries, isEmpty);
     expect(jsonDecode(await readIndex()), isEmpty);
-    // 幂等：再次对账无新变化
+
     expect(await controller.reconcileDownloads(), 0);
   });
 
   test('目录整体不可见（外置盘/NAS 离线口径）→ 保留条目不移除', () async {
-    // 条目指向的目录不存在时无法区分「文件被删」与「整个卷离线」：
-    // 保守保留等卷恢复后再判，否则换过下载位置+拔盘再启动会把文件
-    // 仍在盘上的下载从索引里清掉（存储恢复后「下载全丢」）。
     final controller = buildController();
     await seedIndex(_song, '${tmpRoot.path}/offline_volume/a.mp3');
 
@@ -130,7 +114,6 @@ void main() {
   });
 
   test('改名错位找回：索引指向 shiyin 名目录、文件留在 ka_music 目录', () async {
-    // 索引路径（legacyDir）不存在，同名文件在旧名目录（legacyKaDir）
     final kaPath = writeFile('${legacyKaDir.path}/a.mp3').path;
     final controller = buildController();
     await seedIndex(_song, '${legacyDir.path}/a.mp3');
@@ -165,7 +148,7 @@ void main() {
 
     final entry = controller.entryFor(_song);
     expect(entry?.filePath, '${currentDir.path}/a.mp3');
-    // 绝不自动删除用户数据：源文件原地保留
+
     expect(File(legacyPath).existsSync(), isTrue);
   });
 
@@ -189,7 +172,8 @@ void main() {
 
   test('在播文件不搬移：条目与文件保持原位', () async {
     final legacyPath = writeFile('${legacyDir.path}/a.mp3').path;
-    final controller = buildController()..playingPathProvider = () => legacyPath;
+    final controller = buildController()
+      ..playingPathProvider = () => legacyPath;
     await seedIndex(_song, legacyPath);
 
     await controller.initialize();
@@ -207,33 +191,26 @@ void main() {
     );
     final controller = DownloadController(service, _FakeApi());
 
-    // 地址解析挂起 → 条目停留在 downloading
     final downloadFuture = controller.download(_song, AudioQuality.standard);
     await _drain();
 
     final removed = await controller.reconcileDownloads();
 
     expect(removed, 0);
-    expect(
-      controller.entryFor(_song)?.status,
-      DownloadStatus.downloading,
-    );
-    // 收尾：让挂起的下载完成，避免测试泄漏
+    expect(controller.entryFor(_song)?.status, DownloadStatus.downloading);
+
     service.completeHang();
     await downloadFuture;
   });
 
   test('移动端口径：无历史目录时仅做外部删除同步', () async {
-    // legacyDirs 为空：模拟没有任何历史候选的情况（如全新安装/自定义
-    // 下载目录从未换过，legacyDownloadDirs 只返回当前目录被排除后的空集）
     final controller = buildController(withLegacyDirs: false);
     await seedIndex(_song, '${legacyDir.path}/a.mp3');
-    // 文件确实存在于旧路径（移动端旧路径原地可用的等价模拟）
+
     final legacyPath = writeFile('${legacyDir.path}/a.mp3').path;
 
     await controller.initialize();
 
-    // 无历史目录候选 → 不判定为"历史目录"，条目原样保留
     final entry = controller.entryFor(_song);
     expect(entry?.filePath, legacyPath);
     expect(File(legacyPath).existsSync(), isTrue);
@@ -245,12 +222,8 @@ void main() {
     await prefs.setString(
       'shiyin_downloads_index',
       jsonEncode([
-        {
-          'song': _song.toCache(),
-          'quality': '128',
-          'filePath': goodPath,
-        },
-        // 同 hash 后条：文件已不存在，不得覆盖前条
+        {'song': _song.toCache(), 'quality': '128', 'filePath': goodPath},
+
         {
           'song': _song.toCache(),
           'quality': '320',
@@ -278,11 +251,7 @@ void main() {
           'quality': '128',
           'filePath': '${currentDir.path}/a.mp3',
         },
-        {
-          'song': _song.toCache(),
-          'quality': '320',
-          'filePath': laterPath,
-        },
+        {'song': _song.toCache(), 'quality': '320', 'filePath': laterPath},
       ]),
     );
     final controller = buildController();
@@ -293,23 +262,16 @@ void main() {
   });
 
   test('索引路径带反斜杠分隔符（Windows 混合分隔）：按文件名在当前目录找回', () async {
-    // 跨平台构造"必然不存在"的索引路径：Windows 上 Z: 盘/子目录不存在，
-    // Linux 上反斜杠是普通字符同样不存在；文件名提取需先归一分隔符
     writeFile('${currentDir.path}/a.mp3');
     final controller = buildController();
     await seedIndex(_song, r'Z:\nonexistent_shiyin\a.mp3');
 
     await controller.initialize();
 
-    expect(
-      controller.entryFor(_song)?.filePath,
-      '${currentDir.path}/a.mp3',
-    );
+    expect(controller.entryFor(_song)?.filePath, '${currentDir.path}/a.mp3');
   });
 
   test('自定义目录解析不到（权限被回收）→ 不按外部删除裁剪索引', () async {
-    // 自定义目录不可用时 downloadDir 会回退默认目录；若仍按「文件已丢」
-    // 口径裁剪，存储恢复后条目就没了。目录在、文件不在也不裁剪。
     final goneDir = Directory('${tmpRoot.path}/gone_custom')..createSync();
     final controller = buildController(customDirUnavailable: true);
     await seedIndex(_song, '${goneDir.path}/a.mp3');
@@ -322,7 +284,6 @@ void main() {
   });
 
   test('下载根不可用（卷断开/共享盘失联）：不裁剪，条目保留', () async {
-    // downloadDir 抛错 → canPrune=false：全表 exists()==false 也不得清空
     final controller = DownloadController(
       _FakeDownloadService(
         currentDir: currentDir,
@@ -349,7 +310,6 @@ Future<void> _drain() async {
   }
 }
 
-/// 真实磁盘目录驱动的服务替身；纯函数委托给真实 [DownloadService]。
 class _FakeDownloadService implements DownloadService {
   _FakeDownloadService({
     required this.currentDir,
@@ -363,10 +323,8 @@ class _FakeDownloadService implements DownloadService {
   final List<Directory> legacyDirs;
   final bool hangTransfers;
 
-  /// 模拟下载根解析失败（下载卷未挂载/共享盘断开时 downloadDir 抛错）。
   final bool failDownloadDir;
 
-  /// 模拟「配置了自定义目录但解析不到」（Android 存储权限被回收）。
   final bool customDirUnavailable;
 
   final Completer<void> _hangCompleter = Completer<void>();
@@ -441,7 +399,6 @@ class _FakeApi implements MusicApi {
     AudioQuality quality = AudioQuality.standard,
     bool hashOnly = false,
   }) async {
-    // hangTransfers 场景由 service 层挂起；此处立即返回即可
     return PlayUrl(url: 'http://fake/${song.hash}.mp3', hash: song.hash);
   }
 

@@ -96,10 +96,7 @@ class SearchAlbumResult {
           asString(json['album_name']) ??
           asString(json['name']) ??
           '未知专辑',
-      // `/search` type=album 的字段名是 `singer`（见 api.json 的
-      // SearchAlbumItem），不是歌手接口那套 singername/author_name。
-      // 只认后者会让专辑 tab 的歌手名恒为空（上层是
-      // `if (artistName.isNotEmpty)`，所以表现为静默不显示）。
+
       artistName:
           asString(json['singer']) ??
           asString(json['singername']) ??
@@ -116,29 +113,18 @@ class SearchAlbumResult {
   }
 }
 
-// ---------------------------------------------------------------------------
-// 排行榜 (Rank)
-// ---------------------------------------------------------------------------
-
-/// 榜单前三预览（仅展示用，不可播放）。
-///
-/// `/rank/list?withsong=1` 随榜下发的 `songinfo` 只有 `name/author/songname`，
-/// 没有可播 `hash`，因此不进 [Song]（全链路按 `hash.isNotEmpty` 过滤），
-/// 单独用轻量结构承载 QQ 式右列。
 class RankPreviewSong {
   const RankPreviewSong({required this.title, this.artist = '', this.coverUrl});
 
   final String title;
   final String artist;
 
-  /// TOP1 歌曲封面（`trans_param.union_cover`），榜单卡片用它代替官方模板图。
   final String? coverUrl;
 
   factory RankPreviewSong.fromJson(Map<String, dynamic> json) {
     var title = asString(json['name']) ?? '';
     var artist = asString(json['author']) ?? '';
     if (title.isEmpty || artist.isEmpty) {
-      // 退化解析 `songname`（形如 "歌手 - 歌名"）。
       final full = asString(json['songname']) ?? '';
       final sep = full.indexOf(' - ');
       if (sep >= 0) {
@@ -186,23 +172,19 @@ class RankCategory {
   final List<RankCategory> children;
   final List<Song> songs;
 
-  /// 榜单前三预览（展示用，不可播；可播歌曲走 [songs] / 详情页）。
   final List<RankPreviewSong> topPreviews;
   final String updateFrequency;
 
-  /// 卡片封面：TOP1 预览歌曲封面（无则回落官方榜单图）。
   String? get cardCoverUrl =>
       topPreviews.isNotEmpty && topPreviews.first.coverUrl != null
-          ? topPreviews.first.coverUrl
-          : imageUrl;
+      ? topPreviews.first.coverUrl
+      : imageUrl;
 
   factory RankCategory.fromJson(Map<String, dynamic> json) {
     final children = asList(
       json['children'],
     ).whereType<Map<String, dynamic>>().map(RankCategory.fromJson).toList();
-    final songs = asList(
-      json['songlist'] ?? json['songs'] ?? json['song_list'],
-    )
+    final songs = asList(json['songlist'] ?? json['songs'] ?? json['song_list'])
         .whereType<Map<String, dynamic>>()
         .map(Song.fromRank)
         .where((s) => s.hash.isNotEmpty)
@@ -247,7 +229,7 @@ class RankCategory {
       rankId: asInt(json['rankId']) ?? 0,
       rankName: asString(json['rankName']) ?? '未知榜单',
       rankType: asInt(json['rankType']) ?? 0,
-      // 幂等补一次 normalize：防止旧版本缓存混入 {size} 占位符死链。
+
       imageUrl: normalizeImageUrl(asString(json['imageUrl'])),
       updateFrequency: asString(json['updateFrequency']) ?? '',
       songs: (json['songs'] as List? ?? const [])

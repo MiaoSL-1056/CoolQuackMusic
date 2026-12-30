@@ -5,13 +5,15 @@ void main() {
   test('听歌时长格式化：不足 1 分钟显示秒数', () {
     expect(const PlaybackStats().formattedListenTime, '0秒');
     expect(
-      const PlaybackStats(totalListenTime: Duration(seconds: 42))
-          .formattedListenTime,
+      const PlaybackStats(
+        totalListenTime: Duration(seconds: 42),
+      ).formattedListenTime,
       '42秒',
     );
     expect(
-      const PlaybackStats(totalListenTime: Duration(minutes: 3))
-          .formattedListenTime,
+      const PlaybackStats(
+        totalListenTime: Duration(minutes: 3),
+      ).formattedListenTime,
       '3分钟',
     );
     expect(

@@ -1,11 +1,3 @@
-// 语音点歌原生通道的握手与去重（VoiceSearchService）。
-//
-// 覆盖的正是参考实现翻车的地方：
-// - 拉取式 takePending（原生取走即清空）取一次只执行一次；
-// - 平台推送的同一句在去重窗口内不重复执行（冷启动 intent 会被
-//   「推送 + 回前台补拉」两条路各送一次）；
-// - 窗口过后同一句可以再次执行（用户真的连说了两次）；
-// - dispose 之后不再回调，避免控制器销毁后拿到 query。
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/services/voice_search_service.dart';
@@ -18,7 +10,6 @@ void main() {
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 
-  /// 原生侧待处理的 query（模拟 MainActivity 的 pending 槽）。
   String? pending;
 
   setUp(() {
@@ -28,7 +19,7 @@ void main() {
       switch (call.method) {
         case 'takePending':
           final value = pending;
-          pending = null; // 原生取走即清空
+          pending = null;
           return value;
         case 'showToast':
           return null;
@@ -42,7 +33,6 @@ void main() {
     messenger.setMockMethodCallHandler(channel, null);
   });
 
-  /// 模拟原生侧推送（MainActivity 的 invokeMethod("onVoiceSearch")）。
   Future<void> pushFromPlatform(String query) async {
     await messenger.handlePlatformMessage(
       channel.name,
@@ -74,14 +64,12 @@ void main() {
 
     pending = '下一首';
     await pushFromPlatform('下一首');
-    await service.takePending(); // 回前台补拉，原生侧可能仍留着同一句
+    await service.takePending();
     expect(handled, ['下一首'], reason: '同一句在 1.2s 窗口内只处理一次');
 
-    // 窗口内重复推送同样被吃掉。
     await pushFromPlatform('下一首');
     expect(handled.length, 1);
 
-    // 过了窗口，用户真的又说了一次：必须正常执行。
     now = now.add(const Duration(seconds: 2));
     await pushFromPlatform('下一首');
     expect(handled.length, 2, reason: '窗口过后同一句应重新生效');

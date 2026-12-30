@@ -1,10 +1,3 @@
-// 起播确认超时复核回归。
-//
-// `_requestPlayback` 给 Android `play(Result)` 挂起设了 2s 上限：
-// - 超时但引擎已在播（`hangPlayUntilCompleted` 模拟的实机行为）→ 等同成功，
-//   必须清失败计数、记历史（老行为，改错会把每次正常起播都算失败）；
-// - 超时且引擎静默（会话被抢/未 ready 又不抛错）→ 不得按成功记账，
-//   否则失败计数被误清、自动跳过失效，且历史里多一条没出声的歌。
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -96,12 +89,8 @@ class _EngineAudioHandler extends Fake implements MusicAudioHandler {
   final _Engine engine;
   final _FakeAudioPlayer player;
 
-  /// Android 实机行为：`play()` 置 playWhenReady 后 Future 挂到曲末才回执，
-  /// 但引擎侧 playing 已为 true。
   bool hangPlayUntilCompleted = false;
 
-  /// 未来风险路径：`play()` 既不回执也不起播（会话被抢/未 ready 又不抛错），
-  /// 引擎侧 playing 保持 false。
   bool hangPlaySilent = false;
 
   final List<Completer<void>> _playBlockers = [];
@@ -140,8 +129,8 @@ class _EngineAudioHandler extends Fake implements MusicAudioHandler {
     required Song song,
     required String url,
     required List<Song> queueSongs,
-    required int queueIndex,    Map<String, String>? headers,
-
+    required int queueIndex,
+    Map<String, String>? headers,
   }) async {
     engine.setState(ProcessingState.loading);
     engine.setState(ProcessingState.ready);
@@ -192,7 +181,10 @@ class _MockMusicApi extends Fake implements MusicApi {
     AudioQuality quality = AudioQuality.standard,
     bool hashOnly = false,
   }) async {
-    return PlayUrl(url: 'https://example.com/${song.hash}.mp3', hash: song.hash);
+    return PlayUrl(
+      url: 'https://example.com/${song.hash}.mp3',
+      hash: song.hash,
+    );
   }
 
   @override
@@ -207,7 +199,6 @@ Song _song(int index) => Song(
   duration: const Duration(seconds: 300),
 );
 
-/// 让控制器内部异步链与 `unawaited` 的历史写入跑完。
 Future<void> settle([int rounds = 30]) async {
   for (var i = 0; i < rounds; i++) {
     await Future<void>.delayed(Duration.zero);
@@ -266,7 +257,7 @@ void main() {
       isNot(contains(song.hash)),
       reason: '没出声的歌不得进播放历史；同分支也不清失败计数',
     );
-    // 不是失败，只是“未确认”：不落错误态，等后续真实错误接管。
+
     expect(controller.errorMessage, isNull);
     expect(controller.currentSong?.hash, song.hash);
   });

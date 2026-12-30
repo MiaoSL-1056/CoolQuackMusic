@@ -14,7 +14,6 @@ import '../widgets/now_playing_badge.dart';
 import '../player/song_tap_handler.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
-/// 新歌速递二级卡片网格流页面。
 class TopSongsPage extends StatefulWidget {
   const TopSongsPage({
     super.key,
@@ -44,8 +43,6 @@ class _TopSongsPageState extends State<TopSongsPage> {
   bool _loadMoreFailed = false;
   String? _loadError;
 
-  /// 加载代数：下拉刷新开启新代数后，在途的 _loadMore 响应整体作废，
-  /// 避免旧分页数据混入刷新后的列表、页码错位导致整页内容被跳过。
   int _generation = 0;
 
   @override
@@ -101,7 +98,7 @@ class _TopSongsPageState extends State<TopSongsPage> {
       if (!mounted || generation != _generation) return;
       setState(() {
         _isLoading = false;
-        // 已有内容时保留列表不闪错误页；只有彻底没数据才进入错误态。
+
         _loadFailed = _songs.isEmpty;
         _loadError = '加载失败，请稍后重试';
       });
@@ -116,7 +113,6 @@ class _TopSongsPageState extends State<TopSongsPage> {
       final list = await widget.api.topSongs(page: _page);
       if (!mounted) return;
       if (generation != _generation) {
-        // 等待期间发生了下拉刷新：新列表由刷新流程负责，本响应丢弃。
         setState(() => _isLoadingMore = false);
         return;
       }
@@ -148,7 +144,6 @@ class _TopSongsPageState extends State<TopSongsPage> {
   }
 
   void _playSong(Song song) {
-    // 点到当前正在播的歌：不重头播放（与首页行为一致）。
     if (openPlayerIfSameSong(
       context,
       player: widget.player,
@@ -184,8 +179,7 @@ class _TopSongsPageState extends State<TopSongsPage> {
     final hasGlobalBackground =
         ThemeController.instance.backgroundEnabled &&
         ThemeController.instance.backgroundImagePath != null;
-    final bodyBg = (ThemeController.instance.isCoolQuack ||
-            hasGlobalBackground)
+    final bodyBg = (ThemeController.instance.isCoolQuack || hasGlobalBackground)
         ? Colors.transparent
         : (isDark ? colorScheme.surface : const Color(0xFFF7F8FA));
 
@@ -193,9 +187,6 @@ class _TopSongsPageState extends State<TopSongsPage> {
       backgroundColor: bodyBg,
       body: Stack(
         children: [
-          // 列数取决于网格区宽度（视口减左右 16 padding），在视口层级解析后
-          // 直接使用 SliverGrid 懒构建：旧实现 GridView(shrinkWrap) 塞在
-          // SliverToBoxAdapter 里会一次性构建全部卡片，翻页后越来越卡。
           LayoutBuilder(
             builder: (context, constraints) {
               final crossAxisCount = _resolveCrossAxisCount(
@@ -209,8 +200,6 @@ class _TopSongsPageState extends State<TopSongsPage> {
                   controller: _scrollController,
                   physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [
-                    // 清新浅色头：顶部淡蓝渐变底部直接收进 bodyBg，
-                    // 与下方内容同底色、无圆角纸片接缝，滚动收起后仍是同一底色。
                     SliverAppBar(
                       pinned: true,
                       expandedHeight: isCarMode ? 148 : 120,
@@ -321,7 +310,6 @@ class _TopSongsPageState extends State<TopSongsPage> {
                         ),
                       ),
 
-                    // 加载更多进度条或已到底提示
                     SliverToBoxAdapter(
                       child: Container(
                         color: bodyBg,
@@ -355,8 +343,6 @@ class _TopSongsPageState extends State<TopSongsPage> {
                       ),
                     ),
 
-                    // 底部防 MiniPlayer 遮挡留白：MiniPlayer 仅在非车机横屏、
-                    // 非桌面形态且正在播放时显示，其余场景退化为普通收尾间距。
                     SliverToBoxAdapter(
                       child: AnimatedBuilder(
                         animation: widget.player,
@@ -378,9 +364,6 @@ class _TopSongsPageState extends State<TopSongsPage> {
             },
           ),
 
-          // 悬浮 MiniPlayer：抬高到底部安全区之上（与 playlist_detail_page
-          // 一致），避免压进 Android 手势/三键导航区。桌面形态下
-          // MiniPlayerSlot 自动不挂载（内容区底部已有 DesktopPlayerBar）。
           Positioned(
             left: 0,
             right: 0,
@@ -399,7 +382,6 @@ class _TopSongsPageState extends State<TopSongsPage> {
     required bool isDark,
     required ColorScheme colorScheme,
   }) {
-    // 正在播放高亮随播放状态实时变化：只重建单张卡片。
     return AnimatedBuilder(
       animation: widget.player,
       builder: (context, _) {
@@ -417,7 +399,6 @@ class _TopSongsPageState extends State<TopSongsPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // 正方形大封面 + 悬浮/正在播放反馈
               AspectRatio(
                 aspectRatio: 1,
                 child: Stack(

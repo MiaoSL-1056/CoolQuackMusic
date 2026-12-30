@@ -1,19 +1,5 @@
-/// 歌词副行（翻译 / 罗马音）的显示范围。
-///
-/// 只决定「哪些行有副行」，不决定副行内容用翻译还是罗马音——后者由
-/// `LyricDisplayMode` 决定，两张播放页共用一个范围设置。
-enum LyricAuxScope {
-  /// 仅当前行显示副行（默认，与引入本设置前的观感完全一致）。
-  currentLine,
+enum LyricAuxScope { currentLine, allLines, hidePlayed }
 
-  /// 所有有副行文本的行都显示。
-  allLines,
-
-  /// 已播行（索引 < 当前行）不显示；当前行与未播行显示。
-  hidePlayed,
-}
-
-/// 解析持久化字符串；未知 / null 一律回退 [LyricAuxScope.currentLine]。
 LyricAuxScope auxScopeFromName(String? name) {
   switch (name) {
     case 'allLines':
@@ -25,7 +11,6 @@ LyricAuxScope auxScopeFromName(String? name) {
   }
 }
 
-/// 设置页下拉条目名。
 String auxScopeLabel(LyricAuxScope scope) {
   switch (scope) {
     case LyricAuxScope.currentLine:
@@ -37,15 +22,6 @@ String auxScopeLabel(LyricAuxScope scope) {
   }
 }
 
-/// 计算某一行副行的目标展开进度（0 = 完全收起，1 = 完全展开）。
-///
-/// 纯函数：不含任何动画状态，便于单测与两张播放页共用同一判定口径。
-///
-/// - [enabled] 为 false（副行开关关闭）时恒 0；
-/// - [hasAuxText] 为 false（该行无副行文本）时恒 0；
-/// - [currentLineIndex] 为 -1（尚未开唱 / 无时间轴）时：
-///   [LyricAuxScope.hidePlayed] 视为「没有任何已播行」→ 全部显示；
-///   [LyricAuxScope.currentLine] 则没有任何行是当前行 → 全部收起。
 double resolveAuxTarget({
   required LyricAuxScope scope,
   required bool enabled,

@@ -39,7 +39,6 @@ class _FakeMusicApi implements MusicApi {
     return allSongs;
   }
 
-  /// 全量加载新入口（issue #6：带上原始条数以便对账不可播放曲目）。
   @override
   Future<SongPage> playlistSongsPageAll(
     String id, {
@@ -52,19 +51,14 @@ class _FakeMusicApi implements MusicApi {
 
   @override
   Future<PlaylistSummary> playlistInfo(String id) async {
-    return PlaylistSummary(
-      id: id,
-      title: '测试歌单',
-      songCount: allSongs.length,
-    );
+    return PlaylistSummary(id: id, title: '测试歌单', songCount: allSongs.length);
   }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _FakePlayerController extends ChangeNotifier
-    implements PlayerController {
+class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
   bool showUnavailableSongs = false;
 
@@ -102,8 +96,9 @@ class _FakePlayerController extends ChangeNotifier
   String? errorMessage;
 
   @override
-  final ValueNotifier<Duration> positionListenable =
-      ValueNotifier(Duration.zero);
+  final ValueNotifier<Duration> positionListenable = ValueNotifier(
+    Duration.zero,
+  );
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -148,7 +143,11 @@ void main() {
     final api = _FakeMusicApi(songs);
     final player = _FakePlayerController();
     final auth = _FakeAuthController();
-    const summary = PlaylistSummary(id: 'pl_test', title: '测试歌单', songCount: 120);
+    const summary = PlaylistSummary(
+      id: 'pl_test',
+      title: '测试歌单',
+      songCount: 120,
+    );
 
     await tester.pumpWidget(
       MaterialApp(
@@ -163,14 +162,11 @@ void main() {
       ),
     );
 
-    // 等待第 1 页渲染
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
-    // PostFrameCallback 静默触发 _loadAllSongs(silent: true)
     await tester.pumpAndSettle();
 
-    // 验证 playlistSongs (全量加载) 已在后台静默调用
     expect(api.playlistSongsCallCount, greaterThanOrEqualTo(1));
   });
 }

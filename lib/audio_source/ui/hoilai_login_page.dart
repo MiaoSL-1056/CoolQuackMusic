@@ -7,10 +7,6 @@ import 'package:flutter/material.dart';
 import '../hoilai/hoilai_source.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
-/// 花濑音乐二维码登录页。
-///
-/// 取播放地址需要登录凭证（token / t1），未登录时 `/song/url`
-/// 会返回「本次请求需要验证」。
 class HoilaiLoginPage extends StatefulWidget {
   const HoilaiLoginPage({super.key});
 
@@ -80,9 +76,7 @@ class _HoilaiLoginPageState extends State<HoilaiLoginPage> {
           await HoilaiSource.saveAuth(newToken: token);
           try {
             await _source.refreshToken();
-          } catch (_) {
-            // t1 获取失败不阻塞登录；部分接口可能仍可工作。
-          }
+          } catch (_) {}
           if (!mounted) return;
           setState(() {
             _status = '登录成功';
@@ -103,9 +97,7 @@ class _HoilaiLoginPageState extends State<HoilaiLoginPage> {
           };
           _expired = status == 800;
         });
-      } catch (_) {
-        // 轮询异常忽略，等下一轮。
-      }
+      } catch (_) {}
     });
   }
 
@@ -134,24 +126,18 @@ class _HoilaiLoginPageState extends State<HoilaiLoginPage> {
                     : Image.memory(_qrBytes!, fit: BoxFit.contain),
               ),
               const SizedBox(height: 16),
-              Text(
-                _status,
-                style: TextStyle(color: scheme.onSurfaceVariant),
-              ),
+              Text(_status, style: TextStyle(color: scheme.onSurfaceVariant)),
               if (_expired) ...[
                 const SizedBox(height: 12),
-                FilledButton(
-                  onPressed: _load,
-                  child: const Text('刷新二维码'),
-                ),
+                FilledButton(onPressed: _load, child: const Text('刷新二维码')),
               ],
               const SizedBox(height: 20),
               Text(
                 '登录用于获取花濑音乐的播放地址；\n未登录时该源只能搜索，无法播放。',
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
               ),
             ],
           ),

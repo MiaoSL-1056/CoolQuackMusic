@@ -24,7 +24,6 @@ void main() {
         screenSize: const Size(1280, 800),
       );
 
-      // 700 + 200 > 800 - 8 → top = 700 - 200
       expect(rect.top, 500);
       expect(rect.bottom, 700);
       expect(rect.left, 100);
@@ -37,7 +36,6 @@ void main() {
         screenSize: const Size(1280, 800),
       );
 
-      // 1200 + 220 > 1280 - 8 → left = 1200 - 220
       expect(rect.left, 980);
       expect(rect.right, 1200);
       expect(rect.top, 100);
@@ -52,7 +50,7 @@ void main() {
         primaryTopLeft: const Offset(80, 40),
         screenSize: const Size(1280, 800),
       );
-      expect(rect.left, 304); // gap 4
+      expect(rect.left, 304);
       expect(rect.top, 200);
     });
 
@@ -92,8 +90,6 @@ void main() {
     });
 
     test('翻转后仍越界（锚点近右缘、菜单较宽）：钳制保留边距', () {
-      // 锚点 x=1290 已超出屏幕：先触发左翻 → 1290-220=1070，
-      // 1070+220=1290 > 1272 → 钳制到 1280-8-220=1052。
       final rect = placeAnchoredMenu(
         anchor: const Offset(1290, 100),
         menuSize: const Size(220, 200),
@@ -181,7 +177,6 @@ void main() {
       expect(positioned.first.width, 200);
       expect(positioned.first.height, 100);
 
-      // barrier 覆盖全屏：存在 ModalBarrier 且可点击关闭
       final barrier = tester.widget<ModalBarrier>(
         find.byType(ModalBarrier).last,
       );
@@ -214,7 +209,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(SizedBox).last, findsOneWidget);
 
-      // 点击菜单外的空白区域
       await tester.tapAt(const Offset(700, 550));
       await tester.pumpAndSettle();
 
@@ -295,7 +289,6 @@ void main() {
         findsOneWidget,
       );
 
-      // 模拟窗口 resize：修改测试视口尺寸会触发 didChangeMetrics。
       tester.view.physicalSize = const Size(1000, 700);
       await tester.pumpAndSettle();
 
@@ -335,11 +328,10 @@ void main() {
       ),
     );
 
-    // Builder 的 RenderBox = SizedBox(120x40)，位于左上角。
     await tester.tap(find.text('tap-target'));
 
     expect(result, isNotNull);
-    expect(result!.dx, 60); // 宽度中点
-    expect(result!.dy, 40); // 底边
+    expect(result!.dx, 60);
+    expect(result!.dy, 40);
   });
 }

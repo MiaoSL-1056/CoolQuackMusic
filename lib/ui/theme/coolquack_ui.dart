@@ -1,8 +1,5 @@
 import 'package:flutter/material.dart';
 
-
-
-/// CoolQuack 主题可用的鸭子图标（文件名见 lib/assets/coolquack/）。
 enum CqIconKind {
   favorite,
   downloaded,
@@ -30,10 +27,8 @@ enum CqIconKind {
   queue,
 }
 
-/// 默认唱片/封面图（图二）。
 const cqDefaultCoverAsset = 'lib/assets/default_cover.jpg';
 
-/// 按 Material 图标语义映射到 CoolQuack 素材；无对应素材返回 null（保留原图标）。
 CqIconKind? cqKindForIcon(IconData icon) {
   if (icon == Icons.favorite_rounded ||
       icon == Icons.favorite ||
@@ -128,7 +123,6 @@ CqIconKind? cqKindForIcon(IconData icon) {
   return null;
 }
 
-/// 默认图标：CoolQuack 主题开启时显示鸭子素材，否则显示原 Material 图标。
 class CqIcon extends StatelessWidget {
   const CqIcon(
     this.kind, {
@@ -147,17 +141,10 @@ class CqIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // CQ 主题不再换用空心线条图标；与默认主题保持同一套 Material 图标。
-    return Icon(
-      icon,
-      size: size,
-      color: color,
-      semanticLabel: semanticLabel,
-    );
+    return Icon(icon, size: size, color: color, semanticLabel: semanticLabel);
   }
 }
 
-/// 默认封面/唱片图（图二）通用组件；失败时回退到音符图标。
 class CqDefaultCover extends StatelessWidget {
   const CqDefaultCover({super.key, this.size, this.iconSize = 24});
 
@@ -187,7 +174,6 @@ class CqDefaultCover extends StatelessWidget {
   }
 }
 
-/// 无封面时的占位：统一用图二（默认唱片图）。
 class CqFallbackCover extends StatelessWidget {
   const CqFallbackCover({super.key, this.icon = Icons.music_note_rounded});
 

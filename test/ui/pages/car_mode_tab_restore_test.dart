@@ -20,18 +20,23 @@ class _FakeMusicApi implements MusicApi {
   int dailyRecommendCalls = 0;
   int rankListCalls = 0;
   @override
-  Future<List<Song>> playlistSongs(String id,
-          {int page = 1, int pageSize = 30, bool fetchAll = false}) async =>
-      const [];
+  Future<List<Song>> playlistSongs(
+    String id, {
+    int page = 1,
+    int pageSize = 30,
+    bool fetchAll = false,
+  }) async => const [];
   @override
   Future<DailyRecommend> dailyRecommend() async {
     dailyRecommendCalls++;
     return DailyRecommend(title: '每日推荐', songs: dailySongs);
   }
+
   @override
-  Future<List<PlaylistSummary>> recommendedPlaylists(
-          {int categoryId = 0, int page = 1}) async =>
-      playlists;
+  Future<List<PlaylistSummary>> recommendedPlaylists({
+    int categoryId = 0,
+    int page = 1,
+  }) async => playlists;
   @override
   Future<List<Song>> topSongs({int type = 21608, int page = 1}) async =>
       topSongsData;
@@ -41,8 +46,11 @@ class _FakeMusicApi implements MusicApi {
   Future<List<RankCategory>> rankList({int withSong = 0}) async {
     rankListCalls++;
     return List.generate(
-        5, (i) => RankCategory(rankId: 100 + i, rankName: '榜单$i'));
+      5,
+      (i) => RankCategory(rankId: 100 + i, rankName: '榜单$i'),
+    );
   }
+
   @override
   Future<List<Song>> newSongs({int rankId = 0, int page = 1}) async => const [];
   @override
@@ -55,8 +63,7 @@ class _FakeMusicApi implements MusicApi {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _FakePlayerController extends ChangeNotifier
-    implements PlayerController {
+class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
   bool isPersonalFmActive = false;
 
@@ -85,8 +92,9 @@ class _FakePlayerController extends ChangeNotifier
   @override
   bool hasRestoredPlaybackState = false;
   @override
-  final ValueNotifier<Duration> positionListenable =
-      ValueNotifier(Duration.zero);
+  final ValueNotifier<Duration> positionListenable = ValueNotifier(
+    Duration.zero,
+  );
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -124,10 +132,11 @@ class _FakeAuthController extends ChangeNotifier implements AuthController {
 
 class _FakeCache implements CacheService {
   @override
-  Future<CacheResult<T>?> read<T>(String key,
-          {required T Function(Map<String, dynamic> json) decode,
-          Duration ttl = const Duration(hours: 24)}) async =>
-      null;
+  Future<CacheResult<T>?> read<T>(
+    String key, {
+    required T Function(Map<String, dynamic> json) decode,
+    Duration ttl = const Duration(hours: 24),
+  }) async => null;
   @override
   Future<void> write(String key, Map<String, dynamic> payload) async {}
   @override
@@ -153,7 +162,6 @@ class _FakeLocalMusicController extends ChangeNotifier
 Song _song(int i) =>
     Song(id: 'id_$i', title: '新歌$i', artist: '歌手$i', hash: 'hash_$i');
 
-/// M3 分区页签（不再有旧胶囊头）。
 Finder capsuleTab(String label) {
   const index = {'推荐': 0, '排行榜': 1, '电台': 2};
   final i = index[label];
@@ -162,10 +170,8 @@ Finder capsuleTab(String label) {
 }
 
 Finder carChip(String label) => find.byWidgetPredicate(
-      (w) =>
-          w is ChoiceChip &&
-          (w.label as Text).data == label,
-    );
+  (w) => w is ChoiceChip && (w.label as Text).data == label,
+);
 
 Future<_FakeMusicApi> _pumpCarShell(
   WidgetTester tester,
@@ -237,27 +243,25 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // 竖屏切到排行榜
     await tester.tap(capsuleTab('排行榜'));
     await tester.pumpAndSettle();
-    PageView pv =
-        tester.widget<PageView>(find.byKey(const Key('home_tabs_page_view')));
+    PageView pv = tester.widget<PageView>(
+      find.byKey(const Key('home_tabs_page_view')),
+    );
     expect(pv.controller?.page?.round(), 1);
 
-    // 扩展到车机横屏
     tester.view.physicalSize = const Size(800, 400);
     await tester.pumpAndSettle();
-    // 车机模式下 PageView 离树，顶栏应选中排行榜
+
     expect(find.byKey(const Key('home_tabs_page_view')), findsNothing);
 
-    // 缩回竖屏：应回到排行榜而不是推荐
     tester.view.physicalSize = const Size(400, 800);
     await tester.pumpAndSettle();
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('home_tabs_page_view')), findsOneWidget);
     pv = tester.widget<PageView>(find.byKey(const Key('home_tabs_page_view')));
     expect(pv.controller?.page?.round(), 1);
-    // M3 页签选中态用胶囊底色表达（不再靠 w800 字重）。
+
     expect(
       tester.widget<Text>(capsuleTab('排行榜')).style?.fontWeight,
       FontWeight.w500,
@@ -283,9 +287,6 @@ void main() {
     final api = await _pumpCarShell(tester, theme);
     expect(carChip('推荐'), findsOneWidget);
 
-    // 下滑推荐页后点中当前推荐：回到顶部并刷新推荐流（含均衡器动画）
-    // 车机分支首屏内容不足以滚动时跳过下滑步骤，直接验证「点中当前 tab 回顶刷新」。
-    // 只取首页分区内的滚动视图（「我的」页并排常驻，byType 会命中它）。
     final carList = find.descendant(
       of: find.byKey(const PageStorageKey<String>('home_tab_recommend')),
       matching: find.byType(CustomScrollView),
@@ -294,29 +295,23 @@ void main() {
       try {
         await tester.drag(carList.first, const Offset(0, -500));
         await tester.pumpAndSettle();
-      } catch (_) {
-        // 车机首屏无滚动容器：跳过下滑，仍验证 tab 刷新语义。
-      }
+      } catch (_) {}
     }
     final callsBeforeTop = api.dailyRecommendCalls;
     await tester.tap(carChip('推荐'));
     await tester.pumpAndSettle();
     expect(api.dailyRecommendCalls, greaterThan(callsBeforeTop));
 
-    // 已在顶部时再点当前 tab：同样刷新（不判断是否滚动过）
     final callsBeforeIdle = api.dailyRecommendCalls;
     await tester.tap(carChip('推荐'));
     await tester.pumpAndSettle();
     expect(api.dailyRecommendCalls, greaterThan(callsBeforeIdle));
 
-    // 下滑后切到排行榜：共用单滚动容器，位置保持，不刷新推荐流
     if (carList.evaluate().isNotEmpty) {
       try {
         await tester.drag(carList.first, const Offset(0, -500));
         await tester.pumpAndSettle();
-      } catch (_) {
-        // 同上：无滚动容器时跳过。
-      }
+      } catch (_) {}
     }
     final callsBeforeSwitch = api.dailyRecommendCalls;
     final rankCallsBeforeSwitch = api.rankListCalls;
@@ -325,7 +320,6 @@ void main() {
     expect(api.dailyRecommendCalls, callsBeforeSwitch);
     expect(api.rankListCalls, rankCallsBeforeSwitch);
 
-    // 点中当前排行榜：回到顶部并刷新榜单（懒加载未挂载时允许不发请求）。
     await tester.tap(carChip('排行榜'));
     await tester.pumpAndSettle();
     expect(api.rankListCalls, greaterThanOrEqualTo(rankCallsBeforeSwitch));
@@ -348,11 +342,9 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await _pumpCarShell(tester, theme);
-    // 车机：刷新只走均衡器，不挂 Material 下拉小圆圈
+
     expect(find.byType(RefreshIndicator), findsNothing);
 
-    // 缩回竖屏：下拉刷新恢复（自制下拉头，无 Material 小圆圈，
-    // 这里只保证车机/竖屏都没有小圆圈，具体下拉由均衡器反馈）。
     tester.view.physicalSize = const Size(400, 800);
     await tester.pumpAndSettle();
     expect(find.byType(RefreshIndicator), findsNothing);
@@ -376,7 +368,6 @@ void main() {
 
     await _pumpCarShell(tester, theme);
 
-    // 切到我的
     await tester.tap(carChip('我的'));
     await tester.pumpAndSettle();
     expect(find.byType(LibraryPage), findsOneWidget);
@@ -384,7 +375,6 @@ void main() {
     LibraryPageState libState() =>
         tester.state<LibraryPageState>(find.byType(LibraryPage));
 
-    // 下滑我的页面（分组 sliver 位于首屏之外，直接拖内部滚动视图）
     final libScroll = find.descendant(
       of: find.byType(LibraryPage),
       matching: find.byType(CustomScrollView),
@@ -393,7 +383,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(libState().isScrolled, isTrue);
 
-    // 点中当前我的：回到顶部
     await tester.tap(carChip('我的'));
     await tester.pumpAndSettle();
     expect(libState().isScrolled, isFalse);

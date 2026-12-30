@@ -1,5 +1,3 @@
-// 首页识曲图标样式（issue #43）：默认与搜索页统一为波形图标，
-// 喜欢原来品牌 Logo 的用户可在设置里切回；持久化并随重启恢复。
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shiyin_music/controllers/theme_controller.dart';
@@ -27,7 +25,6 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('theme.home_identify_icon'), 'brand_logo');
 
-    // 新建实例重新加载，模拟应用重启后恢复上次选择。
     final second = ThemeController();
     await second.load();
     expect(second.homeIdentifyIconStyle, HomeIdentifyIconStyle.brandLogo);

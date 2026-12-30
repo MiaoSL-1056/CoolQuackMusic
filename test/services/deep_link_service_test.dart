@@ -1,7 +1,3 @@
-// AI / 外部 DeepLink（shiyin://）解析与分发：
-// - 解析是纯函数：非法 scheme/host/空参数静默返回 null；
-// - 分发通过注入回调完成，不依赖真实 PlayerController / 网络；
-// - 原生通道（冷启动 getInitialLink / 热启动 onDeepLink）用 mock 通道模拟。
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/services/deep_link_service.dart';
@@ -13,14 +9,12 @@ void main() {
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 
-  /// 排空平台通道往返（getInitialLink/onDeepLink 都是异步下发）。
   Future<void> settle() async {
     for (var i = 0; i < 8; i++) {
       await Future<void>.delayed(Duration.zero);
     }
   }
 
-  /// 模拟原生侧主动推送热启动链接（singleTop onNewIntent → onDeepLink）。
   Future<void> pushFromNative(String link) async {
     await messenger.handlePlatformMessage(
       channel.name,
@@ -82,7 +76,6 @@ void main() {
         );
       }
 
-      // 上游兼容 cmd 参数名 + 大小写不敏感。
       final alias = DeepLinkService.parse('shiyin://control?cmd=NEXT');
       expect(alias, isA<DeepLinkControlCommand>());
       expect(
@@ -93,11 +86,11 @@ void main() {
 
     test('非法 scheme / 未知 host 静默返回 null', () {
       for (final link in [
-        'kgka://play?keyword=晴天', // 上游旧 scheme
+        'kgka://play?keyword=晴天',
         'https://example.com/play?keyword=晴天',
-        'shiyin://search?keyword=晴天', // search 未实现，维持对等不支持
+        'shiyin://search?keyword=晴天',
         'shiyin://download?song=晴天',
-        'shiyin:play?keyword=晴天', // 缺 //
+        'shiyin:play?keyword=晴天',
       ]) {
         expect(DeepLinkService.parse(link), isNull, reason: link);
       }
@@ -165,7 +158,6 @@ void main() {
     });
 
     test('Activity 重建补拉：requestInitialLink 取到暂存链接且不重复执行', () async {
-      // 模拟原生侧语义：getInitialLink 返回后立即置空，第二次返回 null。
       var pending = <String>[];
       messenger.setMockMethodCallHandler(channel, (call) async {
         if (call.method != DeepLinkService.methodGetInitialLink) return null;
@@ -177,12 +169,10 @@ void main() {
         channel: channel,
       );
 
-      // 冷启动阶段没有链接（普通启动）。
       await service.start();
       await settle();
       expect(received, isEmpty);
 
-      // 模拟 Dart 引擎存活、后台 Activity 重建时新 Activity 暂存了 VIEW intent。
       pending = <String>['shiyin://control?action=toggle'];
       await service.requestInitialLink();
       await settle();
@@ -194,7 +184,6 @@ void main() {
         DeepLinkControlAction.toggle,
       );
 
-      // 再次补拉：原生已置空，不得重复执行同一条链接。
       await service.requestInitialLink();
       await settle();
       expect(received, hasLength(1));
@@ -202,7 +191,6 @@ void main() {
     });
 
     test('原生无 channel（MissingPluginException）时 start 静默降级', () async {
-      // 不注册 mock handler：invokeMethod 抛 MissingPluginException。
       final service = DeepLinkService(
         onCommand: (command) async {},
         channel: channel,

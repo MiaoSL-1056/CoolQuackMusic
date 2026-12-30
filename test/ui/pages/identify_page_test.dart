@@ -8,9 +8,9 @@ import 'package:shiyin_music/controllers/download_controller.dart';
 import 'package:shiyin_music/controllers/player_controller.dart';
 import 'package:shiyin_music/models/song.dart';
 import 'package:shiyin_music/services/identify_service.dart';
-// api.dart 只 import 不 re-export IdentifyCandidate,需直接引入声明文件
-// (与 identify_service.dart 同款做法,测试构造 fake 候选用)。
-import 'package:shiyin_music/src/rust/services/identify.dart' show IdentifyCandidate;
+
+import 'package:shiyin_music/src/rust/services/identify.dart'
+    show IdentifyCandidate;
 import 'package:shiyin_music/ui/form_factor.dart';
 import 'package:shiyin_music/ui/pages/identify_page.dart';
 import 'package:shiyin_music/ui/widgets/app_song_row.dart';
@@ -48,7 +48,6 @@ class _FakeCaptureBackend implements IdentifyCaptureBackend {
   Future<void> cancel() async => cancelCalls++;
 }
 
-/// start 迟迟不完成的采集后端:复现"页面在 start 在途时被关闭"的时序。
 class _SlowStartBackend implements IdentifyCaptureBackend {
   int startCalls = 0;
   int cancelCalls = 0;
@@ -94,19 +93,20 @@ class _FakePlayer extends ChangeNotifier implements PlayerController {
   AudioQuality get audioQuality => AudioQuality.standard;
 
   @override
-  Future<void> playSong(Song song,
-      {List<Song>? queue,
-      bool isRetry = false,
-      Duration? initialPosition,
-      bool preserveClimax = false,
-      bool preservePersonalFmSession = false,
-      bool userInitiated = true,
-      int? expectedIntent}) async {
+  Future<void> playSong(
+    Song song, {
+    List<Song>? queue,
+    bool isRetry = false,
+    Duration? initialPosition,
+    bool preserveClimax = false,
+    bool preservePersonalFmSession = false,
+    bool userInitiated = true,
+    int? expectedIntent,
+  }) async {
     played.add(song);
     notifyListeners();
   }
 
-  /// issue #6-3：识曲结果点击改走「插入当前队列并起播」，这里记录调用。
   List<Song>? lastKeepingQueueFallback;
 
   @override
@@ -135,39 +135,35 @@ void main() {
     final player = _FakePlayer();
     final result = IdentifyService.candidateToSong(_candidate());
 
-    await tester.pumpWidget(MaterialApp(
-      home: IdentifyPage(
-        player: player,
-        captureBackend: backend,
-        onIdentify: (pcm) async => [result],
+    await tester.pumpWidget(
+      MaterialApp(
+        home: IdentifyPage(
+          player: player,
+          captureBackend: backend,
+          onIdentify: (pcm) async => [result],
+        ),
       ),
-    ));
-    await tester.pump(); // 首帧:进入 listening 并 start()
+    );
+    await tester.pump();
     expect(backend.startCalls, 1);
 
-    // 前 2 秒显示"正在聆听"
     await tester.pump(const Duration(seconds: 2));
     expect(find.textContaining('正在聆听'), findsOneWidget);
 
-    // 满 3 秒后变为"立即识别"
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('立即识别'), findsOneWidget);
 
-    // 手动点击立即识别
     await tester.tap(find.text('立即识别'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300)); // 结果帧渲染
+    await tester.pump(const Duration(milliseconds: 300));
 
-    // 结果列表出现歌名与最佳匹配标签
     expect(find.text('晴天'), findsOneWidget);
     expect(find.text('最佳匹配 90%'), findsOneWidget);
 
-    // 移动端单机卡片行 → playSong 被调用
     await tester.tap(find.text('晴天'));
     await tester.pump();
     expect(player.played.single.hash, 'abc123');
 
-    // 页面仍留在结果页，点返回按钮正常退出并触发 cancel
     await tester.tap(find.byTooltip('返回'));
     await tester.pump(const Duration(seconds: 1));
     expect(backend.cancelCalls, greaterThanOrEqualTo(1));
@@ -178,19 +174,19 @@ void main() {
     final backend = _SlowStartBackend();
     final player = _FakePlayer();
 
-    await tester.pumpWidget(MaterialApp(
-      home: IdentifyPage(player: player, captureBackend: backend),
-    ));
-    await tester.pump(); // 首帧:start 已发起但未完成
+    await tester.pumpWidget(
+      MaterialApp(
+        home: IdentifyPage(player: player, captureBackend: backend),
+      ),
+    );
+    await tester.pump();
     expect(backend.startCalls, 1);
 
-    // 页面在 start 未完成时被移除
     await tester.pumpWidget(const MaterialApp(home: Scaffold()));
     await tester.pump();
-    // start 完成前不得 cancel（cancel 先落地会被后到的 start 反杀成无主流）
+
     expect(backend.cancelCalls, 0);
 
-    // start 完成 → 排队中的 cancel 紧随执行
     backend.completeStart();
     await tester.pump();
     expect(backend.cancelCalls, 1);
@@ -202,30 +198,26 @@ void main() {
     final player = _FakePlayer();
     final result = IdentifyService.candidateToSong(_candidate());
 
-    await tester.pumpWidget(MaterialApp(
-      home: IdentifyPage(
-        player: player,
-        captureBackend: backend,
-        onIdentify: (pcm) async => [result],
+    await tester.pumpWidget(
+      MaterialApp(
+        home: IdentifyPage(
+          player: player,
+          captureBackend: backend,
+          onIdentify: (pcm) async => [result],
+        ),
       ),
-    ));
+    );
     await tester.pump();
-    await tester.pump(const Duration(seconds: 11)); // 超过 10s 自动提交
+    await tester.pump(const Duration(seconds: 11));
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text('晴天'), findsOneWidget);
 
-    // 移动端结果行已收敛到共享组件 AppSongRow（见 search_song_results.dart），
-    // 「更多」由 AppSongRowMenuButton 提供（Icons.more_vert_rounded，
-    // tooltip '更多'）。这里按组件类型断言，不再绑定某个具体图标 ——
-    // 之前写死 Icons.more_horiz_rounded，行统一为 AppSongRow 后断言失效，
-    // 但功能（菜单里仍有「下一首播放」）一直是好的。
     final moreButton = find.byType(AppSongRowMenuButton);
     expect(moreButton, findsOneWidget);
     await tester.tap(moreButton);
     await tester.pumpAndSettle();
 
-    // 验证弹出的菜单项包含"下一首播放"
     expect(find.text('下一首播放'), findsOneWidget);
   });
 
@@ -235,28 +227,27 @@ void main() {
     final player = _FakePlayer();
     final result = IdentifyService.candidateToSong(_candidate());
 
-    await tester.pumpWidget(MaterialApp(
-      home: IdentifyPage(
-        player: player,
-        captureBackend: backend,
-        onIdentify: (pcm) async => [result],
+    await tester.pumpWidget(
+      MaterialApp(
+        home: IdentifyPage(
+          player: player,
+          captureBackend: backend,
+          onIdentify: (pcm) async => [result],
+        ),
       ),
-    ));
+    );
     await tester.pump();
     await tester.pump(const Duration(seconds: 11));
     await tester.pump(const Duration(milliseconds: 300));
 
-    // 结果列表中存在歌名
     expect(find.text('晴天'), findsOneWidget);
 
-    // 桌面端双击歌曲文本触发播放
     await tester.tap(find.text('晴天'), warnIfMissed: false);
     await tester.pump(const Duration(milliseconds: 50));
     await tester.tap(find.text('晴天'), warnIfMissed: false);
     await tester.pump();
     expect(player.played.single.hash, 'abc123');
 
-    // 桌面端右键（Secondary Click）呼出操作菜单
     final gesture = await tester.createGesture(
       kind: PointerDeviceKind.mouse,
       buttons: kSecondaryMouseButton,
@@ -265,48 +256,52 @@ void main() {
     await gesture.up();
     await tester.pumpAndSettle();
 
-    // 验证菜单项包含"下一首播放"与"查看歌手"
     expect(find.text('下一首播放'), findsOneWidget);
     expect(find.text('查看歌手'), findsOneWidget);
   });
 
   testWidgets('识别不到结果显示友好空态，不暴露技术细节', (tester) async {
     final backend = _FakeCaptureBackend();
-    await tester.pumpWidget(MaterialApp(
-      home: IdentifyPage(
-        player: _FakePlayer(),
-        captureBackend: backend,
-        onIdentify: (pcm) async => [],
+    await tester.pumpWidget(
+      MaterialApp(
+        home: IdentifyPage(
+          player: _FakePlayer(),
+          captureBackend: backend,
+          onIdentify: (pcm) async => [],
+        ),
       ),
-    ));
+    );
     await tester.pump();
     await tester.pump(const Duration(seconds: 11));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('没听出这首歌'), findsOneWidget);
     expect(find.text('再试一次'), findsOneWidget);
-    // 不向用户暴露字节数等技术细节
+
     expect(find.textContaining('字节'), findsNothing);
   });
 
   testWidgets('识别异常时展示友好错误文案，不暴露原始异常信息', (tester) async {
     final backend = _FakeCaptureBackend();
-    await tester.pumpWidget(MaterialApp(
-      home: IdentifyPage(
-        player: _FakePlayer(),
-        captureBackend: backend,
-        onIdentify: (pcm) async =>
-            throw Exception('SocketException: Failed host lookup (err=0xdead)'),
+    await tester.pumpWidget(
+      MaterialApp(
+        home: IdentifyPage(
+          player: _FakePlayer(),
+          captureBackend: backend,
+          onIdentify: (pcm) async => throw Exception(
+            'SocketException: Failed host lookup (err=0xdead)',
+          ),
+        ),
       ),
-    ));
+    );
     await tester.pump();
     await tester.pump(const Duration(seconds: 11));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('识别失败了'), findsOneWidget);
     expect(find.text('再试一次'), findsOneWidget);
-    // 原始异常与技术细节不得出现在界面上
+
     expect(find.textContaining('SocketException'), findsNothing);
     expect(find.textContaining('字节'), findsNothing);
-    // 点击重试回到聆听态
+
     await tester.tap(find.text('再试一次'));
     await tester.pump();
     expect(find.textContaining('正在聆听'), findsOneWidget);
@@ -315,23 +310,23 @@ void main() {
   testWidgets('桌面端支持切换采集源至电脑声音(系统内录)', (tester) async {
     debugDesktopFormFactorOverride = true;
     final backend = _FakeCaptureBackend();
-    await tester.pumpWidget(MaterialApp(
-      home: IdentifyPage(
-        player: _FakePlayer(),
-        captureBackend: backend,
-        onIdentify: (pcm) async => [],
+    await tester.pumpWidget(
+      MaterialApp(
+        home: IdentifyPage(
+          player: _FakePlayer(),
+          captureBackend: backend,
+          onIdentify: (pcm) async => [],
+        ),
       ),
-    ));
+    );
     await tester.pump();
     expect(backend.lastSource, 'mic');
 
-    // 找到电脑声音切换按钮并点击
     final systemButton = find.text('电脑声音 (系统内录)');
     expect(systemButton, findsOneWidget);
     await tester.tap(systemButton);
     await tester.pump();
 
-    // 应该以 system 重新启动后端
     expect(backend.lastSource, 'system');
     expect(find.text('正在捕获电脑当前播放的声音…'), findsOneWidget);
   });
@@ -346,14 +341,16 @@ void main() {
       tester.view.physicalSize = Size(width, 640);
       tester.view.devicePixelRatio = 1.0;
 
-      await tester.pumpWidget(MaterialApp(
-        home: IdentifyPage(
-          key: ValueKey(width),
-          player: player,
-          captureBackend: backend,
-          onIdentify: (pcm) async => [result],
+      await tester.pumpWidget(
+        MaterialApp(
+          home: IdentifyPage(
+            key: ValueKey(width),
+            player: player,
+            captureBackend: backend,
+            onIdentify: (pcm) async => [result],
+          ),
         ),
-      ));
+      );
       await tester.pump();
       await tester.pump(const Duration(seconds: 3));
       await tester.tap(find.text('立即识别'));
@@ -362,7 +359,7 @@ void main() {
 
       expect(find.text('晴天'), findsOneWidget);
       expect(find.text('重新识别'), findsOneWidget);
-      // 无任何 RenderFlex 溢出异常
+
       expect(tester.takeException(), isNull);
     }
 

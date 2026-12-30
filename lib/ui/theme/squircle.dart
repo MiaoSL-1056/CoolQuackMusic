@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Apple 连续曲率圆角（squircle）：使用 Flutter 的 RoundedSuperellipseBorder，
-/// 等价的 SwiftUI RoundedRectangle(cornerRadius:, style: .continuous)。
 RoundedSuperellipseBorder squircle(
   double radius, {
   BorderSide side = BorderSide.none,
@@ -12,7 +10,6 @@ RoundedSuperellipseBorder squircle(
   );
 }
 
-/// ShapeDecoration 版本，供自定义 Container / 图标底板使用。
 ShapeDecoration squircleDecoration({
   required double radius,
   Color? color,
@@ -28,7 +25,6 @@ ShapeDecoration squircleDecoration({
   );
 }
 
-/// 输入框的 squircle 边框（InputBorder 只能用 InputBorder，不能直接用 ShapeBorder）。
 class SquircleInputBorder extends InputBorder {
   const SquircleInputBorder({
     super.borderSide = BorderSide.none,
@@ -53,9 +49,9 @@ class SquircleInputBorder extends InputBorder {
 
   @override
   ShapeBorder scale(double t) => SquircleInputBorder(
-        borderSide: borderSide.scale(t),
-        borderRadius: borderRadius * t,
-      );
+    borderSide: borderSide.scale(t),
+    borderRadius: borderRadius * t,
+  );
 
   RoundedSuperellipseBorder _shape() =>
       RoundedSuperellipseBorder(borderRadius: borderRadius, side: borderSide);
@@ -94,9 +90,6 @@ class SquircleInputBorder extends InputBorder {
   }
 }
 
-/// 用连续曲率 squircle 替换普通圆角 BoxDecoration 的兼容包：
-/// 字段与原 BoxDecoration 一致；当 borderRadius 存在、形状为矩形且边框
-/// 为均匀边框时改用 RoundedSuperellipseBorder 绘制；其它情况退回原实现。
 class CqSquircleDecoration extends BoxDecoration {
   const CqSquircleDecoration({
     super.color,
@@ -140,9 +133,12 @@ class CqSquircleDecoration extends BoxDecoration {
   }
 }
 
-/// 连续曲率裁剪替代 ClipRRect：用 squircle 的圆角裁剪子组件。
 class CqClipRRect extends StatelessWidget {
-  const CqClipRRect({super.key, required this.borderRadius, required this.child});
+  const CqClipRRect({
+    super.key,
+    required this.borderRadius,
+    required this.child,
+  });
 
   final BorderRadiusGeometry borderRadius;
   final Widget child;

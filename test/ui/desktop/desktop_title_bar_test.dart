@@ -13,11 +13,7 @@ void main() {
 
   testWidgets('renders logo and title CoolQuack', (tester) async {
     await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
-          body: DesktopTitleBar(),
-        ),
-      ),
+      const MaterialApp(home: Scaffold(body: DesktopTitleBar())),
     );
 
     expect(find.text('CoolQuack'), findsOneWidget);
@@ -34,23 +30,20 @@ void main() {
 
   testWidgets('无 onSearch 时不展示搜索框（旧调用兼容）', (tester) async {
     await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
-          body: DesktopTitleBar(),
-        ),
-      ),
+      const MaterialApp(home: Scaffold(body: DesktopTitleBar())),
     );
 
-    expect(find.byKey(const ValueKey('desktop_title_bar_search')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('desktop_title_bar_search')),
+      findsNothing,
+    );
   });
 
   testWidgets('有 onSearch 时居中展示搜索胶囊，点击回调', (tester) async {
     var searched = false;
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(
-          body: DesktopTitleBar(onSearch: () => searched = true),
-        ),
+        home: Scaffold(body: DesktopTitleBar(onSearch: () => searched = true)),
       ),
     );
 
@@ -67,9 +60,7 @@ void main() {
     var searched = false;
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(
-          body: DesktopTitleBar(onSearch: () => searched = true),
-        ),
+        home: Scaffold(body: DesktopTitleBar(onSearch: () => searched = true)),
       ),
     );
 
@@ -80,14 +71,11 @@ void main() {
     expect(searched, isTrue);
   });
 
-  testWidgets('renders minimize, maximize/restore, and close buttons',
-      (tester) async {
+  testWidgets('renders minimize, maximize/restore, and close buttons', (
+    tester,
+  ) async {
     await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
-          body: DesktopTitleBar(),
-        ),
-      ),
+      const MaterialApp(home: Scaffold(body: DesktopTitleBar())),
     );
 
     expect(find.byIcon(Icons.remove_rounded), findsOneWidget);
@@ -98,21 +86,16 @@ void main() {
   testWidgets('clicking window buttons calls windowManager', (tester) async {
     final calls = <String>[];
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-      const MethodChannel('window_manager'),
-      (call) async {
-        calls.add(call.method);
-        if (call.method == 'isMaximized') return false;
-        return null;
-      },
-    );
+        .setMockMethodCallHandler(const MethodChannel('window_manager'), (
+          call,
+        ) async {
+          calls.add(call.method);
+          if (call.method == 'isMaximized') return false;
+          return null;
+        });
 
     await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
-          body: DesktopTitleBar(),
-        ),
-      ),
+      const MaterialApp(home: Scaffold(body: DesktopTitleBar())),
     );
 
     await tester.tap(find.byIcon(Icons.remove_rounded));
@@ -128,37 +111,32 @@ void main() {
     expect(calls, contains('close'));
   });
 
-  testWidgets('double clicking drag spacer toggles maximize/unmaximize',
-      (tester) async {
+  testWidgets('double clicking drag spacer toggles maximize/unmaximize', (
+    tester,
+  ) async {
     final calls = <String>[];
     bool isMax = false;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-      const MethodChannel('window_manager'),
-      (call) async {
-        calls.add(call.method);
-        if (call.method == 'isMaximized') return isMax;
-        if (call.method == 'maximize') {
-          isMax = true;
+        .setMockMethodCallHandler(const MethodChannel('window_manager'), (
+          call,
+        ) async {
+          calls.add(call.method);
+          if (call.method == 'isMaximized') return isMax;
+          if (call.method == 'maximize') {
+            isMax = true;
+            return null;
+          }
+          if (call.method == 'unmaximize') {
+            isMax = false;
+            return null;
+          }
           return null;
-        }
-        if (call.method == 'unmaximize') {
-          isMax = false;
-          return null;
-        }
-        return null;
-      },
-    );
+        });
 
     await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
-          body: DesktopTitleBar(),
-        ),
-      ),
+      const MaterialApp(home: Scaffold(body: DesktopTitleBar())),
     );
 
-    // Double tap the left drag spacer
     final spacer = find.byKey(const ValueKey('desktop_title_bar_drag_left'));
     expect(spacer, findsOneWidget);
 

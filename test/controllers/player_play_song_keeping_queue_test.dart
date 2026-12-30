@@ -1,10 +1,3 @@
-// 「搜索 / 听歌识曲点单曲 = 插入当前播放队列并起播」（issue #6-3）的
-// PlayerController 契约：
-//   1. 非空队列：插到当前曲**之后**并立即起播，原队列顺序完整保留；
-//   2. 空队列：退化为普通单曲播放（有回退队列时用回退队列）；
-//   3. 歌曲已在队列：按原位置起播，不重排、不重复；
-//   4. 点的就是当前在播歌曲：不重新载入（不打断进度）；
-//   5. 与「下一首播放」（addToQueue：只插不播）语义区分。
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -80,7 +73,6 @@ class _RecordingAudioHandler extends Fake implements MusicAudioHandler {
 
   final AudioPlayer _audioPlayer;
 
-  /// 每次真正进入引擎加载的歌曲 hash（是否重新加载的观测点）。
   final List<String> loadedHashes = [];
 
   List<Song>? lastQueueSongs;
@@ -116,8 +108,8 @@ class _RecordingAudioHandler extends Fake implements MusicAudioHandler {
     required Song song,
     required String url,
     required List<Song> queueSongs,
-    required int queueIndex,    Map<String, String>? headers,
-
+    required int queueIndex,
+    Map<String, String>? headers,
   }) async {
     loadedHashes.add(song.hash);
     lastQueueSongs = List<Song>.of(queueSongs);
@@ -151,15 +143,22 @@ class _MockMusicApi extends Fake implements MusicApi {
     AudioQuality quality = AudioQuality.standard,
     bool hashOnly = false,
   }) async {
-    return PlayUrl(url: 'https://example.com/${song.hash}.mp3', hash: song.hash);
+    return PlayUrl(
+      url: 'https://example.com/${song.hash}.mp3',
+      hash: song.hash,
+    );
   }
 
   @override
   Future<List<LyricLine>> lyrics(Song song) async => const [];
 }
 
-Song _song(int index) =>
-    Song(id: 'song_$index', title: '歌曲$index', artist: '歌手', hash: 'hash_$index');
+Song _song(int index) => Song(
+  id: 'song_$index',
+  title: '歌曲$index',
+  artist: '歌手',
+  hash: 'hash_$index',
+);
 
 List<String> _hashes(List<Song> songs) =>
     songs.map((song) => song.hash).toList();
@@ -181,8 +180,6 @@ void main() {
   });
 
   tearDown(() async {
-    // 播放态落盘/历史记录等都是一跳微任务，dispose 前先放行，避免
-    // 延迟回调通知已销毁对象。
     for (var i = 0; i < 12; i++) {
       await Future<void>.delayed(Duration.zero);
     }
@@ -197,10 +194,7 @@ void main() {
   }
 
   test('非空队列：插入到当前曲之后并立即起播，原队列顺序保留', () async {
-    await controller.playSong(
-      _song(0),
-      queue: [_song(0), _song(1), _song(2)],
-    );
+    await controller.playSong(_song(0), queue: [_song(0), _song(1), _song(2)]);
     await settle();
     handler.loadedHashes.clear();
 
@@ -238,10 +232,7 @@ void main() {
   });
 
   test('歌曲已在队列：按原位置起播，不重排、不产生重复项', () async {
-    await controller.playSong(
-      _song(0),
-      queue: [_song(0), _song(1), _song(2)],
-    );
+    await controller.playSong(_song(0), queue: [_song(0), _song(1), _song(2)]);
     await settle();
     handler.loadedHashes.clear();
 

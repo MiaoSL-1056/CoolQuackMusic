@@ -6,11 +6,6 @@ import '../../services/music_api.dart';
 import '../../services/search_history_service.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
-/// 顶栏搜索聚焦时的 QQ 音乐式下拉：左侧热门搜索，右侧历史 + 清空。
-///
-/// 仅桌面端使用；移动端继续走 [SearchPage] 全页。
-/// 顶部第一行是"听歌识曲"入口（仅支持识曲的平台渲染，
-/// 见 [IdentifyService.isSupported]；macOS 桌面等不支持即整行隐藏）。
 class DesktopSearchSuggestPanel extends StatefulWidget {
   const DesktopSearchSuggestPanel({
     super.key,
@@ -23,8 +18,6 @@ class DesktopSearchSuggestPanel extends StatefulWidget {
   final MusicApi api;
   final ValueChanged<String> onKeywordTap;
 
-  /// "听歌识曲"入口回调：shell 负责收起浮层并整屏推入识曲页
-  /// （与移动端搜索页同款 fullscreenDialog 路由）。
   final VoidCallback onOpenIdentify;
 
   final int maxHotCount;
@@ -34,9 +27,6 @@ class DesktopSearchSuggestPanel extends StatefulWidget {
       _DesktopSearchSuggestPanelState();
 }
 
-/// 热搜 TTL 缓存条目：搜索框每次聚焦都重建本面板,不缓存则每次聚焦都
-/// 重新请求网络并闪一轮加载态。缓存完整(截断前)关键词列表,TTL 内重复
-/// 打开即时命中;失败响应不缓存(保留面板内重试)。
 class _HotKeywordsCacheEntry {
   _HotKeywordsCacheEntry(this.keywords, this.fetchedAt);
 
@@ -125,14 +115,11 @@ class _DesktopSearchSuggestPanelState extends State<DesktopSearchSuggestPanel> {
         width: 520,
         constraints: const BoxConstraints(maxHeight: 360),
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-        // 外层 Column 容纳顶部的识曲入口行；两栏区包 Flexible：
-        // 入口行占掉一截高度后，热门/历史列表仍被 360 总高钳制不溢出。
+
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            // 识曲入口行:isSupported 闸门——不支持平台整行不渲染,
-            // 浮层保持原两栏布局不变。
             if (IdentifyService.isSupported) ...[
               _IdentifyEntryRow(onTap: widget.onOpenIdentify),
               const SizedBox(height: 10),
@@ -281,12 +268,16 @@ class _DesktopSearchSuggestPanelState extends State<DesktopSearchSuggestPanel> {
                     icon: Icon(
                       Icons.close_rounded,
                       size: 14,
-                      color: colorScheme.onSurfaceVariant.withValues(alpha: .65),
+                      color: colorScheme.onSurfaceVariant.withValues(
+                        alpha: .65,
+                      ),
                     ),
                     onPressed: () async {
                       await _historyService.remove(keyword);
                       if (mounted) {
-                        setState(() => _history = [..._history]..remove(keyword));
+                        setState(
+                          () => _history = [..._history]..remove(keyword),
+                        );
                       }
                     },
                   ),
@@ -328,10 +319,10 @@ class _SuggestRowState extends State<_SuggestRow> {
     final rankColor = rank == null || rank > 3
         ? colorScheme.onSurfaceVariant
         : (rank == 1
-            ? const Color(0xFFE34D59)
-            : rank == 2
-                ? const Color(0xFFF0883A)
-                : const Color(0xFFF2C14E));
+              ? const Color(0xFFE34D59)
+              : rank == 2
+              ? const Color(0xFFF0883A)
+              : const Color(0xFFF2C14E));
 
     return InkWell(
       mouseCursor: SystemMouseCursors.click,
@@ -378,8 +369,6 @@ class _SuggestRowState extends State<_SuggestRow> {
   }
 }
 
-/// 浮层顶部"听歌识曲"入口行：与建议行同款 hover 高亮;
-/// 左侧 tonal 图标 + 文案,右侧"播放中的歌也能识别"提示小字。
 class _IdentifyEntryRow extends StatefulWidget {
   const _IdentifyEntryRow({required this.onTap});
 

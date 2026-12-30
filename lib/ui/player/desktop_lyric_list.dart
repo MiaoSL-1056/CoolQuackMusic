@@ -12,16 +12,6 @@ import 'lyric_karaoke_text.dart';
 import 'lyric_line_motion.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
-/// 桌面端歌词列表（PC 软件逻辑，对齐 QQ 音乐/网易云 PC）。
-///
-/// - 滚轮/触摸均可自由滚动歌词（flutter_lyric 自绘视图不消费滚轮，故用原生
-///   ListView 实现）；点击行跳转播放；
-/// - 用户滚动时暂停自动跟随（高亮仍随播放更新），停止滚动 3s 后平滑恢复
-///   跟随当前行（主流 PC 播放器一致：QQ/网易云均为“手动查看 + 空闲恢复”，
-///   本实现 3s 与业界常用值一致）；
-/// - 手动滚动期间右下角出现“回到当前”快捷入口，点按立即恢复跟随；
-/// - 当前播放行有逐字时间戳时渲染逐字卡拉OK扫色（与移动端同款
-///   [LyricText]/[KaraokeLinePainter]，painter 缓存排版、每帧仅重绘当前行）。
 class DesktopLyricList extends StatefulWidget {
   const DesktopLyricList({
     super.key,
@@ -42,10 +32,8 @@ class DesktopLyricList extends StatefulWidget {
   final LyricDisplayMode displayMode;
   final double lyricScale;
 
-  /// 歌词动效样式（issue #26）。列表只消费标准/景深；灵动由页面层替换为整页 Apple 歌词组件。
   final LyricMotionStyle motionStyle;
 
-  /// 右键歌词行（PC 端在指针处弹出「歌词进度」锚定面板）。
   final ValueChanged<Offset>? onSecondaryTapLine;
 
   @override
@@ -54,11 +42,8 @@ class DesktopLyricList extends StatefulWidget {
 
 class _DesktopLyricListState extends State<DesktopLyricList>
     with TickerProviderStateMixin {
-  // 主流 PC 播放器（QQ 音乐/网易云）用户干预后约 3.5s 恢复自动跟随。
   static const _resumeDelay = Duration(milliseconds: 3500);
 
-  /// 焦点线与滚动动画随样式切换（景深沿用参考实现的 0.43 焦点线、
-  /// 480ms 的 `(0.16,1,0.3,1)` 缓动；其余样式保持现行为）。
   double get _focusFraction =>
       widget.motionStyle == LyricMotionStyle.depth ? 0.43 : 0.38;
 
@@ -78,10 +63,8 @@ class _DesktopLyricListState extends State<DesktopLyricList>
   int? _focusedIndex;
   late final Ticker _ticker;
 
-  /// 卡拉OK 逐帧驱动的平滑播放位置。
   Duration _smoothPosition = Duration.zero;
 
-  /// 自动定位令牌：每次 [_scrollToActive] 自增，使旧的收敛回调自我作废。
   int _revealToken = 0;
 
   @override
@@ -99,8 +82,7 @@ class _DesktopLyricListState extends State<DesktopLyricList>
     _scrollController = ScrollController(initialScrollOffset: initialOffset);
 
     widget.player.positionListenable.addListener(_onPositionChanged);
-    // 歌词进度偏移调整走 player 通知：暂停时没有位置流事件，不监听的话
-    // 逐字扫色要等下一次位置回调才与新的行起点对齐。
+
     widget.player.addListener(_onPlayerNotified);
     _ticker = createTicker(_onTick);
     _syncTicker();
@@ -129,7 +111,6 @@ class _DesktopLyricListState extends State<DesktopLyricList>
     }
   }
 
-  /// player 通知（含歌词进度偏移调整）后刷新偏移派生的逐字位置。
   void _onPlayerNotified() {
     if (!mounted) return;
     final pos = widget.player.lyricPosition;
@@ -165,8 +146,6 @@ class _DesktopLyricListState extends State<DesktopLyricList>
       widget.player.addListener(_onPlayerNotified);
     }
     if (oldWidget.motionStyle != widget.motionStyle) {
-      // 焦点线比例/滚动参数随样式变化：补一次定位，避免当前行停在旧焦点线
-      //（38%↔43%）上直到下一次切句。
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && !_userHolding) _scrollToActive(animate: false);
       });
@@ -189,8 +168,7 @@ class _DesktopLyricListState extends State<DesktopLyricList>
       _syncTicker();
       return;
     }
-    // 歌词异步加载完成（空 -> 有）时补一次定位；首帧行 key 尚未创建，
-    // 放到 postFrame 等行构建完再滚。
+
     if (oldWidget.lyrics.length != widget.lyrics.length) {
       _activeLyricIndex = widget.player.lyrics.isEmpty
           ? -1
@@ -235,7 +213,6 @@ class _DesktopLyricListState extends State<DesktopLyricList>
     return clamped * rowHeight;
   }
 
-  /// 取目标行的 RenderBox；行未构建（在 ListView 构建窗口之外）时为 null。
   RenderBox? _rowBox(int index) {
     final ctx = _rowKeys[index]?.currentContext;
     if (ctx == null || !ctx.mounted) return null;
@@ -243,9 +220,6 @@ class _DesktopLyricListState extends State<DesktopLyricList>
     return (box is RenderBox && box.hasSize) ? box : null;
   }
 
-  /// 判断目标行相对当前构建窗口的方向：1 = 在下方（需向下滚），-1 = 在上方。
-  /// ListView 按连续区间构建行，与视口相交的行必然已构建，因此用它们的
-  /// 索引范围即可可靠推断未构建目标的方向。
   int _directionToIndex(int target) {
     final viewportBox = context.findRenderObject() as RenderBox?;
     if (viewportBox == null || !viewportBox.hasSize) return 0;
@@ -268,10 +242,6 @@ class _DesktopLyricListState extends State<DesktopLyricList>
     return 0;
   }
 
-  /// 把目标行对齐到焦点线（默认 38%，景深样式 43%）。与旧
-  /// `Scrollable.ensureVisible(alignment: 0.38)` 保持同一行顶对齐公式
-  /// （行顶 = 焦点比例×(视口高−行高)），不改变既有几何行为；
-  /// 移动端另有按行中心对齐的变体。
   void _alignRowToFocus(RenderBox rowBox, {required bool animate}) {
     final viewportBox = context.findRenderObject() as RenderBox?;
     if (viewportBox == null || !viewportBox.hasSize) return;
@@ -306,10 +276,11 @@ class _DesktopLyricListState extends State<DesktopLyricList>
     _revealPass(token, animate: animate, passesLeft: 16);
   }
 
-  /// 定位当前行。目标行未构建时（深列表 + 行高估算偏差，估算落点可能离
-  /// 目标成百上千像素）不能只试一次：按已构建行的分布逐帧向目标方向跳
-  /// 约一个视口，直到进入构建窗口再精确对齐。[passesLeft] 兜底防止死循环。
-  void _revealPass(int token, {required bool animate, required int passesLeft}) {
+  void _revealPass(
+    int token, {
+    required bool animate,
+    required int passesLeft,
+  }) {
     if (token != _revealToken || !mounted) return;
     if (_userHolding || !_scrollController.hasClients) return;
 
@@ -483,11 +454,6 @@ class _DesktopLyricListState extends State<DesktopLyricList>
                     final key = _rowKeys.putIfAbsent(index, GlobalKey.new);
                     final secondary = _secondaryText(line);
 
-                    // 与移动端 MobileLyricList 同款层级策略：
-                    // - 正在播放行：无论是否在滚动浏览，保持大字号/粗字重/纯白；
-                    // - 滚动准星聚焦行：不放大字号，仅把颜色提亮一档，
-                    //   避免与正在播放行混淆（用户分不清谁在唱）；
-                    // - 其余行：标准字号弱化显示。
                     final Color textColor;
                     if (isPlaying) {
                       textColor = Colors.white;
@@ -498,8 +464,9 @@ class _DesktopLyricListState extends State<DesktopLyricList>
                     }
                     final fontSize =
                         (isPlaying ? 30.0 : 24.0) * widget.lyricScale;
-                    final fontWeight =
-                        isPlaying ? FontWeight.w900 : FontWeight.w700;
+                    final fontWeight = isPlaying
+                        ? FontWeight.w900
+                        : FontWeight.w700;
 
                     return GestureDetector(
                       key: key,
@@ -509,8 +476,7 @@ class _DesktopLyricListState extends State<DesktopLyricList>
                         _activeLyricIndex = index;
                         _resumeNow();
                       },
-                      // 右键歌词：PC 端习惯的"属性菜单"入口，在指针处弹出
-                      // 「歌词进度」锚定面板（对齐 QQ 音乐 PC 的时间偏移）。
+
                       onSecondaryTapUp: widget.onSecondaryTapLine == null
                           ? null
                           : (details) => widget.onSecondaryTapLine!(
@@ -522,16 +488,13 @@ class _DesktopLyricListState extends State<DesktopLyricList>
                           padding: const EdgeInsets.symmetric(vertical: 9),
                           child: LyricLineMotion(
                             style: widget.motionStyle,
-                            // 手动滚动时的准星行保持清晰，其余行按与当前
-                            // 播放行的距离决定模糊强度。
+
                             distance: isFocused
                                 ? 0
                                 : (index - _activeLyricIndex).abs(),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                // 当前播放行且有逐字时间戳：逐字卡拉OK扫色
-                                //（painter 缓存排版，每帧只重绘这一行）。
                                 if (isPlaying && line.words.isNotEmpty)
                                   LyricText(
                                     line: line,
@@ -590,7 +553,7 @@ class _DesktopLyricListState extends State<DesktopLyricList>
                 ),
               ),
             ),
-            // 居中准星参考线与定位跳转播放按钮 [ ▶ mm:ss ]
+
             if (_userHolding && focusedLine != null)
               Positioned(
                 left: 0,
@@ -628,8 +591,7 @@ class _DesktopLyricListState extends State<DesktopLyricList>
                   ],
                 ),
               ),
-            // 手动滚动期间的“回到当前”快捷入口（网易云/QQ 音乐 PC 同款逻辑，
-            // 自动恢复前给用户手动立即跟随的出口）。
+
             if (_userHolding)
               Positioned(
                 right: 12,
@@ -676,7 +638,6 @@ class _DesktopLyricListState extends State<DesktopLyricList>
   }
 }
 
-/// PC 端歌词定位播放准星按钮 [ ▶ mm:ss ]
 class SeekPointerButton extends StatefulWidget {
   const SeekPointerButton({
     super.key,

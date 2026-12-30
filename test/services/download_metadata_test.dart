@@ -8,10 +8,6 @@ import 'package:shiyin_music/services/audio_file_format.dart';
 import 'package:shiyin_music/services/download_metadata_writer.dart';
 import 'package:shiyin_music/services/flac_tag_writer.dart';
 
-/// 下载元数据写入的字节级用例（上游 3.3.0 `d688884`）。
-///
-/// 全部用最小构造文件跑真实 IO：标签写入是**按字节改文件**的操作，写错位置
-/// 会直接毁掉一首歌，只有读回原始字节断言才算数。
 void main() {
   late Directory tempDir;
 
@@ -25,24 +21,26 @@ void main() {
     }
   });
 
-  /// 一段「音频帧」字节（内容只要不变就够，不需要真是可解码音频）。
   final audioBytes = Uint8List.fromList(
     List<int>.generate(512, (index) => (index * 7 + 3) & 0xff),
   );
 
-  /// 构造最小 FLAC：`fLaC` + STREAMINFO(34) + 音频帧。
   Uint8List buildFlac({int streamInfoLength = 34}) {
     final builder = BytesBuilder();
-    builder.add([0x66, 0x4c, 0x61, 0x43]); // 'fLaC'
-    // 唯一的元数据块：type 0 (STREAMINFO)，最高位 1 = 最后一块。
+    builder.add([0x66, 0x4c, 0x61, 0x43]);
+
     final length = streamInfoLength;
-    builder.add([0x80 | 0x00, (length >> 16) & 0xff, (length >> 8) & 0xff, length & 0xff]);
+    builder.add([
+      0x80 | 0x00,
+      (length >> 16) & 0xff,
+      (length >> 8) & 0xff,
+      length & 0xff,
+    ]);
     builder.add(List<int>.filled(length, 0x11));
     builder.add(audioBytes);
     return builder.takeBytes();
   }
 
-  /// 构造最小 MP3：可选 ID3v2 头 + 一个 MPEG1 Layer III 帧同步。
   Uint8List buildMp3({bool withId3 = false}) {
     final builder = BytesBuilder();
     if (withId3) {
@@ -108,16 +106,13 @@ void main() {
       expect(ok, isTrue);
 
       final written = await file.readAsBytes();
-      // 1) 仍是 FLAC（没有变成 ID3 前缀）。
+
       expect(written.sublist(0, 4), [0x66, 0x4c, 0x61, 0x43]);
-      // 2) 能重新识别。
+
       expect((await inspectAudioFile(file.path)).format, AudioFileFormat.flac);
-      // 3) 音频帧原样保留在文件尾部。
-      expect(
-        written.sublist(written.length - audioBytes.length),
-        audioBytes,
-      );
-      // 4) 文本标签按 UTF-8 写进 Vorbis comment。
+
+      expect(written.sublist(written.length - audioBytes.length), audioBytes);
+
       final asUtf8 = const Utf8Decoder(allowMalformed: true).convert(written);
       expect(asUtf8.contains('TITLE=夜曲'), isTrue);
       expect(asUtf8.contains('ARTIST=周杰伦'), isTrue);
@@ -153,8 +148,6 @@ void main() {
     });
 
     test('封面超过单块上限（≈16MB）只跳封面，文本标签照写', () async {
-      // PICTURE 块的 24 位长度字段放不下：不能因为一个封面让整次标签写入
-      // 失败（那样歌名/歌手/歌词会一起丢），与 ID3 侧「超限只跳封面」对齐。
       final file = await writeFile('big.flac', buildFlac());
       final hugeCover = Uint8List(0xffffff + 1)
         ..[0] = 0x89

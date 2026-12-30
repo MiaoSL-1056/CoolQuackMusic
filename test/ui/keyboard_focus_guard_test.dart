@@ -18,16 +18,11 @@ void main() {
     });
 
     test('非组词（composing 为空）→ 正常提交', () {
-      const value = TextEditingValue(
-        text: '音乐',
-        composing: TextRange.empty,
-      );
+      const value = TextEditingValue(text: '音乐', composing: TextRange.empty);
       expect(isImeComposingActive(value), isFalse);
     });
 
     test('合法但为空的 composing（(0,0)/(n,n)）不算组词：不得吞掉回车', () {
-      // 部分 IME 用 (0,0) 表示"没有组词"，若按组词处理，搜索框会彻底
-      // 提交不了（守卫反噬）。只有覆盖了真实文本的区间才算组词。
       expect(
         isImeComposingActive(
           const TextEditingValue(
@@ -117,7 +112,7 @@ void main() {
                 actions: {
                   _CountIntent: GuardedCallbackAction<_CountIntent>(
                     desktop: true,
-                    guard: (_) => true, // 模拟焦点在交互控件内：全局快捷键退让
+                    guard: (_) => true,
                     onInvoke: (_) => null,
                   ),
                 },
@@ -268,8 +263,9 @@ void main() {
 
       expect(scrollFocusedRegionByPage(forward: true), isTrue);
       await tester.pumpAndSettle();
-      final position =
-          tester.state<ScrollableState>(find.byType(Scrollable)).position;
+      final position = tester
+          .state<ScrollableState>(find.byType(Scrollable))
+          .position;
       expect(position.pixels, closeTo(300, 0.5));
 
       expect(scrollFocusedRegionByPage(forward: false), isTrue);

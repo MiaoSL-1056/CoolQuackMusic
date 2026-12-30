@@ -7,38 +7,14 @@ import 'artwork.dart';
 import '../theme/coolquack_ui.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
-/// 唱片外圈进度环的主题色（加亮一档）。
-///
-/// 首页底栏唱片与其他页面悬浮唱片共用：进度环必须是主题色，而且在
-/// 深浅色背景上都要比原 `primary` 更醒目一点，避免贴在玻璃盘上发暗。
 Color discRingColor(ColorScheme scheme) {
   final isDark = scheme.brightness == Brightness.dark;
   return Color.lerp(scheme.primary, Colors.white, isDark ? .30 : .16)!;
 }
 
-/// 进度环底环：灰色未播放进度（只保留这一圈，玻璃不再另画描边）。
 Color discRingTrackColor(ColorScheme scheme) =>
     scheme.outlineVariant.withValues(alpha: .38);
 
-/// 旋转唱片 + 外圈环形播放进度（对齐上游 3.2.0 的
-/// `MiniPlayer` / `_CenterPlayerDisc` 视觉与交互）。
-///
-/// 视觉（首页底栏与其他页面的悬浮唱片共用同一实现，保证两处一致）：
-/// - 最外圈：环形播放进度，主题色加亮，底环为主题色低透明度；
-/// - 封面下：**液态玻璃盘**（`BackdropFilter` 模糊 + 超透明渐变 + 0.6px
-///   透明细描边 + 描边内一圈折射环），没有白色实色盘与投影/高光；
-/// - 内部：旋转封面（`Artwork`，按 cover 裁成圆形，16:9 横图不拉伸）。
-///
-/// 性能设计：
-/// - 进度环只订阅 [PlayerController.positionListenable]（与旧线性进度条同频，
-///   约每 200ms 一次），不参与逐帧重绘；
-/// - 封面旋转由 24s/圈的 [AnimationController] 驱动 `RotationTransition`，
-///   仅在「播放中 + App 前台 + 系统未开启减少动画」时 repeat；暂停/后台立即停；
-/// - 旋转子树包 [RepaintBoundary]：每帧只更新图层的变换矩阵，不重绘封面；
-/// - 页面被不透明路由盖住时 Flutter Overlay 会把该路由的 TickerMode 置 false，
-///   [TickerProviderStateMixin] 的 Ticker 自动静音，不会在后台页面空转；
-/// - BackdropFilter 只作用于 58px 的小圆盘（不覆盖整条迷你条），面积小，
-///   抵消了离屏合成的开销，用来换用户要求的液态玻璃质感。
 class NowPlayingDisc extends StatefulWidget {
   const NowPlayingDisc({
     super.key,
@@ -55,31 +31,20 @@ class NowPlayingDisc extends StatefulWidget {
 
   final PlayerController player;
 
-  /// 环形进度的外径（含进度环）。
   final double ringSize;
 
-  /// 内部圆形封面直径。
   final double coverSize;
 
   final double strokeWidth;
 
-  /// 进度环底色；null 为主题色低透明度底环。
   final Color? ringBackgroundColor;
 
-  /// 是否叠加播放/暂停小图标（首页底栏唱片沿用该交互提示）。
   final bool showTransportIcon;
 
-  /// 是否绘制黑胶细节（同心圆边缘纹理）。
-  ///
-  /// 默认关闭：玻璃盘自带折射环，封面上再叠白圈会被误读成高光，也会
-  /// 遮住横图封面。
   final bool showVinylDetail;
 
-  /// 封面外描边（首页底栏唱片的白圈）。
   final BorderSide? coverBorder;
 
-  /// 是否由本组件输出语义节点。首页底栏唱片自己有「打开播放器」语义，
-  /// 传 false 避免 TalkBack 重复朗读两个节点。
   final bool includeSemantics;
 
   @override
@@ -88,7 +53,6 @@ class NowPlayingDisc extends StatefulWidget {
 
 class _NowPlayingDiscState extends State<NowPlayingDisc>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
-  /// 一圈 24 秒：与上游一致，慢速旋转不晃眼。
   static const _rotationPeriod = Duration(seconds: 24);
 
   late final AnimationController _rotation;
@@ -106,7 +70,7 @@ class _NowPlayingDiscState extends State<NowPlayingDisc>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // 尊重系统「减少动画」无障碍设置：静态封面，不跑 ticker。
+
     _reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     _syncRotation();
   }
@@ -146,14 +110,12 @@ class _NowPlayingDiscState extends State<NowPlayingDisc>
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final coverSize = widget.coverSize;
-    // 玻璃盘外边缘与进度环最外沿重合（64），进度环叠在玻璃盘上方；
-    // 封面 50，玻璃盘露出一圈可见边缘。
+
     final glassSize = widget.ringSize;
 
     return AnimatedBuilder(
       animation: widget.player,
       builder: (context, _) {
-        // 播放状态变化（play/pause/切歌）即时同步旋转。
         _syncRotation();
         final song = widget.player.currentSong;
         final hasSong = song != null;
@@ -163,24 +125,22 @@ class _NowPlayingDiscState extends State<NowPlayingDisc>
           child: Stack(
             alignment: Alignment.center,
             children: [
-              // 1. 液态玻璃盘（封面下）：模糊透出身后的页面，透明渐变 +
-              //    超细透明描边 + 描边内一圈折射，无实色盘、无阴影、无高光。
               SizedBox.square(
                 dimension: glassSize,
                 child: const _LiquidGlassDisc(),
               ),
-              // 2. 外圈环形进度：只随 positionListenable 更新，不跑逐帧动画。
+
               ValueListenableBuilder<Duration>(
                 valueListenable: widget.player.positionListenable,
                 builder: (context, position, _) {
                   final durationMs = widget.player.duration.inMilliseconds;
                   final positionMs = position.inMilliseconds;
-                  final progress = (durationMs > 0 && hasSong
-                          ? positionMs / durationMs
-                          : 0.0)
-                      .clamp(0.0, 1.0);
-                  // 播放失败时进度环转成错误色：圆盘没有文字槽位，红色环
-                  // 是唯一不撑大布局的错误反馈（详情/短文案沿用此约定）。
+                  final progress =
+                      (durationMs > 0 && hasSong
+                              ? positionMs / durationMs
+                              : 0.0)
+                          .clamp(0.0, 1.0);
+
                   final ringColor = widget.player.errorMessage != null
                       ? colorScheme.error
                       : discRingColor(colorScheme);
@@ -191,13 +151,14 @@ class _NowPlayingDiscState extends State<NowPlayingDisc>
                       strokeWidth: widget.strokeWidth,
                       strokeCap: StrokeCap.round,
                       valueColor: AlwaysStoppedAnimation<Color>(ringColor),
-                      backgroundColor: widget.ringBackgroundColor ??
+                      backgroundColor:
+                          widget.ringBackgroundColor ??
                           discRingTrackColor(colorScheme),
                     ),
                   );
                 },
               ),
-              // 3. 唱片封面（播放中旋转，RepaintBoundary 隔离重绘）。
+
               SizedBox.square(
                 dimension: coverSize,
                 child: ClipOval(
@@ -208,8 +169,6 @@ class _NowPlayingDiscState extends State<NowPlayingDisc>
                             child: Stack(
                               alignment: Alignment.center,
                               children: [
-                                // Artwork 内部按 cover 铺满正方形并圆形裁切，
-                                // 16:9 横图只裁不拉伸。
                                 Artwork(
                                   url: song.coverUrl,
                                   size: coverSize,
@@ -239,7 +198,7 @@ class _NowPlayingDiscState extends State<NowPlayingDisc>
                         ),
                 ),
               ),
-              // 4. 可选播放/暂停小图标（首页底栏唱片）。
+
               if (widget.showTransportIcon && hasSong)
                 Container(
                   width: 18,
@@ -266,9 +225,7 @@ class _NowPlayingDiscState extends State<NowPlayingDisc>
         if (widget.includeSemantics) {
           disc = Semantics(
             container: true,
-            label: hasSong
-                ? '正在播放：${song.title} - ${song.artist}'
-                : '暂无播放歌曲',
+            label: hasSong ? '正在播放：${song.title} - ${song.artist}' : '暂无播放歌曲',
             child: disc,
           );
         }
@@ -278,8 +235,6 @@ class _NowPlayingDiscState extends State<NowPlayingDisc>
   }
 }
 
-/// 液态玻璃圆盘：只保留毛玻璃（模糊 + 超透明底 + 细描边），
-/// 不带高光或折射光线。
 class _LiquidGlassDisc extends StatelessWidget {
   const _LiquidGlassDisc();
 
@@ -301,4 +256,3 @@ class _LiquidGlassDisc extends StatelessWidget {
     );
   }
 }
-

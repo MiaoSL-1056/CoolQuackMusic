@@ -25,6 +25,7 @@ import android.os.Handler
 import android.util.Log
 import android.os.Looper
 import android.view.KeyEvent
+import android.view.RoundedCorner
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.core.app.ActivityCompat
@@ -297,6 +298,30 @@ class MainActivity : AudioServiceActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shiyin_music/screen")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
+                    "getScreenCornerRadius" -> {
+                        // 屏幕物理圆角（dp）：Android 12+ 由系统给出；更低版本返回 0，
+                        // Dart 侧按 0 回退到默认圆角。
+                        var radiusPx = 0f
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            runCatching {
+                                val display = windowManager.defaultDisplay
+                                val positions = intArrayOf(
+                                    RoundedCorner.POSITION_TOP_LEFT,
+                                    RoundedCorner.POSITION_TOP_RIGHT,
+                                    RoundedCorner.POSITION_BOTTOM_LEFT,
+                                    RoundedCorner.POSITION_BOTTOM_RIGHT,
+                                )
+                                for (pos in positions) {
+                                    val corner = display.getRoundedCorner(pos)
+                                    if (corner != null) {
+                                        radiusPx = maxOf(radiusPx, corner.radius.toFloat())
+                                    }
+                                }
+                            }
+                        }
+                        val density = resources.displayMetrics.density
+                        result.success(if (density > 0f) (radiusPx / density).toDouble() else 0.0)
+                    }
                     "setKeepScreenOn" -> {
                         val enabled = call.arguments as? Boolean ?: false
                         if (enabled) {

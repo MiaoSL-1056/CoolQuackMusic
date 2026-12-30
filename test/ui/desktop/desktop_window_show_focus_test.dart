@@ -37,7 +37,6 @@ void main() {
         show: () async => throw Exception('window gone'),
         focus: () async => fail('show 失败后不应继续 focus'),
       );
-      // 能执行到这里即永不抛出成立。
     });
   });
 }

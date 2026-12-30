@@ -1,8 +1,3 @@
-// 候选映射为可播放 Song 的纯函数测试(不依赖 Rust 初始化/平台通道)。
-//
-// 注意:生成层 api.dart 只 import 不 re-export IdentifyCandidate,
-// 与 lib/controllers/local_music_controller.dart 同款做法——直接 import
-// 声明所在的 src/rust/services/identify.dart。
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -53,7 +48,7 @@ void main() {
       final m = IdentifyService.candidateToSong(c);
       expect(m.song.title, '未知歌曲');
       expect(m.song.artist, '未知艺人');
-      expect(m.song.id, 'h1'); // 无 albumAudioId 时用 hash 兜底
+      expect(m.song.id, 'h1');
       expect(m.song.duration, isNull);
       expect(m.confidence, 0.0);
     });
@@ -79,7 +74,6 @@ void main() {
 
   group('identify', () {
     test('候选按置信度降序排列', () async {
-      // 构造两条候选:dist 越小置信度越高,验证 identify 输出排序。
       final candidates = [
         _candidate(hash: 'far', dist: 0.8),
         _candidate(hash: 'near', dist: 0.1),
@@ -117,19 +111,15 @@ void main() {
             'url': ['http://a/b.mp3'],
             'priv_status': 0,
           },
-          // probe-error 不给映射 → get 抛错 → 按可播保留(不误杀)
         },
       );
       final matches = await IdentifyService.identify(api, Uint8List(0));
-      expect(
-        matches.map((m) => m.song.hash),
-        ['vip', 'ok', 'probe-error'],
-      );
+      expect(matches.map((m) => m.song.hash), ['vip', 'ok', 'probe-error']);
     });
 
     test('全部候选探测失败时不过滤(网络抖动不误杀)', () async {
       final candidates = [_candidate(hash: 'a', dist: 0.1)];
-      // 不提供 urlResponses:所有 get 抛错,全部按可播保留。
+
       final api = _FakeRustApiClient(candidates);
       final matches = await IdentifyService.identify(api, Uint8List(0));
       expect(matches.map((m) => m.song.hash), ['a']);
@@ -137,7 +127,6 @@ void main() {
   });
 }
 
-/// 便捷构造:只填差异化字段,其余给合法缺省。
 rust.IdentifyCandidate _candidate({
   required String hash,
   required double dist,
@@ -155,9 +144,6 @@ rust.IdentifyCandidate _candidate({
   dist: dist,
 );
 
-/// 注入假客户端:identify 直接回放预置候选,不触发 RustLib;
-/// get('/song/url') 按 hash 查 [urlResponses] 回放,未登记的 hash 抛错
-/// (模拟探测失败);其余接口成员测试不会触达,noSuchMethod 兜底。
 class _FakeRustApiClient implements RustApiClient {
   _FakeRustApiClient(this.candidates, {this.urlResponses});
 
@@ -169,7 +155,10 @@ class _FakeRustApiClient implements RustApiClient {
       candidates;
 
   @override
-  Future<dynamic> get(String path, [Map<String, Object?> query = const {}]) async {
+  Future<dynamic> get(
+    String path, [
+    Map<String, Object?> query = const {},
+  ]) async {
     if (path != '/song/url') {
       throw UnimplementedError('测试未登记的接口: $path');
     }

@@ -4,13 +4,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/models/song.dart';
 import 'package:shiyin_music/services/lyric_cache_service.dart';
 
-/// 歌词文件缓存（每首歌一个 JSON，不进 SharedPreferences）。
 void main() {
   final service = LyricCacheService.instance;
   late Directory tmp;
 
-  LyricLine line(int timeMs, String text) =>
-      LyricLine(time: Duration(milliseconds: timeMs), text: text);
+  LyricLine line(int timeMs, String text) => LyricLine(
+    time: Duration(milliseconds: timeMs),
+    text: text,
+  );
 
   setUp(() async {
     tmp = await Directory.systemTemp.createTemp('shiyin_lyric_cache_');
@@ -59,8 +60,9 @@ void main() {
     });
 
     test('文件损坏按未命中处理', () async {
-      await File('${tmp.path}${Platform.pathSeparator}BROKEN.json')
-          .writeAsString('{not json');
+      await File(
+        '${tmp.path}${Platform.pathSeparator}BROKEN.json',
+      ).writeAsString('{not json');
       expect(await service.read('BROKEN'), isNull);
     });
 
@@ -93,7 +95,7 @@ void main() {
     test('prune 按 TTL 删除过期条目', () async {
       await service.write('OLD', [line(0, 'old')]);
       await service.write('FRESH', [line(0, 'fresh')]);
-      // 把 OLD 的 mtime 改到 31 天前。
+
       final oldFile = File('${tmp.path}${Platform.pathSeparator}OLD.json');
       await oldFile.setLastModified(
         DateTime.now().subtract(const Duration(days: 31)),
@@ -107,17 +109,15 @@ void main() {
 
     test('prune 超容量时按最旧优先淘汰到 80%', () async {
       service.debugReset();
-      service.configure(1000); // 1KB 上限，便于构造
+      service.configure(1000);
       service.debugOverrideDirectory(tmp);
 
-      // 每条歌词约 100+ 字节，写 20 条远超上限。
       for (var i = 0; i < 20; i++) {
-        await service.write('H$i', [
-          line(0, '这是一条测试歌词内容 ${'x' * 40}'),
-        ]);
-        // 让 mtime 递增，保证淘汰顺序确定。
-        await File('${tmp.path}${Platform.pathSeparator}H$i.json')
-            .setLastModified(DateTime.now().add(Duration(seconds: i)));
+        await service.write('H$i', [line(0, '这是一条测试歌词内容 ${'x' * 40}')]);
+
+        await File(
+          '${tmp.path}${Platform.pathSeparator}H$i.json',
+        ).setLastModified(DateTime.now().add(Duration(seconds: i)));
       }
       final before = await service.totalBytes();
       expect(before, greaterThan(1000));
@@ -126,14 +126,13 @@ void main() {
 
       final after = await service.totalBytes();
       expect(after, lessThanOrEqualTo(1000));
-      expect(after, lessThanOrEqualTo(800 + 200)); // 目标 80%，留一点文件系统误差
-      // 最新的 H19 一定还在。
+      expect(after, lessThanOrEqualTo(800 + 200));
+
       expect(await service.read('H19'), isNotNull);
     });
 
     test('prune 清理写盘残留的临时文件', () async {
-      final junk =
-          File('${tmp.path}${Platform.pathSeparator}A.json.tmp');
+      final junk = File('${tmp.path}${Platform.pathSeparator}A.json.tmp');
       await junk.writeAsString('partial');
 
       await service.prune();

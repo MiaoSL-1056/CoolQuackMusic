@@ -244,7 +244,6 @@ void main() {
       });
 
       test('多值源按最近邻重采样到目标频段数', () {
-        // 与原实现同一公式：source[((i / (count-1)) * (source.length-1)).round()]
         expect(PlayerEqualizerLogic.levelsForBandCount(const [0, 10, 20], 5), [
           0,
           10,
@@ -319,8 +318,6 @@ void main() {
   );
 
   group('PlayerLyricProgressLogic.forLine（桌面歌词逐字进度映射）', () {
-    // 四个字各 500ms，但第二字后留出 2s 伴奏间隙（第三字 2.5s 才开始）。
-    // 整行 4 个字符 → 每字占 1/4。
     const spaced = LyricLine(
       time: Duration.zero,
       text: '一二三四',
@@ -359,7 +356,6 @@ void main() {
     });
 
     test('字间间隙停住不动（整行线性推进会在这里提前点亮）', () {
-      // 间隙内任意时点的进度都应等于第二字结束处（2/4 = 0.5）。
       expect(
         PlayerLyricProgressLogic.forLine(
           line: spaced,

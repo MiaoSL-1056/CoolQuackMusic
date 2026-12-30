@@ -76,16 +76,11 @@ class AppUpdateBanner extends StatelessWidget {
   }
 }
 
-Future<void> checkAppUpdateManually({
-  required BuildContext context,
-}) async {
+Future<void> checkAppUpdateManually({required BuildContext context}) async {
   if (!AppUpdateService.isSupportedPlatform) {
     return;
   }
 
-  // 渠道包（非官方 applicationId）不支持在线更新：官方 APK 无法覆盖安装，
-  // 这里先拦下，避免弹出更新对话框把用户引向装不上的官方包。服务层
-  // checkForUpdate 也有同样的守卫，此处拦截只为给出更准确的提示文案。
   if (!await AppUpdateService.isOfficialPackage()) {
     Toast.info('本渠道包不支持在线更新，请从渠道方获取新版');
     return;
@@ -122,18 +117,8 @@ Future<void> checkAppUpdateManually({
   }
 }
 
-/// 「以后不弹出」记住的版本号（与关于页共用同一个 key）。
 const String kIgnoredUpdateVersionKey = 'app_update_ignored_version';
 
-/// 启动时静默检查更新（自动更新通道）。
-///
-/// 与关于页手动检查的区别：
-/// - 受 [AppConfig.updateAutoCheckInterval] 节流（默认 24 小时一次）；
-/// - 任何错误（含 403 限流、断网）都静默吞掉，不打扰用户；
-/// - 已「以后不弹出」的版本不再提示。
-///
-/// 由 `main.dart` 在首帧后延时调用：启动阶段网络请求会和首屏资源抢带宽，
-/// 且用户此时往往还在等界面，弹窗会显得突兀。
 Future<void> autoCheckAppUpdate({
   required GlobalKey<NavigatorState> navigatorKey,
 }) async {
@@ -148,7 +133,6 @@ Future<void> autoCheckAppUpdate({
   try {
     version = await AppUpdateService().checkForUpdate();
   } catch (error) {
-    // 自动检查不打扰用户：限流/断网都只是这一轮不提示，下轮自愈。
     debugPrint('[AppUpdate] 自动检查更新失败（静默）: $error');
     return;
   }
@@ -183,7 +167,6 @@ Future<void> showAppUpdateDialog({
   required AppVersionInfo version,
   required bool force,
 }) {
-  // Windows 走分形态流程弹窗（便携版跳浏览器 / 安装版应用内下载安装）。
   if (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows) {
     return showDialog<void>(
       context: context,
@@ -220,7 +203,6 @@ Future<void> showAppUpdateDialog({
   }();
 }
 
-/// 打开网页版更新说明（发现新版本弹窗右上角的外链箭头）。
 Future<void> openAppReleaseWebPage(AppVersionInfo version) async {
   final tag = version.versionName.trim();
   final url = tag.isEmpty
@@ -240,12 +222,6 @@ Future<void> openAppReleaseWebPage(AppVersionInfo version) async {
   }
 }
 
-/// 发现新版本弹窗（苹果大圆角面板，关于页手动检查与启动静默检查共用）。
-///
-/// - 更新内容区上下边缘渐隐（ShaderMask）：长文本滚动时上下不硬切；
-/// - 右下角外链按钮：保留圆形浅底，只把图标换成细箭头 ↗，点击打开网页版
-///   更新说明；
-/// - 返回 `'update'` / `'skip'` / `'web'`，点遮罩返回 null。
 Future<String?> showAppUpdateFoundPanel({
   required BuildContext context,
   required AppVersionInfo version,
@@ -293,7 +269,6 @@ Future<String?> showAppUpdateFoundPanel({
                       ),
                       clipBehavior: Clip.antiAlias,
                       child: ShaderMask(
-                        // 上下边缘淡出：内容滚动到框边时柔和收边，不硬切。
                         shaderCallback: (rect) => LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
@@ -308,8 +283,7 @@ Future<String?> showAppUpdateFoundPanel({
                         blendMode: BlendMode.dstIn,
                         child: SingleChildScrollView(
                           padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                          // 用 Markdown 渲染器（标题/列表/粗体/链接/表格/HTML
-                          // 片段），不再把 `###`、`- **` 等原始符号直接显示出来。
+
                           child: _MarkdownContent(
                             data: version.updateContent.trim().isEmpty
                                 ? '新版本已发布，建议更新。'
@@ -339,7 +313,7 @@ Future<String?> showAppUpdateFoundPanel({
                         ),
                       ),
                       const SizedBox(width: 10),
-                      // 只换箭头，保留圆形浅底（轻量平面外链入口）。
+
                       Tooltip(
                         message: '在浏览器中查看',
                         child: Material(
@@ -372,12 +346,6 @@ Future<String?> showAppUpdateFoundPanel({
   );
 }
 
-/// Windows 更新流程弹窗：按分发形态分轨。
-///
-/// - 便携版：主按钮「去下载」跳浏览器打开 zip 直链（用户自行解压覆盖）；
-/// - 安装版：主按钮「下载更新」进入应用内下载 setup.exe（进度 + 取消），
-///   完成后「退出并安装」拉起向导退出本应用；同时始终保留「浏览器下载」
-///   次级入口（网络不佳或应用内下载失败时改走浏览器）。
 class _WindowsUpdateDialog extends StatefulWidget {
   const _WindowsUpdateDialog({
     required this.service,
@@ -404,7 +372,6 @@ class _WindowsUpdateDialogState extends State<_WindowsUpdateDialog> {
 
   bool get _installed => AppUpdateService.isWindowsInstalledBuild;
 
-  /// 下载地址是否为附件直链（非直链时按钮退化为打开发布页）。
   bool get _hasDirectAsset {
     final url = widget.version.downloadUrl.toLowerCase();
     return url.endsWith('.zip') || url.endsWith('.exe');
@@ -454,8 +421,6 @@ class _WindowsUpdateDialogState extends State<_WindowsUpdateDialog> {
         },
       );
       if (!mounted) {
-        // 弹窗已不在（极端情况下仍可能被移除）：包其实已下载完成，
-        // 用全局 Toast 告知用户可从更新入口继续安装，避免静默丢失。
         Toast.success('安装包已下载完成，可在更新入口安装');
         return;
       }
@@ -464,9 +429,8 @@ class _WindowsUpdateDialogState extends State<_WindowsUpdateDialog> {
         _setupPath = path;
       });
     } catch (error) {
-      // 用户主动取消给中性提示，不当作失败。
-      final cancelled = error is DioException &&
-          error.type == DioExceptionType.cancel;
+      final cancelled =
+          error is DioException && error.type == DioExceptionType.cancel;
       final message = cancelled ? '已取消下载' : '下载失败：${_cleanError(error)}';
       if (!mounted) {
         if (cancelled) {
@@ -503,14 +467,10 @@ class _WindowsUpdateDialogState extends State<_WindowsUpdateDialog> {
       Toast.error('启动安装程序失败：${_cleanError(error)}');
       return;
     }
-    // 成功路径不再返回：向导已独立存活，本进程走统一优雅退出——
-    // 落盘窗口几何 + 刷写播放队列等退出前钩子后硬终止（直接 exit(0)
-    // 会丢这些状态，且在 IME/UIA 环境触发 teardown 崩溃，见
-    // DesktopWindow.quitGracefully 注释）。
+
     await DesktopWindow.quitGracefully();
   }
 
-  /// 提取可读错误文案（StateError 去 "Bad state:" 前缀，DioException 映射常见网络错误）。
   String _cleanError(Object error) {
     if (error is StateError) {
       return error.message;
@@ -538,8 +498,6 @@ class _WindowsUpdateDialogState extends State<_WindowsUpdateDialog> {
     final colorScheme = Theme.of(context).colorScheme;
 
     return PopScope(
-      // 下载中禁止关闭（遮罩点击/Esc/返回键都会被拦下），
-      // 避免弹窗消失后下载被静默遗弃、用户毫无反馈。
       canPop: !widget.force && _phase != _UpdatePhase.downloading,
       child: AlertDialog(
         icon: const Icon(Icons.system_update_alt_rounded),
@@ -587,8 +545,7 @@ class _WindowsUpdateDialogState extends State<_WindowsUpdateDialog> {
 
   List<Widget> _buildIdleActions() {
     final directAsset = _hasDirectAsset;
-    // 安装版保留浏览器下载次级入口；便携版主路径就是浏览器，
-    // 无直链时主按钮已退化为"打开发布页"，均不再重复放。
+
     final showBrowserEntry = _installed && directAsset;
     return [
       if (!widget.force)
@@ -605,7 +562,6 @@ class _WindowsUpdateDialogState extends State<_WindowsUpdateDialog> {
       FilledButton.icon(
         onPressed: () {
           if (!directAsset) {
-            // 无附件直链：按钮退化为打开发布页（同浏览器路径）。
             _openInBrowser();
             return;
           }
@@ -647,9 +603,9 @@ class _WindowsUpdateDialogState extends State<_WindowsUpdateDialog> {
         const SizedBox(height: 4),
         Text(
           '下载到系统"下载"文件夹，完成后可退出并安装',
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: colorScheme.onSurfaceVariant,
-          ),
+          style: Theme.of(
+            context,
+          ).textTheme.bodySmall?.copyWith(color: colorScheme.onSurfaceVariant),
         ),
         const SizedBox(height: 16),
         LinearProgressIndicator(value: percent, minHeight: 8),
@@ -705,9 +661,6 @@ class _WindowsUpdateDialogState extends State<_WindowsUpdateDialog> {
   String _mb(int bytes) => (bytes / (1024 * 1024)).toStringAsFixed(1);
 }
 
-/// 把 GitHub Release 正文里可能混入的 HTML 片段规范成 markdown 行文本，
-/// 交给 [_MarkdownContent] 渲染——否则 `<h3>`、`<li>`、`<br>` 等标签会原样
-/// 显示成一堆符号。
 String _normalizeReleaseMarkdown(String raw) {
   var text = raw.replaceAll('\r\n', '\n');
   text = text.replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n');
@@ -716,15 +669,12 @@ String _normalizeReleaseMarkdown(String raw) {
     (m) => '\n${'#' * int.parse(m.group(1)!)} ',
   );
   text = text.replaceAll(RegExp(r'</h[1-6]>', caseSensitive: false), '\n');
-  text = text.replaceAll(
-    RegExp(r'<li[^>]*>', caseSensitive: false),
-    '\n- ',
-  );
+  text = text.replaceAll(RegExp(r'<li[^>]*>', caseSensitive: false), '\n- ');
   text = text.replaceAll(
     RegExp(r'</(p|div|ul|ol|table|tr)>', caseSensitive: false),
     '\n',
   );
-  // 其余标签直接剥掉（保留标签之间的文字）。
+
   text = text.replaceAll(RegExp(r'<[^>]+>'), '');
   text = text
       .replaceAll('&nbsp;', ' ')
@@ -770,8 +720,6 @@ class _MarkdownContent extends StatelessWidget {
       } else if (trimmed.startsWith('|') &&
           trimmed.endsWith('|') &&
           trimmed.length > 2) {
-        // GitHub Release 里常见的 Markdown 表格：分隔行跳过，数据行把单元格
-        // 用 ` · ` 串成一行（不渲染成难读的 `|a|b|` 符号串）。
         final cells = trimmed
             .substring(1, trimmed.length - 1)
             .split('|')
@@ -783,7 +731,7 @@ class _MarkdownContent extends StatelessWidget {
           continue;
         }
         if (cells.isNotEmpty) {
-          children.add(_Paragraph(text: cells.join('  ·  ')));
+          children.add(_Paragraph(text: cells.join('  ')));
         }
       } else if (trimmed.startsWith('#')) {
         children.add(_Heading(line: trimmed));

@@ -9,8 +9,6 @@ import 'package:shiyin_music/ui/widgets/toast.dart';
 const _defaultDir = r'C:\Users\Test\Downloads\shiyin_downloads';
 const _customDir = r'D:\MyMusic\shiyin_downloads';
 
-/// 只覆写目录信息块 / 缓存弹层实际调用的成员，避免真实 DownloadService
-/// （prefs、path_provider、网络）与目录树遍历。
 class _FakeDownloads extends ChangeNotifier implements DownloadController {
   _FakeDownloads({
     this.dirPath = _defaultDir,
@@ -40,7 +38,6 @@ class _FakeDownloads extends ChangeNotifier implements DownloadController {
   @override
   int get playCacheLimit => 300 * 1024 * 1024;
 
-  /// 「同时保存 LRC 歌词」开关（上游 3.3.0 `d688884`）。
   bool saveLyricsFileValue = false;
 
   @override
@@ -52,8 +49,6 @@ class _FakeDownloads extends ChangeNotifier implements DownloadController {
     notifyListeners();
   }
 
-  /// 「修复已下载文件」入口的可用性依赖下载表；默认给空表（按钮置灰），
-  /// 具体修复流程在 `test/controllers/download_repair_test.dart` 覆盖。
   List<DownloadEntry> repairEntries = const [];
   DownloadRepairResult repairResult = DownloadRepairResult.empty;
   int repairCalls = 0;
@@ -61,7 +56,6 @@ class _FakeDownloads extends ChangeNotifier implements DownloadController {
   @override
   List<DownloadEntry> get downloadEntries => repairEntries;
 
-  /// 修复中标记（弹层重开时用它还原按钮态）。
   @override
   bool get isRepairing => repairingValue;
 
@@ -87,7 +81,6 @@ void main() {
     );
   }
 
-  /// 桌面 Dialog 形态宿主：与真实桌面缓存弹层一致（Dialog + 最大宽度 520）。
   Widget buildDialogSheet() {
     return MaterialApp(
       home: Scaffold(
@@ -112,11 +105,6 @@ void main() {
     );
   }
 
-  /// 取 Dialog 内容外层 SingleChildScrollView 对应的 Scrollable。
-  ///
-  /// SelectableText 内部的 EditableText 也自带一个 Scrollable，直接
-  /// `find.byType(Scrollable).first` 可能取错；这里限定在 SingleChildScrollView
-  /// 子树内，且外层的 Scrollable 先于 EditableText 被遍历到。
   ScrollableState dialogScrollable(WidgetTester tester) {
     return tester.state<ScrollableState>(
       find
@@ -149,14 +137,8 @@ void main() {
     });
 
     testWidgets('配置了自定义目录但未生效时标注未生效，不误标为自定义', (tester) async {
-      // Android「所有文件访问」被回收 / 外置盘离线：实际生效目录回退默认，
-      // 此时不能显示「(自定义)」误导用户以为文件落在自定义目录。
       await tester.pumpWidget(
-        wrap(
-          DownloadDirInfo(
-            downloads: _FakeDownloads(customDir: _customDir),
-          ),
-        ),
+        wrap(DownloadDirInfo(downloads: _FakeDownloads(customDir: _customDir))),
       );
       await tester.pumpAndSettle();
 
@@ -229,7 +211,6 @@ void main() {
         messenger.setMockMethodCallHandler(SystemChannels.platform, null);
       });
 
-      // 走真实 Toast 通道：需要把 navigatorKey 挂到 MaterialApp 才能拿到 Overlay。
       await tester.pumpWidget(
         MaterialApp(
           navigatorKey: Toast.navigatorKey,
@@ -246,17 +227,15 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.tap(find.byTooltip('复制路径'));
-      // 先让失败的平台通道调用落到 catch，再等 Toast 淡入。
+
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
 
       expect(tester.takeException(), isNull);
       expect(find.text('复制失败，请稍后重试'), findsOneWidget);
-      // 失败时不能误报成功文案。
+
       expect(find.text('下载目录路径已复制'), findsNothing);
 
-      // 错误 Toast 3 秒后自动消失：pump 完计时器与退场动画，
-      // 避免测试结束时留下 pending timer。
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
       expect(find.text('复制失败，请稍后重试'), findsNothing);
@@ -281,7 +260,7 @@ void main() {
       expect(find.text('下载存储目录'), findsOneWidget);
       expect(find.text(_customDir), findsOneWidget);
       expect(find.text('(自定义)'), findsOneWidget);
-      // 下载位置的更改/恢复默认入口在设置页「下载」分节，缓存弹层不重复放。
+
       expect(find.text('更改目录'), findsNothing);
       expect(find.text('恢复默认'), findsNothing);
     });
@@ -305,8 +284,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      // 正常窗口（1280×800）内容完全放得下：不应出现可滚动余量，
-      // 否则弹层会被撑成可滚动容器、鼠标滚轮误滚内容。
+
       expect(dialogScrollable(tester).position.maxScrollExtent, 0);
       expect(find.text('下载存储目录'), findsOneWidget);
       expect(find.text('播放缓存上限'), findsOneWidget);
@@ -323,15 +301,13 @@ void main() {
       await tester.pumpWidget(buildDialogSheet());
       await tester.pumpAndSettle();
 
-      // 桌面窗口最小 360×520：新增目录块后内容可能超过可用高度，
-      // Dialog 形态必须可滚动而不是 RenderFlex 溢出。
       expect(tester.takeException(), isNull);
       final scrollable = dialogScrollable(tester);
       expect(scrollable.position.maxScrollExtent, greaterThan(0));
 
       await tester.drag(find.text('下载存储目录'), const Offset(0, -400));
       await tester.pumpAndSettle();
-      // drag 后滚动位置确实前进了，而不是「内容未溢出、拖了个寂寞」。
+
       expect(scrollable.position.pixels, greaterThan(0));
       expect(find.text('播放缓存上限'), findsOneWidget);
     });
@@ -357,8 +333,9 @@ void main() {
     });
 
     testWidgets('修复已下载文件：无下载条目时按钮置灰，有条目才可点', (tester) async {
-      // 空表：按钮禁用（点了也没有意义，避免弹「修复了 0 首」）
-      await tester.pumpWidget(wrap(CacheManagementSheet(downloads: _FakeDownloads())));
+      await tester.pumpWidget(
+        wrap(CacheManagementSheet(downloads: _FakeDownloads())),
+      );
       await tester.pumpAndSettle();
       expect(find.text('修复已下载文件'), findsOneWidget);
       final disabled = tester.widget<TextButton>(
@@ -366,7 +343,6 @@ void main() {
       );
       expect(disabled.onPressed, isNull);
 
-      // 一条已下载：按钮可用
       await tester.pumpWidget(
         wrap(
           CacheManagementSheet(
@@ -385,10 +361,8 @@ void main() {
       final downloads = _FakeDownloads()
         ..repairEntries = [_downloadedEntry]
         ..repairingValue = true;
-      await tester.pumpWidget(
-        wrap(CacheManagementSheet(downloads: downloads)),
-      );
-      // 修复中用不确定态进度条（无限动画），不能 pumpAndSettle。
+      await tester.pumpWidget(wrap(CacheManagementSheet(downloads: downloads)));
+
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
 
@@ -412,7 +386,6 @@ void main() {
           failed: 0,
         );
 
-      // Toast 走全局 navigatorKey，必须挂在 MaterialApp 上才有 Overlay。
       await tester.pumpWidget(
         MaterialApp(
           navigatorKey: Toast.navigatorKey,
@@ -427,7 +400,7 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.tap(find.widgetWithText(TextButton, '修复'));
-      // 先让修复回调与 Toast 插入落地，再等淡入动画。
+
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
 
@@ -435,7 +408,6 @@ void main() {
       expect(find.textContaining('修复完成'), findsOneWidget);
       expect(find.textContaining('1 个扩展名已纠正'), findsOneWidget);
 
-      // 收尾：pump 掉 Toast 计时器与退场动画，避免留下 pending timer。
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
     });

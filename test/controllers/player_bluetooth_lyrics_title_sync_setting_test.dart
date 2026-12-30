@@ -1,9 +1,3 @@
-// 手环/AVRCP 歌词标题同步设置（上游 3.3.0 #134）的持久化链路：
-//   1. 默认关闭：无持久化值时字段为 false，且不打扰 handler；
-//   2. 启动恢复：两项都开启时把「车载蓝牙歌词 && 标题同步」合成开关下发；
-//      只开了标题同步（车载蓝牙歌词关着）时保留偏好但不生效；
-//   3. 落盘 + 通知 + 同值幂等；
-//   4. 关闭车载蓝牙歌词立即撤销标题覆盖，重新打开后偏好自动恢复。
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -81,7 +75,6 @@ class _RecordingAudioHandler extends Fake implements MusicAudioHandler {
 
   final AudioPlayer _audioPlayer;
 
-  /// setBluetoothLyricsTitleSync 的下发历史（合成开关）。
   final List<bool> titleSyncStates = <bool>[];
 
   @override
@@ -127,8 +120,8 @@ class _RecordingAudioHandler extends Fake implements MusicAudioHandler {
     required Song song,
     required String url,
     required List<Song> queueSongs,
-    required int queueIndex,    Map<String, String>? headers,
-
+    required int queueIndex,
+    Map<String, String>? headers,
   }) async {}
 
   @override
@@ -240,7 +233,6 @@ void main() {
       expect(handler.titleSyncStates, [true]);
       expect(notifications, 1);
 
-      // 同值：不重复落盘/通知/下发。
       await controller.setBluetoothLyricsTitleSyncEnabled(true);
       expect(notifications, 1);
       expect(handler.titleSyncStates, [true]);

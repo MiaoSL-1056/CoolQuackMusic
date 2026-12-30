@@ -9,10 +9,8 @@ import '../../services/music_api.dart';
 import '../pages/artist_detail_page.dart';
 import '../pages/playlist_detail_page.dart';
 import '../widgets/song_action_sheets.dart';
-import '../widgets/song_share.dart';
 import '../widgets/toast.dart';
 
-/// CQ 歌曲行共用操作面板；长按与右侧更多按钮走同一组动作。
 Future<void> showCoolSongActions({
   required BuildContext context,
   required Song song,
@@ -36,22 +34,16 @@ Future<void> showCoolSongActions({
       SongSheetAction(
         icon: Icons.playlist_add_rounded,
         title: '添加到歌单',
-        onTap: () => showAddToPlaylistSheet(
-          context: context,
-          auth: auth,
-          song: song,
-        ),
-      ),
-      SongSheetAction(
-        icon: Icons.share_rounded,
-        title: '分享歌曲',
-        onTap: () => copySongShareText(song),
+        onTap: () =>
+            showAddToPlaylistSheet(context: context, auth: auth, song: song),
       ),
       SongSheetAction(
         icon: Icons.person_rounded,
         title: '查看歌手',
         onTap: () {
-          final artist = song.artists.where((item) => item.name.isNotEmpty).firstOrNull;
+          final artist = song.artists
+              .where((item) => item.name.isNotEmpty)
+              .firstOrNull;
           if (artist == null) {
             Clipboard.setData(ClipboardData(text: song.artist));
             Toast.success('已复制歌手名：${song.artist}');
@@ -69,7 +61,8 @@ Future<void> showCoolSongActions({
           );
         },
       ),
-      if (song.albumId?.isNotEmpty == true && song.albumName?.isNotEmpty == true)
+      if (song.albumId?.isNotEmpty == true &&
+          song.albumName?.isNotEmpty == true)
         SongSheetAction(
           icon: Icons.album_rounded,
           title: '查看专辑',
@@ -99,8 +92,8 @@ Future<void> showCoolSongActions({
               ? Icons.download_done_rounded
               : Icons.download_rounded,
           title: player.downloadController!.isDownloaded(song) ? '已下载' : '下载',
-          onTap: () => player.downloadController!
-              .download(song, player.audioQuality),
+          onTap: () =>
+              player.downloadController!.download(song, player.audioQuality),
         ),
     ],
   );

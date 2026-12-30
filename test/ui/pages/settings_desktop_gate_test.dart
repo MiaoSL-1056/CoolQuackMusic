@@ -15,14 +15,6 @@ import 'package:shiyin_music/ui/background_crop.dart';
 import 'package:shiyin_music/ui/pages/settings_page.dart';
 import 'package:shiyin_music/ui/widgets/toast.dart';
 
-/// 设置页可见性门控（重构后主页面只做目录，详细开关在二级页）：
-/// - 桌面端主页面显示「桌面」分组（登录自启/托盘/重置窗口）；
-/// - 移动端专属三组（连接新音频设备自动播放 / 后台打断机制 / 增加听歌时长）
-///   与常亮、歌词页切歌键都在「播放设置」二级页里按形态显隐；
-/// - 车机模式下车机、PC 专属场景隐藏歌词页切歌键，车机显示分节出现在
-///   「外观与个性化」二级页；
-/// - 开机自启切换经 [autoStartManager] 抽象调用 fake register/unregister，
-///   失败时 UI 回滚到 OS 真实状态。
 void main() {
   setUp(() {
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -49,24 +41,21 @@ void main() {
     testWidgets('主页面显示桌面分组，移动专属项在播放页不出现', (tester) async {
       await _pump(tester);
 
-      // 主页面：目录化后只保留入口与短的平台分组。
       expect(find.text('播放设置'), findsOneWidget);
       expect(find.text('存储与下载'), findsOneWidget);
       expect(find.text('外观与个性化'), findsOneWidget);
       expect(find.text('桌面'), findsOneWidget);
       expect(find.text('关闭时最小化到托盘'), findsOneWidget);
-      // 桌面端「登录时自动启动」与播放里的「启动时自动播放」区分开。
+
       expect(find.text('登录时自动启动'), findsOneWidget);
       expect(find.text('开机自启'), findsNothing);
       expect(find.text('下载位置'), findsOneWidget);
       expect(find.text('重置窗口'), findsOneWidget);
 
-      // 桌面恒横屏、无车机概念：横屏/车机开关与车机显示都不在主页面。
       expect(find.text('横屏模式'), findsNothing);
       expect(find.text('车机模式'), findsNothing);
       expect(find.text('车机显示'), findsNothing);
 
-      // 进入播放设置页：桌面端不出现移动专属开关。
       await _openPlaybackSettings(tester);
       expect(find.text('音质与音效'), findsOneWidget);
       expect(find.text('连接新音频设备自动播放'), findsNothing);
@@ -76,7 +65,6 @@ void main() {
       expect(find.text('歌词页切歌键'), findsNothing);
       expect(find.text('响度均衡'), findsOneWidget);
 
-      // 默认关。
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(_autoStartSwitch(tester).value, isFalse);
@@ -95,7 +83,6 @@ void main() {
       expect(autoStart.writes, [true]);
       expect(_autoStartSwitch(tester).value, isTrue);
 
-      // 再点回去：disable。
       await tester.tap(switchFinder);
       await tester.pump();
       await tester.pump();
@@ -112,18 +99,15 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      // OS 实际状态（fake 中保持 false）被回填到 UI。
       expect(autoStart.writes, [true]);
       expect(_autoStartSwitch(tester).value, isFalse);
       expect(find.text('设置开机自启失败'), findsOneWidget);
 
-      // 等 Toast 自动消失（默认 4 秒），避免测试结束仍挂 Timer。
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
     });
 
     testWidgets('回读结果与写入目标不一致时以 OS 为准', (tester) async {
-      // 模拟 enable 静默失败（如组策略拦截注册表写入）。
       autoStart.silentWriteFailure = true;
       await _pump(tester);
 
@@ -148,9 +132,9 @@ void main() {
       expect(find.text('登录时自动启动'), findsNothing);
       expect(find.text('关闭时最小化到托盘'), findsNothing);
       expect(find.text('重置窗口'), findsNothing);
-      // 下载位置不再是桌面专属：Android 同样可改下载目录（issue #10）。
+
       expect(find.text('下载位置'), findsOneWidget);
-      // 车机模式未开启时「车机显示」分节不出现。
+
       expect(find.text('车机显示'), findsNothing);
 
       await _openPlaybackSettings(tester);
@@ -182,13 +166,11 @@ void main() {
       debugDesktopFormFactorOverride = false;
       await _pump(tester, theme: _FakeTheme(carModeEnabled: true));
 
-      // 只有手机/平板形态需要该开关；车机横屏走分栏布局、没有歌词页底栏。
       await _openPlaybackSettings(tester);
       expect(find.text('歌词页切歌键'), findsNothing);
-      // 同组其他手机开关仍在，证明页面正常构建而非整体缺失。
+
       expect(find.text('播放页保持屏幕常亮'), findsOneWidget);
 
-      // 车机模式开启时「车机显示」分节出现在外观与个性化页。
       await tester.pageBack();
       await tester.pumpAndSettle();
       await _openAppearanceSettings(tester);
@@ -219,13 +201,11 @@ void main() {
       theme.notifyListeners();
       await tester.pump();
 
-      // 车机显示分节随车机模式即时显隐（外观与个性化页）。
       await _openAppearanceSettings(tester);
       expect(find.text('车机显示'), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
 
-      // 再次进入播放页：入口按当前车机状态传入，切歌键隐藏。
       await _openPlaybackSettings(tester);
       expect(find.text('歌词页切歌键'), findsNothing);
       await tester.pageBack();
@@ -245,8 +225,7 @@ void main() {
 
     testWidgets('手机视口也显示横屏/车机开关（残留值可改）', (tester) async {
       debugDesktopFormFactorOverride = false;
-      // 手机视口：最短边 <600（此前提下旧逻辑会藏起开关）；
-      // 高度拉满使懒加载 ListView 一次性构建全部条目（免滚动断言）。
+
       await _pump(tester, size: const Size(400, 20000));
 
       await _openAppearanceSettings(tester);
@@ -270,9 +249,6 @@ void main() {
     });
 
     testWidgets('Windows 宿主 + FORCE_MOBILE 预览移动端布局时，常亮开关依然展示', (tester) async {
-      // 回归点：`--dart-define=FORCE_MOBILE=true` 只强制 isDesktopFormFactor
-      // 为 false，宿主平台仍是 windows。可见性必须只跟形态走，与
-      // 「后台打断机制」同口径。
       debugDesktopFormFactorOverride = false;
       debugDefaultTargetPlatformOverride = TargetPlatform.windows;
       try {
@@ -280,7 +256,7 @@ void main() {
 
         await _openPlaybackSettings(tester);
         expect(find.text('播放页保持屏幕常亮'), findsOneWidget);
-        // 与同组「后台打断机制」「增加听歌时长」同进同出。
+
         expect(find.text('后台打断机制'), findsOneWidget);
         expect(find.text('增加听歌时长'), findsOneWidget);
         expect(find.text('歌词页切歌键'), findsOneWidget);
@@ -308,22 +284,14 @@ void main() {
   });
 }
 
-/// 从「登录时自动启动」文本向上找到所在瓦片行的 Switch（确定性定位，
-/// 避免页面内多个 Switch 的歧义）。
 Switch _autoStartSwitch(WidgetTester tester) =>
     tester.widget<Switch>(_autoStartSwitchFinder(tester));
 
 Finder _autoStartSwitchFinder(WidgetTester tester) =>
     _switchFinderForText(tester, '登录时自动启动');
 
-/// 从指定文案向上找到所在瓦片行内的 [Switch]（确定性定位，避免页面内
-/// 多个 Switch 的歧义）。用 descendant 而非「直接子节点」：开关外面可能
-/// 包了缩放/布局组件（SettingsSwitchTile 的 Transform.scale）。
 Finder _switchFinderForText(WidgetTester tester, String text) {
-  final row = find.ancestor(
-    of: find.text(text),
-    matching: find.byType(Row),
-  );
+  final row = find.ancestor(of: find.text(text), matching: find.byType(Row));
   final switches = find.descendant(
     of: row.first,
     matching: find.byType(Switch),
@@ -332,13 +300,11 @@ Finder _switchFinderForText(WidgetTester tester, String text) {
   return switches;
 }
 
-/// 打开「播放设置」二级页。
 Future<void> _openPlaybackSettings(WidgetTester tester) async {
   await tester.tap(find.text('播放设置'));
   await tester.pumpAndSettle();
 }
 
-/// 打开「外观与个性化」二级页。
 Future<void> _openAppearanceSettings(WidgetTester tester) async {
   await tester.tap(find.text('主题与显示'));
   await tester.pumpAndSettle();
@@ -350,7 +316,6 @@ Future<void> _pump(
   _FakeTheme? theme,
   Size size = const Size(1080, 20000),
 }) async {
-  // 超高视口让懒加载 ListView 一次性构建全部条目（免滚动断言）。
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
@@ -369,14 +334,11 @@ Future<void> _pump(
       ),
     ),
   );
-  // 两帧：prefs/auto-start 异步读取完成后的 setState。
+
   await tester.pump();
   await tester.pump();
 }
 
-// --- 测试替身 ---
-
-/// 超高视口（20000px）下页面转场会对整页做 SnapshotWidget，测试里禁用转场动画。
 const _noPageTransitions = PageTransitionsTheme(
   builders: {
     TargetPlatform.android: _NoTransitionsBuilder(),
@@ -427,7 +389,6 @@ class _RecordingAutoStartManager implements AutoStartManager {
   }
 }
 
-/// 测试结束还原全局 manager，避免污染真实注册表读取路径。
 class _LaunchAtStartupNoop implements AutoStartManager {
   @override
   Future<bool> isEnabled() async => false;
@@ -462,7 +423,6 @@ class _FakeAuth extends ChangeNotifier implements AuthController {
   @override
   bool get isLoading => false;
 
-  // 账号分节的「切换账号」副标题会读本机账号数（多账号迁移新增）。
   @override
   List<SavedAccount> get savedAccounts => const [];
 
@@ -471,10 +431,9 @@ class _FakeAuth extends ChangeNotifier implements AuthController {
 }
 
 class _FakePlayer extends ChangeNotifier implements PlayerController {
-  /// 车机播放页版式（issue #42）：本文件用例不验证版式，用默认沉浸即可。
   @override
   CarPlayerLayout carPlayerLayout = CarPlayerLayout.immersive;
-  /// 歌词样式设置（issue #42）：本文件用例不验证样式，用默认值即可。
+
   @override
   LyricAppearance lyricAppearance = LyricAppearance.defaults;
   @override
@@ -486,15 +445,12 @@ class _FakePlayer extends ChangeNotifier implements PlayerController {
   @override
   Future<bool> startPersonalFm({List<Song>? initialSongs}) async => false;
 
-  // 歌词页切歌键开关（issue #3）：默认关 = QQ 原版底栏。
   @override
   bool lyricPageSkipButtonsEnabled = false;
 
-  /// 歌词动效样式（issue #26）：播放设置分节只读，测试默认标准样式。
   @override
   LyricMotionStyle get lyricMotionStyle => LyricMotionStyle.standard;
 
-  /// 切歌键瓦片点击写回的入参记录（断言 UI → controller 接线）。
   final List<bool> lyricPageSkipWrites = [];
 
   @override
@@ -504,7 +460,6 @@ class _FakePlayer extends ChangeNotifier implements PlayerController {
     notifyListeners();
   }
 
-  // 搜索点歌替换播放队列开关（issue #6-3）：默认关 = 插入当前队列。
   @override
   bool searchPlayReplaceQueue = false;
 
@@ -514,7 +469,6 @@ class _FakePlayer extends ChangeNotifier implements PlayerController {
     notifyListeners();
   }
 
-  // 语音点歌策略：播放设置分节在 Android 形态下会读它显示副标题。
   @override
   String voiceSearchMode = 'all';
 
@@ -524,11 +478,9 @@ class _FakePlayer extends ChangeNotifier implements PlayerController {
     notifyListeners();
   }
 
-  // 「显示已下架/无版权歌曲」：设置页只读该值，测试保持默认关闭。
   @override
   bool get showUnavailableSongs => false;
 
-  /// 设置页「播放页保持屏幕常亮」开关会读写这两个成员。
   @override
   bool keepScreenOnEnabled = true;
 
@@ -588,9 +540,6 @@ class _FakePlayer extends ChangeNotifier implements PlayerController {
 }
 
 class _FakeTheme extends ChangeNotifier implements ThemeController {
-
-
-  // CQ 主题开关读取该 getter（设置页描边/布局用它切分支）。
   @override
   bool get isCoolQuack => false;
 
@@ -624,7 +573,6 @@ class _FakeTheme extends ChangeNotifier implements ThemeController {
   @override
   bool get automotiveDetectionPending => false;
 
-  // 设置页「显示热搜」开关（v2.0 新增 getter/setter，fake 需跟上）。
   @override
   bool showHotSearch = false;
 
@@ -636,7 +584,6 @@ class _FakeTheme extends ChangeNotifier implements ThemeController {
 
   _FakeTheme({this.carModeEnabled = false, this.isAutomotiveDevice = false});
 
-  // 外观模式/字数等 getter：页面与入口副标题读取。
   @override
   ThemeMode get themeMode => ThemeMode.system;
 
@@ -658,7 +605,6 @@ class _FakeTheme extends ChangeNotifier implements ThemeController {
   @override
   StartupPage startupPage = StartupPage.recommended;
 
-  // 「云盘入口并入快捷区」开关读取该 getter（默认关闭 = 底部折叠分组）。
   @override
   bool get libraryCloudInQuickGrid => false;
 
@@ -707,7 +653,6 @@ class _FakeTheme extends ChangeNotifier implements ThemeController {
   @override
   Future<void> setFontScale(double scale) async {}
 
-  // 车机显示微调（分节仅在车机模式开启时构建，此处给中性默认值即可）。
   @override
   double get carDisplayScale => 1.0;
 

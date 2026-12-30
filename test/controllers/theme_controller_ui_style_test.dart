@@ -4,7 +4,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shiyin_music/controllers/theme_controller.dart';
 import 'package:shiyin_music/models/music_models.dart';
 
-/// 界面主题：默认 CoolQuack；MD3 可改配色/模式，切回 CoolQuack 保留当前深浅模式。
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -27,7 +26,7 @@ void main() {
     await theme.setUiStyle(UiStyle.coolQuack);
     expect(theme.isCoolQuack, isTrue);
     expect(theme.seedColor, ThemeController.defaultSeedColor);
-    // CQ 也允许切换深浅模式：切入时保留原模式，不再强制日间。
+
     expect(theme.themeMode, ThemeMode.dark);
     expect(theme.googlePalette, isFalse);
     await theme.setSeedColor(const Color(0xFF00C853));

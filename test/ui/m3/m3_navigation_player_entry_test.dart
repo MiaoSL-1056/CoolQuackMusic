@@ -6,12 +6,8 @@ import 'package:shiyin_music/ui/m3/m3_navigation.dart';
 
 class _FakeM3Player extends ChangeNotifier implements PlayerController {
   @override
-  Song? get currentSong => const Song(
-        id: 'id',
-        title: '测试歌',
-        artist: '测试歌手',
-        hash: 'hash',
-      );
+  Song? get currentSong =>
+      const Song(id: 'id', title: '测试歌', artist: '测试歌手', hash: 'hash');
 
   @override
   bool get isPlaying => false;
@@ -21,7 +17,11 @@ class _FakeM3Player extends ChangeNotifier implements PlayerController {
 }
 
 void main() {
-  Future<void> pumpAt(WidgetTester tester, Size size, VoidCallback onOpen) async {
+  Future<void> pumpAt(
+    WidgetTester tester,
+    Size size,
+    VoidCallback onOpen,
+  ) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);

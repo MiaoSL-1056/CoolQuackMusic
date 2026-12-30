@@ -12,10 +12,9 @@ import 'package:shiyin_music/ui/player/player_comment_button.dart';
 import 'package:shiyin_music/ui/player/apple_lyrics_adapter.dart';
 
 class _FakePlayerController extends ChangeNotifier implements PlayerController {
-
   @override
   Song? currentSong;
-  /// 歌词样式设置（issue #42）：本文件用例不验证样式，用默认值即可。
+
   @override
   LyricAppearance lyricAppearance = LyricAppearance.defaults;
   @override
@@ -24,7 +23,6 @@ class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
   bool isLoadingPersonalFm = false;
 
-  /// issue #26：歌词动效样式；播放页只读，测试默认标准样式。
   @override
   LyricMotionStyle lyricMotionStyle = LyricMotionStyle.standard;
 
@@ -65,7 +63,6 @@ class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
   Future<void> ensureLyricsLoaded() async {}
 
-  // 歌词页切歌键开关（issue #3）：默认关 = QQ 原版底栏。
   @override
   bool lyricPageSkipButtonsEnabled = false;
 
@@ -75,7 +72,6 @@ class _FakePlayerController extends ChangeNotifier implements PlayerController {
     notifyListeners();
   }
 
-  // 歌词进度偏移（PlayerController 接口）：测试默认零偏移。
   @override
   Duration get lyricPosition => smoothPosition;
 
@@ -169,7 +165,7 @@ void main() {
     );
 
     expect(find.text('暂无歌词'), findsOneWidget);
-    // Header still visible in empty state for mobile
+
     expect(find.text('Test Song'), findsOneWidget);
     expect(find.text('Test Artist'), findsOneWidget);
     expect(find.byType(LyricBottomBar), findsNothing);
@@ -200,67 +196,60 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
 
-      // Verify Header, MobileLyricList and LyricBottomBar exist
       expect(find.text('Test Song'), findsOneWidget);
       expect(find.text('Test Artist'), findsOneWidget);
       expect(find.byType(MobileLyricList), findsOneWidget);
       expect(find.byType(LyricBottomBar), findsOneWidget);
       expect(find.byType(PlayerCommentButton), findsOneWidget);
 
-      // Verify text & translation visible by default
       expect(find.text('Hello world'), findsOneWidget);
       expect(find.text('你好世界'), findsOneWidget);
 
-      // Verify toggle pills
       expect(find.text('词'), findsOneWidget);
       expect(find.text('译'), findsOneWidget);
       expect(find.text('音'), findsOneWidget);
 
-      // Tap [译] to turn off translation
       await tester.tap(find.text('译'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
 
-      // Translation should now be hidden
       expect(find.text('你好世界'), findsNothing);
     },
   );
 
-  testWidgets(
-    'LyricPlayerPage 灵动样式改用 Apple 歌词组件，标准样式仍用 MobileLyricList',
-    (tester) async {
-      final player = _FakePlayerController();
-      player.lyrics = testLyrics;
-      player.lyricMotionStyle = LyricMotionStyle.lively;
+  testWidgets('LyricPlayerPage 灵动样式改用 Apple 歌词组件，标准样式仍用 MobileLyricList', (
+    tester,
+  ) async {
+    final player = _FakePlayerController();
+    player.lyrics = testLyrics;
+    player.lyricMotionStyle = LyricMotionStyle.lively;
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SizedBox(
-              width: 380,
-              height: 700,
-              child: LyricPlayerPage(
-                player: player,
-                song: testSong,
-                isPageVisible: true,
-              ),
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 380,
+            height: 700,
+            child: LyricPlayerPage(
+              player: player,
+              song: testSong,
+              isPageVisible: true,
             ),
           ),
         ),
-      );
+      ),
+    );
 
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
 
-      expect(find.byType(ShiyinAppleLyrics), findsOneWidget);
-      expect(find.byType(MobileLyricList), findsNothing);
-      expect(find.byType(LyricBottomBar), findsOneWidget);
+    expect(find.byType(ShiyinAppleLyrics), findsOneWidget);
+    expect(find.byType(MobileLyricList), findsNothing);
+    expect(find.byType(LyricBottomBar), findsOneWidget);
 
-      // 卸载，收掉 Apple 歌词内部的 ticker/timer。
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pump();
-    },
-  );
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
 
   testWidgets(
     'LyricPlayerPage header supports onArtistTap and renders favorite button when auth provided',
@@ -292,12 +281,10 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
 
-      // Tap artist name in header
       await tester.tap(find.text('Test Artist'));
       await tester.pump();
       expect(tappedSong, equals(testSong));
 
-      // Like button exists and toggles
       expect(find.byIcon(Icons.favorite_border_rounded), findsOneWidget);
       await tester.tap(find.byIcon(Icons.favorite_border_rounded));
       await tester.pump();

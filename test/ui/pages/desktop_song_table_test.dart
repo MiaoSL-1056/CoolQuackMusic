@@ -8,8 +8,7 @@ import 'package:shiyin_music/ui/form_factor.dart';
 import 'package:shiyin_music/ui/widgets/desktop_song_table_row.dart';
 import 'package:shiyin_music/ui/widgets/now_playing_badge.dart';
 
-class _FakePlayerController extends ChangeNotifier
-    implements PlayerController {
+class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
   bool showUnavailableSongs = false;
 
@@ -73,12 +72,7 @@ void main() {
   Widget wrap(Widget child) {
     return MaterialApp(
       home: Scaffold(
-        body: Center(
-          child: SizedBox(
-            width: 800,
-            child: child,
-          ),
-        ),
+        body: Center(child: SizedBox(width: 800, child: child)),
       ),
     );
   }
@@ -118,12 +112,12 @@ void main() {
         ),
       );
 
-      // 序号 # 替换为复选框
       expect(find.text('#'), findsNothing);
       expect(find.byType(DesktopSongTableHeader), findsOneWidget);
 
-      // 点击首列 52px 区域内的全选勾选框
-      final headerTopLeft = tester.getTopLeft(find.byType(DesktopSongTableHeader));
+      final headerTopLeft = tester.getTopLeft(
+        find.byType(DesktopSongTableHeader),
+      );
       await tester.tapAt(headerTopLeft + const Offset(26, 18));
       await tester.pumpAndSettle();
       expect(toggled, isTrue);
@@ -208,13 +202,11 @@ void main() {
 
       final rowTopLeft = tester.getTopLeft(find.byType(DesktopSongTableRow));
 
-      // 单击歌曲标题区域触发单击选中（等待 350ms 超时）
       await tester.tapAt(rowTopLeft + const Offset(100, 22));
       await tester.pump(const Duration(milliseconds: 350));
       await tester.pumpAndSettle();
       expect(tapCount, 1);
 
-      // 双击同一区域触发直接播放
       await tester.tapAt(rowTopLeft + const Offset(100, 22));
       await tester.pump(const Duration(milliseconds: 50));
       await tester.tapAt(rowTopLeft + const Offset(100, 22));
@@ -249,24 +241,19 @@ void main() {
         ),
       );
 
-      // 未悬停时显示时长文本。封面播放按钮常驻树（透明度 0 + IgnorePointer）
-      // 以实现浮现动画，断言其不可命中而非不存在。
       expect(find.text('04:29'), findsOneWidget);
       expect(find.byIcon(Icons.play_arrow_rounded).hitTestable(), findsNothing);
 
-      // 模拟鼠标悬停进入
       final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
       await gesture.addPointer(location: Offset.zero);
       await gesture.moveTo(tester.getCenter(find.byType(DesktopSongTableRow)));
       await tester.pumpAndSettle();
 
-      // 悬停后时长切换为操作按钮组，封面与操作列各包含一个播放图标
       expect(find.byIcon(Icons.play_arrow_rounded), findsNWidgets(2));
       expect(find.byIcon(Icons.favorite_border_rounded), findsOneWidget);
       expect(find.byIcon(Icons.playlist_add_rounded), findsOneWidget);
       expect(find.byIcon(Icons.more_horiz_rounded), findsOneWidget);
 
-      // 用鼠标光标点击行尾播放按钮
       final playButtons = find.byIcon(Icons.play_arrow_rounded);
       final playCenter = tester.getCenter(playButtons.last);
       await gesture.moveTo(playCenter);
@@ -275,9 +262,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(played, isTrue);
 
-      // 用鼠标光标点击收藏按钮
       expect(fakeAuth.isLiked(testSong), isFalse);
-      final favCenter = tester.getCenter(find.byIcon(Icons.favorite_border_rounded));
+      final favCenter = tester.getCenter(
+        find.byIcon(Icons.favorite_border_rounded),
+      );
       await gesture.moveTo(favCenter);
       await gesture.down(favCenter);
       await gesture.up();
@@ -315,22 +303,19 @@ void main() {
         ),
       );
 
-      // 未悬停时封面播放按钮不可见且不可命中（常驻树 + 透明度 0 实现浮现动画）
       expect(find.byIcon(Icons.play_arrow_rounded).hitTestable(), findsNothing);
 
-      // 模拟鼠标悬停到整行
       final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
       await gesture.addPointer(location: Offset.zero);
       await gesture.moveTo(tester.getCenter(find.byType(DesktopSongTableRow)));
       await tester.pumpAndSettle();
 
-      // 封面悬停播放图标出现
       final coverPlayIcon = find.byWidgetPredicate(
-        (w) => w is Icon && w.icon == Icons.play_arrow_rounded && w.size == 18.0,
+        (w) =>
+            w is Icon && w.icon == Icons.play_arrow_rounded && w.size == 18.0,
       );
       expect(coverPlayIcon, findsOneWidget);
 
-      // 单击封面播放按钮
       await tester.tap(coverPlayIcon);
       await tester.pumpAndSettle();
       expect(coverPlayed, isTrue);
@@ -366,14 +351,11 @@ void main() {
         ),
       );
 
-      // 正在播放时，序号列替换为 NowPlayingBadge，封面同时显示跳动音波（共 2 个）
       expect(find.byType(NowPlayingBadge), findsNWidgets(2));
       expect(find.text('01'), findsNothing);
     });
 
     testWidgets('空 hash 行不因「空 == 空」被误判为正在播放高亮', (tester) async {
-      // 本地/占位歌曲可能没有 hash：currentSong.hash 与行 hash 均为空时
-      // 不应命中高亮（否则整列表加粗高亮的假象）。
       const emptyHashSong = Song(
         id: 'local-1',
         title: '本地占位歌曲',
@@ -406,14 +388,11 @@ void main() {
         ),
       );
 
-      // 未高亮：序号仍显示（而非 NowPlayingBadge）。
       expect(find.byType(NowPlayingBadge), findsNothing);
       expect(find.text('01'), findsOneWidget);
     });
 
     testWidgets('下架行置灰并标注「已下架」，悬停不出操作、点击不播放', (tester) async {
-      // 设置开启后下架/无版权曲目按原位展示：整行置灰、标「已下架」，
-      // 悬停不显示播放/收藏等操作；点击仍回调 onTap（由页面弹提示）。
       const unavailableSong = Song(
         id: 'u1',
         title: '已下架歌曲',
@@ -450,7 +429,6 @@ void main() {
 
       expect(find.text('已下架'), findsOneWidget);
 
-      // 悬停：下架行隐藏悬浮操作列（播放/收藏/加歌单/更多）。
       final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
       await gesture.addPointer(location: Offset.zero);
       await gesture.moveTo(tester.getCenter(find.text('已下架歌曲')));
@@ -462,7 +440,7 @@ void main() {
         tester.getTopLeft(find.byType(DesktopSongTableRow)) +
             const Offset(100, 22),
       );
-      // 行同时注册了 onTap/onDoubleTap，Flutter 会等 350ms 双击超时后才回调单击。
+
       await tester.pump(const Duration(milliseconds: 350));
       await tester.pumpAndSettle();
       expect(taps, 1);
@@ -499,11 +477,9 @@ void main() {
         ),
       );
 
-      // 序号替换为选中状态的勾选框
       expect(find.text('01'), findsNothing);
       expect(find.byIcon(Icons.check_rounded), findsOneWidget);
 
-      // 点击整行触发勾选切换
       final rowTopLeft = tester.getTopLeft(find.byType(DesktopSongTableRow));
       await tester.tapAt(rowTopLeft + const Offset(100, 22));
       await tester.pump(const Duration(milliseconds: 350));
@@ -611,7 +587,6 @@ void main() {
         );
       }
 
-      // 长歌名：悬停后出现包含完整文本的提示层
       await tester.pumpWidget(wrap(buildRow(longTitle)));
       final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
       await gesture.addPointer(location: Offset.zero);
@@ -619,16 +594,15 @@ void main() {
       await tester.pump(const Duration(milliseconds: 600));
       expect(find.text(longTitle), findsNWidgets(2));
 
-      // 移开鼠标后提示消失
       await gesture.moveTo(Offset.zero);
       await tester.pumpAndSettle();
       expect(find.text(longTitle), findsOneWidget);
       await gesture.removePointer();
 
-      // 短歌名：悬停不出现提示层
       await tester.pumpWidget(wrap(buildRow('晴天')));
-      final gesture2 =
-          await tester.createGesture(kind: PointerDeviceKind.mouse);
+      final gesture2 = await tester.createGesture(
+        kind: PointerDeviceKind.mouse,
+      );
       await gesture2.addPointer(location: Offset.zero);
       await gesture2.moveTo(tester.getCenter(find.text('晴天')));
       await tester.pump(const Duration(milliseconds: 600));
@@ -636,12 +610,10 @@ void main() {
       await gesture2.removePointer();
     });
 
-    testWidgets('用户字体缩放 1.2 时按缩放后宽度判定截断（缩放才截断的文本有提示）',
-        (tester) async {
+    testWidgets('用户字体缩放 1.2 时按缩放后宽度判定截断（缩放才截断的文本有提示）', (tester) async {
       final fakePlayer = _FakePlayerController();
       final fakeAuth = _FakeAuthController();
-      // 窄容器（400px）下歌名列可用宽度约 71px：5 个字在 scale 1.0
-      // （5×13.5=67.5px）恰好放得下，1.2 倍（81px）则被省略号截断。
+
       const title = '海阔天空传';
 
       Widget buildScaledRow(TextScaler scaler) {
@@ -686,8 +658,9 @@ void main() {
 
       Future<void> hoverAndCheck(TextScaler scaler, int expectedMatches) async {
         await tester.pumpWidget(buildScaledRow(scaler));
-        final gesture =
-            await tester.createGesture(kind: PointerDeviceKind.mouse);
+        final gesture = await tester.createGesture(
+          kind: PointerDeviceKind.mouse,
+        );
         await gesture.addPointer(location: Offset.zero);
         await gesture.moveTo(tester.getCenter(find.text(title)));
         await tester.pump(const Duration(milliseconds: 600));
@@ -697,14 +670,12 @@ void main() {
         await gesture.removePointer();
       }
 
-      // 1.2 倍字体缩放：文本实际被截断 → 悬停显示完整提示
       await hoverAndCheck(TextScaler.linear(1.2), 2);
-      // scale 1.0：同一文本放得下 → 不显示提示
+
       await hoverAndCheck(TextScaler.noScaling, 1);
     });
 
-    testWidgets('showHoverActions=false 时悬停只显示时长（外部平台歌曲）',
-        (tester) async {
+    testWidgets('showHoverActions=false 时悬停只显示时长（外部平台歌曲）', (tester) async {
       final fakePlayer = _FakePlayerController();
       final fakeAuth = _FakeAuthController();
 
@@ -736,8 +707,6 @@ void main() {
       await gesture.moveTo(tester.getCenter(find.byType(DesktopSongTableRow)));
       await tester.pumpAndSettle();
 
-      // 悬停时仍显示时长文本，操作图标全部隐藏；封面播放按钮不参与
-      // hover（showHoverActions=false），同样不可命中。
       expect(find.text('04:29'), findsOneWidget);
       expect(find.byIcon(Icons.play_arrow_rounded).hitTestable(), findsNothing);
       expect(find.byIcon(Icons.favorite_border_rounded), findsNothing);
@@ -775,7 +744,6 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 200));
 
-      // 序号列渲染 3 柱 NowPlayingBadge，封面内部渲染 4 柱 NowPlayingBadge
       final badges = find.byType(NowPlayingBadge);
       expect(badges, findsNWidgets(2));
 
@@ -785,7 +753,6 @@ void main() {
       );
       expect(coverBadgeFinder, findsOneWidget);
 
-      // 点击封面跳动音波触发 pause (togglePlay)
       await tester.tap(coverBadgeFinder);
       await tester.pump();
       expect(fakePlayer.togglePlayCount, 1);
@@ -821,14 +788,12 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 200));
 
-      // 悬停整行
       final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
       await gesture.addPointer(location: Offset.zero);
       addTearDown(gesture.removePointer);
       await gesture.moveTo(tester.getCenter(find.byType(DesktopSongTableRow)));
       await tester.pump(const Duration(milliseconds: 200));
 
-      // 右侧悬浮操作列展示暂停图标，且 tooltip 为「暂停」
       final pauseButton = find.byIcon(Icons.pause_rounded);
       expect(pauseButton, findsOneWidget);
       final tooltip = tester.widget<Tooltip>(
@@ -836,7 +801,6 @@ void main() {
       );
       expect(tooltip.message, '暂停');
 
-      // 点击右侧悬浮暂停按钮
       await tester.tap(pauseButton);
       await tester.pump();
       expect(fakePlayer.togglePlayCount, 1);
@@ -872,14 +836,12 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // 悬停整行
       final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
       await gesture.addPointer(location: Offset.zero);
       addTearDown(gesture.removePointer);
       await gesture.moveTo(tester.getCenter(find.byType(DesktopSongTableRow)));
       await tester.pumpAndSettle();
 
-      // 右侧悬浮操作列展示播放图标，tooltip 为「继续播放」
       final playButtons = find.byIcon(Icons.play_arrow_rounded);
       final rightActionTooltip = tester.widget<Tooltip>(
         find
@@ -888,7 +850,6 @@ void main() {
       );
       expect(rightActionTooltip.message, '继续播放');
 
-      // 点击右侧继续播放按钮
       await tester.tap(playButtons.last);
       await tester.pump();
       expect(fakePlayer.togglePlayCount, 1);
@@ -932,14 +893,12 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 200));
 
-      // 悬停整行
       final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
       await gesture.addPointer(location: Offset.zero);
       addTearDown(gesture.removePointer);
       await gesture.moveTo(tester.getCenter(find.byType(DesktopSongTableRow)));
       await tester.pump(const Duration(milliseconds: 200));
 
-      // 非当前歌曲右侧操作列 tooltip 为「播放」
       final playButtons = find.byIcon(Icons.play_arrow_rounded);
       final rightActionTooltip = tester.widget<Tooltip>(
         find
@@ -948,7 +907,6 @@ void main() {
       );
       expect(rightActionTooltip.message, '播放');
 
-      // 点击右侧播放按钮
       await tester.tap(playButtons.last);
       await tester.pump();
       expect(onPlayCalled, isTrue);

@@ -1,15 +1,3 @@
-// 后台切歌不丢 AudioFocus/WakeLock（对齐上游 PR #156 / 2050a8e）回归。
-//
-// 旧实现切歌时无条件 `_audioHandler.pause()`：audio_service 会广播
-// playing=false → Android 释放 WakeLock/撤销 AudioFocus；黑屏后台自动
-// 切歌（尤其自然播完自动下一首）后下一曲起播可能拿不回焦点，表现为
-// 「下一曲暂停不播、必须点亮屏幕才恢复」。
-//
-// 新实现：旧歌真实在播时只把引擎音量压到 0（不 pause，播放状态保持
-// playing，焦点/WakeLock 不断），新音源加载完成后按 fork 的
-// 「userVolume × 响度增益」还原；completed（自然播完）/已暂停/冷启动
-// 不做任何 pause/静音动作；异常/提前 return 路径必须代际解除静音，
-// 绝不允许引擎永久静音。
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -53,7 +41,6 @@ class _FakeAudioPlayer extends Fake implements AudioPlayer {
 
   final _Engine engine;
 
-  /// 引擎 setVolume 调用序列（静音 / 解除静音的观测点）。
   final List<double> volumeCalls = [];
 
   @override
@@ -75,8 +62,6 @@ class _FakeAudioPlayer extends Fake implements AudioPlayer {
   @override
   Stream<int?> get androidAudioSessionIdStream => const Stream.empty();
 
-  /// 测试固定返回满音量：解除静音时 LoudnessService 的「当前值≈目标值」
-  /// 快路径会直接 setVolume(目标)，便于断言序列。
   @override
   double get volume => 1.0;
 
@@ -107,10 +92,8 @@ class _EngineAudioHandler extends Fake implements MusicAudioHandler {
   final _Engine engine;
   final _FakeAudioPlayer player;
 
-  /// 切歌流程中 `_audioHandler.pause()` 的调用次数（旧实现无条件 1 次）。
   int pauseCalls = 0;
 
-  /// 模拟 loadSong（setUrl）失败，用于异常收尾路径。
   bool failLoadSong = false;
 
   final List<String> loadedHashes = [];
@@ -149,8 +132,8 @@ class _EngineAudioHandler extends Fake implements MusicAudioHandler {
     required Song song,
     required String url,
     required List<Song> queueSongs,
-    required int queueIndex,    Map<String, String>? headers,
-
+    required int queueIndex,
+    Map<String, String>? headers,
   }) async {
     if (failLoadSong) {
       throw Exception('模拟音源加载失败');
@@ -189,7 +172,10 @@ class _MockMusicApi extends Fake implements MusicApi {
     AudioQuality quality = AudioQuality.standard,
     bool hashOnly = false,
   }) async {
-    return PlayUrl(url: 'https://example.com/${song.hash}.mp3', hash: song.hash);
+    return PlayUrl(
+      url: 'https://example.com/${song.hash}.mp3',
+      hash: song.hash,
+    );
   }
 
   @override
@@ -204,7 +190,6 @@ Song _song(int index) => Song(
   duration: const Duration(seconds: 300),
 );
 
-/// 让控制器内部异步链与 `unawaited` 的收尾跑完。
 Future<void> settle([int rounds = 40]) async {
   for (var i = 0; i < rounds; i++) {
     await Future<void>.delayed(Duration.zero);
@@ -274,8 +259,6 @@ void main() {
     player.volumeCalls.clear();
     handler.pauseCalls = 0;
 
-    // 模拟自然播完：引擎 completed（移动端 playing 可能仍是陈旧 true，
-    // 这里置 false 贴近多数实机），completed 监听会自动切下一首。
     engine.playing = false;
     engine.setState(ProcessingState.completed);
     await settle();
@@ -303,16 +286,11 @@ void main() {
     handler.pauseCalls = 0;
     handler.failLoadSong = true;
 
-    // isRetry=true 跳过 2s 自动重试等待，直接落确定性失败收尾。
     await controller.playSong(b, queue: [a, b], isRetry: true);
     await settle();
 
     expect(controller.errorMessage, isNotNull);
-    expect(
-      player.volumeCalls.first,
-      0.0,
-      reason: '旧歌在播时切歌应先静音',
-    );
+    expect(player.volumeCalls.first, 0.0, reason: '旧歌在播时切歌应先静音');
     expect(
       player.volumeCalls.last,
       greaterThan(0.0),

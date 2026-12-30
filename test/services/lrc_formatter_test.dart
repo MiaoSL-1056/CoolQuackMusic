@@ -1,7 +1,3 @@
-// 系统媒体会话歌词用的标准 LRC 格式化纯函数：
-//   1. 时间标签 mm:ss.xx（补零 / 厘秒截断 / 负值兜底 / 超 1 小时不回绕）；
-//   2. 整首拼接：行间 \n、间奏空行保留时间轴、空列表返回 null；
-//   3. 翻译/音译不混进 LRC 正文（走 MediaSession 独立字段）。
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/models/music_models.dart';
 import 'package:shiyin_music/services/lrc_formatter.dart';
@@ -111,8 +107,6 @@ void main() {
     });
   });
 
-  // 车机歌词槽只认纯文本（issue #22 实拍截图里 `[00:12.34]` 被原样显示成
-  // 乱码），因此整首 LRC 还要能派生出「去时间标签」的纯文本版本。
   group('LrcFormatter.toPlainText', () {
     test('剥掉每行时间标签，行结构与空行（间奏占位）保持不变', () {
       const lrc = '[00:00.00]第一句\n[00:05.00]\n[00:10.00]第三句';

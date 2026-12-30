@@ -65,7 +65,6 @@ class _FakePlayerController extends ChangeNotifier implements PlayerController {
     notifyListeners();
   }
 
-  // 歌词进度偏移（PlayerController 接口）：测试默认零偏移。
   @override
   Duration get lyricPosition => smoothPosition;
 
@@ -88,10 +87,7 @@ class _FakePlayerController extends ChangeNotifier implements PlayerController {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-LyricLine _line(
-  int index, {
-  List<LyricWord> words = const [],
-}) => LyricLine(
+LyricLine _line(int index, {List<LyricWord> words = const []}) => LyricLine(
   time: Duration(seconds: index * 5),
   text: 'Lyric line number $index',
   words: words,
@@ -100,9 +96,7 @@ LyricLine _line(
 const _listKey = ValueKey('desktop_lyric_list');
 
 Widget _wrap(DesktopLyricList child) => MaterialApp(
-  home: Scaffold(
-    body: SizedBox(width: 640, height: 640, child: child),
-  ),
+  home: Scaffold(body: SizedBox(width: 640, height: 640, child: child)),
 );
 
 DesktopLyricList _buildList({
@@ -124,10 +118,9 @@ DesktopLyricList _buildList({
 double _lineCenterDy(WidgetTester tester, String text) {
   final listBox = tester.renderObject<RenderBox>(find.byKey(_listKey));
   final lineBox = tester.renderObject<RenderBox>(find.text(text));
-  return lineBox.localToGlobal(
-    lineBox.size.center(Offset.zero),
-    ancestor: listBox,
-  ).dy;
+  return lineBox
+      .localToGlobal(lineBox.size.center(Offset.zero), ancestor: listBox)
+      .dy;
 }
 
 void main() {
@@ -136,19 +129,40 @@ void main() {
   ) async {
     final lyrics = [
       _line(0),
-      _line(1, words: const [
-        LyricWord(time: Duration(seconds: 5), duration: Duration(milliseconds: 800), text: 'Lyric'),
-        LyricWord(time: Duration(seconds: 6), duration: Duration(milliseconds: 800), text: ' line '),
-        LyricWord(time: Duration(seconds: 7), duration: Duration(milliseconds: 800), text: 'number'),
-        LyricWord(time: Duration(seconds: 8), duration: Duration(milliseconds: 800), text: ' 1'),
-      ]),
+      _line(
+        1,
+        words: const [
+          LyricWord(
+            time: Duration(seconds: 5),
+            duration: Duration(milliseconds: 800),
+            text: 'Lyric',
+          ),
+          LyricWord(
+            time: Duration(seconds: 6),
+            duration: Duration(milliseconds: 800),
+            text: ' line ',
+          ),
+          LyricWord(
+            time: Duration(seconds: 7),
+            duration: Duration(milliseconds: 800),
+            text: 'number',
+          ),
+          LyricWord(
+            time: Duration(seconds: 8),
+            duration: Duration(milliseconds: 800),
+            text: ' 1',
+          ),
+        ],
+      ),
       _line(2),
     ];
     final player = _FakePlayerController();
     player.lyrics = lyrics;
     player.activeLyricIndex = 1;
 
-    await tester.pumpWidget(_wrap(_buildList(player: player, lyrics: lyrics, activeIndex: 1)));
+    await tester.pumpWidget(
+      _wrap(_buildList(player: player, lyrics: lyrics, activeIndex: 1)),
+    );
     await tester.pump();
 
     expect(find.byType(LyricText), findsOneWidget);
@@ -158,13 +172,17 @@ void main() {
     );
   });
 
-  testWidgets('playing line without word timings stays plain text', (tester) async {
+  testWidgets('playing line without word timings stays plain text', (
+    tester,
+  ) async {
     final lyrics = [_line(0), _line(1), _line(2)];
     final player = _FakePlayerController();
     player.lyrics = lyrics;
     player.activeLyricIndex = 1;
 
-    await tester.pumpWidget(_wrap(_buildList(player: player, lyrics: lyrics, activeIndex: 1)));
+    await tester.pumpWidget(
+      _wrap(_buildList(player: player, lyrics: lyrics, activeIndex: 1)),
+    );
     await tester.pump();
 
     expect(find.byType(LyricText), findsNothing);
@@ -179,7 +197,9 @@ void main() {
     player.lyrics = lyrics;
     player.activeLyricIndex = 110;
 
-    await tester.pumpWidget(_wrap(_buildList(player: player, lyrics: lyrics, activeIndex: 110)));
+    await tester.pumpWidget(
+      _wrap(_buildList(player: player, lyrics: lyrics, activeIndex: 110)),
+    );
     await tester.pump();
 
     expect(
@@ -188,51 +208,52 @@ void main() {
     );
   });
 
-  testWidgets('scrolling: focused row keeps standard size, playing row stays big white', (
-    tester,
-  ) async {
-    final lyrics = List.generate(40, _line);
-    final player = _FakePlayerController();
-    player.lyrics = lyrics;
-    player.activeLyricIndex = 0;
+  testWidgets(
+    'scrolling: focused row keeps standard size, playing row stays big white',
+    (tester) async {
+      final lyrics = List.generate(40, _line);
+      final player = _FakePlayerController();
+      player.lyrics = lyrics;
+      player.activeLyricIndex = 0;
 
-    await tester.pumpWidget(_wrap(_buildList(player: player, lyrics: lyrics, activeIndex: 0)));
-    await tester.pump();
+      await tester.pumpWidget(
+        _wrap(_buildList(player: player, lyrics: lyrics, activeIndex: 0)),
+      );
+      await tester.pump();
 
-    // deterministic scroll: user browsing (holding); playing row 0 stays visible,
-    // the crosshair focus lands on row 3 (row pitch ~49px, focus line at 38%)
-    await tester.drag(find.text('Lyric line number 0'), const Offset(0, -150));
-    await tester.pumpAndSettle();
+      await tester.drag(
+        find.text('Lyric line number 0'),
+        const Offset(0, -150),
+      );
+      await tester.pumpAndSettle();
 
-    // 收集所有行样式（主题层也可能有 AnimatedDefaultTextStyle，故按集合断言）
-    final styles = tester
-        .widgetList<AnimatedDefaultTextStyle>(find.byType(AnimatedDefaultTextStyle))
-        .map((w) => w.style)
-        .toList();
+      final styles = tester
+          .widgetList<AnimatedDefaultTextStyle>(
+            find.byType(AnimatedDefaultTextStyle),
+          )
+          .map((w) => w.style)
+          .toList();
 
-    // playing row keeps pure white + 30px even while user browses
-    final playingStyles = styles.where((s) => s.fontSize == 30.0).toList();
-    expect(playingStyles, hasLength(1));
-    expect(playingStyles.single.color, equals(Colors.white));
+      final playingStyles = styles.where((s) => s.fontSize == 30.0).toList();
+      expect(playingStyles, hasLength(1));
+      expect(playingStyles.single.color, equals(Colors.white));
 
-    // the focused (crosshair) row: standard 24px, only brightened to 85% white
-    final focusedStyles = styles
-        .where((s) => s.color == Colors.white.withValues(alpha: .85))
-        .toList();
-    expect(focusedStyles, hasLength(1));
-    expect(focusedStyles.single.fontSize, equals(24.0));
+      final focusedStyles = styles
+          .where((s) => s.color == Colors.white.withValues(alpha: .85))
+          .toList();
+      expect(focusedStyles, hasLength(1));
+      expect(focusedStyles.single.fontSize, equals(24.0));
 
-    // all other rows stay dimmed at 32% white (theme-level styles share the
-    // collection but never match 24px + 32% white)
-    final normalStyles = styles
-        .where(
-          (s) =>
-              s.fontSize == 24.0 &&
-              s.color == Colors.white.withValues(alpha: .32),
-        )
-        .toList();
-    expect(normalStyles.length, greaterThanOrEqualTo(5));
-  });
+      final normalStyles = styles
+          .where(
+            (s) =>
+                s.fontSize == 24.0 &&
+                s.color == Colors.white.withValues(alpha: .32),
+          )
+          .toList();
+      expect(normalStyles.length, greaterThanOrEqualTo(5));
+    },
+  );
 
   testWidgets('auto-resume after idle brings active line back to focus line', (
     tester,
@@ -242,18 +263,21 @@ void main() {
     player.lyrics = lyrics;
     player.activeLyricIndex = 0;
 
-    await tester.pumpWidget(_wrap(_buildList(player: player, lyrics: lyrics, activeIndex: 0)));
+    await tester.pumpWidget(
+      _wrap(_buildList(player: player, lyrics: lyrics, activeIndex: 0)),
+    );
     await tester.pump();
 
-    // fling far away from active line 0
-    await tester.fling(find.text('Lyric line number 0'), const Offset(0, -3000), 4000);
+    await tester.fling(
+      find.text('Lyric line number 0'),
+      const Offset(0, -3000),
+      4000,
+    );
     await tester.pumpAndSettle();
 
-    // song keeps playing, line advances
     player.updatePosition(const Duration(seconds: 5), 1);
     await tester.pump();
 
-    // idle past the 3.5s resume delay, then let the resume animation finish
     await tester.pump(const Duration(seconds: 4));
     await tester.pumpAndSettle();
     await tester.pump();

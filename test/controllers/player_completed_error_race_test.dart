@@ -1,7 +1,3 @@
-// PC media_kit 在曲目 EOF 后可能先吐错误日志再/同时进入 completed。
-// 若把这些迟到错误当成「播放中出错」，Toast 会挂在已播完的歌上，
-// 并打断自动下一首。覆盖：completed 后 isPlaying 收敛、迟到错误不弹
-// 没有音源、自动下一首仍能推进。
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -78,9 +74,6 @@ class _FakeAudioPlayer extends Fake implements AudioPlayer {
     _positionController.add(pos);
   }
 
-  /// 模拟 just_audio 行为：processingState 变更时 playerState 同步发出。
-  /// 桌面 media_kit 适配层 completed 后 playing 可能仍为 true，故 playing
-  /// 与 processingState 分开传入。
   void emitPlayerState({required bool playing, ProcessingState? state}) {
     if (state != null) {
       _processingState = state;
@@ -145,8 +138,8 @@ class _RecordingAudioHandler extends Fake implements MusicAudioHandler {
     required Song song,
     required String url,
     required List<Song> queueSongs,
-    required int queueIndex,    Map<String, String>? headers,
-
+    required int queueIndex,
+    Map<String, String>? headers,
   }) async {
     loadedHashes.add(song.hash);
   }
@@ -177,7 +170,10 @@ class _MockMusicApi extends Fake implements MusicApi {
     AudioQuality quality = AudioQuality.standard,
     bool hashOnly = false,
   }) async {
-    return PlayUrl(url: 'https://example.com/${song.hash}.mp3', hash: song.hash);
+    return PlayUrl(
+      url: 'https://example.com/${song.hash}.mp3',
+      hash: song.hash,
+    );
   }
 
   @override
@@ -211,8 +207,6 @@ void main() {
     finishedOnce = false;
   });
 
-  /// 用例体内显式收尾：`_verifyInvariants` 早于 tearDown 执行，而起播成功后
-  /// 控制器会起一个周期存进度的定时器，不在体内 dispose 会被判「有挂起定时器」。
   void finish() {
     if (finishedOnce) return;
     finishedOnce = true;
@@ -249,12 +243,13 @@ void main() {
     controller.queue = songs;
     controller.currentSong = songs[0];
 
-    // 正常播放中
-    fakeAudioPlayer.emitPlayerState(playing: true, state: ProcessingState.ready);
+    fakeAudioPlayer.emitPlayerState(
+      playing: true,
+      state: ProcessingState.ready,
+    );
     await tester.pump();
     expect(controller.isPlaying, isTrue);
 
-    // media_kit：playing 仍 true，但 processingState 已 completed
     fakeAudioPlayer.emitPlayerState(
       playing: true,
       state: ProcessingState.completed,
@@ -275,14 +270,12 @@ void main() {
     await controller.playSong(song1);
     await tester.pump();
 
-    // 模拟曲目播完：playing 仍 true + completed（桌面适配层常见形态）
     fakeAudioPlayer.emitPlayerState(
       playing: true,
       state: ProcessingState.completed,
     );
     await tester.pump();
 
-    // 模拟 mpv EOF 后的连接清理类 error 日志被抬成 PlayerException
     fakeAudioPlayer.emitError(
       PlayerException(1, 'ffmpeg: tcp: Connection reset by peer', 0),
     );
@@ -303,12 +296,11 @@ void main() {
     controller.currentSong = song1;
     handler.loadedHashes.clear();
 
-    // completed → 自动下一首
     fakeAudioPlayer.emitPlayerState(
       playing: true,
       state: ProcessingState.completed,
     );
-    // 迟到错误紧跟其后（模拟桌面端竞态）
+
     fakeAudioPlayer.emitError(
       PlayerException(1, 'lavf: Failed to create file cache', 0),
     );
@@ -336,7 +328,6 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(controller.isPlaying, isTrue);
 
-    // 进度停在歌曲前段，remaining 远大于 1.5s，属真正的中途错误
     fakeAudioPlayer.setPosition(const Duration(seconds: 10));
     controller.position = const Duration(seconds: 10);
     fakeAudioPlayer.emitError(
@@ -359,14 +350,14 @@ void main() {
     handler.loadedHashes.clear();
 
     fakeAudioPlayer.setPosition(const Duration(seconds: 304));
-    fakeAudioPlayer.emitPlayerState(playing: true, state: ProcessingState.ready);
+    fakeAudioPlayer.emitPlayerState(
+      playing: true,
+      state: ProcessingState.ready,
+    );
     await Future<void>.delayed(Duration.zero);
     expect(controller.isPlaying, isTrue);
 
-    // 对齐实机日志：曲末 flac invalid sync → ad: Error decoding audio.
-    fakeAudioPlayer.emitError(
-      PlayerException(1, 'Error decoding audio.', 0),
-    );
+    fakeAudioPlayer.emitError(PlayerException(1, 'Error decoding audio.', 0));
 
     for (var i = 0; i < 12; i++) {
       await Future<void>.delayed(Duration.zero);
@@ -383,17 +374,18 @@ void main() {
     controller.queue = [song1, song2];
     controller.currentSong = song1;
     controller.duration = const Duration(seconds: 305);
-    // 引擎 position 略超元数据时长
+
     controller.position = const Duration(milliseconds: 305100);
     handler.loadedHashes.clear();
 
     fakeAudioPlayer.setPosition(const Duration(milliseconds: 305100));
-    fakeAudioPlayer.emitPlayerState(playing: true, state: ProcessingState.ready);
+    fakeAudioPlayer.emitPlayerState(
+      playing: true,
+      state: ProcessingState.ready,
+    );
     await Future<void>.delayed(Duration.zero);
 
-    fakeAudioPlayer.emitError(
-      PlayerException(1, 'Error decoding audio.', 0),
-    );
+    fakeAudioPlayer.emitError(PlayerException(1, 'Error decoding audio.', 0));
 
     for (var i = 0; i < 12; i++) {
       await Future<void>.delayed(Duration.zero);
@@ -413,7 +405,10 @@ void main() {
     handler.loadedHashes.clear();
 
     fakeAudioPlayer.setPosition(const Duration(seconds: 298));
-    fakeAudioPlayer.emitPlayerState(playing: true, state: ProcessingState.ready);
+    fakeAudioPlayer.emitPlayerState(
+      playing: true,
+      state: ProcessingState.ready,
+    );
     await Future<void>.delayed(Duration.zero);
     expect(controller.isPlaying, isTrue);
 
@@ -422,7 +417,6 @@ void main() {
     );
     await Future<void>.delayed(Duration.zero);
 
-    // remaining=2s > 1.5s：不得按播完自动切歌，必须走正常失败路径。
     expect(controller.errorMessage, '播放中断，请稍后重试');
     expect(controller.isPlaying, isFalse);
     expect(controller.currentSong?.hash, song1.hash);
@@ -435,7 +429,6 @@ void main() {
     controller.currentSong = song;
     controller.duration = const Duration(seconds: 200);
 
-    // 引擎 completed，但 just_audio.playing 仍可能为 true（适配层不回写）
     fakeAudioPlayer.emitPlayerState(
       playing: true,
       state: ProcessingState.completed,
@@ -448,7 +441,6 @@ void main() {
     handler.seekPositions.clear();
     await controller.togglePlay();
 
-    // just_audio.play() 在 playing==true 时短路，必须先 pause 归零
     expect(handler.pauseCount, 1, reason: 'completed 后必须先 pause 再 play');
     expect(handler.playCount, 1);
     expect(handler.seekPositions, contains(Duration.zero));
@@ -460,8 +452,6 @@ void main() {
     controller.currentSong = song;
     controller.duration = const Duration(seconds: 200);
 
-    // 引擎 completed、isPlaying 已收敛，但 just_audio.playing 仍是陈旧的 true：
-    // 此时读 audioPlayer.playing 会误判「还在播」而跳过起播。
     fakeAudioPlayer.emitPlayerState(
       playing: true,
       state: ProcessingState.completed,
@@ -489,13 +479,6 @@ void main() {
     final songs = [_song(1), _song(2)];
     controller.queue = songs;
 
-    // 实机形态（3.0.8 Windows）：libmpv 在真实 EOF 报
-    // `(1) Error decoding audio.`，位置距引擎时长约 300ms。曲末跳过预算的
-    // 上限 = min(队列长度 2, 5) = 2，若这条路径扣额度，第 3 次就会停住不再
-    // 切歌——这正是「播到曲末不跳转」的成因（计数器只在自然 completed 归零，
-    // 而本路径永远走不到那里 → 每个会话固定只能连播 5 首）。
-    // 「系统性坏尾受预算限制」的防护由停滞 watchdog 承重，回归见
-    // player_tail_stall_test.dart「系统性坏尾：watchdog 强制推进计入曲末跳过预算」。
     for (var attempt = 0; attempt < 4; attempt++) {
       final current = controller.currentSong ?? songs[0];
       controller.currentSong = current;
@@ -510,9 +493,7 @@ void main() {
       );
       await Future<void>.delayed(Duration.zero);
 
-      fakeAudioPlayer.emitError(
-        PlayerException(1, 'Error decoding audio.', 0),
-      );
+      fakeAudioPlayer.emitError(PlayerException(1, 'Error decoding audio.', 0));
       for (var i = 0; i < 8; i++) {
         await Future<void>.delayed(Duration.zero);
       }

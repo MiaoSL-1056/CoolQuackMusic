@@ -10,8 +10,9 @@ void main() {
   });
 
   group('showAudioQualitySheet 交互测试', () {
-    testWidgets('桌面端传 anchor 时弹出 DesktopAudioQualityMenu 气泡菜单并支持点选',
-        (tester) async {
+    testWidgets('桌面端传 anchor 时弹出 DesktopAudioQualityMenu 气泡菜单并支持点选', (
+      tester,
+    ) async {
       debugDesktopFormFactorOverride = true;
       AudioQuality? picked;
       await tester.pumpWidget(
@@ -38,7 +39,6 @@ void main() {
       await tester.tap(find.text('打开音质菜单'));
       await tester.pumpAndSettle();
 
-      // 验证桌面气泡菜单渲染
       expect(find.byType(DesktopAudioQualityMenu), findsOneWidget);
       expect(find.text('无损音质'), findsOneWidget);
       expect(find.text('FLAC'), findsOneWidget);
@@ -47,10 +47,8 @@ void main() {
       expect(find.text('标准音质'), findsOneWidget);
       expect(find.text('128K'), findsOneWidget);
 
-      // 默认标准音质有 check 图标
       expect(find.byIcon(Icons.check_rounded), findsOneWidget);
 
-      // 点击无损音质
       await tester.tap(find.text('无损音质'));
       await tester.pumpAndSettle();
 
@@ -84,11 +82,9 @@ void main() {
       await tester.tap(find.text('打开音质弹窗'));
       await tester.pumpAndSettle();
 
-      // 居中 Dialog 渲染
       expect(find.byType(Dialog), findsOneWidget);
       expect(find.byType(DesktopAudioQualityMenu), findsNothing);
 
-      // 点击关闭
       await tester.tap(find.byTooltip('关闭'));
       await tester.pumpAndSettle();
 

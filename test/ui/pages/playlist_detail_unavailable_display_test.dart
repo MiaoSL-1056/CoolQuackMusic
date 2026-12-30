@@ -1,8 +1,3 @@
-// 「显示已下架/无版权歌曲」设置在歌单详情页的落地行为（issue #6 用户诉求）：
-//   1. 关闭（默认）：列表只展示可播放曲目，提示「未在列表中显示」；
-//   2. 打开：按接口原始顺序置灰展示全部曲目，提示「已置灰显示」；
-//   3. 置灰行带「已下架」微标，点击不播放、只弹提示；
-//   4. 「播放全部/点歌」队列仍然只含可播放曲目，下架曲不会混进队列。
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -17,21 +12,12 @@ import 'package:shiyin_music/ui/pages/playlist_detail_page.dart';
 import 'package:shiyin_music/ui/widgets/app_song_row.dart';
 import 'package:shiyin_music/ui/widgets/toast.dart';
 
-Song _playable(int index) => Song(
-  id: 'p_$index',
-  title: '可播$index',
-  artist: '歌手',
-  hash: 'hash_$index',
-);
+Song _playable(int index) =>
+    Song(id: 'p_$index', title: '可播$index', artist: '歌手', hash: 'hash_$index');
 
-Song _unavailable(int index) => Song(
-  id: 'u_$index',
-  title: '下架$index',
-  artist: '歌手',
-  hash: '',
-);
+Song _unavailable(int index) =>
+    Song(id: 'u_$index', title: '下架$index', artist: '歌手', hash: '');
 
-/// 原始顺序：可播0 / 下架0 / 可播1 / 下架1 / 可播2（模拟歌单中间夹着下架曲）。
 final List<Song> _orderedSongs = [
   _playable(0),
   _unavailable(0),
@@ -89,8 +75,7 @@ class _FakeMusicApi implements MusicApi {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _FakePlayerController extends ChangeNotifier
-    implements PlayerController {
+class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
   bool showUnavailableSongs = false;
 
@@ -122,10 +107,10 @@ class _FakePlayerController extends ChangeNotifier
   DownloadController? downloadController;
 
   @override
-  final ValueNotifier<Duration> positionListenable =
-      ValueNotifier<Duration>(Duration.zero);
+  final ValueNotifier<Duration> positionListenable = ValueNotifier<Duration>(
+    Duration.zero,
+  );
 
-  /// 记录起播调用：[song] 与传入的队列快照。
   final List<(Song, List<Song>?)> playCalls = [];
 
   @override
@@ -172,11 +157,7 @@ Finder _rowFor(String title) => find.byWidgetPredicate(
 );
 
 void main() {
-  const playlist = PlaylistSummary(
-    id: 'pl_liked',
-    title: '我的收藏',
-    songCount: 5,
-  );
+  const playlist = PlaylistSummary(id: 'pl_liked', title: '我的收藏', songCount: 5);
 
   setUp(() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
@@ -223,10 +204,7 @@ void main() {
     expect(find.byType(AppSongRow), findsNWidgets(_playableSongs.length));
     expect(_rowFor('下架0'), findsNothing);
     expect(_rowFor('下架1'), findsNothing);
-    expect(
-      find.text('2 首歌曲已下架或暂无版权，未在列表中显示'),
-      findsOneWidget,
-    );
+    expect(find.text('2 首歌曲已下架或暂无版权，未在列表中显示'), findsOneWidget);
     expect(find.text('已下架'), findsNothing);
   });
 
@@ -239,10 +217,7 @@ void main() {
         .toList();
     expect(rows, ['可播0', '下架0', '可播1', '下架1', '可播2']);
     expect(find.text('已下架'), findsNWidgets(2));
-    expect(
-      find.text('2 首歌曲已下架或暂无版权，已置灰显示'),
-      findsOneWidget,
-    );
+    expect(find.text('2 首歌曲已下架或暂无版权，已置灰显示'), findsOneWidget);
 
     final unavailableRows = tester
         .widgetList<AppSongRow>(find.byType(AppSongRow))
@@ -258,7 +233,6 @@ void main() {
     final player = await pumpPage(tester, showUnavailable: false);
     expect(_rowFor('下架0'), findsNothing);
 
-    // 设置页拨动开关 → PlayerController.notifyListeners，本页监听并重建。
     player.showUnavailableSongs = true;
     player.notifyListeners();
     await tester.pump();
@@ -275,12 +249,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 250));
 
     expect(player.playCalls, isEmpty);
-    expect(
-      find.text('该歌曲已下架或暂无版权，可在搜索中寻找其他版本'),
-      findsOneWidget,
-    );
+    expect(find.text('该歌曲已下架或暂无版权，可在搜索中寻找其他版本'), findsOneWidget);
 
-    // 等 Toast 自动消失，避免测试结束时留下未完成 Timer。
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
   });

@@ -29,7 +29,7 @@ void main() {
 
     expect(name, hasLength(40));
     expect(RegExp(r'^[0-9a-f]{40}$').hasMatch(name), isTrue);
-    // 同 URL 同名，不同 URL 不同名（天然去重）。
+
     expect(ImageDiskCache.fileNameFor(url), name);
     expect(ImageDiskCache.fileNameFor('$url?x=1'), isNot(name));
     expect(name.contains('/'), isFalse);
@@ -54,11 +54,11 @@ void main() {
     expect(hit, isNotNull);
     expect(await hit!.readAsBytes(), bytes);
     expect(await ImageDiskCache.instance.totalSize(), 128);
-    // 落盘走 .part 过渡，完成后不该留下残片。
+
     expect(
-      root
-          .listSync()
-          .where((entity) => entity.path.endsWith(ImageDiskCache.tempSuffix)),
+      root.listSync().where(
+        (entity) => entity.path.endsWith(ImageDiskCache.tempSuffix),
+      ),
       isEmpty,
     );
   });
@@ -86,8 +86,7 @@ void main() {
     for (var i = 0; i < urls.length; i++) {
       await ImageDiskCache.instance.store(urls[i], bytesOf(100, seed: i));
     }
-    // 10 × 100B = 1000B 超出 400 上限。给每张打上互不相同、按序递增的
-    // mtime（0 号最久未用），让淘汰顺序可断言。
+
     final now = DateTime.now();
     for (var i = 0; i < urls.length; i++) {
       final file = await ImageDiskCache.instance.fileFor(urls[i]);
@@ -97,7 +96,7 @@ void main() {
     await ImageDiskCache.instance.prune();
 
     expect(await ImageDiskCache.instance.totalSize(), lessThanOrEqualTo(400));
-    // 最久未用的 0 号先被淘汰，最近用过的 9 号必须保留。
+
     expect(await ImageDiskCache.instance.lookup(urls.first), isNull);
     expect(await ImageDiskCache.instance.lookup(urls.last), isNotNull);
   });

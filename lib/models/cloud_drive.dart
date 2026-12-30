@@ -1,7 +1,6 @@
 import 'model_parsing.dart';
 import 'song.dart';
 
-/// 云盘容量信息。
 class CloudDriveInfo {
   const CloudDriveInfo({
     this.totalCount,
@@ -32,7 +31,6 @@ class CloudDriveInfo {
   }
 }
 
-/// 云盘歌曲分页结果。
 class CloudDriveResult {
   const CloudDriveResult({required this.info, required this.songs});
 
@@ -40,7 +38,6 @@ class CloudDriveResult {
   final List<Song> songs;
 }
 
-/// 云盘歌曲的额外元数据（文件大小、比特率、扩展名等）。
 class CloudDriveSongMeta {
   const CloudDriveSongMeta({
     required this.song,
@@ -82,7 +79,6 @@ class CloudDriveSongMeta {
     }
     final artistName = artists.map((artist) => artist.name).join(' / ');
 
-    // 云盘歌曲的 name 字段通常是上传时的文件名（如 "xxx.mp3"），这里移除后缀。
     final ext = asString(json['ext']);
     final rawName =
         asString(json['name']) ?? asString(json['audio_name']) ?? '';
@@ -129,9 +125,6 @@ class CloudDriveSongMeta {
   }
 }
 
-/// 移除云盘歌曲文件名的后缀。
-///
-/// 优先按服务端返回的 `ext` 字段移除；若无则按常见音频后缀兜底。
 String _stripCloudFileExtension(String name, String? ext) {
   if (ext != null && ext.isNotEmpty) {
     final normalizedExt = ext.startsWith('.') ? ext : '.$ext';

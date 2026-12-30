@@ -10,7 +10,6 @@ import 'package:shiyin_music/ui/widgets/song_action_sheets.dart';
 import 'package:shiyin_music/ui/widgets/song_share.dart';
 import 'package:shiyin_music/ui/widgets/toast.dart';
 
-/// 歌曲分享：文案纯函数 + 移动端/车机/桌面三端入口共用同一剪贴板文案。
 void main() {
   const testSong = Song(
     id: '101',
@@ -48,13 +47,10 @@ void main() {
 
   tearDown(() async {
     debugDesktopFormFactorOverride = null;
-    // 车机用例会打开车机模式：复位，避免污染同文件后续用例。
+
     await ThemeController.instance.setCarModeEnabled(false);
   });
 
-  /// 拦截 Clipboard.setData（不依赖真实平台剪贴板），返回最近一次写入文本。
-  ///
-  /// 统一在用例内调用，tearDown 时恢复平台通道 handler，避免污染其它用例。
   String? Function() installClipboardSpy(WidgetTester tester) {
     String? copiedText;
     final messenger =
@@ -71,7 +67,6 @@ void main() {
     return () => copiedText;
   }
 
-  /// 唤起歌曲操作弹窗/菜单的最小宿主（按钮位于页面中心）。
   Widget buildSheetHost({
     required Size size,
     Song song = testSong,
@@ -103,17 +98,11 @@ void main() {
 
   group('分享文案纯函数 buildSongShareText', () {
     test('有专辑：歌名/歌手/专辑与品牌行按固定格式拼接', () {
-      expect(
-        buildSongShareText(testSong),
-        '歌曲：《晴天》 - 周杰伦（专辑：叶惠美）',
-      );
+      expect(buildSongShareText(testSong), '歌曲：《晴天》 - 周杰伦（专辑：叶惠美）');
     });
 
     test('无专辑（albumName 为 null）：不带专辑括号段', () {
-      expect(
-        buildSongShareText(testSongWithoutAlbum),
-        '歌曲：《稻香》 - 周杰伦',
-      );
+      expect(buildSongShareText(testSongWithoutAlbum), '歌曲：《稻香》 - 周杰伦');
     });
 
     test('专辑为空白字符串：同样视为无专辑，避免出现空括号段', () {
@@ -194,7 +183,6 @@ void main() {
       expect(copiedText(), buildSongShareText(testSong));
       expect(find.text('已复制歌曲分享信息到剪贴板'), findsOneWidget);
 
-      // 走完 2 秒自动消失动画，避免测试结束时留下未触发的 Timer。
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
       expect(find.text('已复制歌曲分享信息到剪贴板'), findsNothing);
@@ -221,17 +209,15 @@ void main() {
       );
 
       await copySongShareText(testSong);
-      // 先让失败的平台通道调用落到 catch，再等错误 Toast 淡入。
+
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
 
       expect(tester.takeException(), isNull);
       expect(find.text('复制失败，请稍后重试'), findsOneWidget);
-      // 失败时不能误报成功文案。
+
       expect(find.text('已复制歌曲分享信息到剪贴板'), findsNothing);
 
-      // 错误 Toast 3 秒后自动消失：pump 完计时器与退场动画，
-      // 避免测试结束时留下 pending timer。
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
       expect(find.text('复制失败，请稍后重试'), findsNothing);
@@ -246,14 +232,12 @@ void main() {
       addTearDown(() => tester.view.resetPhysicalSize());
       final copiedText = installClipboardSpy(tester);
 
-      await tester.pumpWidget(
-        buildSheetHost(size: const Size(400, 800)),
-      );
+      await tester.pumpWidget(buildSheetHost(size: const Size(400, 800)));
       await tester.tap(find.text('Open Menu'));
       await tester.pumpAndSettle();
 
       expect(find.byType(BottomSheet), findsOneWidget);
-      // 分享入口在 Song info 行右侧，且与车机/桌面共用同一 tooltip/图标。
+
       expect(find.byTooltip('分享歌曲'), findsOneWidget);
       expect(find.byIcon(Icons.share_outlined), findsOneWidget);
 
@@ -271,14 +255,12 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 
-      await tester.pumpWidget(
-        buildSheetHost(size: const Size(400, 800)),
-      );
+      await tester.pumpWidget(buildSheetHost(size: const Size(400, 800)));
       await tester.tap(find.text('Open Menu'));
       await tester.pumpAndSettle();
 
       expect(find.text('复制歌曲信息'), findsNothing);
-      expect(find.text('分享歌曲'), findsNothing); // 入口是图标按钮，仅 tooltip 说明
+      expect(find.text('分享歌曲'), findsNothing);
     });
   });
 
@@ -291,9 +273,7 @@ void main() {
       addTearDown(() => tester.view.resetPhysicalSize());
       final copiedText = installClipboardSpy(tester);
 
-      await tester.pumpWidget(
-        buildSheetHost(size: const Size(1280, 800)),
-      );
+      await tester.pumpWidget(buildSheetHost(size: const Size(1280, 800)));
       await tester.tap(find.text('Open Menu'));
       await tester.pumpAndSettle();
 
@@ -327,21 +307,18 @@ void main() {
       await tester.tap(find.text('Open Menu'));
       await tester.pumpAndSettle();
 
-      expect(find.byType(Dialog), findsNothing); // 有 anchor 时走级联菜单路由
+      expect(find.byType(Dialog), findsNothing);
       expect(find.byTooltip('分享歌曲'), findsOneWidget);
 
       final headerRow = find
           .ancestor(of: find.byType(Artwork), matching: find.byType(Row))
           .first;
 
-      // 分享入口必须是 28×28 的紧凑点击区且不撑高 header 行：
-      // 旧实现用 IconButton，Material3 compact density 下外层 _InputPadding
-      // 仍按 48−8=40 布局，会把 header 行高从 32 撑到 40、菜单整体 +8px。
       final shareSize = tester.getSize(find.byTooltip('分享歌曲'));
       expect(shareSize, const Size(28, 28));
-      // header 内 32px 封面不应被撑大（行高由它决定，保持 32 而非 40）。
+
       expect(tester.getSize(find.byType(Artwork)), const Size(32, 32));
-      // header 行高实测保持 32：分享按钮不再把整行撑到 40（菜单 +8px）。
+
       expect(tester.getSize(headerRow).height, 32);
 
       await tester.tap(find.byTooltip('分享歌曲'));
@@ -359,10 +336,7 @@ void main() {
       addTearDown(() => tester.view.resetPhysicalSize());
       final copiedText = installClipboardSpy(tester);
 
-      // 无 anchor（首个横屏帧等场景）时退回居中 Dialog，同样要有分享入口。
-      await tester.pumpWidget(
-        buildSheetHost(size: const Size(1280, 800)),
-      );
+      await tester.pumpWidget(buildSheetHost(size: const Size(1280, 800)));
       await tester.tap(find.text('Open Menu'));
       await tester.pumpAndSettle();
 

@@ -4,9 +4,6 @@ import 'dart:io';
 import '../adapter/audio_source_adapter.dart';
 import '../models.dart';
 
-/// 通用 Meting 音源（公开实例 + 平台参数）。
-///
-/// 搜索返回自带播放地址的列表：搜索结果的 `url` 就是可播放直链。
 class MetingSource implements AudioSourceAdapter {
   MetingSource({
     required this.sourceId,
@@ -18,10 +15,8 @@ class MetingSource implements AudioSourceAdapter {
   @override
   final String sourceId;
 
-  /// 展示名（如 O1 / O2）。
   final String displayName;
 
-  /// netease / kugou / tencent / kuwo / migu / baidu
   final String platform;
   final String base;
 
@@ -70,17 +65,21 @@ class MetingSource implements AudioSourceAdapter {
   Future<List<SongResult>> search(String keyword, {int page = 1}) async {
     final data = await _get(_searchUrl(keyword, page: page));
     if (data is! List) return const [];
-    return data.whereType<Map>().map((e) {
-      final url = (e['url'] ?? '').toString();
-      return SongResult(
-        id: url,
-        name: (e['title'] ?? '').toString(),
-        artist: (e['author'] ?? '').toString(),
-        sourceId: sourceId,
-        coverUrl: (e['pic'] ?? '').toString(),
-        raw: e,
-      );
-    }).where((s) => s.id.isNotEmpty).toList();
+    return data
+        .whereType<Map>()
+        .map((e) {
+          final url = (e['url'] ?? '').toString();
+          return SongResult(
+            id: url,
+            name: (e['title'] ?? '').toString(),
+            artist: (e['author'] ?? '').toString(),
+            sourceId: sourceId,
+            coverUrl: (e['pic'] ?? '').toString(),
+            raw: e,
+          );
+        })
+        .where((s) => s.id.isNotEmpty)
+        .toList();
   }
 
   @override

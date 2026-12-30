@@ -5,11 +5,6 @@ import '../../controllers/player_controller.dart';
 import 'app_dialog.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 
-/// 打开「自定义音效」页。
-///
-/// 一律推入调用点最近的 Navigator：手机竖屏入口（挂在根 Navigator 的
-/// 播放页）整屏展示；车机横屏/桌面的入口本身就挂在内容区 Navigator 上
-/// （播放页/设置页），音效页自然只占内容区，常驻面板不被盖住。
 Future<void> showAudioEffectsSheet({
   required BuildContext context,
   required PlayerController player,
@@ -62,8 +57,6 @@ class _AudioEffectsPageState extends State<AudioEffectsPage> {
               return _UnsupportedView(colorScheme: colorScheme);
             }
 
-            // 主界面即卡片选择（音效档案 + 均衡器预设 + 自定义入口），
-            // 手动调线在「自定义」卡推入的深层页；增强保持第二 tab。
             return Column(
               children: [
                 _EffectTabs(index: _tabIndex, onChanged: _setTab),
@@ -85,8 +78,6 @@ class _AudioEffectsPageState extends State<AudioEffectsPage> {
   }
 }
 
-/// 顶部胶囊分段切换（音效/增强）：44 高整圆角胶囊，选中项为悬浮白丸 +
-/// 主题色字，与搜索胶囊/药丸按钮同语言。
 class _EffectTabs extends StatelessWidget {
   const _EffectTabs({required this.index, required this.onChanged});
 
@@ -156,9 +147,6 @@ class _EffectTabs extends StatelessWidget {
   }
 }
 
-/// 音效 tab 主面板：卡片网格直选（酷狗式）。上段「关闭」+ 音效档案
-/// 组合卡，下段带迷你曲线的均衡器预设卡 + 末尾「自定义」入口卡；点选
-/// 即应用不关页。窄屏 2 列，宽屏（平板/车机横屏/桌面）3 列。
 class _EffectsCardPanel extends StatelessWidget {
   const _EffectsCardPanel({required this.player});
 
@@ -189,7 +177,8 @@ class _EffectsCardPanel extends StatelessWidget {
             for (final profile in PlayerController.audioEffectProfiles)
               _ProfileCard(
                 profile: profile,
-                selected: player.equalizerEnabled &&
+                selected:
+                    player.equalizerEnabled &&
                     player.equalizerPresetName == profile.name,
                 onTap: () => player.applyAudioEffectProfile(profile),
               ),
@@ -205,19 +194,21 @@ class _EffectsCardPanel extends StatelessWidget {
             crossAxisCount: crossAxisCount,
             mainAxisSpacing: 10,
             crossAxisSpacing: 10,
-            // 名称行实际高约 20，92 给非默认字号留防溢出余量。
+
             mainAxisExtent: 92,
           ),
           children: [
             for (final preset in PlayerController.equalizerPresets)
               _PresetCard(
                 preset: preset,
-                selected: player.equalizerEnabled &&
+                selected:
+                    player.equalizerEnabled &&
                     player.equalizerPresetName == preset.name,
                 onTap: () => player.applyEqualizerPreset(preset),
               ),
             _CustomEqCard(
-              selected: player.equalizerEnabled &&
+              selected:
+                  player.equalizerEnabled &&
                   player.equalizerPresetName == '自定义',
               levels: player.equalizerLevels,
               onTap: () => _openEqualizerEditor(context),
@@ -228,18 +219,11 @@ class _EffectsCardPanel extends StatelessWidget {
     );
   }
 
-  /// 三件全关才让「关闭」卡选中：环绕不支持的平台（Windows）开关不
-  /// 渲染，残留持久化 true 不参与判定。
   bool _isAllEffectsOff(PlayerController player) {
-    final surroundOff =
-        !(player.surroundEnabled && player.isSurroundSupported);
-    return !player.equalizerEnabled &&
-        !player.bassBoostEnabled &&
-        surroundOff;
+    final surroundOff = !(player.surroundEnabled && player.isSurroundSupported);
+    return !player.equalizerEnabled && !player.bassBoostEnabled && surroundOff;
   }
 
-  /// 推入最近 Navigator：与音效页自身同语义（车机上编辑页仍只占内容
-  /// 区，常驻面板不被盖住）。
   void _openEqualizerEditor(BuildContext context) {
     Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
@@ -249,9 +233,6 @@ class _EffectsCardPanel extends StatelessWidget {
   }
 }
 
-/// 深层「自定义均衡器」页：主界面卡片化后手动调线下沉至此。预设选择
-/// 在主界面卡片网格，这里只留启用开关（快速 A/B）、曲线预览、频段推子
-/// 与重置。
 class _EqualizerEditorPage extends StatelessWidget {
   const _EqualizerEditorPage({required this.player});
 
@@ -279,8 +260,6 @@ Widget _sectionTitle(ThemeData theme, String text) {
   );
 }
 
-/// 档案卡图标按名字映射（档案表在 models 层，不掺 UI 字段）；改名或
-/// 新增档案时回退通用图形，避免空图标。
 const _profileIcons = <String, IconData>{
   '全景环绕': Icons.surround_sound_rounded,
   '3D丽音': Icons.auto_awesome_rounded,
@@ -290,9 +269,6 @@ const _profileIcons = <String, IconData>{
   '深夜舒缓': Icons.bedtime_rounded,
 };
 
-/// 选中态卡片外壳：与 _EffectTabs 同语言的浅底 + 14 圆角，选中时主题色
-/// 描边并在右上角叠一枚对勾角标。Semantics(selected/button) 让读屏把
-/// 整张卡播报为可选中按钮并带出选中态。
 class _SelectableCard extends StatelessWidget {
   const _SelectableCard({
     required this.selected,
@@ -312,7 +288,6 @@ class _SelectableCard extends StatelessWidget {
       selected: selected,
       button: true,
       child: Material(
-        // 小卡片不用描边：选中用主题色浅底 + 角标，未选中用中性底。
         color: selected
             ? colorScheme.primaryContainer
             : (isDark
@@ -342,7 +317,7 @@ class _SelectableCard extends StatelessWidget {
                     padding: const EdgeInsets.all(5),
                     decoration: CqSquircleDecoration(
                       color: colorScheme.primary,
-                      // 只圆内侧左下角；靠卡片外的一角由 Material 圆角裁掉。
+
                       borderRadius: const BorderRadius.only(
                         bottomLeft: Radius.circular(13),
                       ),
@@ -362,8 +337,6 @@ class _SelectableCard extends StatelessWidget {
   }
 }
 
-/// 「关闭」卡：一键停用 EQ/低音/环绕三件套（全关时选中）。停用只关
-/// 开关不抹记忆，重新点效果卡即恢复——与档案卡同排版（图标+名+描述）。
 class _OffCard extends StatelessWidget {
   const _OffCard({required this.selected, required this.onTap});
 
@@ -459,9 +432,6 @@ class _ProfileCard extends StatelessWidget {
   }
 }
 
-/// 「自定义均衡器」入口卡：预设卡同排版（名 + 当前曲线实时预览），点入
-/// 推入手动调线页。手动改过频段（presetName=「自定义」）后回主界面带
-/// 对勾选中。
 class _CustomEqCard extends StatelessWidget {
   const _CustomEqCard({
     required this.selected,
@@ -491,9 +461,9 @@ class _CustomEqCard extends StatelessWidget {
                 '自定义',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
               ),
             ],
           ),
@@ -666,7 +636,7 @@ class _EqualizerPanel extends StatelessWidget {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-          // 与确认弹窗同语言的浅底药丸（46 高整圆角）：重置=回到平直。
+
           child: AppPillButton(
             label: '重置',
             foreground: isDark
@@ -821,8 +791,7 @@ class _EnhancePanel extends StatelessWidget {
             ),
           ],
         ),
-        // 环绕依赖平台滤镜支持（Windows 的 audio-only libmpv 无可用
-        // 展宽滤镜），不可用时整块隐藏而非留死控件。
+
         if (player.isSurroundSupported) ...[
           const SizedBox(height: 26),
           SwitchListTile(
@@ -940,9 +909,6 @@ class _EqualizerCurvePainter extends CustomPainter {
   }
 }
 
-/// 预设卡迷你曲线：10 点折线，中线为 0dB 基准、正增益向上负增益向下。
-/// 40 高内若按全局 dB 标定，摆幅只剩几个像素，故按卡内峰值归一化放大
-/// 形状差异（全 0 的「平直」即贴中线）；配色沿用主曲线的主题色折线。
 class _PresetCurvePainter extends CustomPainter {
   const _PresetCurvePainter({required this.colorScheme, required this.levels});
 
@@ -963,7 +929,7 @@ class _PresetCurvePainter extends CustomPainter {
         peak = level.abs();
       }
     }
-    // 峰值下限 1 防除零，全 0 曲线回落到中线。
+
     final scale = peak < 1 ? 1 : peak;
 
     final linePaint = Paint()

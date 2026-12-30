@@ -14,7 +14,7 @@ class _FakeAuthController extends ChangeNotifier implements AuthController {
   String? errorMessage;
   @override
   bool isLoading = false;
-  // 登录页的「已保存账号」快速登录区会读这两个成员（空列表 → 整块不渲染）。
+
   @override
   List<SavedAccount> get savedAccounts => const [];
   @override
@@ -58,8 +58,7 @@ Future<void> _pumpLoginPage(WidgetTester tester) async {
       ),
     ),
   );
-  // 默认短信登录 tab：手机号/验证码输入卡片直接可见
-  //（「手机号登录」既是 tab 标签也是卡片标题，出现两次）。
+
   expect(find.text('手机号登录'), findsWidgets);
 }
 
@@ -75,12 +74,12 @@ void main() {
     expect(find.text('手机号'), findsOneWidget);
     expect(find.text('验证码'), findsOneWidget);
 
-    // 输入手机号后内容写入 controller 并渲染；hint 走 AnimatedOpacity
-    // 淡出（widget 仍留在树里），故断言其透明度而非 findsNothing。
     await tester.enterText(mobileField, '13800138000');
     await tester.pumpAndSettle();
-    expect(tester.widget<TextField>(mobileField).controller?.text,
-        '13800138000');
+    expect(
+      tester.widget<TextField>(mobileField).controller?.text,
+      '13800138000',
+    );
     expect(find.text('13800138000'), findsOneWidget);
     expect(
       find
@@ -92,7 +91,6 @@ void main() {
       0.0,
     );
 
-    // 验证码框同样可用。
     await tester.enterText(codeField, '123456');
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(codeField).controller?.text, '123456');
@@ -117,10 +115,6 @@ void main() {
     final focusNode = tester.widget<TextField>(codeField).focusNode!;
     expect(focusNode.hasFocus, isTrue);
 
-    // 完整生命周期环：resumed → inactive → hidden → paused →
-    // hidden → inactive → resumed（框架校验合法迁移序列）。
-    // 回到 resumed 时生命周期回调会 unfocus + 下一帧 refocus，
-    // 强制重建输入连接。
     for (final state in [
       AppLifecycleState.inactive,
       AppLifecycleState.hidden,

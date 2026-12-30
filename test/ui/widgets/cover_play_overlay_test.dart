@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/ui/widgets/cover_play_overlay.dart';
 import 'package:shiyin_music/ui/widgets/now_playing_badge.dart';
 
-/// 悬浮播放按钮的 AnimatedOpacity 取值（0 = 隐藏，1 = 浮现）。
 double _buttonOpacity(WidgetTester tester) {
   final opacity = tester.widget<AnimatedOpacity>(
     find
@@ -17,7 +16,6 @@ double _buttonOpacity(WidgetTester tester) {
   return opacity.opacity;
 }
 
-/// 播放按钮外层 IgnorePointer 是否处于"不拦截点击"状态。
 bool _buttonClickable(WidgetTester tester) {
   final ignore = tester.widget<IgnorePointer>(
     find
@@ -83,7 +81,6 @@ void main() {
     expect(_buttonOpacity(tester), 0);
     expect(_buttonClickable(tester), isFalse);
 
-    // 点击封面中心：命中卡片本体，而不是隐藏的播放按钮。
     await tester.tap(find.byType(CoverPlayOverlay));
     await tester.pump();
     expect(coverTaps, 1);
@@ -113,7 +110,6 @@ void main() {
     expect(playTaps, 1);
     expect(coverTaps, 0);
 
-    // 蒙层之下封面其余区域仍可点（卡片单击行为不变）。
     await tester.tapAt(
       tester.getTopLeft(find.byType(CoverPlayOverlay)) + const Offset(10, 10),
     );
@@ -159,124 +155,131 @@ void main() {
   });
 
   group('CoverPlayOverlay 播放态与交互矩阵', () {
-    testWidgets('isCurrent && isPlaying：未 hover 即可见半透明蒙层与 4 柱 NowPlayingBadge，点击触发 onPause', (tester) async {
-      var pauseTaps = 0;
-      var playTaps = 0;
-      var coverTaps = 0;
+    testWidgets(
+      'isCurrent && isPlaying：未 hover 即可见半透明蒙层与 4 柱 NowPlayingBadge，点击触发 onPause',
+      (tester) async {
+        var pauseTaps = 0;
+        var playTaps = 0;
+        var coverTaps = 0;
 
-      await _pumpOverlay(
-        tester,
-        isCurrent: true,
-        isPlaying: true,
-        onPause: () => pauseTaps++,
-        onPlay: () => playTaps++,
-        onCoverTap: () => coverTaps++,
-      );
+        await _pumpOverlay(
+          tester,
+          isCurrent: true,
+          isPlaying: true,
+          onPause: () => pauseTaps++,
+          onPlay: () => playTaps++,
+          onCoverTap: () => coverTaps++,
+        );
 
-      // 未 hover 即可见 4 柱跳动音波与半透明蒙层
-      final badgeFinder = find.byType(NowPlayingBadge);
-      expect(badgeFinder, findsOneWidget);
-      final badge = tester.widget<NowPlayingBadge>(badgeFinder);
-      expect(badge.active, isTrue);
-      expect(badge.playing, isTrue);
-      expect(badge.barCount, 4);
-      expect(badge.color, Colors.white);
+        final badgeFinder = find.byType(NowPlayingBadge);
+        expect(badgeFinder, findsOneWidget);
+        final badge = tester.widget<NowPlayingBadge>(badgeFinder);
+        expect(badge.active, isTrue);
+        expect(badge.playing, isTrue);
+        expect(badge.barCount, 4);
+        expect(badge.color, Colors.white);
 
-      final maskFinder = find.byWidgetPredicate(
-        (widget) => widget is ColoredBox && widget.color == Colors.black38,
-      );
-      expect(maskFinder, findsOneWidget);
-      expect(find.byIcon(Icons.play_arrow_rounded), findsNothing);
+        final maskFinder = find.byWidgetPredicate(
+          (widget) => widget is ColoredBox && widget.color == Colors.black38,
+        );
+        expect(maskFinder, findsOneWidget);
+        expect(find.byIcon(Icons.play_arrow_rounded), findsNothing);
 
-      // 点击音波徽章直接触发 onPause
-      await tester.tap(badgeFinder);
-      await tester.pump();
-      expect(pauseTaps, 1);
-      expect(playTaps, 0);
-      expect(coverTaps, 0);
+        await tester.tap(badgeFinder);
+        await tester.pump();
+        expect(pauseTaps, 1);
+        expect(playTaps, 0);
+        expect(coverTaps, 0);
 
-      // 点击徽章外部边缘区域透传到底层封面（卡片单击行为不变）
-      await tester.tapAt(
-        tester.getTopLeft(find.byType(CoverPlayOverlay)) + const Offset(10, 10),
-      );
-      await tester.pump();
-      expect(coverTaps, 1);
-      expect(pauseTaps, 1);
-    });
+        await tester.tapAt(
+          tester.getTopLeft(find.byType(CoverPlayOverlay)) +
+              const Offset(10, 10),
+        );
+        await tester.pump();
+        expect(coverTaps, 1);
+        expect(pauseTaps, 1);
+      },
+    );
 
-    testWidgets('isCurrent && isPlaying：hover 时展示「暂停」Tooltip，若未提供 onPause 则回退触发 onPlay', (tester) async {
-      var playTaps = 0;
-      var coverTaps = 0;
+    testWidgets(
+      'isCurrent && isPlaying：hover 时展示「暂停」Tooltip，若未提供 onPause 则回退触发 onPlay',
+      (tester) async {
+        var playTaps = 0;
+        var coverTaps = 0;
 
-      await _pumpOverlay(
-        tester,
-        isCurrent: true,
-        isPlaying: true,
-        onPlay: () => playTaps++,
-        onCoverTap: () => coverTaps++,
-      );
+        await _pumpOverlay(
+          tester,
+          isCurrent: true,
+          isPlaying: true,
+          onPlay: () => playTaps++,
+          onCoverTap: () => coverTaps++,
+        );
 
-      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-      await mouse.addPointer(location: Offset.zero);
-      addTearDown(mouse.removePointer);
-      await mouse.moveTo(tester.getCenter(find.byType(CoverPlayOverlay)));
-      await tester.pump(const Duration(milliseconds: 200));
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(location: Offset.zero);
+        addTearDown(mouse.removePointer);
+        await mouse.moveTo(tester.getCenter(find.byType(CoverPlayOverlay)));
+        await tester.pump(const Duration(milliseconds: 200));
 
-      expect(find.byTooltip('暂停'), findsOneWidget);
+        expect(find.byTooltip('暂停'), findsOneWidget);
 
-      await tester.tap(find.byType(NowPlayingBadge));
-      await tester.pump();
-      expect(playTaps, 1);
-      expect(coverTaps, 0);
-    });
+        await tester.tap(find.byType(NowPlayingBadge));
+        await tester.pump();
+        expect(playTaps, 1);
+        expect(coverTaps, 0);
+      },
+    );
 
-    testWidgets('isCurrent && !isPlaying（暂停态）：未 hover 无蒙层与音波，hover 浮现「继续播放」并触发 onResume', (tester) async {
-      var resumeTaps = 0;
-      var playTaps = 0;
-      var coverTaps = 0;
+    testWidgets(
+      'isCurrent && !isPlaying（暂停态）：未 hover 无蒙层与音波，hover 浮现「继续播放」并触发 onResume',
+      (tester) async {
+        var resumeTaps = 0;
+        var playTaps = 0;
+        var coverTaps = 0;
 
-      await _pumpOverlay(
-        tester,
-        isCurrent: true,
-        isPlaying: false,
-        onResume: () => resumeTaps++,
-        onPlay: () => playTaps++,
-        onCoverTap: () => coverTaps++,
-      );
+        await _pumpOverlay(
+          tester,
+          isCurrent: true,
+          isPlaying: false,
+          onResume: () => resumeTaps++,
+          onPlay: () => playTaps++,
+          onCoverTap: () => coverTaps++,
+        );
 
-      // 未 hover：无蒙层、无音波，卡片本体可点
-      expect(find.byType(NowPlayingBadge), findsNothing);
-      final maskFinder = find.byWidgetPredicate(
-        (widget) => widget is ColoredBox && widget.color == Colors.black38,
-      );
-      expect(maskFinder, findsNothing);
-      expect(_buttonOpacity(tester), 0);
-      expect(_buttonClickable(tester), isFalse);
+        expect(find.byType(NowPlayingBadge), findsNothing);
+        final maskFinder = find.byWidgetPredicate(
+          (widget) => widget is ColoredBox && widget.color == Colors.black38,
+        );
+        expect(maskFinder, findsNothing);
+        expect(_buttonOpacity(tester), 0);
+        expect(_buttonClickable(tester), isFalse);
 
-      await tester.tap(find.byType(CoverPlayOverlay));
-      await tester.pump();
-      expect(coverTaps, 1);
-      expect(resumeTaps, 0);
-      expect(playTaps, 0);
+        await tester.tap(find.byType(CoverPlayOverlay));
+        await tester.pump();
+        expect(coverTaps, 1);
+        expect(resumeTaps, 0);
+        expect(playTaps, 0);
 
-      // hover：浮现播放按钮与「继续播放」Tooltip
-      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-      await mouse.addPointer(location: Offset.zero);
-      addTearDown(mouse.removePointer);
-      await mouse.moveTo(tester.getCenter(find.byType(CoverPlayOverlay)));
-      await tester.pumpAndSettle();
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(location: Offset.zero);
+        addTearDown(mouse.removePointer);
+        await mouse.moveTo(tester.getCenter(find.byType(CoverPlayOverlay)));
+        await tester.pumpAndSettle();
 
-      expect(_buttonOpacity(tester), 1);
-      expect(_buttonClickable(tester), isTrue);
-      expect(find.byTooltip('继续播放'), findsOneWidget);
+        expect(_buttonOpacity(tester), 1);
+        expect(_buttonClickable(tester), isTrue);
+        expect(find.byTooltip('继续播放'), findsOneWidget);
 
-      await tester.tap(find.byIcon(Icons.play_arrow_rounded));
-      await tester.pump();
-      expect(resumeTaps, 1);
-      expect(playTaps, 0);
-    });
+        await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+        await tester.pump();
+        expect(resumeTaps, 1);
+        expect(playTaps, 0);
+      },
+    );
 
-    testWidgets('isCurrent && !isPlaying：未提供 onResume 时点击回退触发 onPlay', (tester) async {
+    testWidgets('isCurrent && !isPlaying：未提供 onResume 时点击回退触发 onPlay', (
+      tester,
+    ) async {
       var playTaps = 0;
 
       await _pumpOverlay(
@@ -321,7 +324,9 @@ void main() {
       expect(playTaps, 1);
     });
 
-    testWidgets('enabled=false 时即便是 isCurrent && isPlaying 也直接返回 cover 本体', (tester) async {
+    testWidgets('enabled=false 时即便是 isCurrent && isPlaying 也直接返回 cover 本体', (
+      tester,
+    ) async {
       var pauseTaps = 0;
       var playTaps = 0;
       var coverTaps = 0;

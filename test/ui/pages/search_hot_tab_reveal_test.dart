@@ -45,8 +45,6 @@ class _FakeAuthController extends ChangeNotifier implements AuthController {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-// 7 字长名：9 个胶囊总宽远超 390 逻辑宽（轨道内容区约 320px），第 3 个
-// 胶囊起初始就被截在轨道外——正是「切榜后选中胶囊看不见」的复现前提。
 const _categoryNames = [
   '热搜榜分类第零',
   '飙升榜分类第一',
@@ -64,8 +62,7 @@ final _categories = [
     SearchHotCategory(
       name: _categoryNames[i],
       keywords: [
-        for (var j = 0; j < 4; j++)
-          SearchHotKeyword(keyword: '分类$i词$j'),
+        for (var j = 0; j < 4; j++) SearchHotKeyword(keyword: '分类$i词$j'),
       ],
     ),
 ];
@@ -100,8 +97,6 @@ void main() {
     );
   }
 
-  // 真实画布设为 390×844（dpr 1）：布局宽度跟画布走，默认 800×600 的
-  // 测试画布下 tab 条放得下 6 个胶囊，复现不了截断。
   Future<void> pumpSubject(WidgetTester tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
@@ -116,7 +111,6 @@ void main() {
     testWidgets('箭头连翻到第 5 榜：选中胶囊完全可见', (tester) async {
       await pumpSubject(tester);
 
-      // 前置：第 5 个胶囊初始被截在屏幕外（问题真实存在，非平凡通过）。
       expect(_pillRect(tester, _categoryNames[4]).right, greaterThan(390));
 
       final next = find.byIcon(Icons.chevron_right_rounded);
@@ -150,8 +144,6 @@ void main() {
     testWidgets('切到已在视野内的相邻榜：tab 条不滚动（无多余抖动）', (tester) async {
       await pumpSubject(tester);
 
-      // 只比左缘：pill0 点击前是选中态（字重宽），点击后变窄，宽度本身
-      // 会变；左缘 = 轨道原点 + 滚动偏移，不动即未滚动。
       final beforeLeft = _pillRect(tester, _categoryNames[0]).left;
       await tester.tap(find.text(_categoryNames[1]));
       await tester.pumpAndSettle();

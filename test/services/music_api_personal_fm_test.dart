@@ -1,9 +1,3 @@
-// 私人 FM API 层（MusicApi.personalFm）：
-// - 走 fork Rust 引擎的 `/personal/fm` 路由，参数名必须是 snake_case
-//   （song_pool_id / is_overplay / remain_song_cnt），而不是上游 .NET 后端的
-//   camelCase；
-// - 无反馈参数 = 纯刷新；带反馈参数 = 上报当前播放行为换取下一批；
-// - 响应解析 PersonalFmResponse.song_list，按 hash/id 去重且单批最多 5 首。
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/core/api_client.dart';
 import 'package:shiyin_music/core/api_client_interface.dart';
@@ -37,6 +31,7 @@ class _FakePersonalFmClient implements ApiClientInterface {
     lastQuery = Map<String, Object?>.of(query);
     return response;
   }
+
   @override
   Future<dynamic> post(
     String path, {
@@ -124,7 +119,7 @@ void main() {
       final client = _FakePersonalFmClient({
         'song_list': [
           _item(1),
-          _item(2, hash: 'HASH_1'), // 与第一首同 hash：应被去重
+          _item(2, hash: 'HASH_1'),
           _item(3),
           _item(4),
           _item(5),
@@ -223,6 +218,7 @@ class _RecordingSongUrlClient implements ApiClientInterface {
     onQuery(query);
     return {'url': 'https://example.com/a.mp3', 'hash': 'HASH_X'};
   }
+
   @override
   Future<dynamic> post(
     String path, {

@@ -15,8 +15,7 @@ Finder _panelPositionedFinder() {
   );
 }
 
-class _FakePlayerController extends ChangeNotifier
-    implements PlayerController {
+class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
   bool isPersonalFmActive = false;
 
@@ -59,12 +58,12 @@ class _FakePlayerController extends ChangeNotifier
 }
 
 Song _song(int n) => Song(
-      id: '$n',
-      title: '测试歌曲$n',
-      artist: '测试歌手',
-      hash: 'hash-$n',
-      duration: const Duration(minutes: 3, seconds: 45),
-    );
+  id: '$n',
+  title: '测试歌曲$n',
+  artist: '测试歌手',
+  hash: 'hash-$n',
+  duration: const Duration(minutes: 3, seconds: 45),
+);
 
 Future<_FakePlayerController> _pumpHarness(
   WidgetTester tester, {
@@ -81,7 +80,6 @@ Future<_FakePlayerController> _pumpHarness(
         body: Align(
           alignment: Alignment.bottomRight,
           child: Padding(
-            // 与窗口右缘留出距离，使面板可完整右对齐按钮（不触发右缘钳制）。
             padding: const EdgeInsets.only(right: 60),
             child: Builder(
               builder: (buttonContext) => IconButton(
@@ -142,7 +140,6 @@ void main() {
     });
 
     test('窗口太小：面板收缩到可用区域并贴 12px 边距', () {
-      // 宽高都放不下：宽 360→276、高 480→376，锚点双向越界被钳回边距处。
       final rect = placeAnchoredPanelAbove(
         anchor: const Offset(280, 380),
         panelSize: const Size(360, 480),
@@ -156,7 +153,6 @@ void main() {
     });
 
     test('最小窗口 960x600：面板完整可见且四周 ≥12px', () {
-      // 底栏高 72，按钮顶边 ≈ 528，右缘留 12px。
       final rect = placeAnchoredPanelAbove(
         anchor: const Offset(948, 528),
         panelSize: const Size(360, 480),
@@ -203,7 +199,6 @@ void main() {
         margin: 24,
       );
 
-      // 锚点太靠顶放不下完整面板：底缘被钳制到 顶边距+面板高，保证上边距。
       expect(rect.right, 600);
       expect(rect.top, 24);
       expect(rect.bottom, 24 + 480);
@@ -228,16 +223,11 @@ void main() {
       expect(find.text('测试歌曲3'), findsOneWidget);
       expect(find.text('03:45'), findsNWidgets(3));
 
-      // 锚定：面板右缘贴按钮右缘，底缘贴按钮顶边（出现在按钮上方、右对齐）。
-      // 取按钮自身渲染盒（与 anchorAboveRight 解析的一致），而非内部 Tooltip 盒。
-      final buttonTopRight =
-          tester.getTopRight(find.byType(IconButton).first);
-      final positioned =
-          tester.widget<Positioned>(_panelPositionedFinder());
+      final buttonTopRight = tester.getTopRight(find.byType(IconButton).first);
+      final positioned = tester.widget<Positioned>(_panelPositionedFinder());
       expect(positioned.left! + positioned.width!, buttonTopRight.dx);
       expect(positioned.top! + positioned.height!, buttonTopRight.dy);
 
-      // barrier：全屏半透明、可点击关闭。
       final barrier = tester.widget<ModalBarrier>(
         find.byType(ModalBarrier).last,
       );
@@ -315,14 +305,12 @@ void main() {
       await _pumpHarness(tester, player: player);
       await _openPanel(tester);
 
-      // 正在播放行：序号被指示图标替换，且面板内唯一。
       expect(find.byIcon(Icons.equalizer_rounded), findsOneWidget);
       expect(find.text('2'), findsNothing);
-      // 非当前行仍显示序号。
+
       expect(find.text('1'), findsOneWidget);
       expect(find.text('3'), findsOneWidget);
 
-      // 当前行底色 = primary 9% 高亮。
       final container = tester.widget<AnimatedContainer>(
         find.ancestor(
           of: find.text('测试歌曲2'),
@@ -332,13 +320,11 @@ void main() {
       final decoration = container.decoration! as BoxDecoration;
       expect(
         decoration.color,
-        Theme.of(tester.element(find.text('测试歌曲2')))
-            .colorScheme
-            .primary
-            .withValues(alpha: .09),
+        Theme.of(
+          tester.element(find.text('测试歌曲2')),
+        ).colorScheme.primary.withValues(alpha: .09),
       );
 
-      // 暂停状态：指示图标切换为暂停。
       player.isPlaying = false;
       player.notifyListeners();
       await tester.pump();
@@ -350,12 +336,11 @@ void main() {
       final songs = List<Song>.generate(30, (i) => _song(i + 1));
       final player = _FakePlayerController()
         ..queue = songs
-        ..currentSong = songs[19] // 第 20 首
+        ..currentSong = songs[19]
         ..isPlaying = true;
       await _pumpHarness(tester, player: player);
       await _openPanel(tester);
 
-      // 第 20 行在可视区中，第 1 行已被滚出（懒加载不构建）。
       expect(find.text('测试歌曲20'), findsOneWidget);
       expect(find.text('测试歌曲1'), findsNothing);
     });

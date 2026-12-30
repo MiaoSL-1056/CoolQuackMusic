@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/models/music_models.dart';
 
 void main() {
-  /// 构造酷狗 /search 形态的歌曲数据（字段按需裁剪，覆盖有/无 OriSongName）。
   Map<String, dynamic> searchSong({
     String fileHash = 'HASH123',
     String? fileName = '汪峰 - 春天里',
@@ -50,40 +49,27 @@ void main() {
     });
 
     test('缺失 OriSongName 时回退备选字段并剥离歌手前缀', () {
-      final song = Song.fromSearch(
-        searchSong(oriSongName: null),
-      );
+      final song = Song.fromSearch(searchSong(oriSongName: null));
       expect(song.title, '春天里');
     });
 
     test('无 OriSongName 且无 songname 时从 FileName 剥离', () {
       final song = Song.fromSearch(
-        searchSong(
-          oriSongName: null,
-          fileName: '周杰伦 - 晴天',
-          singerName: '周杰伦',
-        ),
+        searchSong(oriSongName: null, fileName: '周杰伦 - 晴天', singerName: '周杰伦'),
       );
       expect(song.title, '晴天');
     });
 
     test('兜底剥离不误伤歌名本身含连字符的内容', () {
       final song = Song.fromSearch(
-        searchSong(
-          fileName: '汪峰 - 爱情 - Live版',
-          oriSongName: null,
-        ),
+        searchSong(fileName: '汪峰 - 爱情 - Live版', oriSongName: null),
       );
       expect(song.title, '爱情 - Live版');
     });
 
     test('前缀与歌手名不一致时不剥离', () {
       final song = Song.fromSearch(
-        searchSong(
-          fileName: '旭日阳刚 - 春天里',
-          singerName: '汪峰',
-          oriSongName: null,
-        ),
+        searchSong(fileName: '旭日阳刚 - 春天里', singerName: '汪峰', oriSongName: null),
       );
       expect(song.title, '旭日阳刚 - 春天里');
     });

@@ -55,7 +55,6 @@ class _FakePlayer extends ChangeNotifier implements PlayerController {
   @override
   double surroundStrength = 0.6;
 
-  /// 环绕滑条按支持性条件渲染；fake 默认放行以维持既有断言。
   @override
   bool isSurroundSupported = true;
 
@@ -130,8 +129,6 @@ class _FakePlayer extends ChangeNotifier implements PlayerController {
 }
 
 Future<void> _pumpPage(WidgetTester tester, PlayerController player) async {
-  // 统一钉住竖屏尺寸（默认 800x600 测试面是横屏，列数断言会漂移）；
-  // 横屏见 [_pumpPageLandscape]。
   tester.view.physicalSize = const Size(400, 800);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.resetPhysicalSize);
@@ -152,8 +149,6 @@ Future<void> _pumpPageLandscape(
   await tester.pumpAndSettle();
 }
 
-/// 滚动主界面到 [text] 可见（卡片网格 shrinkWrap 全量构建，滚动只为
-/// 让目标进入可点区域）。
 Future<void> _scrollTo(WidgetTester tester, String text) async {
   await tester.scrollUntilVisible(
     find.text(text),
@@ -173,21 +168,20 @@ void main() {
     await _pumpPage(tester, _FakePlayer());
 
     expect(find.text('自定义音效'), findsOneWidget);
-    // tab（音效｜增强）+ 音效段标题同名。
+
     expect(find.text('音效'), findsNWidgets(2));
     expect(find.text('均衡器预设'), findsOneWidget);
     expect(find.text('增强'), findsOneWidget);
-    // 关闭卡 + 档案卡在首屏。
+
     expect(find.text('关闭'), findsOneWidget);
     expect(find.text('停用全部音效'), findsOneWidget);
     expect(find.text('全景环绕'), findsOneWidget);
-    // 主界面不再有推子/开关/弹层按钮（全部下沉）。
+
     expect(find.byType(Slider), findsNothing);
     expect(find.text('启用均衡器'), findsNothing);
     expect(find.text('预设'), findsNothing);
     expect(find.text('重置'), findsNothing);
-    // 16 预设卡 + 1 自定义入口卡 = 17 枚迷你曲线画板
-    // （shrinkWrap 网格全量构建，数量确定）。
+
     expect(
       find.byWidgetPredicate(
         (widget) =>
@@ -232,19 +226,16 @@ void main() {
   });
 
   testWidgets('选中态：EQ 开且预设名命中时该预设卡带唯一角标', (tester) async {
-    final player = _FakePlayer()
-      ..equalizerEnabled = true; // presetName 默认「平直」
+    final player = _FakePlayer()..equalizerEnabled = true;
     await _pumpPage(tester, player);
 
-    // 页面上唯一可能选中的来源即「平直」预设卡（档案名无一命中）。
     expect(find.byKey(const ValueKey('effect-selected-badge')), findsOneWidget);
   });
 
   testWidgets('选中态：三件全关时关闭卡带唯一角标', (tester) async {
-    final player = _FakePlayer(); // EQ/低音/环绕默认全关
+    final player = _FakePlayer();
     await _pumpPage(tester, player);
 
-    // 名字命中类选中均要求 equalizerEnabled，唯一选中来源只能是关闭卡。
     expect(find.byKey(const ValueKey('effect-selected-badge')), findsOneWidget);
     expect(find.text('停用全部音效'), findsOneWidget);
   });
@@ -268,7 +259,7 @@ void main() {
 
     expect(find.text('自定义均衡器'), findsOneWidget);
     expect(find.text('启用均衡器'), findsOneWidget);
-    // fake 配置 5 段 → 5 根推子；频段标签抽查首尾。
+
     expect(find.text('60'), findsOneWidget);
     expect(find.text('14k'), findsOneWidget);
     expect(find.byType(Slider), findsNWidgets(5));
@@ -319,7 +310,7 @@ void main() {
 
     await tester.tap(find.text('音效').first);
     await tester.pumpAndSettle();
-    // 回到卡片主界面：无滑块，关闭卡仍在。
+
     expect(find.byType(Slider), findsNothing);
     expect(find.text('关闭'), findsOneWidget);
   });
@@ -336,9 +327,8 @@ void main() {
     final player = _FakePlayer();
     await _pumpPageLandscape(tester, player);
 
-    // 旧「音效档案」右栏标题不复存在。
     expect(find.text('音效档案'), findsNothing);
-    // 卡片网格整幅铺开，档案卡直接点选。
+
     await tester.tap(find.text('超重低音'));
     await tester.pumpAndSettle();
     expect(player.appliedProfiles.map((p) => p.name), ['超重低音']);
@@ -347,9 +337,7 @@ void main() {
 
   testWidgets('showAudioEffectsSheet 内容区推入：音效页落在内层 Navigator', (tester) async {
     final player = _FakePlayer();
-    // 复刻车机 AppShell 结构：左侧常驻面板 + 内层内容区 Navigator。
-    // 推入走最近 Navigator（无显式开关）：入口挂在内容区 Navigator 下即
-    // 自然落内容区，常驻面板存活。
+
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -380,13 +368,10 @@ void main() {
     await tester.tap(find.text('打开音效'));
     await tester.pumpAndSettle();
 
-    // 音效页已打开，且推的是内层 Navigator：左侧常驻面板仍在树上
-    // （若推根 Navigator，home 整页会被不透明路由盖掉）。
     expect(find.text('自定义音效'), findsOneWidget);
     expect(find.text('左侧常驻面板'), findsOneWidget);
     expect(find.text('打开音效'), findsNothing);
 
-    // 深层编辑页同样只占内容区：从卡片网格推入后常驻面板仍在。
     await _scrollTo(tester, '自定义');
     await tester.tap(find.text('自定义'));
     await tester.pumpAndSettle();

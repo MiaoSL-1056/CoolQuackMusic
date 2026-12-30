@@ -9,7 +9,6 @@ import '../../services/android_storage_access.dart';
 import '../../services/image_disk_cache.dart';
 import 'toast.dart';
 
-/// 长按播放页封面下载封面图到下载目录。
 Future<void> downloadCoverToDownloads({
   required String? coverUrl,
   required String title,
@@ -21,7 +20,7 @@ Future<void> downloadCoverToDownloads({
   }
   try {
     Uint8List? bytes;
-    // 优先用封面磁盘缓存（界面通常已加载过），不重复走网络。
+
     final cached = await ImageDiskCache.instance.lookup(url);
     if (cached != null) {
       bytes = await cached.readAsBytes();
@@ -52,8 +51,6 @@ Future<void> downloadCoverToDownloads({
   }
 }
 
-/// 封面保存目录：Android 为系统相册 Pictures/CoolQuack；
-/// 桌面端落在文档目录 Pictures/CoolQuack。
 Future<Directory?> _coverAlbumDir() async {
   if (Platform.isAndroid) {
     var granted = await AndroidStorageAccess.hasSharedStorageAccess();
@@ -68,9 +65,7 @@ Future<Directory?> _coverAlbumDir() async {
     return dir;
   }
   final base = await getApplicationDocumentsDirectory();
-  final dir = Directory(
-    '${base.path}/Pictures/${AppConfig.coverAlbumDirName}',
-  );
+  final dir = Directory('${base.path}/Pictures/${AppConfig.coverAlbumDirName}');
   await dir.create(recursive: true);
   return dir;
 }
@@ -78,7 +73,8 @@ Future<Directory?> _coverAlbumDir() async {
 Future<Uint8List?> _fetchCover(String url) async {
   final uri = Uri.tryParse(url);
   if (uri == null) return null;
-  final isBili = uri.host.contains('hdslb.com') || uri.host.contains('bilibili');
+  final isBili =
+      uri.host.contains('hdslb.com') || uri.host.contains('bilibili');
   final resp = await http
       .get(
         uri,

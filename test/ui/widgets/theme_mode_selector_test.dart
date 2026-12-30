@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/ui/app_theme.dart';
 import 'package:shiyin_music/ui/widgets/theme_mode_selector.dart';
 
-/// 外观模式三档选择器：深浅两套主题下都要渲染三档并正确回传点击档位。
 Future<void> _pumpSelector(
   WidgetTester tester, {
   required ThemeData theme,

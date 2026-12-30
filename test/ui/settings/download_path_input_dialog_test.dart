@@ -3,9 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/ui/cool/cool_sheet.dart';
 import 'package:shiyin_music/ui/settings/download_path_input_dialog.dart';
 
-/// 手动输入下载路径弹窗：预填、规范化、空值校验与取消语义。
 void main() {
-  /// 弹出弹窗，返回读取其返回值的闭包（弹窗关闭后由 pumpAndSettle 完成）。
   Future<String? Function()> openDialog(
     WidgetTester tester, {
     String? initialPath,
@@ -63,7 +61,6 @@ void main() {
     expect(find.byType(CoolAppleDialogPanel), findsOneWidget);
     expect(result(), isNull);
 
-    // 重新输入后错误提示消失。
     await tester.enterText(find.byType(TextField), r'D:\Music');
     await tester.pump();
     expect(find.text('请输入文件夹路径'), findsNothing);

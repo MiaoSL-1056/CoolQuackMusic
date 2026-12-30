@@ -1,7 +1,3 @@
-// 首帧后显示主窗的顺序（实测出来的两个 Windows 坑）：
-// 1) SC_MAXIMIZE 对隐藏窗口是空操作 → 必须等窗口可见后再 maximize；
-// 2) 原生 runner 在首帧「真正呈现」时才 Show，晚于 Dart post-frame 回调 →
-//    先等它一下，等不到再手动 show 兜底（否则可能显示空白客户区）。
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/ui/desktop/desktop_window.dart';
 

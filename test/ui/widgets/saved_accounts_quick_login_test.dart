@@ -1,6 +1,3 @@
-// 登录页「已保存账号」快速登录区：多账号用户退出/冷启动回到登录页时可以
-// 免验证码切回本机保存过的某个账号。这里覆盖渲染条件（空列表 / 已登录 /
-// 恢复中）、切号调用、失败路径、二次确认删除与在途禁点。
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -9,9 +6,6 @@ import 'package:shiyin_music/controllers/auth_controller.dart';
 import 'package:shiyin_music/models/music_models.dart';
 import 'package:shiyin_music/ui/widgets/saved_accounts_quick_login.dart';
 
-/// 只实现区块真正会读的成员；其余走 noSuchMethod（与 login_account_selection_test
-/// 的 fake 同一套写法）。[switchGate] 非 null 时 switchAccount 挂起，用来构造
-/// 「切号在途、用户连点」的场景。
 class _FakeAuth extends ChangeNotifier implements AuthController {
   _FakeAuth({
     this.accounts = const [],
@@ -23,7 +17,6 @@ class _FakeAuth extends ChangeNotifier implements AuthController {
     this.switchGate,
   });
 
-  /// 本机保存账号（可改：removeAccount 后由 fake 自己抹掉并通知）。
   List<SavedAccount> accounts;
 
   @override
@@ -38,12 +31,10 @@ class _FakeAuth extends ChangeNotifier implements AuthController {
   @override
   String? errorMessage;
 
-  /// switchAccount 的返回值 / 失败文案。
   bool switchResult;
   String? switchError;
   final Completer<void>? switchGate;
 
-  /// 调用记录：切号走了哪个 userId、移除走了哪个 userId。
   final List<String> switchCalls = [];
   final List<String> removeCalls = [];
 
@@ -116,7 +107,7 @@ void main() {
     expect(find.text('UID 1001'), findsOneWidget);
     expect(find.text('乙乙'), findsOneWidget);
     expect(find.text('UID 1002'), findsOneWidget);
-    // 紧凑行高：登录页里它只是入口，不能抢主表单的位置。
+
     expect(
       tester.getSize(find.byType(InkWell).first).height,
       lessThanOrEqualTo(60),
@@ -189,11 +180,10 @@ void main() {
       reason: '在途时瓦片必须被 IgnorePointer 包住',
     );
 
-    // 命中测试会被忽略，tap 落不到瓦片上（也不该报警告）。
     await tester.tap(find.text('甲甲'), warnIfMissed: false);
     await tester.pump();
     expect(auth.switchCalls, isEmpty);
-    // 进度条是循环动画：收尾卸载掉，避免留下一直在调度帧的 ticker。
+
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -225,7 +215,6 @@ void main() {
     await tester.pump();
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
 
-    // 在途时点第二行：局部 _busy 已置位，不得重复入队。
     await tester.tap(find.text('乙乙'), warnIfMissed: false);
     await tester.pump();
     expect(auth.switchCalls, ['1001']);

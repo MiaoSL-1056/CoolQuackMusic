@@ -9,10 +9,6 @@ import '../widgets/song_action_sheets.dart';
 import '../widgets/toast.dart';
 import 'cool_widgets.dart';
 
-/// 侧栏「本地」入口：与极简收藏页完全一致的单列歌曲列表。
-///
-/// 扫描/筛选/目录管理等详细能力仍保留在「我的 → 本地」进入的
-/// `LocalSongsPage`，这里只做列表播放与长按操作，不叠加统计和搜索栏。
 class CoolLocalSongsPage extends StatelessWidget {
   const CoolLocalSongsPage({
     super.key,

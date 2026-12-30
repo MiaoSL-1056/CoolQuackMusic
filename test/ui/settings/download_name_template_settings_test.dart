@@ -37,7 +37,7 @@ void main() {
 
     await tester.tap(find.text('下载文件名'));
     await tester.pumpAndSettle();
-    // 弹窗里点「歌名-歌手」选项（title 精确匹配，避开副标题里的字样）。
+
     await tester.tap(find.text('歌名-歌手'));
     await tester.pumpAndSettle();
 

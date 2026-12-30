@@ -1,8 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/services/desktop_audio_filters.dart';
 
-/// 滤镜链字符串钉死测试：mpv af 值逐字符断言，防转义/分隔符回归
-/// （真机教训：写入运行时不支持的滤镜会打断播放，见实现注释）。
 void main() {
   const centers = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
 
@@ -39,7 +37,7 @@ void main() {
       bassEnabled: true,
       bassStrength: 0.5,
     );
-    // 满强度 +12dB：0.5 → 31Hz +6.0 / 62Hz +4.2 / 125Hz +2.1，其余跳过。
+
     expect(
       filters.single,
       "lavfi=[equalizer=f=31:t=q:w=1.2:g=6.0,"
@@ -56,7 +54,7 @@ void main() {
       bassEnabled: true,
       bassStrength: 1.0,
     );
-    // 31Hz = 3.0(EQ) + 12.0(bass 满强度) = 15.0。
+
     expect(filters.single, contains('equalizer=f=31:t=q:w=1.2:g=15.0'));
   });
 
@@ -68,7 +66,7 @@ void main() {
       surroundEnabled: true,
       surroundStrength: 0.8,
     );
-    // slev = 1 + 0.55×0.8 = 1.440。
+
     expect(filters.single, "lavfi=[stereotools=slev=1.440]");
   });
 

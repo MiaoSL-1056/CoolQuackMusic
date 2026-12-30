@@ -1,6 +1,5 @@
 part of 'music_api.dart';
 
-/// 歌词解析（LRC / KRC / 翻译与音译变体合并）及调试日志，纯函数。
 List<LyricLine> parseLyrics(String? content) {
   if (content == null || content.trim().isEmpty) {
     return const [];
@@ -12,10 +11,7 @@ List<LyricLine> parseLyrics(String? content) {
       .replaceAll('\r', '\n')
       .replaceAll(r'\r\n', '\n')
       .replaceAll(r'\n', '\n');
-  // 变体轨（翻译/音译）必须先解析再解析主歌词：KRC 的 language 变体行序与
-  // 原始 KRC 行严格 1:1（含空文本行），_parseKrc 需要据此按原始行号直接挂
-  // translation/romanization；若等到主歌词解析完再补，空行/被跳过的行会让
-  // 后续翻译整体错位。
+
   final variants = _parseLyricVariants(originalContent: normalized);
   final krcLines = _parseKrc(normalized, variants: variants);
   final parsed = krcLines.isNotEmpty
@@ -28,12 +24,6 @@ List<LyricLine> parseLyrics(String? content) {
   return _mergeLyricVariants(parsed, variants);
 }
 
-/// 合并同一时间戳的相邻歌词行。
-///
-/// LRC 歌词常见的“原文 + 翻译”写法是两行共用同一个时间戳，
-/// 不合并的话翻译会被当成独立的歌词行（有自己独立的卡拉OK进度），
-/// 导致原文瞬间被跳过、翻译进度对不上。这里把第二行并入第一行的
-/// [LyricLine.translation]，与 KRC language 标签的处理保持一致。
 List<LyricLine> _mergeSameTimeTranslation(List<LyricLine> lines) {
   if (lines.length < 2) {
     return lines;
@@ -63,9 +53,6 @@ List<LyricLine> _parseKrc(
   final lineExpression = RegExp(r'^\[\s*(-?\d+)\s*,\s*(-?\d+)\s*\](.*)$');
   final wordExpression = RegExp(r'<\s*(-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s*>');
 
-  // 先按原始行收集所有 KRC 时间标签行：[language:] 变体轨的行序与这些
-  // 原始行严格 1:1（标题/Credits/纯音乐段都以空行占位），因此对齐必须基于
-  // 原始行号；解析后的 lines 会跳过空文本行，用它做下标会整体错位。
   final rawMatchedLines = <RegExpMatch>[];
   for (final rawLine in content.split('\n')) {
     final match = lineExpression.firstMatch(rawLine.trim());
@@ -271,9 +258,6 @@ int _lyricContentScore(String content) {
 }
 
 _ParsedLyricVariants _parseLyricVariants({required String originalContent}) {
-  // decodedTranslation 是纯文本，没有行号/时间戳信息，无法与主歌词逐行对应。
-  // 翻译/音译只从 decodedContent 中的 [language:...] 标签解析，
-  // 其 lyricContent 下标与主歌词行序严格一致。
   final krcVariants = _parseKrcLanguageVariants(originalContent);
   return _ParsedLyricVariants(
     translation: krcVariants.translation,
@@ -292,7 +276,6 @@ _ParsedLyricVariants _parseKrcLanguageVariants(String content) {
   }
 
   try {
-    // [language:...] 标签中的 Base64 可能使用 URL-safe 变体，需要转换
     var normalized = encoded.replaceAll('-', '+').replaceAll('_', '/');
     final mod4 = normalized.length % 4;
     if (mod4 > 0) {
@@ -403,15 +386,9 @@ void _collectKrcLanguageRows(
     return null;
   }
   if (row.isEmpty) {
-    // 空行是酷狗的占位记号（标题/Credits/纯音乐段等未覆盖行用空数组占位），
-    // 必须保留成 (time: null, text: '') 留在 byIndex 中维持行序；一旦丢弃，
-    // 后面所有翻译/音译都会整体错位。
     return (time: null, text: '');
   }
 
-  // 只有严格的 [数字时间戳, 文本] 双元素行才视为定时行。旧逻辑用
-  // `row.length > 1 ? asInt(row[0])`，会把多列脏行或首元素是数字字符串
-  // 的索引行误判成定时行（进而丢行/错位）。
   final time = row.length == 2 && row[0] is num
       ? (row[0] as num).toInt()
       : null;
@@ -422,8 +399,7 @@ void _collectKrcLanguageRows(
   final rawParts = row
       .map((item) => item == null ? '' : item.toString())
       .toList();
-  // 音译轨（type 0）的逐词数组需要拼成原文空格，翻译轨（type 1）逐词
-  // trim 后再以单空格连接。
+
   final text = sectionType == 0
       ? rawParts.join('').trim()
       : rawParts
@@ -459,8 +435,7 @@ List<LyricLine> _mergeLyricVariants(
       variants.translation.byTime,
     );
     final indexed = indexedTranslations[index];
-    // _parseKrc 在 language 变体行数与原始 KRC 行数严格一致时已按原始行号
-    // 直接挂好（最可靠），其次才是按时间戳 / 最近时间 / 索引对齐兜底。
+
     final trans = line.translation ?? byTime ?? nearest ?? indexed;
     final roma =
         line.romanization ??
@@ -488,9 +463,6 @@ Map<int, String> _indexedLyricVariants(
     return const {};
   }
 
-  // 1. 若变体数组原始长度与主歌词严格一致，说明各行已包含空串或占位行（如酷狗在
-  // 标题行放入版权声明、制作人员及纯音乐段放入空串）。此时槽位已严格 1:1，
-  // 绝不能先剔除版权声明行而破坏数组下标；版权声明行只需在赋值时滤除。
   if (variant.byIndex.length == lines.length) {
     final result = <int, String>{};
     for (var i = 0; i < lines.length; i++) {
@@ -508,16 +480,11 @@ Map<int, String> _indexedLyricVariants(
     return result;
   }
 
-  // 轨道自带的声明/版权头行不对应任何歌词行（实测 "以下谐音标注由AI工具
-  // 生产"、"腾讯享有本翻译作品的著作权"/"TME享有..."），先剔除——它们
-  // 参与对齐会整体推移后面所有行。
   final padded = variant.byIndex
       .map((t) => t.trim())
       .where((t) => !_isLyricVariantHeaderRow(t))
       .toList();
 
-  // 2. 酷狗对未覆盖的行（标题/Credits/纯音乐段）用空串占位。剔除头行后长度
-  // 与主歌词一致时，说明头行是额外插入行，剔除后空占位本身就是精确对齐信息：直接 1:1。
   if (padded.length == lines.length) {
     final result = <int, String>{};
     for (var i = 0; i < lines.length; i++) {
@@ -533,15 +500,11 @@ Map<int, String> _indexedLyricVariants(
     return result;
   }
 
-  // 长度不一致：非空行进入锚点对齐 / 旧启发式。
   final rows = padded.where((t) => t.isNotEmpty).toList();
   if (rows.isEmpty || lines.isEmpty) {
     return const {};
   }
 
-  // 锚点对齐（见 _alignVariantRowsToLines）：变体轨与主歌词的行数经常
-  // 不一致（Credits 覆盖范围不同、声明头、跳过空行），固定偏移量无法
-  // 对上；锚点驱动的全局对齐可吸收任意插入/缺失。无锚点时回退旧启发式。
   final aligned = _alignVariantRowsToLines(rows, lines);
   if (aligned != null) {
     final result = <int, String>{};
@@ -559,8 +522,6 @@ Map<int, String> _indexedLyricVariants(
 
   final result = <int, String>{};
 
-  // 旧固定偏移启发式（无锚点时的兜底）：
-  // 开头有空条目（对应制作人员信息行）则直接按 padded 索引从前往后对齐，否则收尾对齐。
   final leadingEmpty = padded.takeWhile((t) => t.isEmpty).length;
   final offset = leadingEmpty > 0
       ? 0
@@ -588,16 +549,6 @@ Map<int, String> _indexedLyricVariants(
   return result;
 }
 
-/// 变体行与主歌词行的全局序列对齐（Needleman–Wunsch）。
-///
-/// 返回 行索引 → 变体行索引 的配对；没有任何可信锚点时返回 null（调用
-/// 方回退旧的固定偏移启发式——盲猜也比被单个巧合锚点带偏好）。
-///
-/// 背景：谐音/音译变体轨与主歌词行数常不一致——Credits 段覆盖范围不同、
-/// 变体轨自带声明头、纯英文行无条目、两侧各自跳过空行——单一偏移量必然
-/// 错位（实测某粤语歌整体错 8~9 行，每行显示上一句的谐音）。序列对齐用
-/// 锚点把可信区段锁死，空位罚分让无锚点区段（纯中文 ↔ 谐音，文本上无法
-/// 互认）沿用邻近锚点的相对位置，天然吸收中间的插入/缺失。
 Map<int, int>? _alignVariantRowsToLines(
   List<String> rows,
   List<LyricLine> lines,
@@ -605,17 +556,11 @@ Map<int, int>? _alignVariantRowsToLines(
   final rowCount = rows.length;
   final lineCount = lines.length;
 
-  // "纯拉丁行跳行"惩罚开关：谐音/粤拼轨对纯英文行（无汉字可转写）不生成
-  // 条目，对齐时必须在这些行上空一格而不是推移后续行。仅当轨道的汉字行
-  // 数与主歌词的汉字行数相当（≤）且主歌词确有纯拉丁行时启用——若轨道
-  // 对每行都有内容（如给英文行配了中文翻译的正常翻译轨），惩罚会伤及
-  // 正确配对，必须关闭。
   final linesWithHan = lines.where((line) => _hasHanRune(line.text)).length;
   final rowsWithHan = rows.where(_hasHanRune).length;
   final penalizeLatinOnlyLines =
       lineCount > linesWithHan && rowsWithHan <= linesWithHan;
 
-  // 逐对打分并统计锚点数。
   final scores = List.generate(
     rowCount,
     (_) => List.filled(lineCount, 0),
@@ -659,7 +604,6 @@ Map<int, int>? _alignVariantRowsToLines(
     }
   }
 
-  // 回溯（对角优先，保证无得分差异时按原始顺序 1:1 走）。
   final pairs = <int, int>{};
   var i = rowCount;
   var j = lineCount;
@@ -677,17 +621,6 @@ Map<int, int>? _alignVariantRowsToLines(
   return pairs;
 }
 
-/// 变体行与主歌词行的匹配得分：0 = 无证据，-1 = 轻度反证。
-///
-/// - 文本（去符号压缩后）完全相同 → 强锚点。外文歌的"音译"轨就是原文，
-///   这种行大量存在且位置可信。
-/// - 主歌词行里的英文/数字片段在变体行中原样保留 → 锚点。谐音/粤拼
-///   通常只转写汉字，原文的 "@S.A.G"、"love is gone"、人名等片段会
-///   原样留在变体行里，可据此互认（实测 Credits 行与混排英文行都有）。
-/// - [penalizeLatinOnlyLines] 开启时，纯拉丁行（无汉字，无从转写）配
-///   任何非原文行 → -1。谐音/粤拼轨对纯英文行不生成条目，这个轻罚把
-///   对齐的"空档"推到英文行上，而不是错推前后行（实测 Just leave me
-///   alone 行的空档被放错到上一行，导致其后整体错一行）。
 int _variantPairScore(
   String rowText,
   String lineText, {
@@ -723,9 +656,6 @@ bool _hasHanRune(String text) {
   return false;
 }
 
-/// 提取一行里的拉丁锚点片段（小写、去空格、长度 ≥ 4 的连续
-/// [字母数字.@/&] 串）。片段越小越容易在粤拼串里碰巧出现，4 是实测
-/// （@s.a.g / vhypher / sean / loveisgone）下够用且不误报的下限。
 List<String> _latinAnchors(String text) {
   final matches = RegExp(
     r'[a-z0-9][a-z0-9.@/&]*',
@@ -740,9 +670,6 @@ bool _sameLyricText(String a, String b) {
   return _compactLyricText(a) == _compactLyricText(b);
 }
 
-/// 轨道自带的声明/版权头行：不对应任何歌词行，参与对齐会把后续行整体
-/// 推移（实测 "以下谐音标注由AI工具生产"、"腾讯/TME 享有本翻译作品的
-/// 著作权"）。
 bool _isLyricVariantHeaderRow(String text) {
   final trimmed = text.trim();
   if (trimmed.isEmpty) return false;

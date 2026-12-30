@@ -4,9 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shiyin_music/ui/keyboard_shortcuts.dart';
 
 void main() {
-  // SingleActivator 未实现 ==：const 实例靠 canonicalize 才能直接比较。
-  // 桌面默认表现在从 defaultBindingsFor 派生（非 const 实例），
-  // 这里统一改为逐字段断言，不依赖 const 恒等。
   void expectActivators(
     List<SingleActivator> actual,
     List<SingleActivator> expected,
@@ -49,7 +46,9 @@ void main() {
     test('桌面端：空格播放/暂停（排除按住重复）、↑/↓ 音量', () {
       expectActivators(
         appShortcutActivators(AppShortcutAction.playPause, desktop: true),
-        const [SingleActivator(LogicalKeyboardKey.space, includeRepeats: false)],
+        const [
+          SingleActivator(LogicalKeyboardKey.space, includeRepeats: false),
+        ],
       );
       expectActivators(
         appShortcutActivators(AppShortcutAction.volumeUp, desktop: true),
@@ -70,7 +69,7 @@ void main() {
         appShortcutActivators(AppShortcutAction.nextTrack, desktop: false),
         [const SingleActivator(LogicalKeyboardKey.arrowRight)],
       );
-      // 移动端没有 seek 快捷键（←/→ 语义是切歌）。
+
       expect(
         appShortcutActivators(AppShortcutAction.seekBackward, desktop: false),
         isEmpty,
@@ -79,9 +78,10 @@ void main() {
         appShortcutActivators(AppShortcutAction.seekForward, desktop: false),
         isEmpty,
       );
-      // 移动端不出现 Ctrl 组合。
-      final allKeys = AppShortcutAction.values
-          .expand((a) => appShortcutActivators(a, desktop: false));
+
+      final allKeys = AppShortcutAction.values.expand(
+        (a) => appShortcutActivators(a, desktop: false),
+      );
       expect(allKeys.where((a) => a.control), isEmpty);
     });
 
@@ -101,8 +101,6 @@ void main() {
     });
 
     test('桌面端同一物理键（←）同时承载 seek（无修饰）与切歌（Ctrl）', () {
-      // 键值级去重（SingleActivator 无 ==，identity 去重对派生实例无效）：
-      // 同一「键 + 修饰」组合在默认表里只属于一个动作。
       final seen = <String>{};
       for (final action in AppShortcutAction.values) {
         for (final binding in defaultBindingsFor(action)) {
