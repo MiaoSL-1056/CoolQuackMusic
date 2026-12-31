@@ -382,9 +382,7 @@ class LibraryPageState extends State<LibraryPage> {
     final selected = await showCoolBottomSheet<_PlaylistSortMode>(
       context: context,
       showDragHandle: true,
-      backgroundColor: ThemeController.instance.isCoolQuack
-          ? Colors.transparent
-          : Theme.of(context).colorScheme.surface,
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHigh,
       builder: (sheetContext) {
         final colorScheme = Theme.of(sheetContext).colorScheme;
         final options = [
@@ -407,30 +405,26 @@ class LibraryPageState extends State<LibraryPage> {
                   ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
                 ),
                 const SizedBox(height: 12),
-                Material(
-                  color: colorScheme.surfaceContainer,
-                  borderRadius: BorderRadius.circular(AppRadius.lg),
-                  clipBehavior: Clip.antiAlias,
-                  child: Column(
-                    children: [
-                      for (var i = 0; i < options.length; i++) ...[
-                        _SortOptionTile(
-                          label: options[i].$2,
-                          selected: _sortMode == options[i].$1,
-                          onTap: () =>
-                              Navigator.of(sheetContext).pop(options[i].$1),
-                        ),
-                        if (i < options.length - 1)
-                          Divider(
-                            height: 1,
-                            indent: 16,
-                            color: colorScheme.outlineVariant.withValues(
-                              alpha: .3,
-                            ),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var i = 0; i < options.length; i++) ...[
+                      _SortOptionTile(
+                        label: options[i].$2,
+                        selected: _sortMode == options[i].$1,
+                        onTap: () =>
+                            Navigator.of(sheetContext).pop(options[i].$1),
+                      ),
+                      if (i < options.length - 1)
+                        Divider(
+                          height: 1,
+                          indent: 16,
+                          color: colorScheme.outlineVariant.withValues(
+                            alpha: .3,
                           ),
-                      ],
+                        ),
                     ],
-                  ),
+                  ],
                 ),
               ],
             ),

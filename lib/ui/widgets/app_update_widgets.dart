@@ -10,6 +10,7 @@ import '../../models/app_version.dart';
 import '../../services/app_update_service.dart';
 import '../cool/cool_sheet.dart';
 import 'toast.dart';
+import 'version_text.dart';
 import 'package:coolquack_music/ui/theme/squircle.dart';
 
 class AppUpdateBanner extends StatelessWidget {
@@ -48,7 +49,7 @@ class AppUpdateBanner extends StatelessWidget {
               ),
               const SizedBox(width: 9),
               Expanded(
-                child: Text(
+                child: VersionText(
                   '检测到新版本：${version.versionName}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -266,8 +267,8 @@ Future<String?> showAppUpdateFoundPanel({
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    'v${version.versionName} 更新内容',
+                  VersionText(
+                    '${updateVersionLabel(version.versionName)} 更新内容',
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
@@ -360,7 +361,6 @@ Future<String?> showAppUpdateFoundPanel({
     },
   );
 }
-
 
 class _AndroidUpdateDialog extends StatefulWidget {
   const _AndroidUpdateDialog({
@@ -460,9 +460,7 @@ class _AndroidUpdateDialogState extends State<_AndroidUpdateDialog> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final percent = _total > 0
-        ? (_received / _total).clamp(0.0, 1.0)
-        : null;
+    final percent = _total > 0 ? (_received / _total).clamp(0.0, 1.0) : null;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -470,6 +468,15 @@ class _AndroidUpdateDialogState extends State<_AndroidUpdateDialog> {
           constraints: const BoxConstraints(maxWidth: 380),
           child: CoolAppleDialogPanel(
             title: '酷鸭音乐 ${widget.version.versionName}',
+            titleWidget: VersionText(
+              '酷鸭音乐 ${updateVersionLabel(widget.version.versionName)}',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                color: scheme.onSurface,
+              ),
+            ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -484,10 +491,7 @@ class _AndroidUpdateDialogState extends State<_AndroidUpdateDialog> {
                 const SizedBox(height: 14),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(999),
-                  child: LinearProgressIndicator(
-                    value: percent,
-                    minHeight: 8,
-                  ),
+                  child: LinearProgressIndicator(value: percent, minHeight: 8),
                 ),
                 if (_total > 0) ...[
                   const SizedBox(height: 8),
@@ -686,9 +690,9 @@ class _WindowsUpdateDialogState extends State<_WindowsUpdateDialog> {
       canPop: !widget.force && _phase != _UpdatePhase.downloading,
       child: AlertDialog(
         icon: const Icon(Icons.system_update_alt_rounded),
-        title: Text(
-          widget.force ? '发现重要更新' : '发现新版本 ${widget.version.versionName}',
-        ),
+        title: widget.force
+            ? const Text('发现重要更新')
+            : VersionText('发现新版本 ${widget.version.versionName}'),
         content: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 440, maxHeight: 380),
           child: switch (_phase) {

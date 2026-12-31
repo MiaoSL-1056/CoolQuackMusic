@@ -169,7 +169,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
     final selected = await showCoolBottomSheet<_SongSortMode>(
       context: context,
       showDragHandle: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHigh,
       builder: (sheetContext) {
         final colorScheme = Theme.of(sheetContext).colorScheme;
         final options = [
@@ -192,30 +192,26 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                   ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
                 ),
                 const SizedBox(height: 12),
-                Material(
-                  color: colorScheme.surfaceContainer,
-                  borderRadius: BorderRadius.circular(16),
-                  clipBehavior: Clip.antiAlias,
-                  child: Column(
-                    children: [
-                      for (var i = 0; i < options.length; i++) ...[
-                        _SortOptionTile(
-                          label: options[i].$2,
-                          selected: _sortMode == options[i].$1,
-                          onTap: () =>
-                              Navigator.of(sheetContext).pop(options[i].$1),
-                        ),
-                        if (i < options.length - 1)
-                          Divider(
-                            height: 1,
-                            indent: 16,
-                            color: colorScheme.outlineVariant.withValues(
-                              alpha: .3,
-                            ),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var i = 0; i < options.length; i++) ...[
+                      _SortOptionTile(
+                        label: options[i].$2,
+                        selected: _sortMode == options[i].$1,
+                        onTap: () =>
+                            Navigator.of(sheetContext).pop(options[i].$1),
+                      ),
+                      if (i < options.length - 1)
+                        Divider(
+                          height: 1,
+                          indent: 16,
+                          color: colorScheme.outlineVariant.withValues(
+                            alpha: .3,
                           ),
-                      ],
+                        ),
                     ],
-                  ),
+                  ],
                 ),
               ],
             ),
@@ -1551,7 +1547,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
     showCoolBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHigh,
       builder: (sheetContext) {
         final colorScheme = Theme.of(sheetContext).colorScheme;
         return SafeArea(
@@ -1568,25 +1564,21 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                   ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
                 ),
                 const SizedBox(height: 12),
-                Material(
-                  color: colorScheme.surfaceContainer,
-                  borderRadius: BorderRadius.circular(16),
-                  clipBehavior: Clip.antiAlias,
-                  child: Column(
-                    children: [
-                      for (var i = 0; i < options.length; i++) ...[
-                        _ActionOptionTile(option: options[i]),
-                        if (i < options.length - 1)
-                          Divider(
-                            height: 1,
-                            indent: 58,
-                            color: colorScheme.outlineVariant.withValues(
-                              alpha: .3,
-                            ),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var i = 0; i < options.length; i++) ...[
+                      _ActionOptionTile(option: options[i]),
+                      if (i < options.length - 1)
+                        Divider(
+                          height: 1,
+                          indent: 58,
+                          color: colorScheme.outlineVariant.withValues(
+                            alpha: .3,
                           ),
-                      ],
+                        ),
                     ],
-                  ),
+                  ],
                 ),
               ],
             ),

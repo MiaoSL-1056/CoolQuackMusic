@@ -2,12 +2,12 @@ class AppConfig {
   const AppConfig._();
 
   static const appName = 'CoolQuack';
-  static const appVersion = 'NYE.A';
+  static const appVersion = 'NYE.B';
 
   /// 内部语义化版本，供更新比较与构建使用（界面显示用 appVersion）。
-  static const appVersionSemver = '2.3.0';
+  static const appVersionSemver = '2.3.1';
 
-  static const appVersionCode = '20013';
+  static const appVersionCode = '20014';
 
   static const kugouUserAgent =
       'Android15-1070-11083-46-0-DiscoveryDRADProtocol-wifi';

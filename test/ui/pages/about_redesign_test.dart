@@ -41,8 +41,8 @@ void main() {
     expect(find.byType(ExpansionTile), findsNothing);
     expect(find.text('历史日志'), findsOneWidget);
     expect(find.text('最新版本'), findsOneWidget);
-    expect(find.text('NYE.A'), findsOneWidget);
-    expect(find.textContaining('设置页重新分组'), findsOneWidget);
+    expect(find.text('NYE.B'), findsOneWidget);
+    expect(find.textContaining('MiSans'), findsOneWidget);
     expect(find.text('v1.31'), findsOneWidget);
     expect(find.text('v1.9'), findsOneWidget);
   });

@@ -200,9 +200,11 @@ class CoolAppleDialogPanel extends StatelessWidget {
     required this.title,
     required this.child,
     this.radius = 34,
+    this.titleWidget,
   });
 
   final String title;
+  final Widget? titleWidget;
   final Widget child;
   final double radius;
 
@@ -246,15 +248,16 @@ class CoolAppleDialogPanel extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                  color: scheme.onSurface,
-                ),
-              ),
+              titleWidget ??
+                  Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurface,
+                    ),
+                  ),
               const SizedBox(height: 16),
               Flexible(child: child),
             ],

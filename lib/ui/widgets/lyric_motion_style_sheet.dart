@@ -66,9 +66,8 @@ Future<LyricMotionStyle?> showLyricMotionStyleSheet({
   return showCoolBottomSheet<LyricMotionStyle>(
     context: context,
     showDragHandle: true,
-
     isScrollControlled: true,
-    backgroundColor: Theme.of(context).colorScheme.surface,
+    backgroundColor: Theme.of(context).colorScheme.surfaceContainerHigh,
     builder: (sheetContext) {
       final colorScheme = Theme.of(sheetContext).colorScheme;
       return SafeArea(
@@ -116,31 +115,27 @@ class _LyricMotionStyleOptions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    return Material(
-      color: colorScheme.surfaceContainer,
-      borderRadius: BorderRadius.circular(16),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          for (final style in LyricMotionStyle.values) ...[
-            ListTile(
-              onTap: () => onSelect(style),
-              leading: Icon(_iconForStyle(style)),
-              title: Text(
-                style.label,
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-              subtitle: Text(style.description),
-              trailing: selected == style
-                  ? Icon(Icons.check_rounded, color: colorScheme.primary)
-                  : null,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final style in LyricMotionStyle.values) ...[
+          ListTile(
+            onTap: () => onSelect(style),
+            leading: Icon(_iconForStyle(style)),
+            title: Text(
+              style.label,
+              style: const TextStyle(fontWeight: FontWeight.w700),
             ),
-            if (style != LyricMotionStyle.values.last)
-              const Divider(height: 1, indent: 58),
-          ],
+            subtitle: Text(style.description),
+            trailing: selected == style
+                ? Icon(Icons.check_rounded, color: colorScheme.primary)
+                : null,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+          ),
+          if (style != LyricMotionStyle.values.last)
+            const Divider(height: 1, indent: 58),
         ],
-      ),
+      ],
     );
   }
 }

@@ -379,6 +379,7 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHigh,
       builder: (context) =>
           _AccountSelectionSheet(accounts: accounts, message: message),
     );
@@ -1502,7 +1503,11 @@ class _AccountSelectionSheet extends StatelessWidget {
               child: ListView.separated(
                 shrinkWrap: true,
                 itemCount: accounts.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 10),
+                separatorBuilder: (_, _) => Divider(
+                  height: 1,
+                  indent: 62,
+                  color: colorScheme.outlineVariant.withValues(alpha: .24),
+                ),
                 itemBuilder: (context, index) {
                   final account = accounts[index];
                   return _AccountOptionTile(account: account);
@@ -1527,13 +1532,11 @@ class _AccountOptionTile extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
 
     return Material(
-      color: colorScheme.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(18),
+      color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(18),
         onTap: () => Navigator.of(context).pop(account),
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
           child: Row(
             children: [
               CircleAvatar(

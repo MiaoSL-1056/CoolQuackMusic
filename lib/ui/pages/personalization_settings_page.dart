@@ -85,10 +85,6 @@ class _PersonalizationSettingsPageState
         animation: widget.themeController,
         builder: (context, _) {
           final tc = widget.themeController;
-          var legacyGrouping = false;
-          try {
-            legacyGrouping = tc.legacySettingsGrouping;
-          } catch (_) {}
           return ListView(
             padding: EdgeInsets.fromLTRB(16, 8, 16, tc.isCoolQuack ? 140 : 32),
             children: [
@@ -284,25 +280,6 @@ class _PersonalizationSettingsPageState
                 const SizedBox(height: 24),
               ],
 
-              SectionHeader(title: '设置分组'),
-              const SizedBox(height: 8),
-              SettingsCard(
-                children: [
-                  SettingsSwitchTile(
-                    icon: Icons.view_list_rounded,
-                    title: '旧版设置分组',
-                    subtitle: '恢复上一版设置项排布',
-                    value: legacyGrouping,
-                    onChanged: (v) {
-                      try {
-                        tc.setLegacySettingsGrouping(v);
-                      } catch (_) {}
-                    },
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-
               if (widget.player != null) ...[
                 SectionHeader(title: '歌词样式'),
                 const SizedBox(height: 8),
@@ -492,99 +469,50 @@ class _PersonalizationSettingsPageState
     final tc = widget.themeController;
     Widget buildOptions(BuildContext ctx) {
       final colorScheme = Theme.of(ctx).colorScheme;
-      final isDark = Theme.of(ctx).brightness == Brightness.dark;
-      return Container(
-        decoration: CqSquircleDecoration(
-          color: isDark ? Colors.white.withValues(alpha: .06) : Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isDark
-                ? Colors.white.withValues(alpha: .10)
-                : Colors.white.withValues(alpha: .92),
-            width: 1.1,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? .18 : .06),
-              blurRadius: 10,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        child: CqClipRRect(
-          borderRadius: BorderRadius.circular(16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final scale in ThemeController.fontScaleOptions) ...[
-                InkWell(
-                  mouseCursor: isDesktopFormFactor
-                      ? SystemMouseCursors.click
-                      : null,
-                  onTap: () => Navigator.of(ctx).pop(scale),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 14,
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          scale == tc.fontScale
-                              ? Icons.radio_button_checked_rounded
-                              : Icons.radio_button_off_rounded,
-                          color: scale == tc.fontScale
-                              ? colorScheme.primary
-                              : colorScheme.onSurfaceVariant.withValues(
-                                  alpha: .6,
-                                ),
-                          size: 22,
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                fontScaleLabel(scale),
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 15,
-                                ),
-                              ),
-                              Text(
-                                scale == 1.0
-                                    ? '默认大小'
-                                    : '整体放大 ${((scale - 1) * 100).round()}%',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final scale in ThemeController.fontScaleOptions) ...[
+            ListTile(
+              onTap: () => Navigator.of(ctx).pop(scale),
+              leading: Icon(
+                scale == tc.fontScale
+                    ? Icons.radio_button_checked_rounded
+                    : Icons.radio_button_off_rounded,
+                color: scale == tc.fontScale
+                    ? colorScheme.primary
+                    : colorScheme.onSurfaceVariant.withValues(alpha: .6),
+              ),
+              title: Text(
+                fontScaleLabel(scale),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 15,
                 ),
-                if (scale != ThemeController.fontScaleOptions.last)
-                  Divider(
-                    height: 1,
-                    indent: 52,
-                    color: colorScheme.outlineVariant.withValues(alpha: .24),
-                  ),
-              ],
-            ],
-          ),
-        ),
+              ),
+              subtitle: Text(
+                scale == 1.0 ? '默认大小' : '整体放大 ${((scale - 1) * 100).round()}%',
+              ),
+              trailing: Icon(
+                Icons.chevron_right_rounded,
+                color: colorScheme.onSurfaceVariant.withValues(alpha: .55),
+              ),
+            ),
+            if (scale != ThemeController.fontScaleOptions.last)
+              Divider(
+                height: 1,
+                indent: 56,
+                color: colorScheme.outlineVariant.withValues(alpha: .24),
+              ),
+          ],
+        ],
       );
     }
 
     final selected = await showCoolBottomSheet<double>(
       context: context,
       showDragHandle: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHigh,
       builder: (sheetContext) {
         return SafeArea(
           child: Padding(

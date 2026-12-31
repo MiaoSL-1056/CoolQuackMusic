@@ -24,7 +24,7 @@ Future<void> showAccountSwitcherSheet(
 
     enableDrag: false,
     barrierLabel: '关闭切换账号面板',
-    backgroundColor: Theme.of(context).colorScheme.surface,
+    backgroundColor: Theme.of(context).colorScheme.surfaceContainerHigh,
     builder: (_) => AccountSwitcherSheet(auth: auth),
   );
   if (addAccount == true && context.mounted) {
@@ -163,7 +163,13 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
                       child: ListView.separated(
                         shrinkWrap: true,
                         itemCount: accounts.length + 1,
-                        separatorBuilder: (_, _) => const SizedBox(height: 10),
+                        separatorBuilder: (_, _) => Divider(
+                          height: 1,
+                          indent: 62,
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.outlineVariant.withValues(alpha: .24),
+                        ),
                         itemBuilder: (context, index) {
                           if (index == accounts.length) {
                             return _AddAccountTile(
@@ -211,14 +217,11 @@ class _SavedAccountTile extends StatelessWidget {
     final avatarUrl = account.avatarUrl;
 
     return Material(
-      color: colorScheme.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(18),
+      color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-
         onTap: isCurrent ? null : onTap,
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
           child: Row(
             children: [
               SizedBox.square(
@@ -338,13 +341,11 @@ class _AddAccountTile extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
 
     return Material(
-      color: colorScheme.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(18),
+      color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(18),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
           child: Row(
             children: [
               Container(

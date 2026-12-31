@@ -9,6 +9,7 @@ import '../../services/app_update_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../widgets/app_update_widgets.dart';
 import '../widgets/toast.dart';
+import '../widgets/version_text.dart';
 import '../adaptive_layout.dart';
 import '../../controllers/theme_controller.dart';
 import '../theme/squircle.dart';
@@ -183,7 +184,7 @@ class _AboutPageState extends State<AboutPage> {
                   children: [
                     _AboutMenuRow(
                       label: '检查更新',
-                      trailing: Text(
+                      trailing: VersionText(
                         AppConfig.appVersion,
                         style: TextStyle(
                           fontSize: 13,
@@ -458,23 +459,34 @@ class ChangelogVersion {
 
 const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
-    tag: 'NYE.A',
+    tag: 'NYE.B',
     expanded: true,
-    body: '设置页重新分组并调整顺序；歌词动效与歌词样式移入主题与显示；B 站源新增镜像/官方接口切换开关；'
+    body:
+        '默认字体中文改用 MiSans；汉仪文黑字重微调；删除旧版设置分组开关；'
+        '统一音质、账号、歌词动效、字体大小等选择弹层为扁平列表样式；'
+        '修复已登录时切换第二个账号发送验证码报 20028。',
+  ),
+  _ChangelogVersion(
+    tag: 'NYE.A',
+    expanded: false,
+    body:
+        '设置页重新分组并调整顺序；歌词动效与歌词样式移入主题与显示；B 站源新增镜像/官方接口切换开关；'
         '修复在线导入脚本源的搜索与初始化；修复弹窗按钮对齐；修复 CQ 底部播放框遮挡内容；'
         '汉仪文黑字重微调。',
   ),
   _ChangelogVersion(
     tag: 'v2.2.1',
     expanded: false,
-    body: '修复播放中随机暂停并在短暂打断后自动续播；B 站源重新接入镜像并自动回退官方接口，'
+    body:
+        '修复播放中随机暂停并在短暂打断后自动续播；B 站源重新接入镜像并自动回退官方接口，'
         '修复搜索无结果；修复在线导入镜像失效、弹窗按钮圆角、默认封面闪烁与封面圆角过渡；'
         'B 站全屏隐藏状态栏；设置页按使用频率重新分组并支持切换回旧版分组。',
   ),
   _ChangelogVersion(
     tag: 'v2.2.0',
     expanded: false,
-    body: '默认字体改为 Poppins 并保留思源黑体中文兜底；汉仪文黑调整为更温和的双字重并修复字母 i 的点；'
+    body:
+        '默认字体改为 Poppins 并保留思源黑体中文兜底；汉仪文黑调整为更温和的双字重并修复字母 i 的点；'
         '底部弹层圆角跟随屏幕圆角；播放页布局上移、歌词页背景继续旋转；B 站下滑收起与全屏隐藏状态栏；'
         '页面切换底层显示真实页面并优化动效；移除 A-B 复读与更多菜单音效、下载入口；清理大量注释。',
   ),
@@ -983,7 +995,7 @@ class _ChangelogVersionCardState extends State<_ChangelogVersionCard> {
                         children: [
                           Row(
                             children: [
-                              Text(
+                              VersionText(
                                 widget.entry.tag,
                                 style:
                                     (featured
@@ -1231,7 +1243,7 @@ class _AboutFooter extends StatelessWidget {
             ),
           ),
         const SizedBox(height: 18),
-        Text(
+        VersionText(
           '作者 MiaoSL  ${AppConfig.appVersion}',
           style: textTheme.labelSmall?.copyWith(
             color: scheme.onSurfaceVariant,

@@ -88,34 +88,54 @@ Future<AudioQuality?> showAudioQualitySheet({
                     ),
                   ],
                   const SizedBox(height: 16),
-                  Material(
-                    color: colorScheme.surfaceContainer,
-                    borderRadius: BorderRadius.circular(28),
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(
-                      children: [
-                        for (final quality in AudioQuality.values) ...[
-                          ListTile(
-                            onTap: () =>
-                                Navigator.of(dialogContext).pop(quality),
-                            leading: Icon(_iconForQuality(quality)),
-                            title: Text(quality.label),
-                            subtitle: Text(quality.badge),
-                            trailing: selected == quality
-                                ? Icon(
-                                    Icons.check_rounded,
-                                    color: colorScheme.primary,
-                                  )
-                                : null,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 16,
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final quality in AudioQuality.values) ...[
+                        ListTile(
+                          onTap: () => Navigator.of(dialogContext).pop(quality),
+                          leading: Icon(
+                            _iconForQuality(quality),
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                          title: Text(
+                            quality.label,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
-                          if (quality != AudioQuality.values.last)
-                            const Divider(height: 1, indent: 58),
-                        ],
+                          subtitle: Text(quality.badge),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (selected == quality)
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 6),
+                                  child: Text(
+                                    '当前',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                              Icon(
+                                Icons.chevron_right_rounded,
+                                color: colorScheme.onSurfaceVariant.withValues(
+                                  alpha: .55,
+                                ),
+                              ),
+                            ],
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 0,
+                          ),
+                        ),
+                        if (quality != AudioQuality.values.last)
+                          const Divider(height: 1, indent: 40),
                       ],
-                    ),
+                    ],
                   ),
                 ],
               ),
@@ -129,62 +149,78 @@ Future<AudioQuality?> showAudioQualitySheet({
   return showCoolBottomSheet<AudioQuality>(
     context: context,
     showDragHandle: true,
-    backgroundColor: Theme.of(context).colorScheme.surface,
+    backgroundColor: Theme.of(context).colorScheme.surfaceContainerHigh,
     builder: (sheetContext) {
       final colorScheme = Theme.of(sheetContext).colorScheme;
       return SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: Theme.of(
-                  sheetContext,
-                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: colorScheme.onSurface,
+                    ),
+                  ),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      style: Theme.of(sheetContext).textTheme.bodyMedium
+                          ?.copyWith(color: colorScheme.onSurfaceVariant),
+                    ),
+                  ],
+                ],
               ),
-              if (subtitle != null) ...[
-                const SizedBox(height: 4),
-                Text(
-                  subtitle,
-                  style: Theme.of(sheetContext).textTheme.bodyMedium?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
+            ),
+            for (final quality in AudioQuality.values)
+              ListTile(
+                onTap: () => Navigator.of(sheetContext).pop(quality),
+                leading: Icon(
+                  _iconForQuality(quality),
+                  color: colorScheme.onSurfaceVariant,
+                ),
+                title: Text(
+                  quality.label,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-              ],
-              const SizedBox(height: 12),
-              Material(
-                color: colorScheme.surfaceContainer,
-                borderRadius: BorderRadius.circular(28),
-                clipBehavior: Clip.antiAlias,
-                child: Column(
+                subtitle: Text(quality.badge),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    for (final quality in AudioQuality.values) ...[
-                      ListTile(
-                        onTap: () => Navigator.of(sheetContext).pop(quality),
-                        leading: Icon(_iconForQuality(quality)),
-                        title: Text(quality.label),
-                        subtitle: Text(quality.badge),
-                        trailing: selected == quality
-                            ? Icon(
-                                Icons.check_rounded,
-                                color: colorScheme.primary,
-                              )
-                            : null,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
+                    if (selected == quality)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: Text(
+                          '当前',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
                         ),
                       ),
-                      if (quality != AudioQuality.values.last)
-                        const Divider(height: 1, indent: 58),
-                    ],
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: colorScheme.onSurfaceVariant.withValues(
+                        alpha: .55,
+                      ),
+                    ),
                   ],
                 ),
               ),
-            ],
-          ),
+            const SizedBox(height: 8),
+          ],
         ),
       );
     },

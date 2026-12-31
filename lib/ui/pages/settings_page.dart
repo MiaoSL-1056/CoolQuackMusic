@@ -102,10 +102,6 @@ class SettingsPage extends StatelessWidget {
             auth.vipClaim,
           ]),
           builder: (context, _) {
-            var legacyGrouping = false;
-            try {
-              legacyGrouping = theme.legacySettingsGrouping;
-            } catch (_) {}
             return Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 800),
@@ -119,57 +115,31 @@ class SettingsPage extends StatelessWidget {
                       onLogout: () => _confirmLogout(context),
                     ),
 
-                    if (legacyGrouping) ...[
-                      const SectionHeader(title: '播放'),
-                      const SizedBox(height: 8),
-                      SettingsCard(
-                        children: [
-                          SettingsTile(
-                            icon: Icons.play_circle_outline_rounded,
-                            title: '播放设置',
-                            subtitle:
-                                '${player.audioQuality.label}  '
-                                '智能音质${player.smartQualityEnabled ? '开' : '关'}',
-                            onTap: () => _openPlaybackSettings(context),
-                          ),
-                          const SettingsDivider(),
-                          _buildSourceControls(context),
-                        ],
-                      ),
-                      const SizedBox(height: 20),
-                      _buildStorageSection(context),
-                      const SizedBox(height: 20),
-                      _buildSearchSection(),
-                      const SizedBox(height: 14),
-                      _buildAppearanceSection(context),
-                      const SizedBox(height: 20),
-                    ] else ...[
-                      const SectionHeader(title: '播放'),
-                      const SizedBox(height: 8),
-                      SettingsCard(
-                        children: [
-                          SettingsTile(
-                            icon: Icons.play_circle_outline_rounded,
-                            title: '播放设置',
-                            subtitle:
-                                '${player.audioQuality.label}  '
-                                '智能音质${player.smartQualityEnabled ? '开' : '关'}',
-                            onTap: () => _openPlaybackSettings(context),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 20),
-                      _buildSearchSection(),
-                      const SizedBox(height: 14),
-                      _buildAppearanceSection(context),
-                      const SizedBox(height: 20),
-                      const SectionHeader(title: '音乐源'),
-                      const SizedBox(height: 8),
-                      SettingsCard(children: [_buildSourceControls(context)]),
-                      const SizedBox(height: 20),
-                      _buildStorageSection(context),
-                      const SizedBox(height: 20),
-                    ],
+                    const SectionHeader(title: '播放'),
+                    const SizedBox(height: 8),
+                    SettingsCard(
+                      children: [
+                        SettingsTile(
+                          icon: Icons.play_circle_outline_rounded,
+                          title: '播放设置',
+                          subtitle:
+                              '${player.audioQuality.label}  '
+                              '智能音质${player.smartQualityEnabled ? '开' : '关'}',
+                          onTap: () => _openPlaybackSettings(context),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    _buildSearchSection(),
+                    const SizedBox(height: 14),
+                    _buildAppearanceSection(context),
+                    const SizedBox(height: 20),
+                    const SectionHeader(title: '音乐源'),
+                    const SizedBox(height: 8),
+                    SettingsCard(children: [_buildSourceControls(context)]),
+                    const SizedBox(height: 20),
+                    _buildStorageSection(context),
+                    const SizedBox(height: 20),
 
                     if (isDesktopFormFactor) const DesktopSettingsSection(),
 
@@ -201,7 +171,8 @@ class SettingsPage extends StatelessWidget {
                   ? '已开启：搜索可用 bilibili源与自定义源'
                   : '关闭时只使用默认音源',
               value: SourceManager.instance.otherSourcesEnabled,
-              onChanged: (v) => SourceManager.instance.setOtherSourcesEnabled(v),
+              onChanged: (v) =>
+                  SourceManager.instance.setOtherSourcesEnabled(v),
             ),
             if (SourceManager.instance.otherSourcesEnabled) ...[
               const SettingsDivider(),

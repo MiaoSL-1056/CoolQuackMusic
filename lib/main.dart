@@ -61,20 +61,36 @@ import 'ui/widgets/song_action_sheets.dart' show likeFailureMessage;
 import 'licenses/font_licenses.dart';
 import 'ui/widgets/toast.dart';
 
-
 Future<void> _migrateLegacyPrefs() async {
   try {
     final prefs = await SharedPreferences.getInstance();
-    const legacyTag = 'shi' 'yin';
+    const legacyTag =
+        'shi'
+        'yin';
     final oldKeys = prefs
         .getKeys()
-        .where((k) => k.contains(legacyTag) || k.contains('Shi' 'yin'))
+        .where(
+          (k) =>
+              k.contains(legacyTag) ||
+              k.contains(
+                'Shi'
+                'yin',
+              ),
+        )
         .toList();
     for (final key in oldKeys) {
       final next = key
           .replaceAll(legacyTag, 'coolquack')
-          .replaceAll('Shi' 'yin', 'CoolQuack')
-          .replaceAll('SHI' 'YIN', 'COOLQUACK');
+          .replaceAll(
+            'Shi'
+                'yin',
+            'CoolQuack',
+          )
+          .replaceAll(
+            'SHI'
+                'YIN',
+            'COOLQUACK',
+          );
       if (next == key || prefs.containsKey(next)) continue;
       final value = prefs.get(key);
       if (value is String) {
@@ -304,7 +320,8 @@ class CoolQuackApp extends StatefulWidget {
   State<CoolQuackApp> createState() => _CoolQuackAppState();
 }
 
-class _CoolQuackAppState extends State<CoolQuackApp> with WidgetsBindingObserver {
+class _CoolQuackAppState extends State<CoolQuackApp>
+    with WidgetsBindingObserver {
   late final ApiClientInterface _client;
   late final MusicApi _api;
   late final CacheService _cacheService;
@@ -736,9 +753,9 @@ class _CoolQuackAppState extends State<CoolQuackApp> with WidgetsBindingObserver
           'system' => null,
           'hanyi' => const (
             family: 'HanyiWenHei85W',
-            fallback: <String>['SourceHanSansSC'],
+            fallback: <String>['MiSans'],
           ),
-          _ => const (family: 'Poppins', fallback: <String>['SourceHanSansSC']),
+          _ => const (family: 'Poppins', fallback: <String>['MiSans']),
         };
 
         final coolLight = coolThemeData(

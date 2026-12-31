@@ -5,7 +5,6 @@ import '../../controllers/theme_controller.dart';
 import '../../models/music_models.dart';
 import '../widgets/toast.dart';
 import 'settings_widgets.dart';
-import 'package:coolquack_music/ui/theme/squircle.dart';
 
 import '../cool/cool_sheet.dart';
 
@@ -100,7 +99,7 @@ class CarDisplaySettingsSection extends StatelessWidget {
     final selected = await showCoolBottomSheet<CarPlayerLayout>(
       context: context,
       showDragHandle: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHigh,
       builder: (sheetContext) {
         final colorScheme = Theme.of(sheetContext).colorScheme;
         return SafeArea(
@@ -124,38 +123,51 @@ class CarDisplaySettingsSection extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
-                Material(
-                  color: colorScheme.surfaceContainer,
-                  borderRadius: BorderRadius.circular(16),
-                  clipBehavior: Clip.antiAlias,
-                  child: Column(
-                    children: [
-                      for (final layout in CarPlayerLayout.values) ...[
-                        ListTile(
-                          onTap: () => Navigator.of(sheetContext).pop(layout),
-                          leading: Icon(switch (layout) {
-                            CarPlayerLayout.immersive =>
-                              Icons.fullscreen_rounded,
-                            CarPlayerLayout.split =>
-                              Icons.vertical_split_rounded,
-                          }),
-                          title: Text(
-                            layout.label,
-                            style: const TextStyle(fontWeight: FontWeight.w700),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final layout in CarPlayerLayout.values) ...[
+                      ListTile(
+                        onTap: () => Navigator.of(sheetContext).pop(layout),
+                        leading: Icon(switch (layout) {
+                          CarPlayerLayout.immersive => Icons.fullscreen_rounded,
+                          CarPlayerLayout.split => Icons.vertical_split_rounded,
+                        }, color: colorScheme.onSurfaceVariant),
+                        title: Text(
+                          layout.label,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
                           ),
-                          subtitle: Text(layout.description),
-                          trailing: layout == current
-                              ? Icon(
-                                  Icons.check_rounded,
-                                  color: colorScheme.primary,
-                                )
-                              : null,
                         ),
-                        if (layout != CarPlayerLayout.values.last)
-                          const Divider(height: 1, indent: 58),
-                      ],
+                        subtitle: Text(layout.description),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (layout == current)
+                              Padding(
+                                padding: const EdgeInsets.only(right: 6),
+                                child: Text(
+                                  '当前',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              color: colorScheme.onSurfaceVariant.withValues(
+                                alpha: .55,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (layout != CarPlayerLayout.values.last)
+                        const Divider(height: 1, indent: 58),
                     ],
-                  ),
+                  ],
                 ),
               ],
             ),
@@ -175,87 +187,41 @@ class CarDisplaySettingsSection extends StatelessWidget {
   Future<void> _selectScale(BuildContext context) async {
     Widget buildOptions(BuildContext ctx) {
       final colorScheme = Theme.of(ctx).colorScheme;
-      final isDark = Theme.of(ctx).brightness == Brightness.dark;
-      return Container(
-        decoration: CqSquircleDecoration(
-          color: isDark ? Colors.white.withValues(alpha: .06) : Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isDark
-                ? Colors.white.withValues(alpha: .10)
-                : Colors.white.withValues(alpha: .92),
-            width: 1.1,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? .18 : .06),
-              blurRadius: 10,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        child: CqClipRRect(
-          borderRadius: BorderRadius.circular(16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final scale in ThemeController.carDisplayScaleOptions) ...[
-                InkWell(
-                  onTap: () => Navigator.of(ctx).pop(scale),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 14,
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          scale == theme.carDisplayScale
-                              ? Icons.radio_button_checked_rounded
-                              : Icons.radio_button_off_rounded,
-                          color: scale == theme.carDisplayScale
-                              ? colorScheme.primary
-                              : colorScheme.onSurfaceVariant.withValues(
-                                  alpha: .6,
-                                ),
-                          size: 22,
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                carDisplayScaleLabel(scale),
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 15,
-                                ),
-                              ),
-                              Text(
-                                _scaleDescription(scale),
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final scale in ThemeController.carDisplayScaleOptions) ...[
+            ListTile(
+              onTap: () => Navigator.of(ctx).pop(scale),
+              leading: Icon(
+                scale == theme.carDisplayScale
+                    ? Icons.radio_button_checked_rounded
+                    : Icons.radio_button_off_rounded,
+                color: scale == theme.carDisplayScale
+                    ? colorScheme.primary
+                    : colorScheme.onSurfaceVariant.withValues(alpha: .6),
+              ),
+              title: Text(
+                carDisplayScaleLabel(scale),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 15,
                 ),
-                if (scale != ThemeController.carDisplayScaleOptions.last)
-                  Divider(
-                    height: 1,
-                    indent: 52,
-                    color: colorScheme.outlineVariant.withValues(alpha: .24),
-                  ),
-              ],
-            ],
-          ),
-        ),
+              ),
+              subtitle: Text(_scaleDescription(scale)),
+              trailing: Icon(
+                Icons.chevron_right_rounded,
+                color: colorScheme.onSurfaceVariant.withValues(alpha: .55),
+              ),
+            ),
+            if (scale != ThemeController.carDisplayScaleOptions.last)
+              Divider(
+                height: 1,
+                indent: 56,
+                color: colorScheme.outlineVariant.withValues(alpha: .24),
+              ),
+          ],
+        ],
       );
     }
 
@@ -263,7 +229,7 @@ class CarDisplaySettingsSection extends StatelessWidget {
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHigh,
       builder: (sheetContext) {
         return SafeArea(
           child: SingleChildScrollView(

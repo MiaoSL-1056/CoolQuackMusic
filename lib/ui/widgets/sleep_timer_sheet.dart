@@ -226,26 +226,19 @@ class _SleepTimerSheetState extends State<_SleepTimerSheet> {
             ],
             const SizedBox(height: 16),
 
-            Material(
-              color: colorScheme.surfaceContainer,
-              borderRadius: BorderRadius.circular(12),
-              clipBehavior: Clip.antiAlias,
-              child: SwitchListTile(
-                value: _finishSong,
-                onChanged: (v) {
-                  setState(() => _finishSong = v);
-                  widget.player.updateSleepTimerOption(v);
-                },
-                title: const Text('播完当前歌曲再停止'),
-                subtitle: const Text('定时结束后，等当前歌曲播放完毕再暂停'),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 2,
-                ),
-                shape: RoundedSuperellipseBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
+            SwitchListTile(
+              value: _finishSong,
+              onChanged: (v) {
+                setState(() => _finishSong = v);
+                widget.player.updateSleepTimerOption(v);
+              },
+              title: const Text('播完当前歌曲再停止'),
+              subtitle: const Text('定时结束后，等当前歌曲播放完毕再暂停'),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 2,
               ),
+              shape: const RoundedRectangleBorder(),
             ),
             const SizedBox(height: 16),
 

@@ -223,6 +223,18 @@ impl KugouEngine {
             .map(|s| s.as_str())
     }
 
+    /// 登录相关请求使用不含当前登录态的访客会话：已登录时切换/添加第二个账号，
+    /// 若继续携带首个账号的 userid/token 签名，酷狗会按「当前账号」校验并返回 20028。
+    fn guest_session(session: &KgSession) -> KgSession {
+        let mut guest = session.clone();
+        guest.userid = "0".into();
+        guest.token.clear();
+        guest.t1.clear();
+        guest.vip_type = "0".into();
+        guest.vip_token.clear();
+        guest
+    }
+
     async fn dispatch_inner(
         &self,
         session: &KgSession,
@@ -236,14 +248,16 @@ impl KugouEngine {
         match (method, path) {
             ("POST", "/captcha/sent") => {
                 let mobile = params.get("mobile").map(|s| s.as_str()).unwrap_or("");
-                login::send_sms_code(client, session, mobile).await
+                let guest = Self::guest_session(session);
+                login::send_sms_code(client, &guest, mobile).await
             }
             ("POST", "/login/cellphone") => {
                 let mobile = params.get("mobile").map(|s| s.as_str()).unwrap_or("");
                 let code = params.get("code").map(|s| s.as_str()).unwrap_or("");
                 let userid = Self::login_userid_param(params);
+                let guest = Self::guest_session(session);
                 let resp =
-                    login::login_by_mobile(client, "", session, mobile, code, userid).await?;
+                    login::login_by_mobile(client, "", &guest, mobile, code, userid).await?;
                 self.persist_login(&resp);
                 Ok(resp)
             }
@@ -257,10 +271,14 @@ impl KugouEngine {
                 self.logout_internal();
                 Ok(json!(null))
             }
-            ("GET", "/login/qr/key") => login::get_qr_key(client, session).await,
+            ("GET", "/login/qr/key") => {
+                let guest = Self::guest_session(session);
+                login::get_qr_key(client, &guest).await
+            }
             ("GET", "/login/qr/check") => {
                 let key = params.get("key").map(|s| s.as_str()).unwrap_or("");
-                let resp = login::check_qr_status(client, "", session, key).await?;
+                let guest = Self::guest_session(session);
+                let resp = login::check_qr_status(client, "", &guest, key).await?;
                 self.persist_login(&resp);
                 Ok(resp)
             }

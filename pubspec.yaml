@@ -1,7 +1,7 @@
 name: coolquack_music
 description: "KGM - Material 3 音乐客户端"
 publish_to: 'none'
-version: 2.3.0+20013
+version: 2.3.1+20014
 
 environment:
   sdk: ^3.11.5
@@ -175,7 +175,7 @@ dependency_overrides:
 flutter:
   uses-material-design: true
   fonts:
-    # Poppins：拉丁字母与数字（默认字体）；中文由 SourceHanSansSC 兜底。
+    # Poppins：拉丁字母与数字（默认字体）；中文由 MiSans 兜底。
     - family: Poppins
       fonts:
         - asset: lib/assets/fonts/Poppins-Regular.ttf
@@ -186,14 +186,15 @@ flutter:
           weight: 600
         - asset: lib/assets/fonts/Poppins-Bold.ttf
           weight: 700
-    - family: SourceHanSansSC
+    - family: MiSans
       fonts:
-        - asset: lib/assets/fonts/SourceHanSansSC-Regular.otf
-        - asset: lib/assets/fonts/SourceHanSansSC-Medium.otf
+        - asset: lib/assets/fonts/MiSans-Regular.ttf
+          weight: 400
+        - asset: lib/assets/fonts/MiSans-Medium.ttf
           weight: 500
-        - asset: lib/assets/fonts/SourceHanSansSC-SemiBold.otf
+        - asset: lib/assets/fonts/MiSans-Demibold.ttf
           weight: 600
-        - asset: lib/assets/fonts/SourceHanSansSC-Bold.otf
+        - asset: lib/assets/fonts/MiSans-Demibold.ttf
           weight: 700
     # 汉仪文黑 85W 双字重：Regular 温和减细，Bold 轻微减细；ASCII 字形保留原版。
     - family: HanyiWenHei85W

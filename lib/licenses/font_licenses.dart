@@ -43,12 +43,11 @@ void registerFontLicenses() {
       'Copyright 2020 The Poppins Project Authors (https://github.com/itfoundry/Poppins)\n\n$_ofl11',
     );
     yield const LicenseEntryWithLineBreaks(
-      ['Source Han Sans / Noto Sans CJK (中文)'],
-      'Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name Source.\n\n$_ofl11',
+      ['MiSans (中文)'],
+      'Copyright 2021-2026 Xiaomi Inc.\n\nMiSans 字体由小米公司提供，依据 MiSans 字体许可协议可免费商用与随应用分发。',
     );
-    yield const LicenseEntryWithLineBreaks(
-      ['汉仪文黑 85W (Hanyi WenHei)'],
-      '汉仪文黑 85W 字体版权归北京汉仪创新科技股份有限公司所有；本应用仅在应用内使用，未单独分发字体文件。',
-    );
+    yield const LicenseEntryWithLineBreaks([
+      '汉仪文黑 85W (Hanyi WenHei)',
+    ], '汉仪文黑 85W 字体版权归北京汉仪创新科技股份有限公司所有；本应用仅在应用内使用，未单独分发字体文件。');
   });
 }
