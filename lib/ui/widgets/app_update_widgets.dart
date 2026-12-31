@@ -190,7 +190,9 @@ Future<void> showAppUpdateDialog({
       return;
     }
     if (choice != 'update' || !context.mounted) return;
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+    if (!kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.android ||
+            defaultTargetPlatform == TargetPlatform.linux)) {
       await showDialog<void>(
         context: context,
         barrierDismissible: !force,
@@ -198,6 +200,7 @@ Future<void> showAppUpdateDialog({
           service: service,
           version: version,
           force: force,
+          linux: defaultTargetPlatform == TargetPlatform.linux,
         ),
       );
       return;
@@ -364,11 +367,13 @@ class _AndroidUpdateDialog extends StatefulWidget {
     required this.service,
     required this.version,
     required this.force,
+    this.linux = false,
   });
 
   final AppUpdateService service;
   final AppVersionInfo version;
   final bool force;
+  final bool linux;
 
   @override
   State<_AndroidUpdateDialog> createState() => _AndroidUpdateDialogState();
@@ -396,22 +401,42 @@ class _AndroidUpdateDialogState extends State<_AndroidUpdateDialog> {
     });
     _cancelToken = CancelToken();
     try {
-      final fileName = await widget.service.downloadAndroidApk(
-        widget.version,
-        cancelToken: _cancelToken,
-        onProgress: (received, total) {
-          if (!mounted) return;
-          setState(() {
-            _received = received;
-            _total = total;
-          });
-        },
-      );
+      String? linuxPath;
+      String fileName = '';
+      if (widget.linux) {
+        linuxPath = await widget.service.downloadLinuxPackage(
+          widget.version,
+          cancelToken: _cancelToken,
+          onProgress: (received, total) {
+            if (!mounted) return;
+            setState(() {
+              _received = received;
+              _total = total;
+            });
+          },
+        );
+      } else {
+        fileName = await widget.service.downloadAndroidApk(
+          widget.version,
+          cancelToken: _cancelToken,
+          onProgress: (received, total) {
+            if (!mounted) return;
+            setState(() {
+              _received = received;
+              _total = total;
+            });
+          },
+        );
+      }
       if (!mounted) return;
-      await widget.service.installAndroidApk(fileName);
+      if (widget.linux) {
+        await widget.service.openLinuxPackage(linuxPath!);
+      } else {
+        await widget.service.installAndroidApk(fileName);
+      }
       if (!mounted) return;
       Navigator.of(context).pop();
-      Toast.success('下载完成，正在安装');
+      Toast.success(widget.linux ? '下载完成，已打开安装包' : '下载完成，正在安装');
     } catch (error) {
       if (!mounted) return;
       final cancelled =

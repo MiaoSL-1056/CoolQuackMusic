@@ -530,6 +530,75 @@ class AppUpdateService {
     });
   }
 
+
+  Future<String> downloadLinuxPackage(
+    AppVersionInfo version, {
+    void Function(int received, int total)? onProgress,
+    CancelToken? cancelToken,
+  }) async {
+    final url = version.downloadUrl;
+    final uri = Uri.tryParse(url);
+    if (uri == null || url.isEmpty) {
+      throw StateError('安装包下载地址无效');
+    }
+    final downloadsDir =
+        await getDownloadsDirectory() ?? await getTemporaryDirectory();
+    final rawName = uri.pathSegments.isNotEmpty
+        ? uri.pathSegments.last
+        : 'coolquack-${version.versionName}-linux';
+    final safeName = rawName
+        .replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1f]'), '_')
+        .trim();
+    final fileName = safeName.isEmpty ? 'coolquack-linux-update' : safeName;
+    final destPath = '${downloadsDir.path}${Platform.pathSeparator}$fileName';
+    try {
+      await _dio.download(
+        uri.toString(),
+        destPath,
+        cancelToken: cancelToken,
+        options: Options(
+          headers: const {'User-Agent': AppConfig.githubUpdateUserAgent},
+        ),
+        onReceiveProgress: onProgress,
+      );
+    } catch (error) {
+      final file = File(destPath);
+      if (await file.exists()) {
+        try {
+          await file.delete();
+        } catch (_) {}
+      }
+      if (error is DioException && error.type == DioExceptionType.cancel) {
+        throw StateError('已取消下载');
+      }
+      rethrow;
+    }
+    final file = File(destPath);
+    if (!await file.exists() || await file.length() <= 0) {
+      throw StateError('安装包下载不完整');
+    }
+    try {
+      await _verifySha256Sidecar(uri, file);
+    } on StateError {
+      rethrow;
+    } catch (error) {
+      debugPrint('[AppUpdate] sha256 sidecar 校验异常（按损坏处理）: $error');
+      try {
+        await file.delete();
+      } catch (_) {}
+      throw StateError('安装包完整性校验失败');
+    }
+    return destPath;
+  }
+
+  Future<void> openLinuxPackage(String path) async {
+    final file = File(path);
+    if (!await file.exists()) {
+      throw StateError('安装包不存在：$path');
+    }
+    await Process.start('xdg-open', [path], mode: ProcessStartMode.detached);
+  }
+
   Future<String> downloadWindowsSetup(
     AppVersionInfo version, {
     void Function(int received, int total)? onProgress,
