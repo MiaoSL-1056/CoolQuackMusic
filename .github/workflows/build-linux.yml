@@ -11,6 +11,7 @@ on:
   push:
     tags:
       - 'v*'
+      - 'NYE*'
   workflow_dispatch:
 
 # 附加附件到 GitHub Release 需要写权限。

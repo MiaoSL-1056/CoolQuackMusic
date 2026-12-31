@@ -20,6 +20,7 @@ on:
   push:
     tags:
       - 'v*'
+      - 'NYE*'
   workflow_dispatch:
 
 # 往 Release 挂附件需要写权限。

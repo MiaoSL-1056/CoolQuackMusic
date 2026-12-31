@@ -5,6 +5,7 @@ on:
   push:
     tags:
       - 'v*'
+      - 'NYE*'
   workflow_dispatch:
 
 # 创建 GitHub Release 需要写权限。
