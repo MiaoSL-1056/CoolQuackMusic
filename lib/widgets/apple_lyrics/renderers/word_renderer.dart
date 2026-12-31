@@ -12,9 +12,9 @@ import '../../../core/build_flags.dart';
 import '../layout/duet_layout.dart';
 import '../layout/lyric_layout.dart';
 import '../layout/lyric_preferences.dart';
-import 'package:shiyin_music/core/utils/lyric_wrap_plan.dart';
-import 'package:shiyin_music/widgets/apple_lyrics/models/aux_text_image.dart';
-import 'package:shiyin_music/widgets/apple_lyrics/models/lyric_line.dart';
+import 'package:coolquack_music/core/utils/lyric_wrap_plan.dart';
+import 'package:coolquack_music/widgets/apple_lyrics/models/aux_text_image.dart';
+import 'package:coolquack_music/widgets/apple_lyrics/models/lyric_line.dart';
 import 'emphasize_effect.dart';
 import 'lyric_sweep_fill.dart';
 

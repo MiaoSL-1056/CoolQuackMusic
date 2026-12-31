@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:shiyin_music/ui/car_display_viewport.dart';
+import 'package:coolquack_music/ui/car_display_viewport.dart';
 
 void main() {
   group('CarDisplayViewport.virtualMediaQuery', () {

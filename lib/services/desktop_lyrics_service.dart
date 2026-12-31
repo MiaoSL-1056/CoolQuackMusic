@@ -284,7 +284,7 @@ class DesktopLyricsColorScheme {
 }
 
 class DesktopLyricsService {
-  static const _channel = MethodChannel('shiyin_music/desktop_lyrics');
+  static const _channel = MethodChannel('coolquack_music/desktop_lyrics');
   static bool _handlerAttached = false;
   static DesktopLyricsVisibilityChanged? _visibilityChanged;
   static DesktopLyricsPlaybackAction? _playbackAction;

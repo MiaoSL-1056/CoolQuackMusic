@@ -40,7 +40,7 @@
 // 没经过我们的子类过程，map 会留下陈旧 HWND。极端情况下该句柄值被新窗口复用
 // 时，subclass 前的 find() 判据会跳过安装（静默失效）。概率极低，改动涉及
 // 原生消息循环，暂按现状记录在此。
-namespace shiyin {
+namespace coolquack {
 
 // 主窗 Flutter 子窗口（FLUTTERVIEW）HWND，由 FlutterWindow::OnCreate 登记。
 inline HWND& MainFlutterView() {
@@ -48,6 +48,6 @@ inline HWND& MainFlutterView() {
   return hwnd;
 }
 
-}  // namespace shiyin
+}  // namespace coolquack
 
 #endif  // RUNNER_OVERLAY_FOCUS_GUARD_H_

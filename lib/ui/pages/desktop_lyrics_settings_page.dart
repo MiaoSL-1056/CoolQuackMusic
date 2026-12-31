@@ -8,7 +8,7 @@ import '../desktop/lyrics_karaoke_line.dart';
 import '../form_factor.dart';
 import '../widgets/toast.dart';
 import 'desktop_lyrics_color_picker.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 class DesktopLyricsSettingsPage extends StatefulWidget {
   const DesktopLyricsSettingsPage({super.key, required this.player});

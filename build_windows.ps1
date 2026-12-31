@@ -14,8 +14,8 @@
     .\build_windows.ps1 -InstallerOnly           # 仅安装包（等价 -NoPortable）
 
   产物（build/ 已在 .gitignore，flutter clean 会清理）:
-    build\dist\shiyin-vX.Y.Z-windows-x64-portable.zip  # 便携版（zip 根即文件，解压即覆盖）
-    build\dist\shiyin-vX.Y.Z-windows-x64-setup.exe     # 安装版（Inno Setup，装到 %LocalAppData%\ShiYinMusic）
+    build\dist\coolquack-vX.Y.Z-windows-x64-portable.zip  # 便携版（zip 根即文件，解压即覆盖）
+    build\dist\coolquack-vX.Y.Z-windows-x64-setup.exe     # 安装版（Inno Setup，装到 %LocalAppData%\CoolQuackMusic）
 
   要求:
     - Flutter 可被找到（PATH 里有，或设置 FLUTTER_ROOT；详见 scripts/flutter-env.ps1）
@@ -143,13 +143,13 @@ if (-not $SkipBuild) {
 }
 
 $buildDir = Join-Path 'build\windows\x64\runner' (Get-Culture).TextInfo.ToTitleCase($BuildType)
-$exe = Join-Path $buildDir 'ShiYinMusic.exe'
+$exe = Join-Path $buildDir 'CoolQuackMusic.exe'
 if (-not (Test-Path $exe)) {
     Write-Error "未找到构建产物：$exe（先运行不带 -SkipBuild 的构建）"
     exit 1
 }
 
-# ── 2. 暂存 portable 目录（与 CI 同款；CMake BINARY_NAME 即 ShiYinMusic，无需改名） ──
+# ── 2. 暂存 portable 目录（与 CI 同款；CMake BINARY_NAME 即 CoolQuackMusic，无需改名） ──
 Write-Host ''
 Write-Host '[3/3] 分发打包...'
 $stage = Join-Path $PSScriptRoot 'build\dist\portable'
@@ -157,9 +157,9 @@ New-Item -ItemType Directory -Force -Path $stage | Out-Null
 # 清空旧暂存（避免残留旧 dll 漏进新包）
 Get-ChildItem $stage -Force | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
 Copy-Item "$buildDir\*" $stage -Recurse -Force
-$newExe = Join-Path $stage 'ShiYinMusic.exe'
+$newExe = Join-Path $stage 'CoolQuackMusic.exe'
 if (-not (Test-Path $newExe)) {
-    Write-Error "暂存目录缺少 ShiYinMusic.exe：$newExe"
+    Write-Error "暂存目录缺少 CoolQuackMusic.exe：$newExe"
     exit 1
 }
 
@@ -168,7 +168,7 @@ $distDir = Join-Path $PSScriptRoot 'build\dist'
 New-Item -ItemType Directory -Force -Path $distDir | Out-Null
 
 # ── 3a. portable.zip ──
-$zipName = "shiyin-$tag-windows-x64-portable.zip"
+$zipName = "coolquack-$tag-windows-x64-portable.zip"
 $zipPath = Join-Path $distDir $zipName
 if (-not $NoPortable) {
     if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
@@ -194,7 +194,7 @@ if (-not $NoPortable) {
 }
 
 # ── 3b. setup.exe ──
-$setupName = "shiyin-$tag-windows-x64-setup.exe"
+$setupName = "coolquack-$tag-windows-x64-setup.exe"
 $setupPath = Join-Path $distDir $setupName
 if (-not $NoInstaller) {
     $iscc = Find-Iscc
@@ -207,7 +207,7 @@ if (-not $NoInstaller) {
         Ensure-ChineseLanguage -IsccPath $iscc
         $stageAbs = (Resolve-Path $stage).Path
         $distAbs = (Resolve-Path $distDir).Path
-        $issAbs = (Resolve-Path 'installer\shiyin.iss').Path
+        $issAbs = (Resolve-Path 'installer\coolquack.iss').Path
         $isccArgs = @(
             "/DAppVersion=$($appVer.Version)",
             "/DFileVersion=$($appVer.FileVersion)",
@@ -220,8 +220,8 @@ if (-not $NoInstaller) {
             Write-Error "ISCC 编译失败（exit $LASTEXITCODE）"
             exit 1
         }
-        # ISCC 固定输出 shiyin-windows-x64-setup.exe，需重命名到带 tag 的发版命名
-        $rawSetup = Join-Path $distDir 'shiyin-windows-x64-setup.exe'
+        # ISCC 固定输出 coolquack-windows-x64-setup.exe，需重命名到带 tag 的发版命名
+        $rawSetup = Join-Path $distDir 'coolquack-windows-x64-setup.exe'
         if (Test-Path $rawSetup) {
             if (Test-Path $setupPath) { Remove-Item $setupPath -Force }
             Move-Item $rawSetup $setupPath -Force
@@ -239,7 +239,7 @@ if (-not $NoInstaller) {
 # 格式："<小写 hex>  <文件名>"（两个空格，无换行结尾），应用内更新下载
 # setup.exe 后会拉取同 URL 的 .sha256 比对（AppUpdateService._verifySha256Sidecar）。
 # 本地构建若不带 sidecar，手动附加到 Release 会被客户端静默跳过完整性校验。
-Get-ChildItem (Join-Path $distDir 'shiyin-*.zip'), (Join-Path $distDir 'shiyin-*.exe') | ForEach-Object {
+Get-ChildItem (Join-Path $distDir 'coolquack-*.zip'), (Join-Path $distDir 'coolquack-*.exe') | ForEach-Object {
     $hash = (Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLower()
     "$hash  $($_.Name)" | Out-File -Encoding ascii -NoNewline "$($_.FullName).sha256"
     Write-Host "  [sidecar] $($_.Name).sha256" -ForegroundColor DarkGray
@@ -250,7 +250,7 @@ Write-Host ''
 Write-Host '============================================'
 Write-Host '  产物一览 (build/dist/)'
 Write-Host '============================================'
-Get-ChildItem $distDir -File -Filter 'shiyin-*' | ForEach-Object {
+Get-ChildItem $distDir -File -Filter 'coolquack-*' | ForEach-Object {
     $mb = '{0:N1}' -f ($_.Length / 1MB)
     Write-Host "  $($_.Name)  ($mb MB)"
 }
@@ -258,5 +258,5 @@ Write-Host ''
 Write-Host "  暂存目录：$stage"
 Write-Host '  分发说明：'
 Write-Host '    便携版：解压 portable.zip 覆盖旧目录即可'
-Write-Host '    安装版：运行 setup.exe，装到 %LocalAppData%\ShiYinMusic（免 UAC）'
+Write-Host '    安装版：运行 setup.exe，装到 %LocalAppData%\CoolQuackMusic（免 UAC）'
 Write-Host '============================================'

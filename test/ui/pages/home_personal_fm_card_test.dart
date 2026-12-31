@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/controllers/auth_controller.dart';
-import 'package:shiyin_music/controllers/download_controller.dart';
-import 'package:shiyin_music/controllers/local_music_controller.dart';
-import 'package:shiyin_music/controllers/player_controller.dart';
-import 'package:shiyin_music/controllers/theme_controller.dart';
-import 'package:shiyin_music/models/music_models.dart';
-import 'package:shiyin_music/services/cache_service.dart';
-import 'package:shiyin_music/services/music_api.dart';
-import 'package:shiyin_music/ui/form_factor.dart';
-import 'package:shiyin_music/ui/pages/home_page.dart';
+import 'package:coolquack_music/controllers/auth_controller.dart';
+import 'package:coolquack_music/controllers/download_controller.dart';
+import 'package:coolquack_music/controllers/local_music_controller.dart';
+import 'package:coolquack_music/controllers/player_controller.dart';
+import 'package:coolquack_music/controllers/theme_controller.dart';
+import 'package:coolquack_music/models/music_models.dart';
+import 'package:coolquack_music/services/cache_service.dart';
+import 'package:coolquack_music/services/music_api.dart';
+import 'package:coolquack_music/ui/form_factor.dart';
+import 'package:coolquack_music/ui/pages/home_page.dart';
 
 Song _song(int i) =>
     Song(id: 'id_$i', title: '歌曲_$i', artist: '歌手_$i', hash: 'hash_$i');

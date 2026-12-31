@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shiyin_music/services/loudness_service.dart';
+import 'package:coolquack_music/services/loudness_service.dart';
 
 class _RecordingAudioPlayer extends Fake implements AudioPlayer {
   final volumes = <double>[];

@@ -146,7 +146,7 @@ class DownloadService {
         await dir.create(recursive: true);
       }
       final probe = File(
-        '${dir.path}${Platform.pathSeparator}.shiyin_write_test',
+        '${dir.path}${Platform.pathSeparator}.coolquack_write_test',
       );
       await probe.writeAsString('ok');
       await probe.delete();

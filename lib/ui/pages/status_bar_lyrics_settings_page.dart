@@ -8,7 +8,7 @@ import '../../controllers/player_controller.dart';
 import '../../services/status_bar_lyrics_service.dart';
 import '../settings/settings_widgets.dart';
 import '../widgets/toast.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 class StatusBarLyricsSettingsPage extends StatefulWidget {
   const StatusBarLyricsSettingsPage({super.key, required this.player});

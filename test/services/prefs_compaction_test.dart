@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/config/app_config.dart';
-import 'package:shiyin_music/services/prefs_compaction.dart';
+import 'package:coolquack_music/config/app_config.dart';
+import 'package:coolquack_music/services/prefs_compaction.dart';
 
 void main() {
   String cacheValue(int savedAt) => jsonEncode({
@@ -14,7 +14,7 @@ void main() {
   group('PrefsCompaction.plan', () {
     test('删除歌词缓存，保留设置与单条缓存', () {
       final raw = <String, dynamic>{
-        'flutter.shiyin_token': 'tok',
+        'flutter.coolquack_token': 'tok',
         'flutter.cache_home': cacheValue(1),
         'flutter.cache_radio': cacheValue(2),
         'flutter.cache_lyric_AAA': cacheValue(3),
@@ -29,7 +29,7 @@ void main() {
       expect(result.changed, isTrue);
       expect(result.map.keys, isNot(contains('flutter.cache_lyric_AAA')));
       expect(result.map.keys, isNot(contains('flutter.cache_lyric_BBB')));
-      expect(result.map['flutter.shiyin_token'], 'tok');
+      expect(result.map['flutter.coolquack_token'], 'tok');
       expect(result.map['flutter.cache_home'], isNotNull);
       expect(result.map['flutter.cache_radio'], isNotNull);
       expect(result.map['flutter.playback_history'], '[1,2,3]');
@@ -122,7 +122,7 @@ void main() {
 
     test('settings 等非 cache 前缀永远不动', () {
       final result = PrefsCompaction.plan(<String, dynamic>{
-        'flutter.shiyin_token': 'tok',
+        'flutter.coolquack_token': 'tok',
         'flutter.settings.desktop_roots': '["D:/Music"]',
         'flutter.playback_state': '{"queue":[]}',
       });
@@ -135,7 +135,7 @@ void main() {
       final result = PrefsCompaction.plan(<String, dynamic>{
         'flutter.cache_home': '{"savedAt":1000,"payload":{"a":"$big"}}',
         'flutter.cache_radio': '{"savedAt":2000,"payload":{"a":"$big"}}',
-        'flutter.shiyin_token': 'tok',
+        'flutter.coolquack_token': 'tok',
       });
 
       expect(result.evictedForBudget, greaterThan(0));
@@ -143,7 +143,7 @@ void main() {
 
       expect(result.map.containsKey('flutter.cache_home'), isFalse);
       expect(result.map.containsKey('flutter.cache_radio'), isTrue);
-      expect(result.map['flutter.shiyin_token'], 'tok');
+      expect(result.map['flutter.coolquack_token'], 'tok');
     });
   });
 
@@ -151,7 +151,7 @@ void main() {
     late Directory tmp;
 
     setUp(() async {
-      tmp = await Directory.systemTemp.createTemp('shiyin_prefs_compact_');
+      tmp = await Directory.systemTemp.createTemp('coolquack_prefs_compact_');
     });
 
     tearDown(() async {
@@ -164,7 +164,7 @@ void main() {
     test('超过阈值时删除歌词缓存并原子落盘', () async {
       await prefsFile().writeAsString(
         jsonEncode(<String, dynamic>{
-          'flutter.shiyin_token': 'tok',
+          'flutter.coolquack_token': 'tok',
           'flutter.cache_lyric_AAA': cacheValue(1),
           'flutter.cache_home': cacheValue(2),
         }),
@@ -180,7 +180,7 @@ void main() {
       final written =
           jsonDecode(await prefsFile().readAsString()) as Map<String, dynamic>;
       expect(written.containsKey('flutter.cache_lyric_AAA'), isFalse);
-      expect(written['flutter.shiyin_token'], 'tok');
+      expect(written['flutter.coolquack_token'], 'tok');
       expect(written.containsKey('flutter.cache_home'), isTrue);
 
       expect(File('${prefsFile().path}.compact.tmp').existsSync(), isFalse);
@@ -188,7 +188,7 @@ void main() {
 
     test('未超过阈值不读写文件', () async {
       final content = jsonEncode(<String, dynamic>{
-        'flutter.shiyin_token': 'tok',
+        'flutter.coolquack_token': 'tok',
       });
       await prefsFile().writeAsString(content);
 
@@ -204,7 +204,7 @@ void main() {
     test('小于阈值但残留旧版歌词缓存时也会清理', () async {
       await prefsFile().writeAsString(
         jsonEncode(<String, dynamic>{
-          'flutter.shiyin_token': 'tok',
+          'flutter.coolquack_token': 'tok',
           'flutter.cache_lyric_AAA': cacheValue(1),
         }),
       );
@@ -219,12 +219,12 @@ void main() {
       final written =
           jsonDecode(await prefsFile().readAsString()) as Map<String, dynamic>;
       expect(written.containsKey('flutter.cache_lyric_AAA'), isFalse);
-      expect(written['flutter.shiyin_token'], 'tok');
+      expect(written['flutter.coolquack_token'], 'tok');
     });
 
     test('没东西可删时不重写文件', () async {
       final content = jsonEncode(<String, dynamic>{
-        'flutter.shiyin_token': 'tok',
+        'flutter.coolquack_token': 'tok',
       });
       await prefsFile().writeAsString(content);
       final before = await prefsFile().lastModified();

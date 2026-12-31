@@ -4,7 +4,7 @@ import 'package:window_manager/window_manager.dart';
 
 import '../keyboard_focus_guard.dart';
 import 'desktop_window_controls.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 const double kDesktopTitleBarHeight = 40;
 

@@ -3,11 +3,11 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shiyin_music/controllers/download_controller.dart';
-import 'package:shiyin_music/models/music_models.dart';
-import 'package:shiyin_music/services/download_metadata_writer.dart';
-import 'package:shiyin_music/services/download_service.dart';
-import 'package:shiyin_music/services/music_api.dart';
+import 'package:coolquack_music/controllers/download_controller.dart';
+import 'package:coolquack_music/models/music_models.dart';
+import 'package:coolquack_music/services/download_metadata_writer.dart';
+import 'package:coolquack_music/services/download_service.dart';
+import 'package:coolquack_music/services/music_api.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -20,7 +20,7 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
-    tmpDir = await Directory.systemTemp.createTemp('shiyin_scan_order_');
+    tmpDir = await Directory.systemTemp.createTemp('coolquack_scan_order_');
     service = _RecordingService(dir: tmpDir);
     controller = DownloadController(service, _FakeApi());
     await controller.initialize();

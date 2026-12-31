@@ -9,7 +9,7 @@ import '../../services/local_artwork_service.dart';
 import '../../services/network_monitor.dart';
 import '../form_factor.dart';
 import '../theme/coolquack_ui.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 const _decodeSizeSteps = <int>[64, 96, 128, 160, 200, 256, 320, 400, 480, 600];
 
@@ -204,7 +204,7 @@ class _ContentUriImage extends StatefulWidget {
 }
 
 class _ContentUriImageState extends State<_ContentUriImage> {
-  static const _channel = MethodChannel('shiyin_music/local_music');
+  static const _channel = MethodChannel('coolquack_music/local_music');
   Uint8List? _bytes;
   bool _loading = true;
 

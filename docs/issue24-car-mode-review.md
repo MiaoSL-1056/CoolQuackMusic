@@ -1,7 +1,7 @@
 # issue #24：车机模式「自己关掉」与左侧面板偏窄——根因定案与修复
 
 日期：2026-11-16
-来源：<https://github.com/bamboostrip/shiyin-music/issues/24>
+来源：<https://github.com/bamboostrip/coolquack-music/issues/24>
 用户设备：**Flyme Auto 2.3 / Android 11（API 30）**，品牌 `GEELYGALAXY / SiEngine`，
 型号 `se1000_p171_slave_car`，屏幕 **2560×1600**，应用窗口 **2560×1440**（设备信息页截图）。
 
@@ -11,7 +11,7 @@
 
 | 问题 | 根因 | 状态 |
 |---|---|---|
-| 车机模式「有时候自己变回关闭」 | **不是 Flyme 不认车机**：Flyme Auto 明确声明了 `FEATURE_AUTOMOTIVE`（日志里 `isAutomotiveDevice=true`）。真正原因是 **audio_service 在 Activity attach 之前就执行了 Dart 入口**，`MainActivity` 里注册的 `shiyin_music/device` 通道当时还不存在 → 车机检测抛 `MissingPluginException` → 判成「不是车机」；而**自动判定结果从不落盘**，于是每次冷启动都重新赌一次，赌输车机模式就显示为关闭 | ✅ 已修 |
+| 车机模式「有时候自己变回关闭」 | **不是 Flyme 不认车机**：Flyme Auto 明确声明了 `FEATURE_AUTOMOTIVE`（日志里 `isAutomotiveDevice=true`）。真正原因是 **audio_service 在 Activity attach 之前就执行了 Dart 入口**，`MainActivity` 里注册的 `coolquack_music/device` 通道当时还不存在 → 车机检测抛 `MissingPluginException` → 判成「不是车机」；而**自动判定结果从不落盘**，于是每次冷启动都重新赌一次，赌输车机模式就显示为关闭 | ✅ 已修 |
 | 左侧面板窄、封面/按钮小 | 面板宽度写死 `320/380`，与屏幕多宽无关：1707 逻辑宽（2560×1600 / dpr≈1.5）上只占 22%，2560 上只有 15% | ✅ 已修 |
 
 **关键认知**：`car_mode_enabled` 只有用户手动拨开关时才会写盘。用户这台设备是
@@ -33,7 +33,7 @@
 | 11-12 17:13 | **false** | **false** | ✅ 有（同上三条） |
 | 11-12 18:02 / 11-13 15:48 | true | true | ❌ 无 |
 
-「车机模式是关闭的」的那两次启动，**恰好**是 `shiyin_music/*` 自定义通道全部抛
+「车机模式是关闭的」的那两次启动，**恰好**是 `coolquack_music/*` 自定义通道全部抛
 `MissingPluginException` 的两次：
 
 ```
@@ -41,9 +41,9 @@
                                      carModeEnabled=false isAutomotiveDevice=false
 2026-11-11T12:51:55.981 [ERROR] [SuperLyric] registerPublisher: MissingPluginException
 2026-11-11T12:51:55.993 [ERROR] [DeepLink] 获取冷启动链接失败（忽略）: MissingPluginException(
-                                     No implementation found for method getInitialLink on channel shiyin_music/deep_link)
+                                     No implementation found for method getInitialLink on channel coolquack_music/deep_link)
 2026-11-11T12:51:55.994 [ERROR] Error checking audio permission: MissingPluginException(
-                                     No implementation found for method hasPermission on channel shiyin_music/local_music)
+                                     No implementation found for method hasPermission on channel coolquack_music/local_music)
 ```
 
 同一会话稍后（17:21）`registerPublisher -> false`——说明 Activity 之后 attach 了、
@@ -95,7 +95,7 @@ return flutterEngine;   // 之后 FlutterActivity 才会调用 configureFlutterE
 ### 3. 首帧后 / 回前台补判
 
 - `main()` 在 `runApp` 之后 `unawaited(recheckAutomotiveIfPending())`（**不阻塞启动**）；
-- `_ShiyinAppState.didChangeAppLifecycleState(resumed)` 再补一次；
+- `_CoolQuackAppState.didChangeAppLifecycleState(resumed)` 再补一次；
 - 补判成功 → 落盘 + `notifyListeners()` → 界面自动切到车机布局，用户不用再手动开。
 
 ### 4. 写盘失败不再静默
@@ -165,7 +165,7 @@ textScale  = min(scale, 1.45)              // 封面/按钮全额放大，文字
 
 ## 五、遗留与后续
 
-1. **同一类通道竞态的其他受害者**：冷启动 `shiyin://` DeepLink、本地音乐权限检查、
+1. **同一类通道竞态的其他受害者**：冷启动 `coolquack://` DeepLink、本地音乐权限检查、
    SuperLyric 注册在「Dart 抢先」的那次启动里同样会失败。建议后续给自定义通道调用
    抽一层「等通道就绪」的重试助手，一并收口（本次只修车机判定，避免扩大改动面）。
 2. **补判窗口（0 / 0.4 / 0.8 / 1.6 / 3.2 / 6.4 秒，共约 12 秒）**：引擎由音频服务

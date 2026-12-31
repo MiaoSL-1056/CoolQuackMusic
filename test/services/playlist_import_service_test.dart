@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/models/music_models.dart';
-import 'package:shiyin_music/services/music_api.dart';
-import 'package:shiyin_music/services/playlist_import_service.dart';
+import 'package:coolquack_music/models/music_models.dart';
+import 'package:coolquack_music/services/music_api.dart';
+import 'package:coolquack_music/services/playlist_import_service.dart';
 
 const candidate = Song(
   id: '1',

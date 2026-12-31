@@ -23,7 +23,7 @@ import '../widgets/sleep_timer_sheet.dart';
 import '../widgets/song_action_sheets.dart';
 import '../widgets/toast.dart';
 import 'player_bar_widgets.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 String formatDuration(Duration d) {
   final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');

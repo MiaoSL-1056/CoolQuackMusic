@@ -1,4 +1,4 @@
-package shiyin.famlife.top
+package coolquack.famlife.top
 
 import android.util.Log
 import java.io.IOException
@@ -29,7 +29,7 @@ import java.net.URI
  */
 object LoopbackProxyBypass {
 
-    private const val TAG = "ShiyinProxy"
+    private const val TAG = "CoolQuackProxy"
 
     fun install() {
         val delegate = ProxySelector.getDefault() ?: return

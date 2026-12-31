@@ -18,7 +18,7 @@ enum FolderOpenOutcome {
 class FolderLauncher {
   const FolderLauncher._();
 
-  static const MethodChannel channel = MethodChannel('shiyin_music/folder');
+  static const MethodChannel channel = MethodChannel('coolquack_music/folder');
 
   static Future<FolderOpenOutcome> openDirectory(String path) async {
     try {

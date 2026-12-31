@@ -11,7 +11,7 @@ import 'marquee_text.dart';
 import 'now_playing_badge.dart';
 import 'song_action_sheets.dart';
 import '../theme/coolquack_ui.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 class HomeSongRow extends StatefulWidget {
   const HomeSongRow({

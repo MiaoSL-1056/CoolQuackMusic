@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/audio_source/adapter/audio_source_adapter.dart';
-import 'package:shiyin_music/audio_source/manager/source_manager.dart';
-import 'package:shiyin_music/audio_source/models.dart';
+import 'package:coolquack_music/audio_source/adapter/audio_source_adapter.dart';
+import 'package:coolquack_music/audio_source/manager/source_manager.dart';
+import 'package:coolquack_music/audio_source/models.dart';
 
 class _FakeSource implements AudioSourceAdapter {
   _FakeSource({

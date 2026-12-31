@@ -246,7 +246,7 @@ class DesktopWindow {
       prefs.getBool(kMaximizedPrefKey) ?? false;
 
   static const MethodChannel _windowChannel = MethodChannel(
-    'shiyin_music/window',
+    'coolquack_music/window',
   );
 
   static int? _lastEraseBackground;

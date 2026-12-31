@@ -9,7 +9,7 @@ import '../../models/music_models.dart';
 import '../../services/music_api.dart';
 import '../../services/playlist_import_service.dart';
 import 'toast.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 import '../cool/cool_sheet.dart';
 

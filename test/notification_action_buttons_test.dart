@@ -1,7 +1,7 @@
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/services/music_audio_handler.dart';
-import 'package:shiyin_music/services/notification_button_slots.dart';
+import 'package:coolquack_music/services/music_audio_handler.dart';
+import 'package:coolquack_music/services/notification_button_slots.dart';
 
 void main() {
   NotificationActionBridge bridge({
@@ -283,7 +283,7 @@ void main() {
         MediaControl.custom(
           androidIcon: 'drawable/ic_notification_heart_filled',
           label: '收藏',
-          name: 'shiyin.toggle_like',
+          name: 'coolquack.toggle_like',
         ),
         MediaControl.skipToPrevious,
         MediaControl.pause,

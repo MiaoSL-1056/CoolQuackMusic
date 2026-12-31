@@ -1,4 +1,4 @@
-package shiyin.famlife.top
+package coolquack.famlife.top
 
 import android.app.Application
 import android.app.NotificationChannel
@@ -106,8 +106,8 @@ class MusicApplication : Application() {
     companion object {
         // 渠道 ID 与 Dart 侧 resolvePlaybackNotificationChannel
         // （lib/services/music_audio_handler.dart）一一对应，改动需双端同步
-        const val PHONE_PLAYBACK_CHANNEL_ID = "shiyin_music.playback_phone"
-        const val CAR_PLAYBACK_CHANNEL_ID = "shiyin_music.playback_car"
+        const val PHONE_PLAYBACK_CHANNEL_ID = "coolquack_music.playback_phone"
+        const val CAR_PLAYBACK_CHANNEL_ID = "coolquack_music.playback_car"
 
         // kgka 时代的旧渠道 ID，启动时统一删除（delete 不存在的渠道为空操作）
         private val LEGACY_CHANNEL_IDS = listOf(

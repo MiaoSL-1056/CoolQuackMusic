@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/controllers/player_controller.dart';
+import 'package:coolquack_music/controllers/player_controller.dart';
 
 void main() {
   group('equalizerPresets 数据完整性', () {

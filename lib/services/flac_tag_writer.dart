@@ -14,7 +14,7 @@ class FlacTagWriter {
 
   static const String tempSuffix = '.tag.tmp';
 
-  static const String vendor = 'shiyin';
+  static const String vendor = 'coolquack';
 
   static const int _maxMetadataBlockLength = 0xffffff;
 

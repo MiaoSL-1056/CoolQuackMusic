@@ -1165,7 +1165,7 @@ class _AboutFooter extends StatelessWidget {
 
   static const _links = <(String, String)>[
     ('kgka_Music_hl', 'https://github.com/umr-xiaomai/kgka_Music_hl'),
-    ('shiyin-music', 'https://github.com/bamboostrip/shiyin-music'),
+    ('coolquack-music', 'https://github.com/bamboostrip/coolquack-music'),
   ];
 
   @override

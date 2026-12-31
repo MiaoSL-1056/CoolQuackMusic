@@ -7,7 +7,7 @@ import '../pages/login_page.dart';
 import 'app_dialog.dart';
 import 'artwork.dart';
 import 'toast.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 import '../cool/cool_sheet.dart';
 

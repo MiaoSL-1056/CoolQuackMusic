@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/services/network_monitor.dart';
+import 'package:coolquack_music/services/network_monitor.dart';
 
 void main() {
   final monitor = NetworkMonitor.instance;

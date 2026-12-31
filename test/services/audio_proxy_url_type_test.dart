@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/services/music_audio_handler.dart';
+import 'package:coolquack_music/services/music_audio_handler.dart';
 
 void main() {
   group('MusicAudioHandler.proxyPathFor', () {

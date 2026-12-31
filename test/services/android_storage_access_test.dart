@@ -1,11 +1,11 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/services/android_storage_access.dart';
+import 'package:coolquack_music/services/android_storage_access.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  const channel = MethodChannel('shiyin_music/storage');
+  const channel = MethodChannel('coolquack_music/storage');
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 
@@ -152,7 +152,7 @@ void main() {
         isTrue,
       );
       expect(
-        isPathWithinDirectories('$androidFiles/shiyin_downloads', const [
+        isPathWithinDirectories('$androidFiles/coolquack_downloads', const [
           androidFiles,
         ]),
         isTrue,

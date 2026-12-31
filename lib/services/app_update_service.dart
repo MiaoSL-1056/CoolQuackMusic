@@ -17,7 +17,7 @@ class AppUpdateService {
   AppUpdateService();
 
   static const MethodChannel updateChannel = MethodChannel(
-    'shiyin_music/update',
+    'coolquack_music/update',
   );
 
   @visibleForTesting

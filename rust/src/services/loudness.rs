@@ -396,7 +396,7 @@ fn resolve_local(
         return Ok(Some((PathBuf::from(source), false)));
     }
 
-    let dir = std::env::temp_dir().join("shiyin-loudness");
+    let dir = std::env::temp_dir().join("coolquack-loudness");
     std::fs::create_dir_all(&dir)?;
     let path = dir.join(format!("analyze-{}.bin", simple_hash(source)));
 
@@ -764,7 +764,7 @@ mod tests {
         .expect("不可 seek 源上不应取消");
 
         let tmp =
-            std::env::temp_dir().join(format!("shiyin-loudness-test-{}.wav", std::process::id()));
+            std::env::temp_dir().join(format!("coolquack-loudness-test-{}.wav", std::process::id()));
         std::fs::write(&tmp, &bytes).unwrap();
         let seekable = analyze_mss(
             MediaSourceStream::new(Box::new(File::open(&tmp).unwrap()), Default::default()),
@@ -902,13 +902,13 @@ mod tests {
 
     /// 端到端（需本地 HTTP 服务提供音频 URL）：验证流式路径真实可用，且
     /// 首个中途进度事件早于整曲下载完成（"没下完整曲就已开始出进度"）。
-    /// CI 无 SHIYIN_LOUDNESS_E2E_URL 自动跳过；手动运行示例（bash）：
-    /// SHIYIN_LOUDNESS_E2E_URL=http://127.0.0.1:8000/test.mp3 \
+    /// CI 无 COOLQUACK_LOUDNESS_E2E_URL 自动跳过；手动运行示例（bash）：
+    /// COOLQUACK_LOUDNESS_E2E_URL=http://127.0.0.1:8000/test.mp3 \
     ///   cargo test loudness_http_streaming_e2e -- --ignored --nocapture
     #[test]
-    #[ignore = "需本地 HTTP 服务：设 SHIYIN_LOUDNESS_E2E_URL 后手动运行"]
+    #[ignore = "需本地 HTTP 服务：设 COOLQUACK_LOUDNESS_E2E_URL 后手动运行"]
     fn loudness_http_streaming_e2e() {
-        let url = match std::env::var("SHIYIN_LOUDNESS_E2E_URL") {
+        let url = match std::env::var("COOLQUACK_LOUDNESS_E2E_URL") {
             Ok(u) if !u.trim().is_empty() => u,
             _ => return, // 未设置：跳过（CI 依赖此行为）
         };

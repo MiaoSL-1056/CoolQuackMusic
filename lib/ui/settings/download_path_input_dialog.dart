@@ -72,7 +72,7 @@ class _DownloadPathInputDialogState extends State<DownloadPathInputDialog> {
 
     final hint = switch (defaultTargetPlatform) {
       TargetPlatform.android => '/storage/emulated/0/Music',
-      TargetPlatform.windows => r'D:\Music\shiyin_downloads',
+      TargetPlatform.windows => r'D:\Music\coolquack_downloads',
       _ => '/home/user/Music',
     };
     return Center(

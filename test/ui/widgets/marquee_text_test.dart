@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/ui/widgets/marquee_text.dart';
+import 'package:coolquack_music/ui/widgets/marquee_text.dart';
 
 void main() {
   group('MarqueeText Widget', () {

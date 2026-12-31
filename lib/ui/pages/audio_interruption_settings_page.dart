@@ -4,7 +4,7 @@ import '../../controllers/theme_controller.dart';
 import 'package:flutter/services.dart';
 
 import '../../controllers/player_controller.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 class AudioInterruptionSettingsPage extends StatelessWidget {
   const AudioInterruptionSettingsPage({super.key, required this.player});

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shiyin_music/widgets/apple_lyrics/apple_lyrics_view.dart';
-import 'package:shiyin_music/widgets/apple_lyrics/models/lyric_line.dart';
+import 'package:coolquack_music/widgets/apple_lyrics/apple_lyrics_view.dart';
+import 'package:coolquack_music/widgets/apple_lyrics/models/lyric_line.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/models/music_models.dart';
-import 'package:shiyin_music/services/local_song_matcher.dart';
+import 'package:coolquack_music/models/music_models.dart';
+import 'package:coolquack_music/services/local_song_matcher.dart';
 
 Song kugou({
   String id = 'online-id',

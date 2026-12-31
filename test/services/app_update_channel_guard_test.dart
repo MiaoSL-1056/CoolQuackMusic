@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:shiyin_music/services/app_update_service.dart';
+import 'package:coolquack_music/services/app_update_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -36,7 +36,7 @@ void main() {
     });
 
     test('渠道自定义包名 → false', () async {
-      mockPackageName('com.shiyin.channelexample');
+      mockPackageName('com.coolquack.channelexample');
 
       expect(await AppUpdateService.isOfficialPackage(), isFalse);
     });
@@ -94,11 +94,11 @@ void main() {
 
     test('自定义包名 → false', () {
       expect(
-        AppUpdateService.isOfficialPackageName('com.shiyin.channelexample'),
+        AppUpdateService.isOfficialPackageName('com.coolquack.channelexample'),
         isFalse,
       );
       expect(
-        AppUpdateService.isOfficialPackageName('com.example.shiyin'),
+        AppUpdateService.isOfficialPackageName('com.example.coolquack'),
         isFalse,
       );
     });
@@ -106,7 +106,7 @@ void main() {
 
   group('checkForUpdate 渠道包守卫', () {
     test('非官方包名：手动检查快速返回 null，不发起网络请求', () async {
-      mockPackageName('com.shiyin.channelexample');
+      mockPackageName('com.coolquack.channelexample');
 
       final version = await AppUpdateService()
           .checkForUpdate(manual: true)
@@ -116,7 +116,7 @@ void main() {
     });
 
     test('非官方包名：自动检查同样返回 null（守卫先于节流与联网）', () async {
-      mockPackageName('com.shiyin.channelexample');
+      mockPackageName('com.coolquack.channelexample');
 
       final version = await AppUpdateService().checkForUpdate().timeout(
         const Duration(seconds: 2),

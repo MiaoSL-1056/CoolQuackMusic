@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/ui/widgets/app_dialog.dart';
+import 'package:coolquack_music/ui/widgets/app_dialog.dart';
 
 void main() {
   const physicalSize = Size(1200, 2670);

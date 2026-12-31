@@ -24,7 +24,7 @@ import '../player/song_tap_handler.dart';
 import '../widgets/desktop_song_table_row.dart'
     show DesktopSongTableHeader, DesktopSongTableRow;
 import 'artist_detail_page.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 class RankPage extends StatefulWidget {
   const RankPage({

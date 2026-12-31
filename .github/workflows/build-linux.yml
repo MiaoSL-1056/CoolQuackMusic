@@ -89,17 +89,17 @@ jobs:
       - name: Verify bundle
         run: |
           bundle=build/linux/x64/release/bundle
-          test -x "$bundle/ShiYinMusic" || { echo "缺主程序"; exit 1; }
+          test -x "$bundle/CoolQuackMusic" || { echo "缺主程序"; exit 1; }
           test -f "$bundle/lib/libkugou_engine.so" || { echo "缺 libkugou_engine.so"; exit 1; }
-          if find "$bundle" -maxdepth 2 \( -name '*.so*' -o -name ShiYinMusic \) \
+          if find "$bundle" -maxdepth 2 \( -name '*.so*' -o -name CoolQuackMusic \) \
               -exec ldd {} \; 2>/dev/null | grep -q 'not found'; then
             echo "::error::bundle 存在未解析的动态依赖"
-            find "$bundle" -maxdepth 2 \( -name '*.so*' -o -name ShiYinMusic \) \
+            find "$bundle" -maxdepth 2 \( -name '*.so*' -o -name CoolQuackMusic \) \
               -exec ldd {} \; 2>/dev/null | grep 'not found'
             exit 1
           fi
 
-      # 便携包：bundle 原样 + 使用说明（解压即可运行，主程序名 ShiYinMusic
+      # 便携包：bundle 原样 + 使用说明（解压即可运行，主程序名 CoolQuackMusic
       # 由 linux/CMakeLists.txt BINARY_NAME 直接产出，与 Windows 形态一致）。
       # 随包收拢 AppIndicator/keybinder 运行库并修正 RUNPATH，覆盖 Arch/CachyOS
       # 等非 Debian 系（这些库在 Arch 上位于 AUR 或默认不安装，缺失会导致
@@ -109,11 +109,11 @@ jobs:
           mkdir -p build/dist/portable
           cp -a build/linux/x64/release/bundle/. build/dist/portable/
           cat > build/dist/portable/README-LINUX.txt <<'EOF'
-          视听（ShiYin Music）Linux x64 便携版
+          视听（CoolQuack Music）Linux x64 便携版
           ====================================
 
-          启动：./ShiYinMusic
-          （可选）在桌面环境中创建 .desktop 文件指向本目录的 ShiYinMusic。
+          启动：./CoolQuackMusic
+          （可选）在桌面环境中创建 .desktop 文件指向本目录的 CoolQuackMusic。
 
           托盘（AppIndicator）与全局快捷键（keybinder）运行库已随包携带，
           无需为它们单独安装 AUR 包。仍需系统提供基础运行库（桌面环境一般
@@ -135,10 +135,10 @@ jobs:
       - name: Pack portable tar.gz
         run: |
           tag="${{ steps.names.outputs.tag }}"
-          tar -C build/dist/portable -czf "build/dist/shiyin-$tag-linux-x64-portable.tar.gz" .
-          ls -la "build/dist/shiyin-$tag-linux-x64-portable.tar.gz"
+          tar -C build/dist/portable -czf "build/dist/coolquack-$tag-linux-x64-portable.tar.gz" .
+          ls -la "build/dist/coolquack-$tag-linux-x64-portable.tar.gz"
 
-      # deb 包：bundle 入 /opt/shiyin-music，带 .desktop 与 hicolor 图标，
+      # deb 包：bundle 入 /opt/coolquack-music，带 .desktop 与 hicolor 图标，
       # 运行期依赖经 Depends 声明（音频后端 libmpv：Ubuntu 24.04/Debian 12
       # 是 libmpv2，Ubuntu 22.04 只有 libmpv1——media_kit 两个 soname 都能
       # 探测，用备选依赖兼容 22.04，否则 22.04 用户 apt 安装直接失败；
@@ -149,17 +149,17 @@ jobs:
           tag="${{ steps.names.outputs.tag }}"
           ver="${{ steps.names.outputs.ver }}"
           root=build/dist/deb-root
-          install -d "$root/DEBIAN" "$root/opt/shiyin-music" \
+          install -d "$root/DEBIAN" "$root/opt/coolquack-music" \
             "$root/usr/share/applications"
           for size in 16 32 64 128 256; do
             install -d "$root/usr/share/icons/hicolor/${size}x${size}/apps"
             install -m 644 "linux/runner/resources/app_icon_${size}.png" \
               "$root/usr/share/icons/hicolor/${size}x${size}/apps/com.hoilai.mm.music.png"
           done
-          cp -a build/dist/portable/. "$root/opt/shiyin-music/"
-          rm -f "$root/opt/shiyin-music/README-LINUX.txt"
+          cp -a build/dist/portable/. "$root/opt/coolquack-music/"
+          rm -f "$root/opt/coolquack-music/README-LINUX.txt"
           cat > "$root/DEBIAN/control" <<EOF
-          Package: shiyin-music
+          Package: coolquack-music
           Version: $ver
           Section: sound
           Priority: optional
@@ -167,34 +167,34 @@ jobs:
           Maintainer: bamboostrip <bamboostrip@users.noreply.github.com>
           Depends: libgtk-3-0, libmpv2 | libmpv1, libayatana-appindicator3-1, libnotify4, libkeybinder-3.0-0
           Recommends: xdg-user-dirs
-          Homepage: https://github.com/bamboostrip/shiyin-music
-          Description: 视听音乐播放器 (ShiYin Music)
+          Homepage: https://github.com/bamboostrip/coolquack-music
+          Description: 视听音乐播放器 (CoolQuack Music)
            基于 Flutter 的跨平台音乐播放器：酷狗曲库搜索与播放、逐行/桌面歌词、
            下载与本地音乐管理。本包面向 x64 Linux 桌面（Ubuntu 22.04+/Debian 12+）。
           EOF
           cat > "$root/usr/share/applications/com.hoilai.mm.music.desktop" <<'EOF'
           [Desktop Entry]
           Type=Application
-          Name=ShiYin Music
+          Name=CoolQuack Music
           Name[zh_CN]=视听
-          Comment=ShiYin Music Player
-          Exec=/opt/shiyin-music/ShiYinMusic
+          Comment=CoolQuack Music Player
+          Exec=/opt/coolquack-music/CoolQuackMusic
           Icon=com.hoilai.mm.music
           Terminal=false
           Categories=Audio;Music;AudioVideo;Player;
           StartupWMClass=com.hoilai.mm.music
           EOF
           dpkg-deb --build --root-owner-group "$root" \
-            "build/dist/shiyin-$tag-linux-x64.deb"
-          dpkg-deb --info "build/dist/shiyin-$tag-linux-x64.deb" | head -20
-          ls -la "build/dist/shiyin-$tag-linux-x64.deb"
+            "build/dist/coolquack-$tag-linux-x64.deb"
+          dpkg-deb --info "build/dist/coolquack-$tag-linux-x64.deb" | head -20
+          ls -la "build/dist/coolquack-$tag-linux-x64.deb"
 
       # 完整性 sidecar：每个附件旁生成 `<附件名>.sha256`（与应用内更新
       # 校验约定一致，见 AppUpdateService._verifySha256Sidecar）。
       - name: Generate sha256 sidecars
         run: |
           cd build/dist
-          for f in shiyin-*-linux-x64-portable.tar.gz shiyin-*-linux-x64.deb; do
+          for f in coolquack-*-linux-x64-portable.tar.gz coolquack-*-linux-x64.deb; do
             sha256sum "$f" > "$f.sha256"
           done
           ls -la *.sha256
@@ -204,10 +204,10 @@ jobs:
         with:
           name: linux-desktop-${{ steps.names.outputs.tag }}
           path: |
-            build/dist/shiyin-*-linux-x64-portable.tar.gz
-            build/dist/shiyin-*-linux-x64-portable.tar.gz.sha256
-            build/dist/shiyin-*-linux-x64.deb
-            build/dist/shiyin-*-linux-x64.deb.sha256
+            build/dist/coolquack-*-linux-x64-portable.tar.gz
+            build/dist/coolquack-*-linux-x64-portable.tar.gz.sha256
+            build/dist/coolquack-*-linux-x64.deb
+            build/dist/coolquack-*-linux-x64.deb.sha256
           if-no-files-found: error
 
       # 仅把附件传到已存在的（草稿）Release：gh release upload 只传附件、
@@ -220,10 +220,10 @@ jobs:
         run: |
           set -euo pipefail
           files=(
-            "build/dist/shiyin-${{ github.ref_name }}-linux-x64-portable.tar.gz"
-            "build/dist/shiyin-${{ github.ref_name }}-linux-x64-portable.tar.gz.sha256"
-            "build/dist/shiyin-${{ github.ref_name }}-linux-x64.deb"
-            "build/dist/shiyin-${{ github.ref_name }}-linux-x64.deb.sha256"
+            "build/dist/coolquack-${{ github.ref_name }}-linux-x64-portable.tar.gz"
+            "build/dist/coolquack-${{ github.ref_name }}-linux-x64-portable.tar.gz.sha256"
+            "build/dist/coolquack-${{ github.ref_name }}-linux-x64.deb"
+            "build/dist/coolquack-${{ github.ref_name }}-linux-x64.deb.sha256"
           )
           for f in "${files[@]}"; do
             [ -f "$f" ] || { echo "::error::missing $f"; exit 1; }

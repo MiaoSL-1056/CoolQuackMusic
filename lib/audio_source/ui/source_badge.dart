@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 class SourceBadge extends StatelessWidget {
   const SourceBadge({super.key, required this.sourceId, required this.label});

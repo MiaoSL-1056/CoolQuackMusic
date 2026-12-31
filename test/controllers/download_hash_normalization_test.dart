@@ -5,12 +5,12 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shiyin_music/controllers/download_controller.dart';
-import 'package:shiyin_music/models/music_models.dart';
-import 'package:shiyin_music/services/download_service.dart';
-import 'package:shiyin_music/services/music_api.dart';
+import 'package:coolquack_music/controllers/download_controller.dart';
+import 'package:coolquack_music/models/music_models.dart';
+import 'package:coolquack_music/services/download_service.dart';
+import 'package:coolquack_music/services/music_api.dart';
 
-const _indexKey = 'shiyin_downloads_index';
+const _indexKey = 'coolquack_downloads_index';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -23,7 +23,7 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
-    tmpRoot = await Directory.systemTemp.createTemp('shiyin_download_hash_');
+    tmpRoot = await Directory.systemTemp.createTemp('coolquack_download_hash_');
     currentDir = Directory('${tmpRoot.path}/current')
       ..createSync(recursive: true);
     legacyDir = Directory('${tmpRoot.path}/legacy')

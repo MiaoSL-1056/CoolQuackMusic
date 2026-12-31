@@ -15,31 +15,31 @@ class LegacyMigration {
   static const _oldPlayCacheDirName = AppConfig.legacyPlayCacheDirName;
 
   static const _exactKeys = <String, String>{
-    'ka_music_token': 'shiyin_token',
-    'ka_music_t1': 'shiyin_t1',
-    'ka_music_session_id': 'shiyin_session_id',
-    'ka_music_user_id': 'shiyin_user_id',
-    'ka_music_liked_hashes': 'shiyin_liked_hashes',
-    'ka_music_cached_playlists': 'shiyin_cached_playlists',
-    'ka_music_playlist_empty_count': 'shiyin_playlist_empty_count',
-    'ka_music_downloads_index': 'shiyin_downloads_index',
-    'ka_music_play_cache_index': 'shiyin_play_cache_index',
+    'ka_music_token': 'coolquack_token',
+    'ka_music_t1': 'coolquack_t1',
+    'ka_music_session_id': 'coolquack_session_id',
+    'ka_music_user_id': 'coolquack_user_id',
+    'ka_music_liked_hashes': 'coolquack_liked_hashes',
+    'ka_music_cached_playlists': 'coolquack_cached_playlists',
+    'ka_music_playlist_empty_count': 'coolquack_playlist_empty_count',
+    'ka_music_downloads_index': 'coolquack_downloads_index',
+    'ka_music_play_cache_index': 'coolquack_play_cache_index',
   };
 
   static const _prefixPairs = <(String, String)>[
-    ('ka_music_cached_playlists', 'shiyin_cached_playlists'),
-    ('ka_music_playlist_empty_count', 'shiyin_playlist_empty_count'),
+    ('ka_music_cached_playlists', 'coolquack_cached_playlists'),
+    ('ka_music_playlist_empty_count', 'coolquack_playlist_empty_count'),
   ];
 
   static const _oldLinuxAppId = 'com.hoilai.mm.music';
 
   static const _oldLinuxBinaryName = 'kgka_music_hl';
 
-  static const _newLinuxAppId = 'top.famlife.shiyin';
+  static const _newLinuxAppId = 'top.famlife.coolquack';
 
   static const _oldMacosBundleId = 'com.example.kgkaMusicHl';
 
-  static const _newMacosBundleId = 'top.famlife.shiyin';
+  static const _newMacosBundleId = 'top.famlife.coolquack';
 
   static Future<void> run({bool includePlatformDataDirs = true}) async {
     final migrationWatch = Stopwatch()..start();
@@ -152,7 +152,7 @@ class LegacyMigration {
       oldPath: '${parent.path}${Platform.pathSeparator}$_oldDownloadsDirName',
       newPath:
           '${parent.path}${Platform.pathSeparator}${AppConfig.downloadDirName}',
-      indexKey: 'shiyin_downloads_index',
+      indexKey: 'coolquack_downloads_index',
       oldName: _oldDownloadsDirName,
       newName: AppConfig.downloadDirName,
     );
@@ -169,7 +169,7 @@ class LegacyMigration {
       oldPath: '${base.path}${Platform.pathSeparator}$_oldPlayCacheDirName',
       newPath:
           '${base.path}${Platform.pathSeparator}${AppConfig.playCacheDirName}',
-      indexKey: 'shiyin_play_cache_index',
+      indexKey: 'coolquack_play_cache_index',
       oldName: _oldPlayCacheDirName,
       newName: AppConfig.playCacheDirName,
     );
@@ -261,14 +261,14 @@ class LegacyMigration {
       await _moveDataDir(
         oldPath: moves.$1,
         newPath: moves.$2,
-        label: '$label 应用数据目录（com.example → shiyin）',
+        label: '$label 应用数据目录（com.example → coolquack）',
       );
     }
   }
 
   @visibleForTesting
   static (String, String) windowsCompanyDirMoves(String root, String appName) {
-    return ('$root\\com.example\\$appName', '$root\\shiyin\\$appName');
+    return ('$root\\com.example\\$appName', '$root\\coolquack\\$appName');
   }
 
   static Future<void> _migrateLinuxDataDirs() async {

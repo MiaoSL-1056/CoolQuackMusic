@@ -7,7 +7,7 @@ import '../../services/cache_service.dart';
 import '../../services/image_disk_cache.dart';
 import '../../services/lyric_cache_service.dart';
 import '../widgets/toast.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 class CacheManagementSheet extends StatefulWidget {
   const CacheManagementSheet({

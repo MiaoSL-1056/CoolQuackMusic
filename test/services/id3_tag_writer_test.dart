@@ -3,14 +3,14 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/models/music_models.dart';
-import 'package:shiyin_music/services/id3_tag_writer.dart';
+import 'package:coolquack_music/models/music_models.dart';
+import 'package:coolquack_music/services/id3_tag_writer.dart';
 
 void main() {
   late Directory tempDir;
 
   setUp(() async {
-    tempDir = await Directory.systemTemp.createTemp('shiyin_id3_test_');
+    tempDir = await Directory.systemTemp.createTemp('coolquack_id3_test_');
   });
 
   tearDown(() async {

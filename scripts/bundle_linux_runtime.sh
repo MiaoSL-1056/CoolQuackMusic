@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 把 AppIndicator / keybinder 运行期依赖收进 Linux 便携包，并修正插件 RUNPATH，
-# 使解压后直接 `./ShiYinMusic` 即可在非 Debian 系（Arch/CachyOS、Fedora 等）启动。
+# 使解压后直接 `./CoolQuackMusic` 即可在非 Debian 系（Arch/CachyOS、Fedora 等）启动。
 #
 # 背景：CI 在 Ubuntu 22.04 构建，hotkey_manager_linux / system_tray 插件的
 # DT_NEEDED 记录的是 Debian 系 soname（libkeybinder-3.0.so.0、
@@ -77,7 +77,7 @@ done
 # 注意：LD_LIBRARY_PATH 会把"靠 $ORIGIN 能否找到"这件事一起兜住，所以本步只能
 # 发现缺库，不能发现 RUNPATH 漏改——后者由上面的断言负责。
 missing="$(LD_LIBRARY_PATH="$BUNDLE_DIR/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
-  find "$BUNDLE_DIR" -maxdepth 2 -type f \( -name '*.so*' -o -name 'ShiYinMusic' \) \
+  find "$BUNDLE_DIR" -maxdepth 2 -type f \( -name '*.so*' -o -name 'CoolQuackMusic' \) \
     -exec ldd {} \; 2>/dev/null | grep 'not found' | grep -v 'libjvm.so' || true)"
 if [ -n "$missing" ]; then
   echo "bundle 存在未解析依赖：" >&2

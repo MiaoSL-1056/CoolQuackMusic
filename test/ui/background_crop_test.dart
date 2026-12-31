@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/ui/background_crop.dart';
+import 'package:coolquack_music/ui/background_crop.dart';
 
 void main() {
   const image = Size(4000, 3000);

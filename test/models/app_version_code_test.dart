@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/config/app_config.dart';
-import 'package:shiyin_music/models/app_version.dart';
+import 'package:coolquack_music/config/app_config.dart';
+import 'package:coolquack_music/models/app_version.dart';
 
 void main() {
   test('semverToCode 与发布流程公式一致：2.5.1 → 2005001', () {

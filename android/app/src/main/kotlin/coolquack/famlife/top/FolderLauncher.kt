@@ -1,4 +1,4 @@
-package shiyin.famlife.top
+package coolquack.famlife.top
 
 import android.app.Activity
 import android.content.Context
@@ -35,7 +35,7 @@ import android.util.Log
  * ```
  *
  * 路径 → document URI 的映射只能在原生做（Dart 侧拿不到存储卷 ID 与真实
- * 挂载点），所以本类通过 `shiyin_music/folder` 通道对外提供服务。
+ * 挂载点），所以本类通过 `coolquack_music/folder` 通道对外提供服务。
  *
  * ## 已知限制（是 Android 的现状，不是本类的缺陷）
  *

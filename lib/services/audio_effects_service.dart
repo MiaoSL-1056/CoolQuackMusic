@@ -60,7 +60,7 @@ class EqualizerConfig {
 }
 
 class AudioEffectsService {
-  static const _channel = MethodChannel('shiyin_music/audio_effects');
+  static const _channel = MethodChannel('coolquack_music/audio_effects');
 
   bool get isAndroidEffectsChannel {
     return !kIsWeb && defaultTargetPlatform == TargetPlatform.android;

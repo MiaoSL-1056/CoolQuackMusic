@@ -1,7 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/services/windows_desktop_lyrics_bridge.dart';
+import 'package:coolquack_music/services/windows_desktop_lyrics_bridge.dart';
 
 void main() {
   group('WindowsDesktopLyricsBridge.scaleForLogicalOrigin', () {

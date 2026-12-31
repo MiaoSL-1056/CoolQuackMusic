@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:shiyin_music/services/app_update_service.dart';
+import 'package:coolquack_music/services/app_update_service.dart';
 
 void main() {
   Map<String, dynamic> release({

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/models/music_models.dart';
-import 'package:shiyin_music/ui/widgets/album_grid.dart';
+import 'package:coolquack_music/models/music_models.dart';
+import 'package:coolquack_music/ui/widgets/album_grid.dart';
 
 ArtistAlbum _album(int i) => ArtistAlbum(
   id: 'album_$i',

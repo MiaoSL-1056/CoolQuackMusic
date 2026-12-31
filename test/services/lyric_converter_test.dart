@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/models/song.dart';
-import 'package:shiyin_music/services/lyric_converter.dart';
+import 'package:coolquack_music/models/song.dart';
+import 'package:coolquack_music/services/lyric_converter.dart';
 
 void main() {
   test('convertToFlutterLyricModel 逐字时间戳随行下发（车机/横屏 karaoke 数据链路）', () {

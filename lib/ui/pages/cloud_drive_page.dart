@@ -12,7 +12,7 @@ import '../widgets/song_action_sheets.dart';
 import 'artist_detail_page.dart';
 import '../adaptive_layout.dart';
 import '../player/song_tap_handler.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 class CloudDrivePage extends StatefulWidget {
   const CloudDrivePage({

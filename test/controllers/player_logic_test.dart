@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/controllers/player_logic.dart';
-import 'package:shiyin_music/models/music_models.dart';
+import 'package:coolquack_music/controllers/player_logic.dart';
+import 'package:coolquack_music/models/music_models.dart';
 
 void main() {
   group('PlayerLyricLogic.activeIndex（歌词定位，锁定原 activeLyricIndex 行为）', () {

@@ -17,7 +17,7 @@ import '../widgets/song_action_sheets.dart' show toggleLikeWithFeedback;
 import '../widgets/toast.dart';
 import 'artist_detail_page.dart';
 import 'search_song_results.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 enum _IdentifySource { mic, system }
 

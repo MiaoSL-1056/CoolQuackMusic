@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../design_tokens.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 class LiquidGlassBackground extends StatelessWidget {
   const LiquidGlassBackground({

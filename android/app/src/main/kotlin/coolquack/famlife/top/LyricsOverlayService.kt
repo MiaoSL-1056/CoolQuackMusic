@@ -1,4 +1,4 @@
-package shiyin.famlife.top
+package coolquack.famlife.top
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -32,21 +32,21 @@ class LyricsOverlayService : Service() {
 
     companion object {
         private const val TAG = "LyricsOverlay"
-        const val CHANNEL_ID = "shiyin_music.lyrics_overlay"
+        const val CHANNEL_ID = "coolquack_music.lyrics_overlay"
         // 改名前的旧渠道 ID，onCreate 建渠道前删除（避免通知设置里新旧并存）
         private const val OLD_CHANNEL_ID = "kgka_music_hl.lyrics_overlay"
         const val NOTIFICATION_ID = 9001
 
-        const val ACTION_UPDATE_LYRICS = "shiyin.famlife.top.UPDATE_LYRICS"
+        const val ACTION_UPDATE_LYRICS = "coolquack.famlife.top.UPDATE_LYRICS"
         // 只更新原生歌词缓存，绝不建窗：App 在前台时悬浮窗必须保持隐藏，但
         // 回桌面自愈重建要用的内容得持续跟随播放（伴奏期没有换句推送兜底）。
-        const val ACTION_CACHE_LYRICS = "shiyin.famlife.top.CACHE_LYRICS"
-        const val ACTION_UPDATE_PLAY_STATE = "shiyin.famlife.top.UPDATE_PLAY_STATE"
-        const val ACTION_HIDE = "shiyin.famlife.top.HIDE_LYRICS"
-        const val ACTION_UPDATE_KARAOKE = "shiyin.famlife.top.UPDATE_KARAOKE"
-        const val ACTION_UPDATE_SETTINGS = "shiyin.famlife.top.UPDATE_SETTINGS"
-        const val ACTION_SET_APP_FOREGROUND = "shiyin.famlife.top.SET_APP_FOREGROUND"
-        const val ACTION_VISIBILITY_CHANGED = "shiyin.famlife.top.LYRICS_VISIBILITY_CHANGED"
+        const val ACTION_CACHE_LYRICS = "coolquack.famlife.top.CACHE_LYRICS"
+        const val ACTION_UPDATE_PLAY_STATE = "coolquack.famlife.top.UPDATE_PLAY_STATE"
+        const val ACTION_HIDE = "coolquack.famlife.top.HIDE_LYRICS"
+        const val ACTION_UPDATE_KARAOKE = "coolquack.famlife.top.UPDATE_KARAOKE"
+        const val ACTION_UPDATE_SETTINGS = "coolquack.famlife.top.UPDATE_SETTINGS"
+        const val ACTION_SET_APP_FOREGROUND = "coolquack.famlife.top.SET_APP_FOREGROUND"
+        const val ACTION_VISIBILITY_CHANGED = "coolquack.famlife.top.LYRICS_VISIBILITY_CHANGED"
 
         const val EXTRA_CURRENT_LYRIC = "current_lyric"
         const val EXTRA_NEXT_LYRIC = "next_lyric"
@@ -907,7 +907,7 @@ class LyricsOverlayService : Service() {
 
     private fun notifySettingsChanged() {
         // Broadcast settings change so Flutter side can update its state
-        val intent = Intent("shiyin.famlife.top.LYRICS_SETTINGS_CHANGED")
+        val intent = Intent("coolquack.famlife.top.LYRICS_SETTINGS_CHANGED")
         intent.putExtra(EXTRA_LOCKED, isLocked)
         intent.putExtra(EXTRA_PASSTHROUGH, isPassthrough)
         intent.setPackage(packageName)

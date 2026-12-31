@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:shiyin_music/models/app_version.dart';
-import 'package:shiyin_music/services/app_update_service.dart';
+import 'package:coolquack_music/models/app_version.dart';
+import 'package:coolquack_music/services/app_update_service.dart';
 
 void main() {
   group('parseApplicablePlatforms', () {

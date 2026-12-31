@@ -5,14 +5,14 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shiyin_music/controllers/download_controller.dart';
-import 'package:shiyin_music/controllers/player_controller.dart';
-import 'package:shiyin_music/models/music_models.dart';
-import 'package:shiyin_music/services/download_service.dart';
-import 'package:shiyin_music/services/music_api.dart';
-import 'package:shiyin_music/services/music_audio_handler.dart';
+import 'package:coolquack_music/controllers/download_controller.dart';
+import 'package:coolquack_music/controllers/player_controller.dart';
+import 'package:coolquack_music/models/music_models.dart';
+import 'package:coolquack_music/services/download_service.dart';
+import 'package:coolquack_music/services/music_api.dart';
+import 'package:coolquack_music/services/music_audio_handler.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:shiyin_music/services/network_monitor.dart';
+import 'package:coolquack_music/services/network_monitor.dart';
 
 class _FakeDownloadService implements DownloadService {
   @override
@@ -243,7 +243,7 @@ void main() {
 
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(
-        'shiyin_downloads_index',
+        'coolquack_downloads_index',
         jsonEncode([
           {
             'song': testSong.toCache(),
@@ -273,7 +273,7 @@ void main() {
 
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString(
-          'shiyin_downloads_index',
+          'coolquack_downloads_index',
           jsonEncode([
             {
               'song': testSong.toCache(),
@@ -304,7 +304,7 @@ void main() {
 
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString(
-          'shiyin_play_cache_index',
+          'coolquack_play_cache_index',
           jsonEncode([
             {
               'cacheKey': fakeService.cacheKeyFor(
@@ -339,7 +339,7 @@ void main() {
 
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString(
-          'shiyin_play_cache_index',
+          'coolquack_play_cache_index',
           jsonEncode([
             {
               'cacheKey': fakeService.cacheKeyFor(testSong, AudioQuality.high),
@@ -373,7 +373,7 @@ void main() {
 
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString(
-          'shiyin_downloads_index',
+          'coolquack_downloads_index',
           jsonEncode([
             {
               'song': testSong.toCache(),
@@ -384,7 +384,7 @@ void main() {
           ]),
         );
         await prefs.setString(
-          'shiyin_play_cache_index',
+          'coolquack_play_cache_index',
           jsonEncode([
             {
               'cacheKey': fakeService.cacheKeyFor(testSong, AudioQuality.high),
@@ -416,7 +416,7 @@ void main() {
 
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString(
-          'shiyin_play_cache_index',
+          'coolquack_play_cache_index',
           jsonEncode([
             {
               'cacheKey': fakeService.cacheKeyFor(
@@ -447,7 +447,7 @@ void main() {
 
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(
-        'shiyin_downloads_index',
+        'coolquack_downloads_index',
         jsonEncode([
           {
             'song': testSong.toCache(),
@@ -496,7 +496,7 @@ void main() {
 
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(
-        'shiyin_downloads_index',
+        'coolquack_downloads_index',
         jsonEncode([
           {
             'song': testSong.toCache(),
@@ -530,7 +530,7 @@ void main() {
         goodFile.path,
       );
 
-      final rewritten = prefs.getString('shiyin_downloads_index');
+      final rewritten = prefs.getString('coolquack_downloads_index');
       final list = jsonDecode(rewritten!) as List;
       expect(list.length, 1);
     });

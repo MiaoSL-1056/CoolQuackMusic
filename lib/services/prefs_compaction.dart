@@ -148,7 +148,7 @@ class PrefsCompaction {
 
   static bool _isCacheKey(String normalized) =>
       normalized.startsWith('cache_') ||
-      normalized.startsWith('shiyin_cached_playlists');
+      normalized.startsWith('coolquack_cached_playlists');
 
   static String _normalized(String key) => key.startsWith(_flutterPrefix)
       ? key.substring(_flutterPrefix.length)

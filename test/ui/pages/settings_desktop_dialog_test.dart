@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shiyin_music/controllers/auth_controller.dart';
-import 'package:shiyin_music/controllers/player_controller.dart';
-import 'package:shiyin_music/controllers/theme_controller.dart';
-import 'package:shiyin_music/models/music_models.dart' hide formatDuration;
-import 'package:shiyin_music/services/music_api.dart';
-import 'package:shiyin_music/services/status_bar_lyrics_service.dart';
-import 'package:shiyin_music/services/vip_background_task.dart';
-import 'package:shiyin_music/ui/form_factor.dart';
-import 'package:shiyin_music/ui/background_crop.dart';
-import 'package:shiyin_music/ui/pages/settings_page.dart';
-import 'package:shiyin_music/ui/widgets/toast.dart';
+import 'package:coolquack_music/controllers/auth_controller.dart';
+import 'package:coolquack_music/controllers/player_controller.dart';
+import 'package:coolquack_music/controllers/theme_controller.dart';
+import 'package:coolquack_music/models/music_models.dart' hide formatDuration;
+import 'package:coolquack_music/services/music_api.dart';
+import 'package:coolquack_music/services/status_bar_lyrics_service.dart';
+import 'package:coolquack_music/services/vip_background_task.dart';
+import 'package:coolquack_music/ui/form_factor.dart';
+import 'package:coolquack_music/ui/background_crop.dart';
+import 'package:coolquack_music/ui/pages/settings_page.dart';
+import 'package:coolquack_music/ui/widgets/toast.dart';
 
 void main() {
   setUp(() {

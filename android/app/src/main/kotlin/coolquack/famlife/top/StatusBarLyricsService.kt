@@ -1,4 +1,4 @@
-package shiyin.famlife.top
+package coolquack.famlife.top
 
 import android.app.Service
 import android.content.Context
@@ -38,9 +38,9 @@ class StatusBarLyricsService : Service() {
     companion object {
         private const val TAG = "StatusBarLyrics"
 
-        const val ACTION_UPDATE = "shiyin.famlife.top.SB_UPDATE"
-        const val ACTION_UPDATE_SETTINGS = "shiyin.famlife.top.SB_UPDATE_SETTINGS"
-        const val ACTION_HIDE = "shiyin.famlife.top.SB_HIDE"
+        const val ACTION_UPDATE = "coolquack.famlife.top.SB_UPDATE"
+        const val ACTION_UPDATE_SETTINGS = "coolquack.famlife.top.SB_UPDATE_SETTINGS"
+        const val ACTION_HIDE = "coolquack.famlife.top.SB_HIDE"
 
         const val EXTRA_TEXT = "text"
         const val EXTRA_TAP_TO_TOGGLE = "tap_to_toggle"

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/controllers/player_voice_search_logic.dart';
+import 'package:coolquack_music/controllers/player_voice_search_logic.dart';
 
 void expectControl(String raw, VoiceSearchControl control) {
   final result = resolveVoiceSearchCommand(raw);

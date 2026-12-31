@@ -56,12 +56,12 @@ bool FlutterWindow::OnCreate() {
   RegisterPlugins(flutter_controller_->engine());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
-  // shiyin_music/window 通道：Dart 按当前主题同步最大化/缩放过渡期的
+  // coolquack_music/window 通道：Dart 按当前主题同步最大化/缩放过渡期的
   // 原生擦除底色（setEraseBackground，参数 0x00RRGGBB），消除窗口边缘
   // 闪黑；顶层与 FLUTTERVIEW 子窗口共用该底色。
   window_channel_ =
       std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
-          flutter_controller_->engine()->messenger(), "shiyin_music/window",
+          flutter_controller_->engine()->messenger(), "coolquack_music/window",
           &flutter::StandardMethodCodec::GetInstance());
   window_channel_->SetMethodCallHandler(
       [](const flutter::MethodCall<flutter::EncodableValue>& call,
@@ -90,7 +90,7 @@ bool FlutterWindow::OnCreate() {
 
   // FLUTTERVIEW 子窗口擦底子类化（仅主窗视图一次）。
   HWND flutter_view = flutter_controller_->view()->GetNativeWindow();
-  shiyin::MainFlutterView() = flutter_view;
+  coolquack::MainFlutterView() = flutter_view;
   if (flutter_view != nullptr && g_flutter_view_original_proc == nullptr) {
     g_flutter_view_original_proc = reinterpret_cast<WNDPROC>(SetWindowLongPtr(
         flutter_view, GWLP_WNDPROC,

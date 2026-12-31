@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:shiyin_music/services/download_service.dart';
+import 'package:coolquack_music/services/download_service.dart';
 
 class _RangeFileServer {
   _RangeFileServer(this.data, {required this.honorRange});
@@ -106,7 +106,7 @@ void main() {
     late Directory tempDir;
 
     setUp(() async {
-      tempDir = await Directory.systemTemp.createTemp('shiyin_dl_test');
+      tempDir = await Directory.systemTemp.createTemp('coolquack_dl_test');
     });
 
     tearDown(() async {
@@ -224,7 +224,7 @@ void main() {
     late Directory tempDir;
 
     setUp(() async {
-      tempDir = await Directory.systemTemp.createTemp('shiyin_name_test');
+      tempDir = await Directory.systemTemp.createTemp('coolquack_name_test');
     });
 
     tearDown(() async {

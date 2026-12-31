@@ -28,7 +28,7 @@ import '../widgets/queue_sheet.dart';
 import '../player/player_route.dart';
 import '../widgets/toast.dart';
 import 'artist_detail_page.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 import '../cool/cool_sheet.dart';
 
@@ -43,7 +43,7 @@ class PlayerPage extends StatefulWidget {
 }
 
 class _PlayerPageState extends State<PlayerPage> {
-  static const _screenChannel = MethodChannel('shiyin_music/screen');
+  static const _screenChannel = MethodChannel('coolquack_music/screen');
 
   bool _isScreenOn = false;
 

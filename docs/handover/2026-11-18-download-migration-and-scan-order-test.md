@@ -35,7 +35,7 @@
 1. 旧文件扩展名撒谎：`.flac` 里实际是 MP3（丢码率降级后常见），第三方播放器/车机按扩展名选解析器，轻则不显示时长/封面，重则判损坏不播；
 2. 旧文件没有内嵌标签/封面/歌词：系统音乐库、车机蓝牙列表显示「未知艺人/未知专辑」；
 3. MediaStore 里已经缓存了「未知艺人」快照，不重扫不会更新；
-4. Android 默认下载目录是 App 专属目录（`Android/data/<包名>/files/shiyin_downloads`），系统不索引，标签/扫描对这类用户只有把文件拷出去才受影响；**只有用户自定义到公共目录（需要「所有文件访问」）时，媒体库问题才直接可见**。
+4. Android 默认下载目录是 App 专属目录（`Android/data/<包名>/files/coolquack_downloads`），系统不索引，标签/扫描对这类用户只有把文件拷出去才受影响；**只有用户自定义到公共目录（需要「所有文件访问」）时，媒体库问题才直接可见**。
 
 ## 2. 任务 A：旧下载 byte-level 迁移/补扫
 
@@ -147,7 +147,7 @@
 - `lib/services/flac_tag_writer.dart`（`tempSuffix = '.tag.tmp'`）
 - `lib/services/audio_file_format.dart`（`inspectAudioFile`）
 - `lib/services/android_storage_access.dart`（`scanFile`）
-- 原生：`android/app/src/main/kotlin/shiyin/famlife/top/MainActivity.kt` 的 `"scanFile"` 分支（`MediaScannerConnection.scanFile`，无删除）
+- 原生：`android/app/src/main/kotlin/coolquack/famlife/top/MainActivity.kt` 的 `"scanFile"` 分支（`MediaScannerConnection.scanFile`，无删除）
 - 测试参考：`test/services/download_metadata_test.dart`、`test/services/download_service_id3_test.dart`、`test/controllers/download_quality_test.dart`
 
 ## 5. 顺手可修的已知小问题（不阻塞）

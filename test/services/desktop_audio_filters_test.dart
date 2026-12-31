@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/services/desktop_audio_filters.dart';
+import 'package:coolquack_music/services/desktop_audio_filters.dart';
 
 void main() {
   const centers = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];

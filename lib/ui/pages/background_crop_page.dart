@@ -7,7 +7,7 @@ import 'package:flutter/services.dart';
 import '../background_crop.dart';
 import '../design_tokens.dart';
 import '../widgets/background_crop_view.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 class BackgroundCropPage extends StatefulWidget {
   const BackgroundCropPage({

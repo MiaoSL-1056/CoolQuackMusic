@@ -128,8 +128,8 @@ class DownloadController extends ChangeNotifier {
   final DownloadService _service;
   final MusicApi _api;
 
-  static const _downloadsIndexKey = 'shiyin_downloads_index';
-  static const _playCacheIndexKey = 'shiyin_play_cache_index';
+  static const _downloadsIndexKey = 'coolquack_downloads_index';
+  static const _playCacheIndexKey = 'coolquack_play_cache_index';
   static const _playCacheLimitKey = 'settings.play_cache_limit';
 
   static const _saveLyricsFileKey = 'settings.download_save_lyrics_file';

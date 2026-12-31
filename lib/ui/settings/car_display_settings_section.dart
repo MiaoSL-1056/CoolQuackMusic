@@ -5,7 +5,7 @@ import '../../controllers/theme_controller.dart';
 import '../../models/music_models.dart';
 import '../widgets/toast.dart';
 import 'settings_widgets.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 import '../cool/cool_sheet.dart';
 

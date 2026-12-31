@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shiyin_music/controllers/download_controller.dart';
-import 'package:shiyin_music/models/music_models.dart';
-import 'package:shiyin_music/services/desktop_system_integration.dart';
-import 'package:shiyin_music/services/download_service.dart';
-import 'package:shiyin_music/services/music_api.dart';
+import 'package:coolquack_music/controllers/download_controller.dart';
+import 'package:coolquack_music/models/music_models.dart';
+import 'package:coolquack_music/services/desktop_system_integration.dart';
+import 'package:coolquack_music/services/download_service.dart';
+import 'package:coolquack_music/services/music_api.dart';
 
 void main() {
   setUp(() {

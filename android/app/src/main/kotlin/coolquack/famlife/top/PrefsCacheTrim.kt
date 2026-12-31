@@ -1,4 +1,4 @@
-package shiyin.famlife.top
+package coolquack.famlife.top
 
 import android.content.Context
 import android.os.SystemClock
@@ -19,7 +19,7 @@ import java.io.File
  *   如果走 Dart 的 `prefs.remove` 逐条删，每条都可能重写整份 21MB XML，
  *   实测会卡十几秒甚至 ANR。
  *
- * 只删 `flutter.cache_*` 与 `flutter.shiyin_cached_playlists*`：
+ * 只删 `flutter.cache_*` 与 `flutter.coolquack_cached_playlists*`：
  * 登录态、收藏、设置、播放历史等一律不动。`cache_home`/`cache_radio` 若体积
  * 很小则保留，保证首屏仍能秒显缓存。
  */
@@ -37,7 +37,7 @@ object PrefsCacheTrim {
 
     private val CACHE_PREFIXES = listOf(
         "flutter.cache_",
-        "flutter.shiyin_cached_playlists",
+        "flutter.coolquack_cached_playlists",
     )
 
     private val KEEP_IF_SMALL = setOf(

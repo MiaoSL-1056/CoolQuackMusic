@@ -80,14 +80,14 @@ jobs:
           }
 
       # portable.zip 与 setup.exe 共用同一份暂存负载（CMake BINARY_NAME 即
-      # ShiYinMusic，构建产物无需改名）。
+      # CoolQuackMusic，构建产物无需改名）。
       # 产物统一放 build/dist/（Flutter 约定，build/ 已在 .gitignore 且 flutter clean 会清理）。
       - name: Stage portable directory
         shell: pwsh
         run: |
           $src = 'build\windows\x64\runner\Release'
-          if (-not (Test-Path "$src\ShiYinMusic.exe")) {
-            throw "未找到构建产物：$src\ShiYinMusic.exe"
+          if (-not (Test-Path "$src\CoolQuackMusic.exe")) {
+            throw "未找到构建产物：$src\CoolQuackMusic.exe"
           }
           # Rust 引擎库是应用运行硬依赖（frb 运行时按 kugou_engine.dll 加载），
           # 缺失时 exe 能启动但所有曲库/搜索功能不可用，必须在暂存前拦截
@@ -104,9 +104,9 @@ jobs:
         shell: pwsh
         run: |
           $tag = '${{ steps.names.outputs.tag }}'
-          7z a -tzip "build\dist\shiyin-$tag-windows-x64-portable.zip" ".\build\dist\portable\*"
+          7z a -tzip "build\dist\coolquack-$tag-windows-x64-portable.zip" ".\build\dist\portable\*"
           if ($LASTEXITCODE -ne 0) { throw "7z 打包失败" }
-          Get-Item "build\dist\shiyin-$tag-windows-x64-portable.zip" | Select-Object Name, Length
+          Get-Item "build\dist\coolquack-$tag-windows-x64-portable.zip" | Select-Object Name, Length
 
       - name: Install Inno Setup
         run: choco install innosetup --no-progress -y
@@ -123,10 +123,10 @@ jobs:
             "/DFileVersion=${{ steps.names.outputs.filever }}" `
             "/DSourceDir=$src" `
             /Obuild\dist `
-            installer\shiyin.iss
+            installer\coolquack.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC 编译失败" }
-          Rename-Item "build\dist\shiyin-windows-x64-setup.exe" "shiyin-$tag-windows-x64-setup.exe"
-          Get-Item "build\dist\shiyin-$tag-windows-x64-setup.exe" | Select-Object Name, Length
+          Rename-Item "build\dist\coolquack-windows-x64-setup.exe" "coolquack-$tag-windows-x64-setup.exe"
+          Get-Item "build\dist\coolquack-$tag-windows-x64-setup.exe" | Select-Object Name, Length
 
       # 完整性 sidecar：每个附件旁生成 `<附件名>.sha256`（sha256sum 文本格式）。
       # 应用内更新下载 setup.exe 后拉取同 URL 的 .sha256 比对（见
@@ -135,7 +135,7 @@ jobs:
       - name: Generate sha256 sidecars
         shell: pwsh
         run: |
-          Get-ChildItem build\dist\shiyin-*.zip, build\dist\shiyin-*.exe | ForEach-Object {
+          Get-ChildItem build\dist\coolquack-*.zip, build\dist\coolquack-*.exe | ForEach-Object {
             $hash = (Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLower()
             "$hash  $($_.Name)" | Out-File -Encoding ascii -NoNewline "$($_.FullName).sha256"
             Get-Item "$($_.FullName).sha256" | Select-Object Name, Length
@@ -146,10 +146,10 @@ jobs:
         with:
           name: windows-desktop-${{ steps.names.outputs.tag }}
           path: |
-            build/dist/shiyin-*-windows-x64-portable.zip
-            build/dist/shiyin-*-windows-x64-portable.zip.sha256
-            build/dist/shiyin-*-windows-x64-setup.exe
-            build/dist/shiyin-*-windows-x64-setup.exe.sha256
+            build/dist/coolquack-*-windows-x64-portable.zip
+            build/dist/coolquack-*-windows-x64-portable.zip.sha256
+            build/dist/coolquack-*-windows-x64-setup.exe
+            build/dist/coolquack-*-windows-x64-setup.exe.sha256
           if-no-files-found: error
 
       # 仅把附件传到已存在的（草稿）Release：gh release upload 只传附件、
@@ -163,10 +163,10 @@ jobs:
         run: |
           set -euo pipefail
           files=(
-            "build/dist/shiyin-${{ github.ref_name }}-windows-x64-portable.zip"
-            "build/dist/shiyin-${{ github.ref_name }}-windows-x64-portable.zip.sha256"
-            "build/dist/shiyin-${{ github.ref_name }}-windows-x64-setup.exe"
-            "build/dist/shiyin-${{ github.ref_name }}-windows-x64-setup.exe.sha256"
+            "build/dist/coolquack-${{ github.ref_name }}-windows-x64-portable.zip"
+            "build/dist/coolquack-${{ github.ref_name }}-windows-x64-portable.zip.sha256"
+            "build/dist/coolquack-${{ github.ref_name }}-windows-x64-setup.exe"
+            "build/dist/coolquack-${{ github.ref_name }}-windows-x64-setup.exe.sha256"
           )
           for f in "${files[@]}"; do
             [ -f "$f" ] || { echo "::error::missing $f"; exit 1; }

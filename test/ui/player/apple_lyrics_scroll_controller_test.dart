@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/widgets/apple_lyrics/controllers/lyric_scroll_controller.dart';
+import 'package:coolquack_music/widgets/apple_lyrics/controllers/lyric_scroll_controller.dart';
 
 void main() {
   test('resumeFollowNow 立即结束浏览/等待回弹态', () {

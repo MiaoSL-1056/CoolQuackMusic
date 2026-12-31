@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/services/deep_link_service.dart';
+import 'package:coolquack_music/services/deep_link_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -32,7 +32,7 @@ void main() {
 
   group('DeepLinkService.parse', () {
     test('play?keyword 解析为播放指令', () {
-      final command = DeepLinkService.parse('shiyin://play?keyword=晴天');
+      final command = DeepLinkService.parse('coolquack://play?keyword=晴天');
 
       expect(command, isA<DeepLinkPlayCommand>());
       expect((command as DeepLinkPlayCommand).query, '晴天');
@@ -40,7 +40,7 @@ void main() {
 
     test('play?song / q / title 为兼容别名', () {
       for (final key in ['song', 'q', 'title']) {
-        final command = DeepLinkService.parse('shiyin://play?$key=七里香');
+        final command = DeepLinkService.parse('coolquack://play?$key=七里香');
         expect(command, isA<DeepLinkPlayCommand>(), reason: '别名 $key');
         expect((command as DeepLinkPlayCommand).query, '七里香');
       }
@@ -48,7 +48,7 @@ void main() {
 
     test('百分号编码的中文正确解码，首尾空白被 trim', () {
       final command = DeepLinkService.parse(
-        'shiyin://play?keyword=%20%E5%91%A8%E6%9D%B0%E4%BC%A6%20',
+        'coolquack://play?keyword=%20%E5%91%A8%E6%9D%B0%E4%BC%A6%20',
       );
 
       expect(command, isA<DeepLinkPlayCommand>());
@@ -66,7 +66,7 @@ void main() {
       };
       for (final entry in expected.entries) {
         final command = DeepLinkService.parse(
-          'shiyin://control?action=${entry.key}',
+          'coolquack://control?action=${entry.key}',
         );
         expect(command, isA<DeepLinkControlCommand>(), reason: entry.key);
         expect(
@@ -76,7 +76,7 @@ void main() {
         );
       }
 
-      final alias = DeepLinkService.parse('shiyin://control?cmd=NEXT');
+      final alias = DeepLinkService.parse('coolquack://control?cmd=NEXT');
       expect(alias, isA<DeepLinkControlCommand>());
       expect(
         (alias as DeepLinkControlCommand).action,
@@ -88,9 +88,9 @@ void main() {
       for (final link in [
         'kgka://play?keyword=晴天',
         'https://example.com/play?keyword=晴天',
-        'shiyin://search?keyword=晴天',
-        'shiyin://download?song=晴天',
-        'shiyin:play?keyword=晴天',
+        'coolquack://search?keyword=晴天',
+        'coolquack://download?song=晴天',
+        'coolquack:play?keyword=晴天',
       ]) {
         expect(DeepLinkService.parse(link), isNull, reason: link);
       }
@@ -98,13 +98,13 @@ void main() {
 
     test('空参数 / 未知 action / 纯垃圾串静默返回 null', () {
       for (final link in [
-        'shiyin://play',
-        'shiyin://play?keyword=',
-        'shiyin://play?keyword=%20%20',
-        'shiyin://control',
-        'shiyin://control?action=',
-        'shiyin://control?action=volumeup',
-        'shiyin://',
+        'coolquack://play',
+        'coolquack://play?keyword=',
+        'coolquack://play?keyword=%20%20',
+        'coolquack://control',
+        'coolquack://control?action=',
+        'coolquack://control?action=volumeup',
+        'coolquack://',
         '',
         '   ',
         'not a uri at all',
@@ -120,7 +120,7 @@ void main() {
     test('冷启动 getInitialLink：启动后向回调分发指令', () async {
       messenger.setMockMethodCallHandler(channel, (call) async {
         if (call.method == DeepLinkService.methodGetInitialLink) {
-          return 'shiyin://play?keyword=晴天';
+          return 'coolquack://play?keyword=晴天';
         }
         return null;
       });
@@ -173,7 +173,7 @@ void main() {
       await settle();
       expect(received, isEmpty);
 
-      pending = <String>['shiyin://control?action=toggle'];
+      pending = <String>['coolquack://control?action=toggle'];
       await service.requestInitialLink();
       await settle();
 
@@ -209,7 +209,7 @@ void main() {
       await service.start();
       await settle();
 
-      await pushFromNative('shiyin://control?action=next');
+      await pushFromNative('coolquack://control?action=next');
 
       expect(received, hasLength(1));
       expect(received.single, isA<DeepLinkControlCommand>());
@@ -230,7 +230,7 @@ void main() {
       await settle();
 
       await pushFromNative('https://example.com/evil');
-      await pushFromNative('shiyin://play?keyword=');
+      await pushFromNative('coolquack://play?keyword=');
       await pushFromNative('');
 
       expect(received, isEmpty);
@@ -266,7 +266,7 @@ void main() {
       );
 
       await expectLater(
-        service.handleLink('shiyin://control?action=toggle'),
+        service.handleLink('coolquack://control?action=toggle'),
         completes,
       );
       service.dispose();
@@ -282,7 +282,7 @@ void main() {
       await settle();
       service.dispose();
 
-      await pushFromNative('shiyin://control?action=pause');
+      await pushFromNative('coolquack://control?action=pause');
 
       expect(received, isEmpty);
     });

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/models/music_models.dart';
-import 'package:shiyin_music/ui/form_factor.dart';
-import 'package:shiyin_music/ui/player/landscape_player.dart';
-import 'package:shiyin_music/ui/settings/playback_settings_section.dart';
-import 'package:shiyin_music/ui/widgets/lyric_style_sheet.dart';
+import 'package:coolquack_music/models/music_models.dart';
+import 'package:coolquack_music/ui/form_factor.dart';
+import 'package:coolquack_music/ui/player/landscape_player.dart';
+import 'package:coolquack_music/ui/settings/playback_settings_section.dart';
+import 'package:coolquack_music/ui/widgets/lyric_style_sheet.dart';
 
 Widget _host(Widget child) => MaterialApp(home: Scaffold(body: child));
 

@@ -1,7 +1,7 @@
 # 「猜你喜欢（红心 Radio / 私人 FM）」移植设计（上游 3.2.0 → fork）
 
 - 日期：2026-10-26
-- 关联 issue：[bamboostrip/shiyin-music#5](https://github.com/bamboostrip/shiyin-music/issues/5)「体验很好，希望加上红心猜你喜欢的功能，目前的猜你喜欢只是一个歌单」
+- 关联 issue：[bamboostrip/coolquack-music#5](https://github.com/bamboostrip/coolquack-music/issues/5)「体验很好，希望加上红心猜你喜欢的功能，目前的猜你喜欢只是一个歌单」
 - 上游参考：`umr-xiaomai/kgka_Music_hl` 3.1/3.2，`master` tip `4ae26cc`（3.2.0stable），merge-base `e644a9e`
 - 本文用途：功能架构与可落地实施方案；**同时记录实现现状与遗留风险**（实现已由 lead 落在同步分支，见 §5「实施现状」）。
 
@@ -236,10 +236,10 @@ if (!_isPersonalFmActive && playbackMode == PlaybackMode.singleLoop) { ... }
 **验证步骤（10 分钟，必须做一次）**：
 
 1. 登录真机/桌面，首页触发一次 `personalFm()`。
-2. 看日志：`adb logcat -s flutter | findstr shiyin`（Windows 桌面直接看控制台）。
+2. 看日志：`adb logcat -s flutter | findstr coolquack`（Windows 桌面直接看控制台）。
 3. 期望：无异常；卡片副标题变为预览首曲名（说明 `song_list` 解析成功）。
 4. 若要更强证据，临时在 `personalFm()` 加一行
-   `debugPrint('[shiyin][fm] keys=${json.keys.toList()} n=${asList(json['song_list']).length}')`。
+   `debugPrint('[coolquack][fm] keys=${json.keys.toList()} n=${asList(json['song_list']).length}')`。
 
 **补丁（推荐直接合入）**：
 
@@ -257,7 +257,7 @@ if (!_isPersonalFmActive && playbackMode == PlaybackMode.singleLoop) { ... }
       final ok = (status == null || status == 1 || status == 200) &&
           (errorCode == null || errorCode == 0);
       final rawKeys = json.keys.join(',');
-      debugPrint('[shiyin][fm] 空推荐 status=$status err=$errorCode keys=[$rawKeys]');
+      debugPrint('[coolquack][fm] 空推荐 status=$status err=$errorCode keys=[$rawKeys]');
       if (!ok) {
         final msg = asString(json['msg'] ?? json['error'] ?? json['message']);
         throw ApiException(

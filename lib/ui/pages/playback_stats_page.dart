@@ -4,7 +4,7 @@ import '../../controllers/player_controller.dart';
 import '../../services/playback_stats_service.dart';
 import '../widgets/toast.dart';
 import '../adaptive_layout.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 class PlaybackStatsPage extends StatefulWidget {
   const PlaybackStatsPage({super.key, required this.player});

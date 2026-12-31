@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/models/music_models.dart';
+import 'package:coolquack_music/models/music_models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shiyin_music/controllers/player_controller.dart';
-import 'package:shiyin_music/services/audio_effects_service.dart';
-import 'package:shiyin_music/ui/widgets/audio_effects_sheet.dart';
+import 'package:coolquack_music/controllers/player_controller.dart';
+import 'package:coolquack_music/services/audio_effects_service.dart';
+import 'package:coolquack_music/ui/widgets/audio_effects_sheet.dart';
 
 class _FakePlayer extends ChangeNotifier implements PlayerController {
   @override

@@ -4,12 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shiyin_music/controllers/player_controller.dart';
-import 'package:shiyin_music/models/music_models.dart';
-import 'package:shiyin_music/services/music_api.dart';
-import 'package:shiyin_music/services/music_audio_handler.dart';
-import 'package:shiyin_music/services/vip_background_task.dart';
-import 'package:shiyin_music/ui/widgets/toast.dart';
+import 'package:coolquack_music/controllers/player_controller.dart';
+import 'package:coolquack_music/models/music_models.dart';
+import 'package:coolquack_music/services/music_api.dart';
+import 'package:coolquack_music/services/music_audio_handler.dart';
+import 'package:coolquack_music/services/vip_background_task.dart';
+import 'package:coolquack_music/ui/widgets/toast.dart';
 
 class _FakeAudioPlayer extends Fake implements AudioPlayer {
   final _positionController = StreamController<Duration>.broadcast();

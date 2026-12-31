@@ -2,13 +2,13 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/services/image_disk_cache.dart';
+import 'package:coolquack_music/services/image_disk_cache.dart';
 
 void main() {
   late Directory root;
 
   setUp(() {
-    root = Directory.systemTemp.createTempSync('shiyin_image_cache_test');
+    root = Directory.systemTemp.createTempSync('coolquack_image_cache_test');
     ImageDiskCache.instance.debugReset();
     ImageDiskCache.instance.debugOverrideDirectory(root);
   });

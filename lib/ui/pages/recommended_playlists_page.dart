@@ -10,7 +10,7 @@ import '../widgets/app_feedback.dart';
 import '../widgets/artwork.dart';
 import '../widgets/mini_player.dart';
 import 'playlist_detail_page.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 class RecommendedPlaylistsPage extends StatefulWidget {
   const RecommendedPlaylistsPage({

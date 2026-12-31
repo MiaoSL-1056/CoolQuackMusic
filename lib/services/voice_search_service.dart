@@ -11,7 +11,7 @@ class VoiceSearchService {
   static final VoiceSearchService instance = VoiceSearchService._();
 
   static const MethodChannel _channel = MethodChannel(
-    'shiyin_music/voice_search',
+    'coolquack_music/voice_search',
   );
 
   static const Duration _dedupeWindow = Duration(milliseconds: 1200);
@@ -35,7 +35,7 @@ class VoiceSearchService {
     try {
       query = await _channel.invokeMethod<String?>('takePending');
     } catch (error) {
-      debugPrint('[shiyin][voice] takePending 失败（忽略）: $error');
+      debugPrint('[coolquack][voice] takePending 失败（忽略）: $error');
       return;
     }
     if (query == null || query.trim().isEmpty) {
@@ -57,7 +57,7 @@ class VoiceSearchService {
         await _channel.invokeMethod<void>('showToast', {'message': message});
         return;
       } catch (error) {
-        debugPrint('[shiyin][voice] 原生 Toast 失败，回落应用内: $error');
+        debugPrint('[coolquack][voice] 原生 Toast 失败，回落应用内: $error');
       }
     }
     Toast.info(message);
@@ -88,12 +88,12 @@ class VoiceSearchService {
     if (_lastQuery == query &&
         lastAt != null &&
         now.difference(lastAt) < _dedupeWindow) {
-      debugPrint('[shiyin][voice] 丢弃窗口内重复 query: $query');
+      debugPrint('[coolquack][voice] 丢弃窗口内重复 query: $query');
       return;
     }
     _lastQuery = query;
     _lastHandledAt = now;
-    debugPrint('[shiyin][voice] 收到语音点歌: $query');
+    debugPrint('[coolquack][voice] 收到语音点歌: $query');
     callback(query);
   }
 }

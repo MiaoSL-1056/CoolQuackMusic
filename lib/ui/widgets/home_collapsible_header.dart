@@ -9,7 +9,7 @@ import '../../services/music_api.dart';
 import '../pages/identify_page.dart';
 import '../pages/search_page.dart';
 import 'app_search_field.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 class HomeCollapsibleHeaderView extends StatelessWidget {
   const HomeCollapsibleHeaderView({

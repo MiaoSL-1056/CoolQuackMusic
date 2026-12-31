@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/controllers/download_controller.dart';
-import 'package:shiyin_music/models/music_models.dart';
-import 'package:shiyin_music/ui/settings/cache_management_sheet.dart';
-import 'package:shiyin_music/ui/widgets/toast.dart';
+import 'package:coolquack_music/controllers/download_controller.dart';
+import 'package:coolquack_music/models/music_models.dart';
+import 'package:coolquack_music/ui/settings/cache_management_sheet.dart';
+import 'package:coolquack_music/ui/widgets/toast.dart';
 
-const _defaultDir = r'C:\Users\Test\Downloads\shiyin_downloads';
-const _customDir = r'D:\MyMusic\shiyin_downloads';
+const _defaultDir = r'C:\Users\Test\Downloads\coolquack_downloads';
+const _customDir = r'D:\MyMusic\coolquack_downloads';
 
 class _FakeDownloads extends ChangeNotifier implements DownloadController {
   _FakeDownloads({
@@ -418,5 +418,5 @@ const _downloadedEntry = DownloadEntry(
   song: Song(id: '1', title: '已下载', artist: '歌手', hash: 'h1'),
   quality: AudioQuality.standard,
   status: DownloadStatus.downloaded,
-  filePath: r'D:\MyMusic\shiyin_downloads\a.mp3',
+  filePath: r'D:\MyMusic\coolquack_downloads\a.mp3',
 );

@@ -5,8 +5,8 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/services/disk_cached_image_provider.dart';
-import 'package:shiyin_music/services/image_disk_cache.dart';
+import 'package:coolquack_music/services/disk_cached_image_provider.dart';
+import 'package:coolquack_music/services/image_disk_cache.dart';
 
 class _RealHttpOverrides extends HttpOverrides {}
 
@@ -118,7 +118,7 @@ void main() {
   HttpClient? realClient;
 
   setUp(() async {
-    root = Directory.systemTemp.createTempSync('shiyin_image_provider_test');
+    root = Directory.systemTemp.createTempSync('coolquack_image_provider_test');
     ImageDiskCache.instance.debugReset();
     ImageDiskCache.instance.configure(1024 * 1024);
     ImageDiskCache.instance.debugOverrideDirectory(root);

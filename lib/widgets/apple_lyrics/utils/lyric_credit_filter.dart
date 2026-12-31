@@ -1,6 +1,6 @@
 library;
 
-import 'package:shiyin_music/widgets/apple_lyrics/models/lyric_line.dart';
+import 'package:coolquack_music/widgets/apple_lyrics/models/lyric_line.dart';
 
 import '../layout/lyric_preferences.dart';
 

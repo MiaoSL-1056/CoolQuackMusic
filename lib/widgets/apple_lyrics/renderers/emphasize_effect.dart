@@ -4,9 +4,9 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
-import 'package:shiyin_music/widgets/apple_lyrics/layout/lyric_preferences.dart';
-import 'package:shiyin_music/widgets/apple_lyrics/models/lyric_line.dart';
-import 'package:shiyin_music/widgets/apple_lyrics/utils/lyric_credit_filter.dart';
+import 'package:coolquack_music/widgets/apple_lyrics/layout/lyric_preferences.dart';
+import 'package:coolquack_music/widgets/apple_lyrics/models/lyric_line.dart';
+import 'package:coolquack_music/widgets/apple_lyrics/utils/lyric_credit_filter.dart';
 
 @immutable
 class EmphasizeState {

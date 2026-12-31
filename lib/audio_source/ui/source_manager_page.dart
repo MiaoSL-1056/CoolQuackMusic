@@ -10,7 +10,7 @@ import '../ui/hoilai_login_page.dart';
 import '../manager/source_manager.dart';
 import '../bilibili/bilibili_source.dart';
 import '../models.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 import '../../ui/cool/cool_sheet.dart';
 
 class SourceManagerPage extends StatefulWidget {

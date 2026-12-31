@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'lrc_formatter.dart';
 
 class BluetoothLyricsService {
-  static const _channel = MethodChannel('shiyin_music/bluetooth_lyrics');
+  static const _channel = MethodChannel('coolquack_music/bluetooth_lyrics');
 
   static const maxFullLyricChars = 32 * 1024;
 

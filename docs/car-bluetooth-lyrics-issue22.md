@@ -8,7 +8,7 @@
 ## 1. 车主复测反馈（2026-11-13，v3.0.19）
 
 - 车机：Flyme Auto 2.3，机型 `se1000_p171_slave_car`（应用直接装在同一台车机上，
-  `isAutomotiveDevice=true`，日志首行「通知渠道定向：channelId=shiyin_music.playback_car」）。
+  `isAutomotiveDevice=true`，日志首行「通知渠道定向：channelId=coolquack_music.playback_car」）。
 - 症状：升级到含 `2e0d306` 的 v3.0.19 后，「蓝牙歌词依旧有问题」。
 - 附带的是**应用内诊断日志**（2011 行），不是之前要求的 `adb logcat -s BluetoothLyrics`。
 

@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/controllers/auth_controller.dart';
-import 'package:shiyin_music/controllers/player_controller.dart';
-import 'package:shiyin_music/models/music_models.dart';
-import 'package:shiyin_music/services/music_api.dart';
-import 'package:shiyin_music/ui/app_theme.dart';
-import 'package:shiyin_music/ui/form_factor.dart';
-import 'package:shiyin_music/ui/pages/search_page.dart';
-import 'package:shiyin_music/ui/widgets/album_grid.dart';
-import 'package:shiyin_music/ui/widgets/locate_current_song_button.dart';
-import 'package:shiyin_music/ui/desktop/player_bar_widgets.dart';
-import 'package:shiyin_music/ui/player/landscape_player.dart';
-import 'package:shiyin_music/ui/settings/settings_widgets.dart';
+import 'package:coolquack_music/controllers/auth_controller.dart';
+import 'package:coolquack_music/controllers/player_controller.dart';
+import 'package:coolquack_music/models/music_models.dart';
+import 'package:coolquack_music/services/music_api.dart';
+import 'package:coolquack_music/ui/app_theme.dart';
+import 'package:coolquack_music/ui/form_factor.dart';
+import 'package:coolquack_music/ui/pages/search_page.dart';
+import 'package:coolquack_music/ui/widgets/album_grid.dart';
+import 'package:coolquack_music/ui/widgets/locate_current_song_button.dart';
+import 'package:coolquack_music/ui/desktop/player_bar_widgets.dart';
+import 'package:coolquack_music/ui/player/landscape_player.dart';
+import 'package:coolquack_music/ui/settings/settings_widgets.dart';
 
 class _FakeMusicApi implements MusicApi {
   @override

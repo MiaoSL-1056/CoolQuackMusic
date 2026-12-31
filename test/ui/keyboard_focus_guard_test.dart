@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/ui/keyboard_focus_guard.dart';
+import 'package:coolquack_music/ui/keyboard_focus_guard.dart';
 
 class _CountIntent extends Intent {
   const _CountIntent();

@@ -6,12 +6,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shiyin_music/controllers/local_music_controller.dart';
-import 'package:shiyin_music/controllers/player_controller.dart';
-import 'package:shiyin_music/models/music_models.dart';
-import 'package:shiyin_music/services/music_api.dart';
-import 'package:shiyin_music/services/music_audio_handler.dart';
-import 'package:shiyin_music/ui/widgets/toast.dart';
+import 'package:coolquack_music/controllers/local_music_controller.dart';
+import 'package:coolquack_music/controllers/player_controller.dart';
+import 'package:coolquack_music/models/music_models.dart';
+import 'package:coolquack_music/services/music_api.dart';
+import 'package:coolquack_music/services/music_audio_handler.dart';
+import 'package:coolquack_music/ui/widgets/toast.dart';
 
 class _FakeAudioPlayer extends Fake implements AudioPlayer {
   final _positionController = StreamController<Duration>.broadcast();
@@ -201,9 +201,9 @@ void main() {
   testWidgets('本地文件不存在：不交给引擎，给出可读原因并触发一次本地重扫', (tester) async {
     await pumpToastHost(tester);
     final stamp = DateTime.now().microsecondsSinceEpoch;
-    final missing = '${Directory.systemTemp.path}/shiyin_missing_$stamp.mp3';
+    final missing = '${Directory.systemTemp.path}/coolquack_missing_$stamp.mp3';
     final second = _localSong(
-      '${Directory.systemTemp.path}/shiyin_missing_${stamp}_2.mp3',
+      '${Directory.systemTemp.path}/coolquack_missing_${stamp}_2.mp3',
     );
     final song = _localSong(missing);
     controller.queue = [song, second];
@@ -250,7 +250,7 @@ void main() {
   testWidgets('裸路径读不到但媒体库有 content:// 地址：回退直读，不再判死', (tester) async {
     await pumpToastHost(tester);
     final missing =
-        '${Directory.systemTemp.path}/shiyin_nopath_${DateTime.now().microsecondsSinceEpoch}.mp3';
+        '${Directory.systemTemp.path}/coolquack_nopath_${DateTime.now().microsecondsSinceEpoch}.mp3';
     final song = Song(
       id: missing,
       title: '媒体库条目',
@@ -276,7 +276,7 @@ void main() {
   testWidgets('文件存在且格式支持：照常把文件路径交给引擎', (tester) async {
     await pumpToastHost(tester);
     final file = File(
-      '${Directory.systemTemp.path}/shiyin_local_${DateTime.now().microsecondsSinceEpoch}.mp3',
+      '${Directory.systemTemp.path}/coolquack_local_${DateTime.now().microsecondsSinceEpoch}.mp3',
     );
 
     file.writeAsBytesSync(const [0, 1, 2, 3]);
@@ -301,7 +301,7 @@ void main() {
   testWidgets('陈旧队列条目：localContentUri 为空但本地库里有地址 → 兜底直读', (tester) async {
     await pumpToastHost(tester);
     final missing =
-        '${Directory.systemTemp.path}/shiyin_stale_${DateTime.now().microsecondsSinceEpoch}.mp3';
+        '${Directory.systemTemp.path}/coolquack_stale_${DateTime.now().microsecondsSinceEpoch}.mp3';
     final song = _localSong(missing);
     controller.queue = [song];
     localMusic.contentUriForPathOverride =
@@ -319,7 +319,7 @@ void main() {
   testWidgets('本地库也没有地址：维持「文件已不存在」', (tester) async {
     await pumpToastHost(tester);
     final missing =
-        '${Directory.systemTemp.path}/shiyin_none_${DateTime.now().microsecondsSinceEpoch}.mp3';
+        '${Directory.systemTemp.path}/coolquack_none_${DateTime.now().microsecondsSinceEpoch}.mp3';
     final song = _localSong(missing);
     controller.queue = [song];
     localMusic.contentUriForPathOverride = null;
@@ -335,7 +335,7 @@ void main() {
   testWidgets('切音质重载本地歌：缺文件时不交给引擎，落可读错误', (tester) async {
     await pumpToastHost(tester);
     final missing =
-        '${Directory.systemTemp.path}/shiyin_q_${DateTime.now().microsecondsSinceEpoch}.mp3';
+        '${Directory.systemTemp.path}/coolquack_q_${DateTime.now().microsecondsSinceEpoch}.mp3';
     controller.queue = [_localSong(missing)];
     controller.currentSong = _localSong(missing);
 
@@ -353,7 +353,7 @@ void main() {
   testWidgets('预检探测挂起期间已切歌：旧流程不得 loadSong 抢引擎', (tester) async {
     await pumpToastHost(tester);
     final stamp = DateTime.now().microsecondsSinceEpoch;
-    final file = File('${Directory.systemTemp.path}/shiyin_probe_$stamp.mp3');
+    final file = File('${Directory.systemTemp.path}/coolquack_probe_$stamp.mp3');
     file.writeAsBytesSync(const [0, 1, 2, 3]);
     addTearDown(() {
       if (file.existsSync()) file.deleteSync();
@@ -361,7 +361,7 @@ void main() {
 
     final songA = _localSong(file.path, title: '歌A');
     final songB = _localSong(
-      '${Directory.systemTemp.path}/shiyin_probe_${stamp}_b.mp3',
+      '${Directory.systemTemp.path}/coolquack_probe_${stamp}_b.mp3',
     );
     controller.queue = [songA, songB];
 

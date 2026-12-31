@@ -39,8 +39,8 @@ class _ProxyRoute {
   final isCar = isCarMode || isAutomotiveDevice;
   return (
     channelId: isCar
-        ? 'shiyin_music.playback_car'
-        : 'shiyin_music.playback_phone',
+        ? 'coolquack_music.playback_car'
+        : 'coolquack_music.playback_phone',
     channelName: isCar ? 'CoolQuack 车机播放控制' : 'CoolQuack 播放控制',
   );
 }
@@ -109,9 +109,9 @@ class MusicAudioHandler extends BaseAudioHandler
     );
   }
 
-  static const toggleLikeActionName = 'shiyin.toggle_like';
-  static const toggleDesktopLyricsActionName = 'shiyin.toggle_desktop_lyrics';
-  static const cyclePlaybackModeActionName = 'shiyin.cycle_playback_mode';
+  static const toggleLikeActionName = 'coolquack.toggle_like';
+  static const toggleDesktopLyricsActionName = 'coolquack.toggle_desktop_lyrics';
+  static const cyclePlaybackModeActionName = 'coolquack.cycle_playback_mode';
 
   final AudioPlayer audioPlayer = AudioPlayer(
     handleInterruptions: false,

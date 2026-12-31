@@ -1,8 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/ui/settings/download_location_settings.dart';
-import 'package:shiyin_music/ui/settings/download_path_input_dialog.dart';
+import 'package:coolquack_music/ui/settings/download_location_settings.dart';
+import 'package:coolquack_music/ui/settings/download_path_input_dialog.dart';
 
 void main() {
   group('normalizeDirectoryInput', () {
@@ -69,11 +69,11 @@ void main() {
   group('buildFolderBrowserScript', () {
     test('含初始目录时预填输入框，路径原样保留', () {
       final script = buildFolderBrowserScript(
-        r'D:\SyncUp\Downloads\shiyin_downloads',
+        r'D:\SyncUp\Downloads\coolquack_downloads',
       );
       expect(
         script,
-        contains(r"$text.Text = 'D:\SyncUp\Downloads\shiyin_downloads'"),
+        contains(r"$text.Text = 'D:\SyncUp\Downloads\coolquack_downloads'"),
       );
 
       expect(script, contains('FolderBrowserDialog'));

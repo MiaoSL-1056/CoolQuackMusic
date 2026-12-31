@@ -5,7 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../hoilai/hoilai_source.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 class HoilaiLoginPage extends StatefulWidget {
   const HoilaiLoginPage({super.key});

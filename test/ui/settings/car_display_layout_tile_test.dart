@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shiyin_music/controllers/player_controller.dart';
-import 'package:shiyin_music/controllers/theme_controller.dart';
-import 'package:shiyin_music/models/music_models.dart';
-import 'package:shiyin_music/ui/settings/car_display_settings_section.dart';
-import 'package:shiyin_music/ui/settings/settings_widgets.dart';
+import 'package:coolquack_music/controllers/player_controller.dart';
+import 'package:coolquack_music/controllers/theme_controller.dart';
+import 'package:coolquack_music/models/music_models.dart';
+import 'package:coolquack_music/ui/settings/car_display_settings_section.dart';
+import 'package:coolquack_music/ui/settings/settings_widgets.dart';
 
 class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override

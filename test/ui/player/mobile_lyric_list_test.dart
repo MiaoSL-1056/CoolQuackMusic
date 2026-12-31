@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/controllers/player_controller.dart';
-import 'package:shiyin_music/models/music_models.dart';
-import 'package:shiyin_music/ui/player/lyric_line_motion.dart';
-import 'package:shiyin_music/ui/player/mobile_lyric_list.dart';
+import 'package:coolquack_music/controllers/player_controller.dart';
+import 'package:coolquack_music/models/music_models.dart';
+import 'package:coolquack_music/ui/player/lyric_line_motion.dart';
+import 'package:coolquack_music/ui/player/mobile_lyric_list.dart';
 
 class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/coolquack_ui.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 class BiliProgressBar extends StatefulWidget {
   const BiliProgressBar({

@@ -28,21 +28,21 @@ class AuthController extends ChangeNotifier {
     );
   }
 
-  static const _tokenKey = 'shiyin_token';
-  static const _t1Key = 'shiyin_t1';
-  static const _sessionIdKey = 'shiyin_session_id';
-  static const _userIdKey = 'shiyin_user_id';
-  static const _savedAccountsKey = 'shiyin_saved_accounts';
+  static const _tokenKey = 'coolquack_token';
+  static const _t1Key = 'coolquack_t1';
+  static const _sessionIdKey = 'coolquack_session_id';
+  static const _userIdKey = 'coolquack_user_id';
+  static const _savedAccountsKey = 'coolquack_saved_accounts';
 
-  static const _pendingRemovalKey = 'shiyin_pending_account_removal';
-  static const _playlistCachePrefix = 'shiyin_cached_playlists';
-  static const _playlistEmptyCountPrefix = 'shiyin_playlist_empty_count';
+  static const _pendingRemovalKey = 'coolquack_pending_account_removal';
+  static const _playlistCachePrefix = 'coolquack_cached_playlists';
+  static const _playlistEmptyCountPrefix = 'coolquack_playlist_empty_count';
 
-  static const _likedHashesPrefix = 'shiyin_liked_hashes';
-  static const _likedFileIdsPrefix = 'shiyin_liked_fileids';
+  static const _likedHashesPrefix = 'coolquack_liked_hashes';
+  static const _likedFileIdsPrefix = 'coolquack_liked_fileids';
 
-  static const _legacyLikedHashesKey = 'shiyin_liked_hashes';
-  static const _legacyLikedFileIdsKey = 'shiyin_liked_fileids';
+  static const _legacyLikedHashesKey = 'coolquack_liked_hashes';
+  static const _legacyLikedFileIdsKey = 'coolquack_liked_fileids';
   final MusicApi _api;
   final CacheService _cacheService;
   late final VipBackgroundTask _vipBackgroundTask = VipBackgroundTask(_api);

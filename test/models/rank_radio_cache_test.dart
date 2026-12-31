@@ -1,9 +1,9 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/models/fm.dart';
-import 'package:shiyin_music/models/search_rank.dart';
-import 'package:shiyin_music/models/song.dart';
+import 'package:coolquack_music/models/fm.dart';
+import 'package:coolquack_music/models/search_rank.dart';
+import 'package:coolquack_music/models/song.dart';
 
 Song _testSong(String hash) {
   return Song(

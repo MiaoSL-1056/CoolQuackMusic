@@ -8,7 +8,7 @@ import '../../models/music_models.dart';
 import '../../services/local_artwork_service.dart';
 import '../form_factor.dart';
 import '../widgets/artwork.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 class ArtworkBackground extends StatefulWidget {
   const ArtworkBackground({

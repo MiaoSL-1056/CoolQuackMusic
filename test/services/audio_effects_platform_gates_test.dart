@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/services/audio_effects_service.dart';
+import 'package:coolquack_music/services/audio_effects_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

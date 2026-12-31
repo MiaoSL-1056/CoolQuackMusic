@@ -35,7 +35,7 @@ static void register_subwindow_plugins(FlPluginRegistry* registry) {
 // absolute build-machine bundle path (e.g. /home/runner/work/.../bundle/data/app_icon),
 // which does not exist on user machines, so icons always fail to load from a
 // downloaded portable/deb bundle. Both layouts put icons at
-// <exe-dir>/data/app_icon (portable root and /opt/shiyin-music for deb).
+// <exe-dir>/data/app_icon (portable root and /opt/coolquack-music for deb).
 static gchar* runtime_icon_dir() {
   char exe_path[PATH_MAX + 1];
   ssize_t len = readlink("/proc/self/exe", exe_path, sizeof(exe_path) - 1);

@@ -10,7 +10,7 @@ import '../../models/app_version.dart';
 import '../../services/app_update_service.dart';
 import '../cool/cool_sheet.dart';
 import 'toast.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 class AppUpdateBanner extends StatelessWidget {
   const AppUpdateBanner({

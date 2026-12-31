@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/ui/pages/about_page.dart';
+import 'package:coolquack_music/ui/pages/about_page.dart';
 
 void main() {
   const sample = '''

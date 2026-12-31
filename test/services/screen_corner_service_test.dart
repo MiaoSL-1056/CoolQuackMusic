@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/services/screen_corner_service.dart';
+import 'package:coolquack_music/services/screen_corner_service.dart';
 
 void main() {
   group('ScreenCornerService.sheetRadiusFor', () {

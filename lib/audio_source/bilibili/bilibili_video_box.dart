@@ -7,7 +7,7 @@ import 'package:video_player/video_player.dart';
 import '../../config/app_config.dart';
 import '../models.dart';
 import 'bilibili_source.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 class BilibiliVideoBox extends StatefulWidget {
   const BilibiliVideoBox({super.key, required this.song});

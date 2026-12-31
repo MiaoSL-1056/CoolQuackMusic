@@ -1,4 +1,4 @@
-package shiyin.famlife.top.mediacenter
+package coolquack.famlife.top.mediacenter
 
 import android.os.Binder
 import android.os.IBinder

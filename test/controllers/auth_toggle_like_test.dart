@@ -2,11 +2,11 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shiyin_music/controllers/auth_controller.dart';
-import 'package:shiyin_music/core/api_client_interface.dart';
-import 'package:shiyin_music/models/music_models.dart';
-import 'package:shiyin_music/services/cache_service.dart';
-import 'package:shiyin_music/services/music_api.dart';
+import 'package:coolquack_music/controllers/auth_controller.dart';
+import 'package:coolquack_music/core/api_client_interface.dart';
+import 'package:coolquack_music/models/music_models.dart';
+import 'package:coolquack_music/services/cache_service.dart';
+import 'package:coolquack_music/services/music_api.dart';
 
 class _FakeLikeClient implements ApiClientInterface {
   Completer<Map<String, dynamic>>? addGate;

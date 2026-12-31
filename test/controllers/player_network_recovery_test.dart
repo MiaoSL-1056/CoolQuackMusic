@@ -3,12 +3,12 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shiyin_music/controllers/player_controller.dart';
-import 'package:shiyin_music/controllers/player_logic.dart';
-import 'package:shiyin_music/models/music_models.dart';
-import 'package:shiyin_music/services/music_api.dart';
-import 'package:shiyin_music/services/music_audio_handler.dart';
-import 'package:shiyin_music/services/network_monitor.dart';
+import 'package:coolquack_music/controllers/player_controller.dart';
+import 'package:coolquack_music/controllers/player_logic.dart';
+import 'package:coolquack_music/models/music_models.dart';
+import 'package:coolquack_music/services/music_api.dart';
+import 'package:coolquack_music/services/music_audio_handler.dart';
+import 'package:coolquack_music/services/network_monitor.dart';
 
 class _Engine {
   bool playing = false;

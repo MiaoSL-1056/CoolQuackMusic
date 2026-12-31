@@ -1,4 +1,4 @@
-package shiyin.famlife.top
+package coolquack.famlife.top
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

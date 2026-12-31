@@ -1,4 +1,4 @@
-### 0.4.3+shiyin.1（本地 fork，时音专用补丁）
+### 0.4.3+coolquack.1（本地 fork，时音专用补丁）
 
 基于上游 0.4.3，含三处本地修改（升级上游时必须重新移植，详见主工程
 pubspec.yaml dependency_overrides 的注释）：

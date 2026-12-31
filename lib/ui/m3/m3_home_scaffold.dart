@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../controllers/theme_controller.dart';
 import '../../core/utils/app_haptics.dart';
 import 'm3_home_search_header.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 class M3HomeScaffold extends StatelessWidget {
   const M3HomeScaffold({

@@ -5,7 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/services/local_artwork_service.dart';
+import 'package:coolquack_music/services/local_artwork_service.dart';
 
 List<File> _filesIn(Directory root) =>
     root.listSync(recursive: true).whereType<File>().toList();
@@ -13,7 +13,7 @@ List<File> _filesIn(Directory root) =>
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  const channel = MethodChannel('shiyin_music/local_music');
+  const channel = MethodChannel('coolquack_music/local_music');
   late int calls;
   late Uint8List? reply;
   late String? lastSource;
@@ -184,7 +184,7 @@ void main() {
     ]);
 
     setUp(() {
-      root = Directory.systemTemp.createTempSync('shiyin_localart_test');
+      root = Directory.systemTemp.createTempSync('coolquack_localart_test');
       LocalArtworkService.debugSystemArtRootOverride = () async => root;
       LocalArtworkService.debugSystemArtByteCapOverride = null;
 

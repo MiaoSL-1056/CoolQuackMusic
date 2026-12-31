@@ -6,10 +6,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shiyin_music/services/desktop_lyrics_service.dart';
-import 'package:shiyin_music/services/windows_desktop_lyrics_bridge.dart';
-import 'package:shiyin_music/ui/desktop/lyrics_karaoke_line.dart';
-import 'package:shiyin_music/ui/desktop/lyrics_overlay_window.dart';
+import 'package:coolquack_music/services/desktop_lyrics_service.dart';
+import 'package:coolquack_music/services/windows_desktop_lyrics_bridge.dart';
+import 'package:coolquack_music/ui/desktop/lyrics_karaoke_line.dart';
+import 'package:coolquack_music/ui/desktop/lyrics_overlay_window.dart';
 import 'package:window_manager/window_manager.dart' show DragToMoveArea;
 
 class _QuickSettingsHarness {
@@ -327,7 +327,7 @@ void main() {
   });
 
   group('DesktopLyricsService PlaybackAction', () {
-    const channel = MethodChannel('shiyin_music/desktop_lyrics');
+    const channel = MethodChannel('coolquack_music/desktop_lyrics');
 
     test('支持注册与触发 controlPlayback 播控指令', () async {
       final service = DesktopLyricsService();
@@ -380,7 +380,7 @@ void main() {
   });
 
   group('DesktopLyricsService hide', () {
-    const channel = MethodChannel('shiyin_music/desktop_lyrics');
+    const channel = MethodChannel('coolquack_music/desktop_lyrics');
 
     test('hide 会透传 transient 标记（切前台临时隐藏 vs 显式关闭）', () async {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
@@ -409,7 +409,7 @@ void main() {
   });
 
   group('DesktopLyricsService show', () {
-    const channel = MethodChannel('shiyin_music/desktop_lyrics');
+    const channel = MethodChannel('coolquack_music/desktop_lyrics');
 
     List<MethodCall> mockChannel() {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;

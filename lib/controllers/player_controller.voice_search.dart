@@ -17,7 +17,7 @@ mixin _PlayerVoiceSearch on _PlayerControllerBase {
         normalizedQuery == _lastVoiceQueryText &&
         lastAt != null &&
         now.difference(lastAt) < const Duration(milliseconds: 800)) {
-      debugPrint('[shiyin][voice] 丢弃重复投递的语音: $normalizedQuery');
+      debugPrint('[coolquack][voice] 丢弃重复投递的语音: $normalizedQuery');
       return;
     }
     _lastVoiceQueryText = normalizedQuery;
@@ -42,7 +42,7 @@ mixin _PlayerVoiceSearch on _PlayerControllerBase {
 
     if (keyword == null || keyword.isEmpty) {
       if (query.trim().isNotEmpty) {
-        debugPrint('[shiyin][voice] 未解析出关键词: "$query"');
+        debugPrint('[coolquack][voice] 未解析出关键词: "$query"');
         _voiceNotify('没听清要听什么歌');
       }
       return;
@@ -54,11 +54,11 @@ mixin _PlayerVoiceSearch on _PlayerControllerBase {
     try {
       final songs = await _api.searchSongs(keyword, page: 1, pageSize: 100);
       if (seq != _voiceSearchSeq || _disposed) {
-        debugPrint('[shiyin][voice] 丢弃过期搜索结果: "$keyword"');
+        debugPrint('[coolquack][voice] 丢弃过期搜索结果: "$keyword"');
         return;
       }
       if (intentSerial != _playbackIntentSerial) {
-        debugPrint('[shiyin][voice] 用户已接管播放，丢弃搜索结果: "$keyword"');
+        debugPrint('[coolquack][voice] 用户已接管播放，丢弃搜索结果: "$keyword"');
         return;
       }
       if (songs.isEmpty) {
@@ -84,13 +84,13 @@ mixin _PlayerVoiceSearch on _PlayerControllerBase {
       }
 
       if (errorMessage != null) {
-        debugPrint('[shiyin][voice] 起播失败「${song.title}」: $errorMessage');
+        debugPrint('[coolquack][voice] 起播失败「${song.title}」: $errorMessage');
       } else if (!isPlaying && !isPreparing) {
-        debugPrint('[shiyin][voice] 起播被状态机拦下「${song.title}」');
+        debugPrint('[coolquack][voice] 起播被状态机拦下「${song.title}」');
         _voiceNotify('暂时无法播放，请稍后重试');
       } else {
         debugPrint(
-          '[shiyin][voice] 已起播「${song.title}」'
+          '[coolquack][voice] 已起播「${song.title}」'
           '（mode=$voiceSearchMode, results=${songs.length}）',
         );
       }
@@ -99,18 +99,18 @@ mixin _PlayerVoiceSearch on _PlayerControllerBase {
         return;
       }
 
-      debugPrint('[shiyin][voice] 搜索失败: $error');
+      debugPrint('[coolquack][voice] 搜索失败: $error');
       _voiceNotify('语音点歌失败');
     }
   }
 
   void _voiceNotify(String message) {
-    debugPrint('[shiyin][voice] 反馈: $message');
+    debugPrint('[coolquack][voice] 反馈: $message');
     unawaited(VoiceSearchService.instance.notifyUser(message));
   }
 
   Future<void> _runVoiceSearchControl(VoiceSearchControl control) async {
-    debugPrint('[shiyin][voice] 播控指令: ${control.name}');
+    debugPrint('[coolquack][voice] 播控指令: ${control.name}');
     final action = switch (control) {
       VoiceSearchControl.next => next(),
       VoiceSearchControl.previous => previous(),

@@ -1,13 +1,13 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/controllers/player_controller.dart';
-import 'package:shiyin_music/models/music_models.dart' hide formatDuration;
-import 'package:shiyin_music/ui/desktop/desktop_player_bar.dart';
-import 'package:shiyin_music/ui/desktop/player_bar_widgets.dart';
-import 'package:shiyin_music/ui/pages/song_detail_page.dart';
-import 'package:shiyin_music/ui/widgets/artwork.dart';
-import 'package:shiyin_music/ui/widgets/marquee_text.dart';
+import 'package:coolquack_music/controllers/player_controller.dart';
+import 'package:coolquack_music/models/music_models.dart' hide formatDuration;
+import 'package:coolquack_music/ui/desktop/desktop_player_bar.dart';
+import 'package:coolquack_music/ui/desktop/player_bar_widgets.dart';
+import 'package:coolquack_music/ui/pages/song_detail_page.dart';
+import 'package:coolquack_music/ui/widgets/artwork.dart';
+import 'package:coolquack_music/ui/widgets/marquee_text.dart';
 
 void main() {
   group('playbackModeIcon', () {

@@ -13,7 +13,7 @@ import 'desktop_anchored_menu.dart';
 import 'song_share.dart';
 import 'toast.dart';
 import '../theme/coolquack_ui.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 import '../cool/cool_sheet.dart';
 

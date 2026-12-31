@@ -563,7 +563,7 @@ class LyricPreferences extends ChangeNotifier {
   double get lineHeightMultiplier =>
       (_fontSize / defaultFontSize) * _lineSpacing;
 
-  Future<void> seedShiyinDefaults() async {
+  Future<void> seedCoolQuackDefaults() async {
     final prefs = await SharedPreferences.getInstance();
     final seeded = <String, Object>{};
     void seed(String key, Object value) {

@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/services/desktop_system_integration.dart';
+import 'package:coolquack_music/services/desktop_system_integration.dart';
 
 void main() {
   group('formatDesktopWindowTitle（窗口标题纯函数）', () {

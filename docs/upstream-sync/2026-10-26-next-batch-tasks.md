@@ -14,7 +14,7 @@
 
 ### 0.1 代码基线
 
-- 仓库：`D:\AllCode\flutter\shiyin-music`（远程 `origin` = bamboostrip/shiyin-music，`upstream` = umr-xiaomai/kgka_Music_hl）。
+- 仓库：`D:\AllCode\flutter\coolquack-music`（远程 `origin` = bamboostrip/coolquack-music，`upstream` = umr-xiaomai/kgka_Music_hl）。
 - **基线分支：`chore/sync-upstream-3.2.0`**（已推送 origin）。该分支已包含上一批同步：猜你喜欢私人 FM、歌词解析/候选兜底、播放缓存流量优化，以及测试替身适配。
 - 本批每个任务从该分支切独立分支开发，示例：
   - 任务 1：`feat/local-lyrics-matching`

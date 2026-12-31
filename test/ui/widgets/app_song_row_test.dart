@@ -1,11 +1,11 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/controllers/download_controller.dart';
-import 'package:shiyin_music/controllers/player_controller.dart';
-import 'package:shiyin_music/models/music_models.dart';
-import 'package:shiyin_music/ui/widgets/app_song_row.dart';
-import 'package:shiyin_music/ui/widgets/now_playing_badge.dart';
+import 'package:coolquack_music/controllers/download_controller.dart';
+import 'package:coolquack_music/controllers/player_controller.dart';
+import 'package:coolquack_music/models/music_models.dart';
+import 'package:coolquack_music/ui/widgets/app_song_row.dart';
+import 'package:coolquack_music/ui/widgets/now_playing_badge.dart';
 
 class _FakeDownloads extends ChangeNotifier implements DownloadController {
   _FakeDownloads({this.downloaded = false});

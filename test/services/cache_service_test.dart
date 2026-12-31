@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shiyin_music/services/cache_service.dart';
+import 'package:coolquack_music/services/cache_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -10,10 +10,10 @@ void main() {
       'cache_home': '{"savedAt":1,"payload":{}}',
       'cache_playlist_42': '{"savedAt":1,"payload":{}}',
 
-      'shiyin_cached_playlists_42': '[{"id":"a"},{"id":"b"}]',
+      'coolquack_cached_playlists_42': '[{"id":"a"},{"id":"b"}]',
 
-      'shiyin_token': 'secret',
-      'shiyin_liked_hashes': '[]',
+      'coolquack_token': 'secret',
+      'coolquack_liked_hashes': '[]',
     });
 
     final service = CacheService();
@@ -25,11 +25,11 @@ void main() {
     expect(await service.getCacheCount(), 0);
     expect(await service.getCacheSize(), 0);
     final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getString('shiyin_token'), 'secret');
-    expect(prefs.getString('shiyin_liked_hashes'), '[]');
+    expect(prefs.getString('coolquack_token'), 'secret');
+    expect(prefs.getString('coolquack_liked_hashes'), '[]');
     expect(
       prefs.getKeys(),
-      unorderedEquals(<String>['shiyin_token', 'shiyin_liked_hashes']),
+      unorderedEquals(<String>['coolquack_token', 'coolquack_liked_hashes']),
     );
   });
 
@@ -42,7 +42,7 @@ void main() {
 
       'cache_playlist_42': '{}',
       'cache_artist_42': '{}',
-      'shiyin_cached_playlists_42': '[]',
+      'coolquack_cached_playlists_42': '[]',
     });
 
     final service = CacheService();

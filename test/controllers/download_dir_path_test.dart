@@ -2,9 +2,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shiyin_music/controllers/download_controller.dart';
-import 'package:shiyin_music/services/download_service.dart';
-import 'package:shiyin_music/services/music_api.dart';
+import 'package:coolquack_music/controllers/download_controller.dart';
+import 'package:coolquack_music/services/download_service.dart';
+import 'package:coolquack_music/services/music_api.dart';
 
 class _StubDownloadService extends DownloadService {
   _StubDownloadService(this.dir);
@@ -30,7 +30,7 @@ void main() {
 
   group('DownloadController 下载目录路径（缓存弹层展示数据源）', () {
     test('getDownloadDirPath 返回实际生效目录的绝对路径', () async {
-      final dir = await Directory.systemTemp.createTemp('shiyin_dir_path_');
+      final dir = await Directory.systemTemp.createTemp('coolquack_dir_path_');
       addTearDown(() async {
         try {
           await dir.delete(recursive: true);

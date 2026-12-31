@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/controllers/local_music_controller.dart';
+import 'package:coolquack_music/controllers/local_music_controller.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/services/music_api.dart';
+import 'package:coolquack_music/services/music_api.dart';
 
 void main() {
   group('KRC 译/音变体轨与主歌词对齐', () {

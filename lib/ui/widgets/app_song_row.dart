@@ -7,7 +7,7 @@ import 'marquee_text.dart';
 import 'now_playing_badge.dart';
 import 'toast.dart';
 import '../theme/coolquack_ui.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 import '../../core/utils/app_haptics.dart';
 
 class AppSongRow extends StatefulWidget {

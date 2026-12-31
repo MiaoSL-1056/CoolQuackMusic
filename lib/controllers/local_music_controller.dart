@@ -34,7 +34,7 @@ class LocalMusicController extends ChangeNotifier {
     super.dispose();
   }
 
-  static const _channel = MethodChannel('shiyin_music/local_music');
+  static const _channel = MethodChannel('coolquack_music/local_music');
   static const _excludedFoldersKey = 'settings.local_music_excluded_folders';
 
   static const _desktopRootsKey = 'local_music.desktop_roots';

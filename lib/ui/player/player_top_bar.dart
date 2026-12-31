@@ -17,7 +17,7 @@ import 'lyric_offset_sheet.dart';
 import 'player_controls.dart';
 import 'song_info_sheet.dart';
 import '../theme/coolquack_ui.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 class PlayerPageIndicator extends StatelessWidget {
   const PlayerPageIndicator({

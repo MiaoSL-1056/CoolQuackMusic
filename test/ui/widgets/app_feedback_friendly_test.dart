@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/ui/widgets/app_feedback.dart';
+import 'package:coolquack_music/ui/widgets/app_feedback.dart';
 
 void main() {
   group('friendlyServiceErrorMessage', () {

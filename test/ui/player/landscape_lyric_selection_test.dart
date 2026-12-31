@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_lyric/flutter_lyric.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shiyin_music/controllers/auth_controller.dart';
-import 'package:shiyin_music/controllers/player_controller.dart';
-import 'package:shiyin_music/controllers/theme_controller.dart';
-import 'package:shiyin_music/models/music_models.dart';
-import 'package:shiyin_music/ui/form_factor.dart';
-import 'package:shiyin_music/ui/player/landscape_player.dart';
+import 'package:coolquack_music/controllers/auth_controller.dart';
+import 'package:coolquack_music/controllers/player_controller.dart';
+import 'package:coolquack_music/controllers/theme_controller.dart';
+import 'package:coolquack_music/models/music_models.dart';
+import 'package:coolquack_music/ui/form_factor.dart';
+import 'package:coolquack_music/ui/player/landscape_player.dart';
 
 const _song = Song(id: '1', title: '测试歌曲', artist: '测试歌手', hash: 'hash-1');
 

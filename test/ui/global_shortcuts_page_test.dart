@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shiyin_music/services/global_hotkey_service.dart';
-import 'package:shiyin_music/ui/global_shortcuts.dart';
-import 'package:shiyin_music/ui/keyboard_shortcuts.dart';
-import 'package:shiyin_music/ui/pages/keyboard_shortcuts_page.dart';
+import 'package:coolquack_music/services/global_hotkey_service.dart';
+import 'package:coolquack_music/ui/global_shortcuts.dart';
+import 'package:coolquack_music/ui/keyboard_shortcuts.dart';
+import 'package:coolquack_music/ui/pages/keyboard_shortcuts_page.dart';
 
 class _FakeRegistrar implements GlobalHotkeyRegistrar {
   _FakeRegistrar({this.failIdentifiers = const {}});
@@ -129,7 +129,7 @@ void main() {
     testWidgets('注册失败的组合在行内标注，成功的行不标', (tester) async {
       final service = GlobalHotkeyService(
         controller: GlobalShortcutController.instance,
-        registrar: _FakeRegistrar(failIdentifiers: {'shiyin_global_playPause'}),
+        registrar: _FakeRegistrar(failIdentifiers: {'coolquack_global_playPause'}),
         onAction: (_) {},
       );
       GlobalHotkeyService.instance = service;

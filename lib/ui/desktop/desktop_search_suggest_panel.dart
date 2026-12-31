@@ -4,7 +4,7 @@ import '../../models/music_models.dart';
 import '../../services/identify_service.dart';
 import '../../services/music_api.dart';
 import '../../services/search_history_service.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 class DesktopSearchSuggestPanel extends StatefulWidget {
   const DesktopSearchSuggestPanel({

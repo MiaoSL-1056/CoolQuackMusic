@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shiyin_music/ui/keyboard_shortcuts.dart';
-import 'package:shiyin_music/ui/pages/keyboard_shortcuts_page.dart';
+import 'package:coolquack_music/ui/keyboard_shortcuts.dart';
+import 'package:coolquack_music/ui/pages/keyboard_shortcuts_page.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

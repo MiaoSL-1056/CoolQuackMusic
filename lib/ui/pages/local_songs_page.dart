@@ -16,7 +16,7 @@ import '../widgets/app_song_row.dart';
 import '../widgets/mini_player.dart';
 import '../widgets/song_action_sheets.dart';
 import '../player/song_tap_handler.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 import '../cool/cool_sheet.dart';
 

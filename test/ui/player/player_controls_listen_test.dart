@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/controllers/player_controller.dart';
-import 'package:shiyin_music/ui/player/player_controls.dart';
+import 'package:coolquack_music/controllers/player_controller.dart';
+import 'package:coolquack_music/ui/player/player_controls.dart';
 
 class _FakeControlsPlayer extends ChangeNotifier implements PlayerController {
   bool _playing = true;

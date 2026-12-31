@@ -3,8 +3,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/ui/background_crop.dart';
-import 'package:shiyin_music/ui/widgets/background_crop_view.dart';
+import 'package:coolquack_music/ui/background_crop.dart';
+import 'package:coolquack_music/ui/widgets/background_crop_view.dart';
 
 class _StubImageProvider extends ImageProvider<_StubImageProvider> {
   _StubImageProvider(this.image);

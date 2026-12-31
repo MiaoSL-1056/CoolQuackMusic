@@ -2,9 +2,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hotkey_manager/hotkey_manager.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shiyin_music/services/global_hotkey_service.dart';
-import 'package:shiyin_music/ui/global_shortcuts.dart';
-import 'package:shiyin_music/ui/keyboard_shortcuts.dart';
+import 'package:coolquack_music/services/global_hotkey_service.dart';
+import 'package:coolquack_music/ui/global_shortcuts.dart';
+import 'package:coolquack_music/ui/keyboard_shortcuts.dart';
 
 class _FakeRegistrar implements GlobalHotkeyRegistrar {
   _FakeRegistrar({this.failIdentifiers = const {}});
@@ -67,7 +67,7 @@ void main() {
 
       expect(registrar.registered.length, GlobalShortcutAction.values.length);
       for (final action in GlobalShortcutAction.values) {
-        final identifier = 'shiyin_global_${action.name}';
+        final identifier = 'coolquack_global_${action.name}';
         expect(
           registrar.registered[identifier],
           defaultGlobalBindingsFor(action).single,
@@ -87,9 +87,9 @@ void main() {
       );
       await service.sync();
 
-      registrar.press('shiyin_global_playPause');
-      registrar.press('shiyin_global_playPause');
-      registrar.press('shiyin_global_volumeUp');
+      registrar.press('coolquack_global_playPause');
+      registrar.press('coolquack_global_playPause');
+      registrar.press('coolquack_global_volumeUp');
 
       expect(calls[GlobalShortcutAction.playPause], 2);
       expect(calls[GlobalShortcutAction.volumeUp], 1);
@@ -109,7 +109,7 @@ void main() {
 
     test('单个组合注册失败（被其它程序占用）：记录错误，其余照常注册', () async {
       final registrar = _FakeRegistrar(
-        failIdentifiers: {'shiyin_global_playPause'},
+        failIdentifiers: {'coolquack_global_playPause'},
       );
       final service = pumpService(registrar: registrar);
 
@@ -143,7 +143,7 @@ void main() {
       await Future<void>.delayed(Duration.zero);
 
       expect(
-        registrar.registered['shiyin_global_playPause'],
+        registrar.registered['coolquack_global_playPause'],
         const KeyBinding(LogicalKeyboardKey.f9, control: true),
       );
 
@@ -201,23 +201,23 @@ void main() {
         GlobalShortcutAction.values.length + 1,
       );
       expect(
-        registrar.registered.containsKey('shiyin_global_volumeUp'),
+        registrar.registered.containsKey('coolquack_global_volumeUp'),
         isTrue,
       );
       expect(
-        registrar.registered.containsKey('shiyin_global_volumeUp_1'),
+        registrar.registered.containsKey('coolquack_global_volumeUp_1'),
         isTrue,
       );
 
-      registrar.press('shiyin_global_volumeUp');
-      registrar.press('shiyin_global_volumeUp_1');
+      registrar.press('coolquack_global_volumeUp');
+      registrar.press('coolquack_global_volumeUp_1');
       expect(calls[GlobalShortcutAction.volumeUp], 2);
     });
 
     test('同步失败状态变化时通知监听者（设置页据此刷新标注）', () async {
       var notifications = 0;
       final registrar = _FakeRegistrar(
-        failIdentifiers: {'shiyin_global_playPause'},
+        failIdentifiers: {'coolquack_global_playPause'},
       );
       final service = pumpService(registrar: registrar);
       service.addListener(() => notifications++);

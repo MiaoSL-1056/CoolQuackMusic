@@ -62,11 +62,11 @@ public class AudioService extends MediaBrowserServiceCompat {
 
     private static final int NOTIFICATION_ID = 1124;
     private static final int REQUEST_CONTENT_INTENT = 1000;
-    // LOCAL PATCH (shiyin): 通知栏自定义按钮的 PendingIntent 请求码起点。媒体键
+    // LOCAL PATCH (coolquack): 通知栏自定义按钮的 PendingIntent 请求码起点。媒体键
     // 用 keycode（三位数以内）作请求码、内容意图用 1000，这里另起一段，三者
     // 互不重叠（同类型 PendingIntent 靠请求码区分身份，撞了会互相覆盖）。
     private static final int REQUEST_CUSTOM_ACTION_BASE = 2000;
-    // LOCAL PATCH (shiyin): 自定义按钮广播的进程内令牌。MediaButtonReceiver
+    // LOCAL PATCH (coolquack): 自定义按钮广播的进程内令牌。MediaButtonReceiver
     // 是 exported=true（系统媒体键需要），显式广播可被任意 App 构造；用只存在
     // 于本进程的随机串做鉴权，外部 App 拿不到令牌就无法伪造按钮点击。
     static final String CUSTOM_ACTION_TOKEN = java.util.UUID.randomUUID().toString();
@@ -280,7 +280,7 @@ public class AudioService extends MediaBrowserServiceCompat {
     private MediaSessionCallback mediaSessionCallback;
     private List<MediaControl> controls = new ArrayList<>();
     private List<NotificationCompat.Action> nativeActions = new ArrayList<>();
-    // LOCAL PATCH (shiyin): Android 12 及以下通知实际使用的 action 列表——
+    // LOCAL PATCH (coolquack): Android 12 及以下通知实际使用的 action 列表——
     // 全部按钮（含自定义）按 Dart 下发的 controls 顺序排列。每次 setState
     // 整体替换引用（不像 nativeActions 那样原地 clear/add），读它的
     // buildNotification 可能在另一个线程，不会读到改到一半的列表。
@@ -490,7 +490,7 @@ public class AudioService extends MediaBrowserServiceCompat {
         return null;
     }
 
-    // LOCAL PATCH (shiyin): 通知栏自定义按钮的 action（仅 Android 12 及以下，
+    // LOCAL PATCH (coolquack): 通知栏自定义按钮的 action（仅 Android 12 及以下，
     // 见 setState 里的补丁说明）。点按发一条显式广播给 MediaButtonReceiver，
     // 由它转交 handleCustomActionNotification。
     private NotificationCompat.Action createCustomNotificationAction(int index, MediaControl control) {
@@ -513,7 +513,7 @@ public class AudioService extends MediaBrowserServiceCompat {
         return new NotificationCompat.Action(getResourceId(control.icon), control.label, pendingIntent);
     }
 
-    // LOCAL PATCH (shiyin): 通知栏自定义按钮被点。直接走会话回调，与「媒体
+    // LOCAL PATCH (coolquack): 通知栏自定义按钮被点。直接走会话回调，与「媒体
     // 控制器 sendCustomAction」到达时是同一个入口（MediaSessionCallback
     // .onCustomAction → listener.onCustomAction → Dart 侧 customAction），
     // 因此 Android 13+ 系统媒体卡片与旧系统通知栏的点按行为完全同构。
@@ -564,7 +564,7 @@ public class AudioService extends MediaBrowserServiceCompat {
         this.controls = controls;
         this.nativeActions.clear();
         this.customActions.clear();
-        // LOCAL PATCH (shiyin): 通知栏自定义按钮（Android 12 及以下）。上游只把
+        // LOCAL PATCH (coolquack): 通知栏自定义按钮（Android 12 及以下）。上游只把
         // 自定义动作写进 PlaybackState（Android 13+ 的系统媒体卡片才认），通知
         // 本身只收标准键；旧系统的通知是 app 自己那张，自定义按钮永远不显示。
         // 这里在旧系统上把自定义按钮也做成通知 action，与标准键同序排列。
@@ -679,7 +679,7 @@ public class AudioService extends MediaBrowserServiceCompat {
     }
 
     private Notification buildNotification() {
-        // LOCAL PATCH (shiyin): Android 12 及以下通知的 action 列表含自定义按钮
+        // LOCAL PATCH (coolquack): Android 12 及以下通知的 action 列表含自定义按钮
         // （见 setState），因此紧凑视图索引、缺省索引都按这份完整列表计算；
         // 索引语义随之变为「在 Dart 下发的 controls 里的下标」。Android 13+
         // 仍只用标准键（系统媒体卡片从 PlaybackState 渲染自定义按钮），与上游一致。

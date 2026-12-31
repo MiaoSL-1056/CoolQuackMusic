@@ -39,7 +39,7 @@ class Initializer {
     Future<void> Function(Pointer<generated.mpv_event>) callback, {
     Map<String, String> options = const {},
   }) async {
-    // LOCAL PATCH (hot restart crash fix, shiyin-music):
+    // LOCAL PATCH (hot restart crash fix, coolquack-music):
     // In debug/profile mode (or on execmem-restricted platforms), use InitializerIsolate
     // instead of InitializerNativeCallable.
     //

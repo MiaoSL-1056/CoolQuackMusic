@@ -2,9 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
-import 'package:shiyin_music/widgets/apple_lyrics/models/lyric_line.dart';
+import 'package:coolquack_music/widgets/apple_lyrics/models/lyric_line.dart';
 import 'lyric_preferences.dart';
-import 'package:shiyin_music/core/utils/lyric_wrap_plan.dart';
+import 'package:coolquack_music/core/utils/lyric_wrap_plan.dart';
 
 class LyricLayout {
   LyricLayout._();

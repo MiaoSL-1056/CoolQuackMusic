@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/services/music_audio_handler.dart';
+import 'package:coolquack_music/services/music_audio_handler.dart';
 
 void main() {
   group('resolvePlaybackNotificationChannel', () {
@@ -9,7 +9,7 @@ void main() {
         isAutomotiveDevice: false,
       );
 
-      expect(config.channelId, 'shiyin_music.playback_phone');
+      expect(config.channelId, 'coolquack_music.playback_phone');
       expect(config.channelName, 'CoolQuack 播放控制');
     });
 
@@ -19,7 +19,7 @@ void main() {
         isAutomotiveDevice: true,
       );
 
-      expect(config.channelId, 'shiyin_music.playback_car');
+      expect(config.channelId, 'coolquack_music.playback_car');
       expect(config.channelName, 'CoolQuack 车机播放控制');
     });
 
@@ -29,7 +29,7 @@ void main() {
         isAutomotiveDevice: false,
       );
 
-      expect(config.channelId, 'shiyin_music.playback_car');
+      expect(config.channelId, 'coolquack_music.playback_car');
       expect(config.channelName, 'CoolQuack 车机播放控制');
     });
 
@@ -39,7 +39,7 @@ void main() {
         isAutomotiveDevice: true,
       );
 
-      expect(config.channelId, 'shiyin_music.playback_car');
+      expect(config.channelId, 'coolquack_music.playback_car');
       expect(config.channelName, 'CoolQuack 车机播放控制');
     });
   });

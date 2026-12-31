@@ -29,7 +29,7 @@ class FlutterWindow : public Win32Window {
   // The Flutter instance hosted by this window.
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
 
-  // shiyin_music/window 通道：Dart → runner 的主窗原生配置
+  // coolquack_music/window 通道：Dart → runner 的主窗原生配置
   // （目前仅 setEraseBackground，见 OnCreate）。
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
       window_channel_;

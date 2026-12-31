@@ -3,16 +3,16 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/models/music_models.dart';
-import 'package:shiyin_music/services/audio_file_format.dart';
-import 'package:shiyin_music/services/download_metadata_writer.dart';
-import 'package:shiyin_music/services/flac_tag_writer.dart';
+import 'package:coolquack_music/models/music_models.dart';
+import 'package:coolquack_music/services/audio_file_format.dart';
+import 'package:coolquack_music/services/download_metadata_writer.dart';
+import 'package:coolquack_music/services/flac_tag_writer.dart';
 
 void main() {
   late Directory tempDir;
 
   setUp(() async {
-    tempDir = await Directory.systemTemp.createTemp('shiyin_meta_test');
+    tempDir = await Directory.systemTemp.createTemp('coolquack_meta_test');
   });
 
   tearDown(() async {

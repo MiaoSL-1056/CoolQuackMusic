@@ -30,7 +30,7 @@ val rustAbis: List<String> = buildList {
 }
 
 android {
-    namespace = "shiyin.famlife.top"
+    namespace = "coolquack.famlife.top"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -44,15 +44,15 @@ android {
         // 渠道定制包名：`-PcustomPackageName=com.xxx.yyy` 可打出独立
         // applicationId 的渠道包（Flutter 侧等价传
         // `--android-project-arg=customPackageName=com.xxx.yyy`），缺省仍为
-        // 官方包名 shiyin.famlife.top。namespace 与 Kotlin 包名（源码目录
-        // src/main/kotlin/shiyin/famlife/top）保持不变——它们只决定 R/
+        // 官方包名 coolquack.famlife.top。namespace 与 Kotlin 包名（源码目录
+        // src/main/kotlin/coolquack/famlife/top）保持不变——它们只决定 R/
         // BuildConfig 生成与 Manifest 合并的类路径，与安装身份无关。
         //
         // 注意：自定义 applicationId 等于「另一个独立应用」：
         // 1) 数据隔离：SharedPreferences/数据库/应用私有目录均按 applicationId
         //    分目录，与原版互不可见（用户需重新登录、重新扫描本地音乐）；
         // 2) 应用内更新隔离：README/Release 里的官方包 applicationId 仍是
-        //    shiyin.famlife.top，自定义包无法被官方 APK 覆盖升级（同签名会
+        //    coolquack.famlife.top，自定义包无法被官方 APK 覆盖升级（同签名会
         //    并存成两个「时音」，不同签名直接安装失败），必须按渠道自行发版。
         //    已内置运行时包名识别（MainActivity 的 getPackageName +
         //    Dart 侧 AppUpdateService.isOfficialPackage）：非官方包名会自动

@@ -101,7 +101,7 @@ void HotkeyManagerWindowsPlugin::Register(
   }
   int32_t hotkey_id = ++last_registered_hotkey_id_;
   UINT fs_modifiers = GetFsModifiersFromString(modifiers);
-  // [SHIYIN PATCH] 上游丢弃 RegisterHotKey 返回值、恒报成功：组合被其它
+  // [COOLQUACK PATCH] 上游丢弃 RegisterHotKey 返回值、恒报成功：组合被其它
   // 程序占用时 OS 层静默失败，上层「注册失败」徽标永远拿不到异常。
   // 改为失败即通过 MethodChannel 上报。另补 MOD_NOREPEAT：按住热键不
   // 自动重复（播放/暂停等一次按压只触发一次动作）。
@@ -124,7 +124,7 @@ void HotkeyManagerWindowsPlugin::Unregister(
       std::get<flutter::EncodableMap>(*method_call.arguments());
   std::string identifier =
       std::get<std::string>(args.at(flutter::EncodableValue("identifier")));
-  // [SHIYIN PATCH] 注册失败的组合不在映射表里；上游 .at() 越界会抛
+  // [COOLQUACK PATCH] 注册失败的组合不在映射表里；上游 .at() 越界会抛
   // C++ 异常直接崩进程，改为查不到视为已注销。
   auto hotkey_it = hotkey_id_map_.find(identifier);
   if (hotkey_it == hotkey_id_map_.end()) {

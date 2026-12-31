@@ -314,7 +314,7 @@ mod tests {
             use symphonia::core::probe::Hint;
 
             let path = format!(
-                "{}\\shiyin_play_cache\\Tanir & Tyomcha-Da Da Da.mp3",
+                "{}\\coolquack_play_cache\\Tanir & Tyomcha-Da Da Da.mp3",
                 std::env::var("TEMP").unwrap()
             );
             let file = match File::open(&path) {

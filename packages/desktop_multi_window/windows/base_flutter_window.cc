@@ -90,7 +90,7 @@ void BaseFlutterWindow::Show() {
   if (!handle) {
     return;
   }
-  // LOCAL PATCH (shiyin): SW_SHOW -> SW_SHOWNOACTIVATE。
+  // LOCAL PATCH (coolquack): SW_SHOW -> SW_SHOWNOACTIVATE。
   //
   // 多窗口与主窗共享同一 UI 线程/TSF 线程管理器。SW_SHOW 会激活新窗口
   // （WS_EX_NOACTIVATE 也挡不住 ShowWindow 的显式激活），桌面歌词悬浮窗

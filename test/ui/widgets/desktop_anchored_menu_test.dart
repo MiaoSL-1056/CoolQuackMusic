@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/ui/widgets/desktop_anchored_menu.dart';
+import 'package:coolquack_music/ui/widgets/desktop_anchored_menu.dart';
 
 void main() {
   group('placeAnchoredMenu 纯函数', () {

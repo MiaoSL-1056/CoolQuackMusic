@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/models/music_models.dart';
-import 'package:shiyin_music/services/local_artwork_service.dart';
-import 'package:shiyin_music/services/system_media_art.dart';
+import 'package:coolquack_music/models/music_models.dart';
+import 'package:coolquack_music/services/local_artwork_service.dart';
+import 'package:coolquack_music/services/system_media_art.dart';
 
 Song _localSong(String path) => Song(
   id: path,

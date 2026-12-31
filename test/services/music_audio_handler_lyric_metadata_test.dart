@@ -1,9 +1,9 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/models/music_models.dart';
-import 'package:shiyin_music/services/local_artwork_service.dart';
-import 'package:shiyin_music/services/music_audio_handler.dart';
+import 'package:coolquack_music/models/music_models.dart';
+import 'package:coolquack_music/services/local_artwork_service.dart';
+import 'package:coolquack_music/services/music_audio_handler.dart';
 
 Song _song({
   String id = 'id_1',

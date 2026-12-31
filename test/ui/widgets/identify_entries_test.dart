@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/models/music_models.dart';
+import 'package:coolquack_music/models/music_models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shiyin_music/controllers/auth_controller.dart';
-import 'package:shiyin_music/controllers/player_controller.dart';
-import 'package:shiyin_music/controllers/theme_controller.dart';
-import 'package:shiyin_music/services/identify_service.dart';
-import 'package:shiyin_music/services/music_api.dart';
-import 'package:shiyin_music/ui/desktop/desktop_title_bar.dart';
-import 'package:shiyin_music/ui/form_factor.dart';
-import 'package:shiyin_music/ui/m3/m3_global_search_bar.dart';
-import 'package:shiyin_music/ui/pages/search_page.dart';
-import 'package:shiyin_music/ui/widgets/home_collapsible_header.dart';
+import 'package:coolquack_music/controllers/auth_controller.dart';
+import 'package:coolquack_music/controllers/player_controller.dart';
+import 'package:coolquack_music/controllers/theme_controller.dart';
+import 'package:coolquack_music/services/identify_service.dart';
+import 'package:coolquack_music/services/music_api.dart';
+import 'package:coolquack_music/ui/desktop/desktop_title_bar.dart';
+import 'package:coolquack_music/ui/form_factor.dart';
+import 'package:coolquack_music/ui/m3/m3_global_search_bar.dart';
+import 'package:coolquack_music/ui/pages/search_page.dart';
+import 'package:coolquack_music/ui/widgets/home_collapsible_header.dart';
 
 class _FakePlayer implements PlayerController {
   @override

@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shiyin_music/controllers/player_controller.dart';
-import 'package:shiyin_music/ui/form_factor.dart';
-import 'package:shiyin_music/ui/keyboard_shortcuts.dart';
-import 'package:shiyin_music/ui/pages/app_shell.dart';
+import 'package:coolquack_music/controllers/player_controller.dart';
+import 'package:coolquack_music/ui/form_factor.dart';
+import 'package:coolquack_music/ui/keyboard_shortcuts.dart';
+import 'package:coolquack_music/ui/pages/app_shell.dart';
 
 class _FakePlayer extends ChangeNotifier implements PlayerController {
   int toggleCalls = 0;

@@ -4,11 +4,11 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shiyin_music/controllers/download_controller.dart';
-import 'package:shiyin_music/models/music_models.dart';
-import 'package:shiyin_music/services/download_metadata_writer.dart';
-import 'package:shiyin_music/services/download_service.dart';
-import 'package:shiyin_music/services/music_api.dart';
+import 'package:coolquack_music/controllers/download_controller.dart';
+import 'package:coolquack_music/models/music_models.dart';
+import 'package:coolquack_music/services/download_metadata_writer.dart';
+import 'package:coolquack_music/services/download_service.dart';
+import 'package:coolquack_music/services/music_api.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -34,7 +34,7 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
-    tmpDir = await Directory.systemTemp.createTemp('shiyin_repair_');
+    tmpDir = await Directory.systemTemp.createTemp('coolquack_repair_');
     service = _RepairService(dir: tmpDir);
   });
 
@@ -78,7 +78,7 @@ void main() {
   Future<void> seedIndexList(List<(Song, String)> items) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
-      'shiyin_downloads_index',
+      'coolquack_downloads_index',
       jsonEncode([
         for (final item in items)
           {
@@ -96,7 +96,7 @@ void main() {
 
   Future<String> readIndex() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getString('shiyin_downloads_index') ?? '';
+    return prefs.getString('coolquack_downloads_index') ?? '';
   }
 
   DownloadController buildController() =>

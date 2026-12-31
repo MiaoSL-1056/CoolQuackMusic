@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/music_models.dart';
 import '../form_factor.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 import '../cool/cool_sheet.dart';
 

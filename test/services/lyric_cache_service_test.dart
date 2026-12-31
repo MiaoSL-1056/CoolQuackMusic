@@ -1,8 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/models/song.dart';
-import 'package:shiyin_music/services/lyric_cache_service.dart';
+import 'package:coolquack_music/models/song.dart';
+import 'package:coolquack_music/services/lyric_cache_service.dart';
 
 void main() {
   final service = LyricCacheService.instance;
@@ -14,7 +14,7 @@ void main() {
   );
 
   setUp(() async {
-    tmp = await Directory.systemTemp.createTemp('shiyin_lyric_cache_');
+    tmp = await Directory.systemTemp.createTemp('coolquack_lyric_cache_');
     service.debugReset();
     service.configure(1024 * 1024);
     service.debugOverrideDirectory(tmp);

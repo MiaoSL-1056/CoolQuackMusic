@@ -22,21 +22,21 @@ class AppConfig {
   static String get rendererLabel => renderer == 'skia' ? 'Skia' : 'Impeller';
 
   static const debugLyrics = bool.fromEnvironment(
-    'SHIYIN_DEBUG_LYRICS',
+    'COOLQUACK_DEBUG_LYRICS',
     defaultValue: bool.fromEnvironment(
       'KA_MUSIC_DEBUG_LYRICS',
       defaultValue: true,
     ),
   );
 
-  static const cacheDirName = 'shiyin_cache';
+  static const cacheDirName = 'coolquack_cache';
 
   static const downloadDirName = '酷鸭音乐';
 
   static const publicMusicDirName = '酷鸭音乐';
 
   static const coverAlbumDirName = 'CoolQuack';
-  static const playCacheDirName = 'shiyin_play_cache';
+  static const playCacheDirName = 'coolquack_play_cache';
 
   static const legacyDownloadDirName = 'ka_music_downloads';
   static const legacyPlayCacheDirName = 'ka_music_play_cache';

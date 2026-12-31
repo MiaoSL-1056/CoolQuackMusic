@@ -6,7 +6,7 @@ import '../../models/music_models.dart';
 import '../player/player_route.dart';
 import '../widgets/toast.dart';
 import '../theme/coolquack_ui.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 class M3PlayerTopBar extends StatelessWidget {
   const M3PlayerTopBar({

@@ -263,7 +263,7 @@ class _LyricPlayerPageState extends State<LyricPlayerPage>
       return ExcludeSemantics(
         excluding: isDesktopPlatform,
         child: widget.player.lyricMotionStyle == LyricMotionStyle.lively
-            ? ShiyinAppleLyrics(
+            ? CoolQuackAppleLyrics(
                 player: widget.player,
                 songHash: widget.song.hash,
                 lyrics: lyrics,
@@ -303,7 +303,7 @@ class _LyricPlayerPageState extends State<LyricPlayerPage>
             excluding: isDesktopPlatform,
 
             child: widget.player.lyricMotionStyle == LyricMotionStyle.lively
-                ? ShiyinAppleLyrics(
+                ? CoolQuackAppleLyrics(
                     player: widget.player,
                     songHash: widget.song.hash,
                     lyrics: lyrics,

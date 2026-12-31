@@ -30,7 +30,7 @@ import 'search_page.dart';
 import 'settings_page.dart';
 import '../theme/coolquack_ui.dart';
 import '../cool/cool_shell.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({

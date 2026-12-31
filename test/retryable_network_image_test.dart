@@ -3,10 +3,10 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/services/image_disk_cache.dart';
-import 'package:shiyin_music/services/network_monitor.dart';
-import 'package:shiyin_music/ui/form_factor.dart';
-import 'package:shiyin_music/ui/widgets/artwork.dart';
+import 'package:coolquack_music/services/image_disk_cache.dart';
+import 'package:coolquack_music/services/network_monitor.dart';
+import 'package:coolquack_music/ui/form_factor.dart';
+import 'package:coolquack_music/ui/widgets/artwork.dart';
 
 final Uint8List _pngBytes = Uint8List.fromList(<int>[
   0x89,
@@ -97,7 +97,7 @@ void main() {
   late Directory root;
 
   setUp(() {
-    root = Directory.systemTemp.createTempSync('shiyin_retry_image_test');
+    root = Directory.systemTemp.createTempSync('coolquack_retry_image_test');
     ImageDiskCache.instance.debugReset();
     ImageDiskCache.instance.configure(1024 * 1024);
     ImageDiskCache.instance.debugOverrideDirectory(root);

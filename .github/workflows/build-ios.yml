@@ -114,11 +114,11 @@ jobs:
 
           COUNT=0
           if command -v dyld_info >/dev/null 2>&1; then
-            COUNT=$(dyld_info -exports "${BIN}" 2>/dev/null | grep -c 'frbgen_shiyin_music' || true)
+            COUNT=$(dyld_info -exports "${BIN}" 2>/dev/null | grep -c 'frbgen_coolquack_music' || true)
             echo "dyld_info -exports 命中 ${COUNT} 个 Rust 符号"
           fi
           if [ "${COUNT}" -eq 0 ]; then
-            COUNT=$(nm -g "${BIN}" 2>/dev/null | grep -c 'frbgen_shiyin_music' || true)
+            COUNT=$(nm -g "${BIN}" 2>/dev/null | grep -c 'frbgen_coolquack_music' || true)
             echo "nm -g 命中 ${COUNT} 个 Rust 符号"
           fi
 
@@ -129,7 +129,7 @@ jobs:
             nm -g "${BIN}" 2>&1 | head -20 || true
             exit 1
           fi
-          echo "✅ Rust 符号已链接进主二进制（${COUNT} 个 frbgen_shiyin_music*）"
+          echo "✅ Rust 符号已链接进主二进制（${COUNT} 个 frbgen_coolquack_music*）"
 
       - name: Package unsigned IPA
         id: ipa
@@ -139,7 +139,7 @@ jobs:
           # branch 名可能带 /（如 feat/ios-ipa）：git ref 合法，但 zip 输出路径和
           # workflow artifact 名不允许带 /，统一替换成 -。tag 场景不受影响。
           SAFE_TAG="${TAG//\//-}"
-          NAME="shiyin-${SAFE_TAG}-ios-arm64-unsigned.ipa"
+          NAME="coolquack-${SAFE_TAG}-ios-arm64-unsigned.ipa"
 
           # .ipa 就是一个 zip：根下 Payload/ 目录内放 Runner.app。-y 保留
           # 符号链接（app 内的 framework 可能有），否则签名/加载会出问题。

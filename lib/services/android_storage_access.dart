@@ -34,7 +34,7 @@ class AndroidStorageAccessStatus {
 class AndroidStorageAccess {
   const AndroidStorageAccess._();
 
-  static const MethodChannel channel = MethodChannel('shiyin_music/storage');
+  static const MethodChannel channel = MethodChannel('coolquack_music/storage');
 
   @visibleForTesting
   static bool? debugForceAndroid;

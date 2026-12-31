@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shiyin_music/services/notification_button_slots.dart';
+import 'package:coolquack_music/services/notification_button_slots.dart';
 
 void main() {
   setUp(() {

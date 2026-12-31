@@ -6,9 +6,9 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/ui/background_crop.dart';
-import 'package:shiyin_music/ui/pages/background_crop_page.dart';
-import 'package:shiyin_music/ui/widgets/background_crop_view.dart';
+import 'package:coolquack_music/ui/background_crop.dart';
+import 'package:coolquack_music/ui/pages/background_crop_page.dart';
+import 'package:coolquack_music/ui/widgets/background_crop_view.dart';
 
 class _StubImageProvider extends ImageProvider<_StubImageProvider> {
   _StubImageProvider(this.image);

@@ -31,7 +31,7 @@ packages:
       path: "packages/audio_service"
       relative: true
     source: path
-    version: "0.18.19+shiyin.2"
+    version: "0.18.19+coolquack.2"
   audio_service_mpris:
     dependency: "direct main"
     description:
@@ -530,7 +530,7 @@ packages:
       path: "packages/just_audio_media_kit"
       relative: true
     source: path
-    version: "2.1.0+shiyin.7"
+    version: "2.1.0+coolquack.7"
   just_audio_platform_interface:
     dependency: transitive
     description:
@@ -657,7 +657,7 @@ packages:
       path: "packages/media_kit"
       relative: true
     source: path
-    version: "1.2.6+shiyin.1"
+    version: "1.2.6+coolquack.1"
   media_kit_libs_linux:
     dependency: "direct main"
     description:
@@ -1261,7 +1261,7 @@ packages:
       path: "packages/window_manager"
       relative: true
     source: path
-    version: "0.4.3+shiyin.1"
+    version: "0.4.3+coolquack.1"
   xdg_directories:
     dependency: transitive
     description:

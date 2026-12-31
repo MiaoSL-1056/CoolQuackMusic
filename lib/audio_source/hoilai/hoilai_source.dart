@@ -32,11 +32,11 @@ class HoilaiSource implements AudioSourceAdapter {
       final prefs = await SharedPreferences.getInstance();
 
       token =
-          prefs.getString(_tokenKey) ?? prefs.getString('shiyin_token') ?? '';
-      t1 = prefs.getString(_t1Key) ?? prefs.getString('shiyin_t1') ?? '';
+          prefs.getString(_tokenKey) ?? prefs.getString('coolquack_token') ?? '';
+      t1 = prefs.getString(_t1Key) ?? prefs.getString('coolquack_t1') ?? '';
       sessionId =
           prefs.getString(_sessionKey) ??
-          prefs.getString('shiyin_session_id') ??
+          prefs.getString('coolquack_session_id') ??
           '';
     } catch (_) {}
   }

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/ui/widgets/app_search_field.dart';
-import 'package:shiyin_music/ui/widgets/marquee_text.dart';
+import 'package:coolquack_music/ui/widgets/app_search_field.dart';
+import 'package:coolquack_music/ui/widgets/marquee_text.dart';
 
 void main() {
   const fieldWidth = 300.0;

@@ -4,10 +4,10 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shiyin_music/controllers/download_controller.dart';
-import 'package:shiyin_music/models/music_models.dart';
-import 'package:shiyin_music/services/download_service.dart';
-import 'package:shiyin_music/services/music_api.dart';
+import 'package:coolquack_music/controllers/download_controller.dart';
+import 'package:coolquack_music/models/music_models.dart';
+import 'package:coolquack_music/services/download_service.dart';
+import 'package:coolquack_music/services/music_api.dart';
 
 void main() {
   late Directory tmpRoot;
@@ -17,10 +17,10 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
-    tmpRoot = await Directory.systemTemp.createTemp('shiyin_reconcile_');
+    tmpRoot = await Directory.systemTemp.createTemp('coolquack_reconcile_');
     currentDir = Directory('${tmpRoot.path}/current')
       ..createSync(recursive: true);
-    legacyDir = Directory('${tmpRoot.path}/legacy_shiyin')
+    legacyDir = Directory('${tmpRoot.path}/legacy_coolquack')
       ..createSync(recursive: true);
     legacyKaDir = Directory('${tmpRoot.path}/legacy_ka')
       ..createSync(recursive: true);
@@ -56,7 +56,7 @@ void main() {
   Future<void> seedIndex(Song song, String filePath) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
-      'shiyin_downloads_index',
+      'coolquack_downloads_index',
       jsonEncode([
         {
           'song': song.toCache(),
@@ -70,7 +70,7 @@ void main() {
 
   Future<String> readIndex() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getString('shiyin_downloads_index') ?? '';
+    return prefs.getString('coolquack_downloads_index') ?? '';
   }
 
   test('外部删除：文件到处不存在 → 移除条目并持久化', () async {
@@ -113,7 +113,7 @@ void main() {
     expect(File(legacyPath).existsSync(), isFalse);
   });
 
-  test('改名错位找回：索引指向 shiyin 名目录、文件留在 ka_music 目录', () async {
+  test('改名错位找回：索引指向 coolquack 名目录、文件留在 ka_music 目录', () async {
     final kaPath = writeFile('${legacyKaDir.path}/a.mp3').path;
     final controller = buildController();
     await seedIndex(_song, '${legacyDir.path}/a.mp3');
@@ -220,7 +220,7 @@ void main() {
     final goodPath = writeFile('${currentDir.path}/a.mp3').path;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
-      'shiyin_downloads_index',
+      'coolquack_downloads_index',
       jsonEncode([
         {'song': _song.toCache(), 'quality': '128', 'filePath': goodPath},
 
@@ -244,7 +244,7 @@ void main() {
     final laterPath = writeFile('${currentDir.path}/b.mp3').path;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
-      'shiyin_downloads_index',
+      'coolquack_downloads_index',
       jsonEncode([
         {
           'song': _song.toCache(),
@@ -264,7 +264,7 @@ void main() {
   test('索引路径带反斜杠分隔符（Windows 混合分隔）：按文件名在当前目录找回', () async {
     writeFile('${currentDir.path}/a.mp3');
     final controller = buildController();
-    await seedIndex(_song, r'Z:\nonexistent_shiyin\a.mp3');
+    await seedIndex(_song, r'Z:\nonexistent_coolquack\a.mp3');
 
     await controller.initialize();
 

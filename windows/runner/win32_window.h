@@ -55,7 +55,7 @@ class Win32Window {
   // 设置窗口原生擦除底色（最大化/缩放过渡期新暴露区域的填充色）。
   //
   // 窗口类 hbrBackground 为 0 且内容是异步绘制的 Flutter 画面，过渡期
-  // 新暴露的边缘默认会闪黑；Dart 侧按当前主题经 shiyin_music/window 通道
+  // 新暴露的边缘默认会闪黑；Dart 侧按当前主题经 coolquack_music/window 通道
   // 同步底色。顶层窗口与 FLUTTERVIEW 子窗口共用一份。
   static void SetEraseBackgroundColor(COLORREF color);
 

@@ -6,7 +6,7 @@
 
 ## 1. 背景与结论
 
-用户反馈 [issue #5](https://github.com/bamboostrip/shiyin-music/issues/5)：希望「猜你喜欢」不是歌单，而是红心猜你喜欢。上游 `umr-xiaomai/kgka_Music_hl` 在 3.1 已把「猜你喜欢」改成酷狗官方猜你喜欢（`/personal/fm`，mode=normal 即「红心 Radio」+ 口味私人 FM）。
+用户反馈 [issue #5](https://github.com/bamboostrip/coolquack-music/issues/5)：希望「猜你喜欢」不是歌单，而是红心猜你喜欢。上游 `umr-xiaomai/kgka_Music_hl` 在 3.1 已把「猜你喜欢」改成酷狗官方猜你喜欢（`/personal/fm`，mode=normal 即「红心 Radio」+ 口味私人 FM）。
 
 - 基线：`main`（3561c7f，fork v3.0.13）↔ `upstream/master`（4ae26cc，3.2.0 stable），merge-base `e644a9e`，上游未同步 **108 个提交**。
 - 结论：**上游「猜你喜欢」确实在这批未同步提交里**（33403a8 核心 + 2c1e07c / 0194282 / bf264d9 相关修复）。

@@ -450,7 +450,7 @@ class AppLogService {
         final external = await getExternalStorageDirectory();
         if (external != null) {
           return await _ensureDir(
-            Directory('${external.path}${Platform.pathSeparator}shiyin_logs'),
+            Directory('${external.path}${Platform.pathSeparator}coolquack_logs'),
           );
         }
       } else if (!kIsWeb &&
@@ -458,7 +458,7 @@ class AppLogService {
         final downloads = await getDownloadsDirectory();
         if (downloads != null) {
           return await _ensureDir(
-            Directory('${downloads.path}${Platform.pathSeparator}shiyin_logs'),
+            Directory('${downloads.path}${Platform.pathSeparator}coolquack_logs'),
           );
         }
       }
@@ -493,8 +493,8 @@ class AppLogService {
       if (dir == null) return null;
 
       final prefix = customContent != null
-          ? 'shiyin_filtered_log'
-          : (fullLogs ? 'shiyin_full_log' : 'shiyin_recent_log');
+          ? 'coolquack_filtered_log'
+          : (fullLogs ? 'coolquack_full_log' : 'coolquack_recent_log');
       final name = '${prefix}_${_fileTimestamp(DateTime.now())}.txt';
       final file = File('${dir.path}${Platform.pathSeparator}$name');
       await file.writeAsString(text, flush: true);

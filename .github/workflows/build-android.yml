@@ -167,7 +167,7 @@ jobs:
         id: apk
         run: |
           SRC=$(find build -name "app-${{ matrix.flavor }}-release.apk" -print -quit)
-          DST="shiyin-${{ github.ref_name }}-${{ matrix.flavor }}-${{ matrix.abi }}.apk"
+          DST="coolquack-${{ github.ref_name }}-${{ matrix.flavor }}-${{ matrix.abi }}.apk"
           cp "$SRC" "$DST"
           echo "path=$DST" >> "$GITHUB_OUTPUT"
           ls -lh "$DST"
@@ -225,7 +225,7 @@ jobs:
       - name: Generate sha256 sidecars
         run: |
           cd dist
-          for f in shiyin-*.apk; do
+          for f in coolquack-*.apk; do
             sha256sum "$f" > "$f.sha256"
           done
           ls -la *.sha256
@@ -242,12 +242,12 @@ jobs:
         run: |
           set -euo pipefail
           files=(
-            "dist/shiyin-${{ github.ref_name }}-impeller-arm64.apk"
-            "dist/shiyin-${{ github.ref_name }}-impeller-arm64.apk.sha256"
-            "dist/shiyin-${{ github.ref_name }}-skia-arm64.apk"
-            "dist/shiyin-${{ github.ref_name }}-skia-arm64.apk.sha256"
-            "dist/shiyin-${{ github.ref_name }}-skia-arm32.apk"
-            "dist/shiyin-${{ github.ref_name }}-skia-arm32.apk.sha256"
+            "dist/coolquack-${{ github.ref_name }}-impeller-arm64.apk"
+            "dist/coolquack-${{ github.ref_name }}-impeller-arm64.apk.sha256"
+            "dist/coolquack-${{ github.ref_name }}-skia-arm64.apk"
+            "dist/coolquack-${{ github.ref_name }}-skia-arm64.apk.sha256"
+            "dist/coolquack-${{ github.ref_name }}-skia-arm32.apk"
+            "dist/coolquack-${{ github.ref_name }}-skia-arm32.apk.sha256"
           )
           for f in "${files[@]}"; do
             [ -f "$f" ] || { echo "::error::missing $f"; exit 1; }

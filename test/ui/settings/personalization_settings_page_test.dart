@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shiyin_music/controllers/theme_controller.dart';
-import 'package:shiyin_music/ui/app_theme.dart';
-import 'package:shiyin_music/ui/background_crop.dart';
-import 'package:shiyin_music/ui/form_factor.dart';
-import 'package:shiyin_music/ui/pages/background_crop_page.dart';
-import 'package:shiyin_music/ui/pages/personalization_settings_page.dart';
-import 'package:shiyin_music/ui/widgets/background_crop_view.dart';
+import 'package:coolquack_music/controllers/theme_controller.dart';
+import 'package:coolquack_music/ui/app_theme.dart';
+import 'package:coolquack_music/ui/background_crop.dart';
+import 'package:coolquack_music/ui/form_factor.dart';
+import 'package:coolquack_music/ui/pages/background_crop_page.dart';
+import 'package:coolquack_music/ui/pages/personalization_settings_page.dart';
+import 'package:coolquack_music/ui/widgets/background_crop_view.dart';
 
 void main() {
   setUp(() {

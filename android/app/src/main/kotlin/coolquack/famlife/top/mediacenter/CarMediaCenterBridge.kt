@@ -1,4 +1,4 @@
-package shiyin.famlife.top.mediacenter
+package coolquack.famlife.top.mediacenter
 
 import android.app.PendingIntent
 import android.content.Context
@@ -34,7 +34,7 @@ import io.flutter.plugin.common.MethodChannel
  */
 object CarMediaCenterBridge {
     /** 与 Dart 侧 CarMediaCenterService.channelName 保持一致。 */
-    const val CHANNEL_NAME = "shiyin_music/car_media_center"
+    const val CHANNEL_NAME = "coolquack_music/car_media_center"
 
     /** AbstractMusicPlaybackInfo.SOURCE_TYPE_ONLINE：媒体中心用它区分音源。 */
     const val SOURCE_ONLINE = 6
@@ -103,7 +103,7 @@ object CarMediaCenterBridge {
 
     fun appContext(): Context? = appCtx
 
-    fun appPkg(): String = appCtx?.packageName ?: "shiyin.famlife.top"
+    fun appPkg(): String = appCtx?.packageName ?: "coolquack.famlife.top"
 
     /** 是否已注册成功（Dart getDiagnostics 用）。 */
     fun isReady(): Boolean = ready
@@ -151,7 +151,7 @@ object CarMediaCenterBridge {
             svc = MediaCenterSvc(binder)
             CarMediaCenterLog.log("[nfull] 已就绪 svcAlive=${svc?.alive()}")
             main.post { register() }
-        }, "shiyin-mediacenter-init").start()
+        }, "coolquack-mediacenter-init").start()
     }
 
     /** 媒体中心卡片点击要能打开本 App；图标用本 APK 自己的资源。 */
@@ -200,7 +200,7 @@ object CarMediaCenterBridge {
             svc = MediaCenterSvc(binder)
             CarMediaCenterLog.log("[nfull] 重连成功 svcAlive=${svc?.alive()}")
             main.post { register() }
-        }, "shiyin-mediacenter-refresh").start()
+        }, "coolquack-mediacenter-refresh").start()
     }
 
     /** 注册：registerInMusic(19) + updateZoneId(0) + registerEx + 音源类型上报。 */

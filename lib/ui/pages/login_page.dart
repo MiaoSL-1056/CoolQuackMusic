@@ -15,7 +15,7 @@ import '../form_factor.dart';
 import '../widgets/app_dialog.dart';
 import '../widgets/saved_accounts_quick_login.dart';
 import '../widgets/toast.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 import '../cool/cool_sheet.dart';
 

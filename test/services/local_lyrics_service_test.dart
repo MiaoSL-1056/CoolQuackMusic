@@ -4,10 +4,10 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shiyin_music/models/music_models.dart';
-import 'package:shiyin_music/services/cache_service.dart';
-import 'package:shiyin_music/services/local_lyrics_service.dart';
-import 'package:shiyin_music/services/music_api.dart';
+import 'package:coolquack_music/models/music_models.dart';
+import 'package:coolquack_music/services/cache_service.dart';
+import 'package:coolquack_music/services/local_lyrics_service.dart';
+import 'package:coolquack_music/services/music_api.dart';
 
 const _timedText = '[00:01.00]First test line\n[00:02.00]Second test line';
 

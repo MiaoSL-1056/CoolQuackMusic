@@ -18,14 +18,14 @@ namespace {
 
 constexpr const wchar_t kWindowClassName[] = L"FLUTTER_RUNNER_WIN32_WINDOW";
 
-// 单实例互斥体/激活消息：与安装包 AppId 保持一致（installer/shiyin.iss），
+// 单实例互斥体/激活消息：与安装包 AppId 保持一致（installer/coolquack.iss），
 // 安装版与便携版共用同一名称（产品级全局只允许一个时音进程）。
 // 必须用 Local\ 前缀（按登录会话隔离；Global\ 会让多用户/RDP 互相顶掉）。
 constexpr const wchar_t kSingleInstanceMutexName[] =
-    L"Local\\ShiYinMusic.SingleInstance.{53E8B6D2-7C41-4F5A-9D6E-1A0B2C3D4E5F}";
+    L"Local\\CoolQuackMusic.SingleInstance.{53E8B6D2-7C41-4F5A-9D6E-1A0B2C3D4E5F}";
 // main.cpp 与本文件用同一字符串 RegisterWindowMessage 即得同一消息 ID。
 constexpr const wchar_t kSingleInstanceActivateMessage[] =
-    L"ShiYinMusic.SingleInstance.Activate.{53E8B6D2-7C41-4F5A-9D6E-1A0B2C3D4E5F}";
+    L"CoolQuackMusic.SingleInstance.Activate.{53E8B6D2-7C41-4F5A-9D6E-1A0B2C3D4E5F}";
 
 /// Registry key for app theme preference.
 ///
@@ -39,7 +39,7 @@ constexpr const wchar_t kGetPreferredBrightnessRegValue[] = L"AppsUseLightTheme"
 static int g_active_window_count = 0;
 
 // 窗口原生擦除底色：默认与浅色主题页面底色一致（白色），Dart 启动后按
-// 当前主题经 shiyin_music/window 通道同步（见 FlutterWindow::OnCreate）。
+// 当前主题经 coolquack_music/window 通道同步（见 FlutterWindow::OnCreate）。
 static COLORREF g_erase_background_color = RGB(255, 255, 255);
 
 // 擦除差异快照：上一帧内容所在的客户区屏幕矩形。顶层窗口与 FLUTTERVIEW

@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../../controllers/player_controller.dart';
 import 'artwork.dart';
 import '../theme/coolquack_ui.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 Color discRingColor(ColorScheme scheme) {
   final isDark = scheme.brightness == Brightness.dark;

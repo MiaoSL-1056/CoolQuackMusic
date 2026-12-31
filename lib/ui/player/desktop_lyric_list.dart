@@ -10,7 +10,7 @@ import '../../models/music_models.dart';
 import 'lyric_display_mode.dart';
 import 'lyric_karaoke_text.dart';
 import 'lyric_line_motion.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 class DesktopLyricList extends StatefulWidget {
   const DesktopLyricList({

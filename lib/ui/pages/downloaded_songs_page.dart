@@ -29,7 +29,7 @@ import '../widgets/toast.dart';
 import '../adaptive_layout.dart';
 import '../player/song_tap_handler.dart';
 import 'artist_detail_page.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 import '../cool/cool_sheet.dart';
 

@@ -4,16 +4,16 @@ import 'dart:typed_data';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/controllers/download_controller.dart';
-import 'package:shiyin_music/controllers/player_controller.dart';
-import 'package:shiyin_music/models/song.dart';
-import 'package:shiyin_music/services/identify_service.dart';
+import 'package:coolquack_music/controllers/download_controller.dart';
+import 'package:coolquack_music/controllers/player_controller.dart';
+import 'package:coolquack_music/models/song.dart';
+import 'package:coolquack_music/services/identify_service.dart';
 
-import 'package:shiyin_music/src/rust/services/identify.dart'
+import 'package:coolquack_music/src/rust/services/identify.dart'
     show IdentifyCandidate;
-import 'package:shiyin_music/ui/form_factor.dart';
-import 'package:shiyin_music/ui/pages/identify_page.dart';
-import 'package:shiyin_music/ui/widgets/app_song_row.dart';
+import 'package:coolquack_music/ui/form_factor.dart';
+import 'package:coolquack_music/ui/pages/identify_page.dart';
+import 'package:coolquack_music/ui/widgets/app_song_row.dart';
 
 IdentifyCandidate _candidate({String name = '晴天', String singer = '周杰伦'}) =>
     IdentifyCandidate(

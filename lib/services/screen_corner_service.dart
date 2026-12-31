@@ -8,7 +8,7 @@ class ScreenCornerService {
 
   static final ScreenCornerService instance = ScreenCornerService._();
 
-  static const MethodChannel _channel = MethodChannel('shiyin_music/screen');
+  static const MethodChannel _channel = MethodChannel('coolquack_music/screen');
 
   static const double _fallbackSheetRadius = 28;
 

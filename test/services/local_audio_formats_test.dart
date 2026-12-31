@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/services/local_audio_formats.dart';
+import 'package:coolquack_music/services/local_audio_formats.dart';
 
 void main() {
   group('平台 → 播放内核', () {

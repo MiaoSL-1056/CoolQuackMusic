@@ -200,7 +200,7 @@ class StatusBarLyricsSettings {
 }
 
 class StatusBarLyricsService {
-  static const _channel = MethodChannel('shiyin_music/status_bar_lyrics');
+  static const _channel = MethodChannel('coolquack_music/status_bar_lyrics');
 
   static bool get isSupportedPlatform =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;

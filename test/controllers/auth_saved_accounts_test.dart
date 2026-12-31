@@ -3,11 +3,11 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shiyin_music/controllers/auth_controller.dart';
-import 'package:shiyin_music/core/api_client_interface.dart';
-import 'package:shiyin_music/models/music_models.dart';
-import 'package:shiyin_music/services/cache_service.dart';
-import 'package:shiyin_music/services/music_api.dart';
+import 'package:coolquack_music/controllers/auth_controller.dart';
+import 'package:coolquack_music/core/api_client_interface.dart';
+import 'package:coolquack_music/models/music_models.dart';
+import 'package:coolquack_music/services/cache_service.dart';
+import 'package:coolquack_music/services/music_api.dart';
 
 class _FakeAccountsClient implements ApiClientInterface {
   @override
@@ -138,11 +138,11 @@ class _FakeAccountsClient implements ApiClientInterface {
   void close() {}
 }
 
-const _tokenKey = 'shiyin_token';
-const _t1Key = 'shiyin_t1';
-const _sessionIdKey = 'shiyin_session_id';
-const _userIdKey = 'shiyin_user_id';
-const _savedAccountsKey = 'shiyin_saved_accounts';
+const _tokenKey = 'coolquack_token';
+const _t1Key = 'coolquack_t1';
+const _sessionIdKey = 'coolquack_session_id';
+const _userIdKey = 'coolquack_user_id';
+const _savedAccountsKey = 'coolquack_saved_accounts';
 
 Map<String, Object?> _accountJson(
   String uid, {
@@ -395,8 +395,8 @@ void main() {
         _accountJson('1002', nickname: '乙', lastUsedAt: 200),
       ]),
 
-      'shiyin_liked_hashes_1002': jsonEncode(['h-offline']),
-      'shiyin_liked_fileids_1002': jsonEncode({'h-offline': 55}),
+      'coolquack_liked_hashes_1002': jsonEncode(['h-offline']),
+      'coolquack_liked_fileids_1002': jsonEncode({'h-offline': 55}),
       'cache_user_playlists_1002': _cacheEntry({
         'playlists': [likedPlaylist],
       }),
@@ -431,10 +431,10 @@ void main() {
         _accountJson('1001', nickname: '甲', lastUsedAt: 100),
         _accountJson('1002', nickname: '乙', lastUsedAt: 200),
       ]),
-      'shiyin_liked_hashes_1002': jsonEncode(['h-1002']),
-      'shiyin_liked_fileids_1002': jsonEncode({'h-1002': 66}),
-      'shiyin_cached_playlists_1002': jsonEncode(<Object?>[]),
-      'shiyin_playlist_empty_count_1002': 1,
+      'coolquack_liked_hashes_1002': jsonEncode(['h-1002']),
+      'coolquack_liked_fileids_1002': jsonEncode({'h-1002': 66}),
+      'coolquack_cached_playlists_1002': jsonEncode(<Object?>[]),
+      'coolquack_playlist_empty_count_1002': 1,
       'cache_user_1002': _cacheEntry({'nickname': '乙'}),
       'cache_user_playlists_1002': _cacheEntry({'playlists': <Object?>[]}),
     });
@@ -449,10 +449,10 @@ void main() {
 
     final prefs = await SharedPreferences.getInstance();
     for (final key in [
-      'shiyin_liked_hashes_1002',
-      'shiyin_liked_fileids_1002',
-      'shiyin_cached_playlists_1002',
-      'shiyin_playlist_empty_count_1002',
+      'coolquack_liked_hashes_1002',
+      'coolquack_liked_fileids_1002',
+      'coolquack_cached_playlists_1002',
+      'coolquack_playlist_empty_count_1002',
       'cache_user_1002',
       'cache_user_playlists_1002',
     ]) {
@@ -471,8 +471,8 @@ void main() {
         _accountJson('1001', nickname: '甲', lastUsedAt: 100),
         _accountJson('1002', nickname: '乙', lastUsedAt: 200),
       ]),
-      'shiyin_liked_hashes_1001': jsonEncode(['h-1001']),
-      'shiyin_liked_hashes_1002': jsonEncode(['h-1002']),
+      'coolquack_liked_hashes_1001': jsonEncode(['h-1001']),
+      'coolquack_liked_hashes_1002': jsonEncode(['h-1002']),
     });
     final client = _FakeAccountsClient()..logoutThrows = true;
     final auth = _buildAuth(client);
@@ -490,9 +490,9 @@ void main() {
     expect(prefs.getString(_t1Key), isNull);
     expect(prefs.getString(_sessionIdKey), isNull);
     expect(prefs.getString(_userIdKey), isNull);
-    expect(prefs.containsKey('shiyin_liked_hashes_1001'), isFalse);
+    expect(prefs.containsKey('coolquack_liked_hashes_1001'), isFalse);
     expect(
-      prefs.containsKey('shiyin_liked_hashes_1002'),
+      prefs.containsKey('coolquack_liked_hashes_1002'),
       isTrue,
       reason: '其他已保存账号的离线数据必须保留',
     );
@@ -505,8 +505,8 @@ void main() {
       _savedAccountsKey: jsonEncode([
         _accountJson('1001', nickname: '甲', lastUsedAt: 100),
       ]),
-      'shiyin_liked_hashes': jsonEncode(['h-legacy']),
-      'shiyin_liked_fileids': jsonEncode({'h-legacy': 42}),
+      'coolquack_liked_hashes': jsonEncode(['h-legacy']),
+      'coolquack_liked_fileids': jsonEncode({'h-legacy': 42}),
     });
     final client = _FakeAccountsClient();
     final auth = _buildAuth(client);
@@ -521,10 +521,10 @@ void main() {
       reason: '能认定归属时必须迁移旧红心',
     );
     final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getString('shiyin_liked_hashes_1001'), contains('h-legacy'));
-    expect(prefs.getString('shiyin_liked_fileids_1001'), contains('42'));
-    expect(prefs.containsKey('shiyin_liked_hashes'), isFalse, reason: '迁移后删旧键');
-    expect(prefs.containsKey('shiyin_liked_fileids'), isFalse);
+    expect(prefs.getString('coolquack_liked_hashes_1001'), contains('h-legacy'));
+    expect(prefs.getString('coolquack_liked_fileids_1001'), contains('42'));
+    expect(prefs.containsKey('coolquack_liked_hashes'), isFalse, reason: '迁移后删旧键');
+    expect(prefs.containsKey('coolquack_liked_fileids'), isFalse);
   });
 
   test('旧全局红心键：无法认定归属（活动 userId 缺失）时不迁移', () async {
@@ -537,8 +537,8 @@ void main() {
       _savedAccountsKey: jsonEncode([
         _accountJson('1001', nickname: '甲', lastUsedAt: 100),
       ]),
-      'shiyin_liked_hashes': jsonEncode(['h-legacy']),
-      'shiyin_liked_fileids': jsonEncode({'h-legacy': 42}),
+      'coolquack_liked_hashes': jsonEncode(['h-legacy']),
+      'coolquack_liked_fileids': jsonEncode({'h-legacy': 42}),
     });
     final client = _FakeAccountsClient();
     final auth = _buildAuth(client);
@@ -554,8 +554,8 @@ void main() {
       reason: '无法认定归属时不能把旧红心塞给该账号',
     );
     final prefs = await SharedPreferences.getInstance();
-    expect(prefs.containsKey('shiyin_liked_hashes_1001'), isFalse);
-    expect(prefs.containsKey('shiyin_liked_hashes'), isTrue, reason: '旧键保持不动');
+    expect(prefs.containsKey('coolquack_liked_hashes_1001'), isFalse);
+    expect(prefs.containsKey('coolquack_liked_hashes'), isTrue, reason: '旧键保持不动');
   });
 
   test('每日 VIP 领取在途时切号：切号等领取结束才改写会话', () async {
@@ -719,7 +719,7 @@ void main() {
 
     expect(auth.isLiked(song), isFalse, reason: '切号后内存是目标账号的集合，旧账号在途的乐观项不得残留');
     final prefs = await SharedPreferences.getInstance();
-    final newAccountKey = prefs.getString('shiyin_liked_hashes_1002');
+    final newAccountKey = prefs.getString('coolquack_liked_hashes_1002');
     expect(
       newAccountKey == null || !newAccountKey.contains('h-inflight'),
       isTrue,
@@ -795,7 +795,7 @@ void main() {
         _accountJson('1002', nickname: '乙', lastUsedAt: 200),
       ]),
 
-      'shiyin_pending_account_removal': '1001',
+      'coolquack_pending_account_removal': '1001',
     });
     final client = _FakeAccountsClient();
     final auth = _buildAuth(client);
@@ -810,7 +810,7 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString(_userIdKey), isNull);
     expect(
-      prefs.getString('shiyin_pending_account_removal'),
+      prefs.getString('coolquack_pending_account_removal'),
       isNull,
       reason: '标记用完即删，否则下次 restore 会重复清一遍',
     );

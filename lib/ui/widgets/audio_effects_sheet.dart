@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../controllers/player_controller.dart';
 import 'app_dialog.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 Future<void> showAudioEffectsSheet({
   required BuildContext context,

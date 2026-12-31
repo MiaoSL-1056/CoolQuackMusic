@@ -77,7 +77,7 @@ gh release view vX.Y.Z           # assets 应含：Android 三 apk（impeller-ar
                                  # iOS coolquack-vX.Y.Z-ios-arm64-unsigned.ipa（带 .sha256）
 ```
 
-四条全绿之前 `gh release view` 看到的 `isDraft` 应恒为 `true`；若某条失败，Release 会停在草稿，按发版文档「撤回」小节处理后重走。iOS 侧另有构建期守卫：`Verify Rust engine is linked` 步骤会检查主二进制里有没有 `frbgen_shiyin_music*` 符号，没有就失败——这比发出一个装上即「启动初始化失败」的 IPA 要好。
+四条全绿之前 `gh release view` 看到的 `isDraft` 应恒为 `true`；若某条失败，Release 会停在草稿，按发版文档「撤回」小节处理后重走。iOS 侧另有构建期守卫：`Verify Rust engine is linked` 步骤会检查主二进制里有没有 `frbgen_coolquack_music*` 符号，没有就失败——这比发出一个装上即「启动初始化失败」的 IPA 要好。
 
 ## 8. 收尾（可选）
 

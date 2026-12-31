@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../../controllers/player_controller.dart';
 import '../form_factor.dart';
 import 'desktop_anchored_menu.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 import '../cool/cool_sheet.dart';
 

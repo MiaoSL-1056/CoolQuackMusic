@@ -5,12 +5,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shiyin_music/controllers/player_controller.dart';
-import 'package:shiyin_music/controllers/player_logic.dart';
-import 'package:shiyin_music/models/music_models.dart';
-import 'package:shiyin_music/services/music_api.dart';
-import 'package:shiyin_music/services/music_audio_handler.dart';
-import 'package:shiyin_music/ui/form_factor.dart';
+import 'package:coolquack_music/controllers/player_controller.dart';
+import 'package:coolquack_music/controllers/player_logic.dart';
+import 'package:coolquack_music/models/music_models.dart';
+import 'package:coolquack_music/services/music_api.dart';
+import 'package:coolquack_music/services/music_audio_handler.dart';
+import 'package:coolquack_music/ui/form_factor.dart';
 
 class _FakeAudioPlayer extends Fake implements AudioPlayer {
   final _positionController = StreamController<Duration>.broadcast();
@@ -217,7 +217,7 @@ void main() {
   });
 
   group('PlayerController 歌词进度偏移', () {
-    const channel = MethodChannel('shiyin_music/desktop_lyrics');
+    const channel = MethodChannel('coolquack_music/desktop_lyrics');
 
     late _FakeAudioPlayer fakeAudioPlayer;
     late _FakeAudioHandler handler;

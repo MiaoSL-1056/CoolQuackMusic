@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shiyin_music/controllers/theme_controller.dart';
-import 'package:shiyin_music/ui/form_factor.dart';
-import 'package:shiyin_music/ui/settings/car_display_settings_section.dart';
-import 'package:shiyin_music/ui/widgets/toast.dart';
+import 'package:coolquack_music/controllers/theme_controller.dart';
+import 'package:coolquack_music/ui/form_factor.dart';
+import 'package:coolquack_music/ui/settings/car_display_settings_section.dart';
+import 'package:coolquack_music/ui/widgets/toast.dart';
 
 Future<void> _pumpSection(WidgetTester tester, ThemeController theme) async {
   await tester.pumpWidget(

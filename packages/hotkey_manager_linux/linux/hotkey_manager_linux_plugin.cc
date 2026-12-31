@@ -86,14 +86,14 @@ static FlMethodResponse* hkm_register(_HotkeyManagerLinuxPlugin* self,
     modifiers.push_back(keyModifier);
   }
 
-  // [SHIYIN PATCH] g_autofree：gtk_accelerator_name 返回 g_malloc 的字符串，
+  // [COOLQUACK PATCH] g_autofree：gtk_accelerator_name 返回 g_malloc 的字符串，
   // 上游从不释放（每次注册泄漏几十字节）。keybinder_bind 与注销表各自
   // 拷贝内容，函数返回时释放安全。
   g_autofree gchar* keystring =
       gtk_accelerator_name(key_code, (GdkModifierType)get_mods(modifiers));
 
   keybinder_init();
-  // [SHIYIN PATCH] 上游丢弃 keybinder_bind 返回值、恒报成功：组合被其它
+  // [COOLQUACK PATCH] 上游丢弃 keybinder_bind 返回值、恒报成功：组合被其它
   // 程序占用、或原生 Wayland 会话（keybinder 只支持 X11/XWayland）时
   // 静默失败，上层「注册失败」徽标永远拿不到异常。改为失败即上报，
   // 且绑定成功后才入注销表。
@@ -120,7 +120,7 @@ static FlMethodResponse* hkm_unregister(_HotkeyManagerLinuxPlugin* self,
   auto result = std::find_if(hotkey_id_map.begin(), hotkey_id_map.end(),
                              [val](const auto& e) { return e.first == val; });
 
-  // [SHIYIN PATCH] 上游在查不到时把未初始化的 keystring 传给
+  // [COOLQUACK PATCH] 上游在查不到时把未初始化的 keystring 传给
   // keybinder_unbind（未定义行为）；注册失败的组合本来就不在表里，
   // 查不到直接视为已注销。
   if (result == hotkey_id_map.end()) {

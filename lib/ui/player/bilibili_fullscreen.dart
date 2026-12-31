@@ -10,7 +10,7 @@ import '../adaptive_layout.dart';
 import '../widgets/toast.dart';
 import 'bilibili_controls.dart';
 import 'bilibili_danmaku_overlay.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 class BilibiliFullscreenPage extends StatefulWidget {
   const BilibiliFullscreenPage({

@@ -33,7 +33,7 @@ import 'dart:math' as math;
 import '../form_factor.dart';
 import 'search_song_results.dart';
 import '../theme/coolquack_ui.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 import '../cool/cool_backdrop.dart';
 import '../widgets/app_background_image.dart';

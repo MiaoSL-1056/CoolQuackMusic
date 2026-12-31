@@ -6,7 +6,7 @@ import '../../controllers/theme_controller.dart';
 import '../cool/cool_glass_scope.dart';
 import '../cool/cool_theme.dart';
 import '../cool/cool_widgets.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 class M3GlobalSearchBar extends StatefulWidget {
   const M3GlobalSearchBar.tap({

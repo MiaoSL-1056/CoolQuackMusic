@@ -376,7 +376,7 @@ void WindowManagerPlugin::HandleMethodCall(
     bool value = window_manager->IsFocused();
     result->Success(flutter::EncodableValue(value));
   } else if (method_name.compare("isMouseCaptured") == 0) {
-    // LOCAL PATCH (shiyin): 本线程当前是否仍持有鼠标捕获。
+    // LOCAL PATCH (coolquack): 本线程当前是否仍持有鼠标捕获。
     //
     // 供悬浮窗自定义拖动收尾：引擎在左键按下时 SetCapture(FLUTTERVIEW)，
     // 捕获被系统或其它窗口抢走后，引擎会丢弃后续 mouse move 且**不补发**
@@ -583,7 +583,7 @@ void WindowManagerPlugin::HandleMethodCall(
         flutter::EncodableValue(static_cast<double>(cursorPos.x));
     result_map[flutter::EncodableValue("dy")] =
         flutter::EncodableValue(static_cast<double>(cursorPos.y));
-    // LOCAL PATCH (shiyin): 一并回传光标所在显示器的缩放比。混合缩放的
+    // LOCAL PATCH (coolquack): 一并回传光标所在显示器的缩放比。混合缩放的
     // 多屏环境下，Dart 侧按「本窗口 DPR」换算光标物理坐标会错位，见
     // WindowManager::GetDpiForMonitorAtPoint 注释。
     result_map[flutter::EncodableValue("scale")] = flutter::EncodableValue(

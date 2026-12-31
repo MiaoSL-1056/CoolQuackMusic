@@ -17,7 +17,7 @@ import 'bilibili_fullscreen.dart';
 import 'player_controls.dart';
 import '../theme/coolquack_ui.dart';
 import '../widgets/cover_download.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 import '../cool/cool_sheet.dart';
 

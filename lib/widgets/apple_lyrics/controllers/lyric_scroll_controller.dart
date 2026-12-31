@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
-import 'package:shiyin_music/widgets/apple_lyrics/animation/spring.dart';
-import 'package:shiyin_music/widgets/apple_lyrics/layout/lyric_layout.dart';
+import 'package:coolquack_music/widgets/apple_lyrics/animation/spring.dart';
+import 'package:coolquack_music/widgets/apple_lyrics/layout/lyric_layout.dart';
 
 class LyricScrollController {
   LyricScrollController() {

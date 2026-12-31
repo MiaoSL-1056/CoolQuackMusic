@@ -1,7 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/ui/desktop/desktop_window.dart';
+import 'package:coolquack_music/ui/desktop/desktop_window.dart';
 
 void main() {
   group('DesktopWindowGeometry.clampToVisibleAreas', () {

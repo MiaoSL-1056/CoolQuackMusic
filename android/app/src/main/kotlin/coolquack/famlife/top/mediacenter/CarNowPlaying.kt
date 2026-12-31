@@ -1,4 +1,4 @@
-package shiyin.famlife.top.mediacenter
+package coolquack.famlife.top.mediacenter
 
 import android.app.PendingIntent
 import android.net.Uri
@@ -55,7 +55,7 @@ object CarNowPlaying {
     fun uuid(): String {
         val t = title
         if (t.isEmpty()) {
-            return "shiyin-empty"
+            return "coolquack-empty"
         }
         return Integer.toHexString((t + '|' + artist + '|' + album).hashCode())
     }

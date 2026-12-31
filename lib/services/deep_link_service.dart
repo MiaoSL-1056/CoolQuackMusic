@@ -29,9 +29,9 @@ class DeepLinkService {
     @visibleForTesting MethodChannel? channel,
   }) : _channel = channel ?? const MethodChannel(channelName);
 
-  static const String channelName = 'shiyin_music/deep_link';
+  static const String channelName = 'coolquack_music/deep_link';
 
-  static const String scheme = 'shiyin';
+  static const String scheme = 'coolquack';
 
   static const String methodOnDeepLink = 'onDeepLink';
 

@@ -6,12 +6,12 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 
-import 'package:shiyin_music/config/app_config.dart';
-import 'package:shiyin_music/models/app_version.dart';
-import 'package:shiyin_music/services/app_update_service.dart';
+import 'package:coolquack_music/config/app_config.dart';
+import 'package:coolquack_music/models/app_version.dart';
+import 'package:coolquack_music/services/app_update_service.dart';
 
 const _liveEnabled = bool.fromEnvironment(
-  'SHIYIN_LIVE_PROBE',
+  'COOLQUACK_LIVE_PROBE',
   defaultValue: false,
 );
 

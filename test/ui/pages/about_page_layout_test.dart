@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/config/app_config.dart';
-import 'package:shiyin_music/core/api_client_interface.dart';
-import 'package:shiyin_music/services/music_api.dart';
-import 'package:shiyin_music/ui/pages/about_page.dart';
+import 'package:coolquack_music/config/app_config.dart';
+import 'package:coolquack_music/core/api_client_interface.dart';
+import 'package:coolquack_music/services/music_api.dart';
+import 'package:coolquack_music/ui/pages/about_page.dart';
 
 class _NoopClient implements ApiClientInterface {
   @override

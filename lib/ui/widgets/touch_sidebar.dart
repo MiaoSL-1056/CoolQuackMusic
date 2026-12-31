@@ -5,7 +5,7 @@ import '../../controllers/player_controller.dart';
 import '../form_factor.dart';
 import '../player/player_route.dart';
 import 'artwork.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 class TouchSidebarItem {
   const TouchSidebarItem({

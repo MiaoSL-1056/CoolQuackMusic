@@ -14,9 +14,9 @@
 # ---------------------------------------------------------------
 # KaraokeTextView 由 res/layout/overlay_lyrics.xml 按类名反射实例化，
 # 构造函数必须保留，否则 Release 包桌面歌词悬浮窗会 InflateException。
--keep class shiyin.famlife.top.KaraokeTextView { *; }
+-keep class coolquack.famlife.top.KaraokeTextView { *; }
 # 其余原生类（MethodChannel 实现）保留默认构造，防止反射创建路径被裁。
--keep class shiyin.famlife.top.** {
+-keep class coolquack.famlife.top.** {
     <init>(...);
 }
 

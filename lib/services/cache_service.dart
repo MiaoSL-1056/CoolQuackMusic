@@ -147,7 +147,7 @@ class CacheService {
     await prefs.remove('cache_user_playlists_$uid');
   }
 
-  static const _legacyPlaylistCachePrefix = 'shiyin_cached_playlists';
+  static const _legacyPlaylistCachePrefix = 'coolquack_cached_playlists';
 
   Future<int> getCacheSize() async {
     final prefs = await SharedPreferences.getInstance();

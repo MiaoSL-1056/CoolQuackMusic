@@ -12,7 +12,7 @@ class MediaKeyService {
   }) : _channel = channel ?? const MethodChannel(channelName),
        _isAndroid = isAndroid ?? defaultIsAndroid();
 
-  static const String channelName = 'shiyin_music/media_key';
+  static const String channelName = 'coolquack_music/media_key';
 
   static const String methodTogglePlay = 'togglePlay';
   static const String methodPlay = 'play';

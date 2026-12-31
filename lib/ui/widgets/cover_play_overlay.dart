@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../design_tokens.dart';
 import 'now_playing_badge.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 const Duration kCoverPlayOverlayDuration = Duration(milliseconds: 150);
 

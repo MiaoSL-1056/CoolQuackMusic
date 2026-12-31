@@ -1,8 +1,8 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/ui/widgets/cover_play_overlay.dart';
-import 'package:shiyin_music/ui/widgets/now_playing_badge.dart';
+import 'package:coolquack_music/ui/widgets/cover_play_overlay.dart';
+import 'package:coolquack_music/ui/widgets/now_playing_badge.dart';
 
 double _buttonOpacity(WidgetTester tester) {
   final opacity = tester.widget<AnimatedOpacity>(

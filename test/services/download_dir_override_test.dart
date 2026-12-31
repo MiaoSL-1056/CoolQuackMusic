@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shiyin_music/services/download_service.dart';
-import 'package:shiyin_music/ui/pages/downloaded_songs_page.dart';
+import 'package:coolquack_music/services/download_service.dart';
+import 'package:coolquack_music/ui/pages/downloaded_songs_page.dart';
 
 void main() {
   setUp(() async {
@@ -14,10 +14,10 @@ void main() {
     test('保持 /select,"路径" 官方形态（引号在逗号后包住路径）', () {
       expect(
         buildExplorerSelectCommand(
-          'D:\\SyncUp\\Downloads\\shiyin_downloads\\周杰伦-晴天 (Live).mp3',
+          'D:\\SyncUp\\Downloads\\coolquack_downloads\\周杰伦-晴天 (Live).mp3',
         ),
         'Start-Process explorer.exe -ArgumentList '
-        '\'/select,"D:\\SyncUp\\Downloads\\shiyin_downloads\\周杰伦-晴天 (Live).mp3"\'',
+        '\'/select,"D:\\SyncUp\\Downloads\\coolquack_downloads\\周杰伦-晴天 (Live).mp3"\'',
       );
     });
 
@@ -67,7 +67,7 @@ void main() {
     });
 
     test('ensureWritableDir：可写目录通过，文件路径/非法路径抛错', () async {
-      final tmp = await Directory.systemTemp.createTemp('shiyin_dl_probe_');
+      final tmp = await Directory.systemTemp.createTemp('coolquack_dl_probe_');
       addTearDown(() async {
         try {
           await tmp.delete(recursive: true);
@@ -87,7 +87,7 @@ void main() {
     });
 
     test('downloadDir 优先使用自定义目录并确保其存在（桌面分支）', () async {
-      final tmp = await Directory.systemTemp.createTemp('shiyin_dl_override_');
+      final tmp = await Directory.systemTemp.createTemp('coolquack_dl_override_');
       addTearDown(() async {
         try {
           await tmp.delete(recursive: true);
@@ -106,7 +106,7 @@ void main() {
     });
 
     test('legacyDownloadDirs 收纳历史自定义目录，供换位置后找回旧文件', () async {
-      final tmp = await Directory.systemTemp.createTemp('shiyin_dl_hist_');
+      final tmp = await Directory.systemTemp.createTemp('coolquack_dl_hist_');
       addTearDown(() async {
         try {
           await tmp.delete(recursive: true);
@@ -131,7 +131,7 @@ void main() {
     });
 
     test('customDownloadDirUnavailable：配置了却解析不到才算不可用', () async {
-      final tmp = await Directory.systemTemp.createTemp('shiyin_dl_unavail_');
+      final tmp = await Directory.systemTemp.createTemp('coolquack_dl_unavail_');
       addTearDown(() async {
         try {
           await tmp.delete(recursive: true);

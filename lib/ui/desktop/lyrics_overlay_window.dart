@@ -12,7 +12,7 @@ import '../../services/desktop_lyrics_service.dart';
 import '../../services/windows_desktop_lyrics_bridge.dart';
 import '../design_tokens.dart';
 import 'lyrics_karaoke_line.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 WindowController? _overlayWindowController;
 

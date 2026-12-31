@@ -3,7 +3,7 @@ library;
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/painting.dart';
 
-import 'package:shiyin_music/widgets/apple_lyrics/models/lyric_line.dart';
+import 'package:coolquack_music/widgets/apple_lyrics/models/lyric_line.dart';
 import 'lyric_line_balance.dart';
 
 enum LyricUnitSpace { words, segments, painterWrap }

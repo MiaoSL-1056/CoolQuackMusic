@@ -15,7 +15,7 @@ import '../widgets/lyric_motion_style_sheet.dart';
 import '../widgets/lyric_style_sheet.dart';
 import '../widgets/toast.dart';
 import 'background_crop_page.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 import '../cool/cool_sheet.dart';
 

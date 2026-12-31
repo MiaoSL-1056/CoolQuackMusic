@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:shiyin_music/services/download_service.dart';
-import 'package:shiyin_music/ui/settings/download_name_template_settings.dart';
+import 'package:coolquack_music/services/download_service.dart';
+import 'package:coolquack_music/ui/settings/download_name_template_settings.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

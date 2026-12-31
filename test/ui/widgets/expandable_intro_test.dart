@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/ui/widgets/expandable_intro.dart';
+import 'package:coolquack_music/ui/widgets/expandable_intro.dart';
 
 Widget _wrap(Widget child) {
   return MaterialApp(

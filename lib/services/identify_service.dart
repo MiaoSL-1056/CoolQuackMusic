@@ -154,7 +154,7 @@ class _RustCaptureBackend implements IdentifyCaptureBackend {
 }
 
 class _AndroidCaptureBackend implements IdentifyCaptureBackend {
-  static const _channel = MethodChannel('shiyin_music/audio_capture');
+  static const _channel = MethodChannel('coolquack_music/audio_capture');
 
   @override
   Future<void> start({String source = 'mic'}) async {

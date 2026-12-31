@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/core/api_client_interface.dart';
-import 'package:shiyin_music/services/music_api.dart';
+import 'package:coolquack_music/core/api_client_interface.dart';
+import 'package:coolquack_music/services/music_api.dart';
 
 class _FakeTopCardClient implements ApiClientInterface {
   _FakeTopCardClient({

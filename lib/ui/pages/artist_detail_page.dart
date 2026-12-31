@@ -15,7 +15,7 @@ import '../adaptive_layout.dart';
 import '../form_factor.dart';
 import '../player/song_tap_handler.dart';
 import 'playlist_detail_page.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 class ArtistDetailPage extends StatefulWidget {
   const ArtistDetailPage({

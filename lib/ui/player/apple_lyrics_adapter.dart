@@ -8,7 +8,7 @@ import '../../widgets/apple_lyrics/apple_lyrics_view.dart';
 import '../../widgets/apple_lyrics/layout/lyric_preferences.dart';
 import '../../widgets/apple_lyrics/models/lyric_line.dart' as apple;
 import 'lyric_seek_pointer_button.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 const int _kFallbackLineDurationMs = 5000;
 
@@ -49,7 +49,7 @@ Future<void> syncAppleLyricPreferences({
   required bool showRomanization,
 }) async {
   final prefs = LyricPreferences.instance;
-  await prefs.seedShiyinDefaults();
+  await prefs.seedCoolQuackDefaults();
   await prefs.setFontSize(
     LyricPreferences.defaultFontSizeForCurrentPlatform * lyricScale,
   );
@@ -61,8 +61,8 @@ Future<void> syncAppleLyricPreferences({
   );
 }
 
-class ShiyinAppleLyrics extends StatefulWidget {
-  const ShiyinAppleLyrics({
+class CoolQuackAppleLyrics extends StatefulWidget {
+  const CoolQuackAppleLyrics({
     super.key,
     required this.player,
     required this.songHash,
@@ -84,10 +84,10 @@ class ShiyinAppleLyrics extends StatefulWidget {
   final VoidCallback? onLongPressLine;
 
   @override
-  State<ShiyinAppleLyrics> createState() => _ShiyinAppleLyricsState();
+  State<CoolQuackAppleLyrics> createState() => _CoolQuackAppleLyricsState();
 }
 
-class _ShiyinAppleLyricsState extends State<ShiyinAppleLyrics> {
+class _CoolQuackAppleLyricsState extends State<CoolQuackAppleLyrics> {
   late final ValueNotifier<Duration> _posNotifier;
   List<LyricLine>? _convertedSource;
   List<apple.LyricLine> _converted = const [];
@@ -104,7 +104,7 @@ class _ShiyinAppleLyricsState extends State<ShiyinAppleLyrics> {
   }
 
   @override
-  void didUpdateWidget(covariant ShiyinAppleLyrics oldWidget) {
+  void didUpdateWidget(covariant CoolQuackAppleLyrics oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.player != widget.player) {
       oldWidget.player.positionListenable.removeListener(_syncPosition);

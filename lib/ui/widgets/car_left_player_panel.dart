@@ -13,7 +13,7 @@ import 'marquee_text.dart';
 import 'queue_locate.dart';
 import 'song_action_sheets.dart' show toggleLikeWithFeedback;
 import 'toast.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 import '../cool/cool_sheet.dart';
 

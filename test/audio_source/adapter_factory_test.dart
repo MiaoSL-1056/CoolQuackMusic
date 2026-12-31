@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/audio_source/adapter/adapter_factory.dart';
+import 'package:coolquack_music/audio_source/adapter/adapter_factory.dart';
 
 const _aggregated = '''/*!
  * @name 聚合API接口 (CF)

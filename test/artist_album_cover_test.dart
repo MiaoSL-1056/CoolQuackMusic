@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/models/music_models.dart';
+import 'package:coolquack_music/models/music_models.dart';
 
 void main() {
   group('ArtistAlbum.fromJson 封面取值', () {

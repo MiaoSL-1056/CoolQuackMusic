@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/ui/widgets/lazy_indexed_stack.dart';
+import 'package:coolquack_music/ui/widgets/lazy_indexed_stack.dart';
 
 class _CountedTab extends StatefulWidget {
   const _CountedTab(this.label, this.counters);

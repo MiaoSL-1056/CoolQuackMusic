@@ -1,4 +1,4 @@
-package shiyin.famlife.top.mediacenter
+package coolquack.famlife.top.mediacenter
 
 import android.util.Log
 

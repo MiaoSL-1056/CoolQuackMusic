@@ -1,4 +1,4 @@
-package shiyin.famlife.top
+package coolquack.famlife.top
 
 import android.annotation.SuppressLint
 import android.media.AudioFormat
@@ -13,7 +13,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 
 /**
- * 听歌识曲麦克风采集(通道 shiyin_music/audio_capture 的原生实现)。
+ * 听歌识曲麦克风采集(通道 coolquack_music/audio_capture 的原生实现)。
  *
  * 与桌面端 Rust cpal 采集对齐的 PCM 契约:8000Hz / 16bit / 单声道。
  * 8000Hz 由 AudioRecord 原生重采样,无需rubato——这也是 Android 不走

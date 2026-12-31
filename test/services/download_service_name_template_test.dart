@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:shiyin_music/models/music_models.dart';
-import 'package:shiyin_music/services/download_service.dart';
+import 'package:coolquack_music/models/music_models.dart';
+import 'package:coolquack_music/services/download_service.dart';
 
 void main() {
   const song = Song(id: 'hash1', title: '晴天', artist: '周杰伦', hash: 'hash1');

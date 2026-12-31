@@ -1,4 +1,4 @@
-package shiyin.famlife.top
+package coolquack.famlife.top
 
 import android.app.Activity
 import android.util.Log
@@ -40,7 +40,7 @@ class CarMediaKeyHandler(
     /**
      * 原生 → Dart 的单向通道：原生只负责 invokeMethod，Dart 侧
      * [MethodChannel.setMethodCallHandler] 注册并分发到播放控制器。
-     * 通道名与仓库其他通道（shiyin_music/desktop_lyrics 等）同风格；
+     * 通道名与仓库其他通道（coolquack_music/desktop_lyrics 等）同风格；
      * 构造时同步挂到 [MediaKeyDispatcher]，供广播兜底复用。
      */
     val channel: MethodChannel = MethodChannel(
@@ -93,7 +93,7 @@ class CarMediaKeyHandler(
 
     companion object {
         /** 与 Dart 侧 MediaKeyService.channelName 必须保持一致。 */
-        const val CHANNEL_NAME = "shiyin_music/media_key"
+        const val CHANNEL_NAME = "coolquack_music/media_key"
 
         const val METHOD_TOGGLE_PLAY = "togglePlay"
         const val METHOD_PLAY = "play"

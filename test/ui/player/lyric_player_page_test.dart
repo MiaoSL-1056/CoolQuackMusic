@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shiyin_music/controllers/auth_controller.dart';
-import 'package:shiyin_music/controllers/player_controller.dart';
-import 'package:shiyin_music/models/music_models.dart';
-import 'package:shiyin_music/ui/form_factor.dart';
-import 'package:shiyin_music/ui/player/lyric_bottom_bar.dart';
-import 'package:shiyin_music/ui/player/lyric_views.dart';
-import 'package:shiyin_music/ui/player/mobile_lyric_list.dart';
-import 'package:shiyin_music/ui/player/player_comment_button.dart';
-import 'package:shiyin_music/ui/player/apple_lyrics_adapter.dart';
+import 'package:coolquack_music/controllers/auth_controller.dart';
+import 'package:coolquack_music/controllers/player_controller.dart';
+import 'package:coolquack_music/models/music_models.dart';
+import 'package:coolquack_music/ui/form_factor.dart';
+import 'package:coolquack_music/ui/player/lyric_bottom_bar.dart';
+import 'package:coolquack_music/ui/player/lyric_views.dart';
+import 'package:coolquack_music/ui/player/mobile_lyric_list.dart';
+import 'package:coolquack_music/ui/player/player_comment_button.dart';
+import 'package:coolquack_music/ui/player/apple_lyrics_adapter.dart';
 
 class _FakePlayerController extends ChangeNotifier implements PlayerController {
   @override
@@ -243,7 +243,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
-    expect(find.byType(ShiyinAppleLyrics), findsOneWidget);
+    expect(find.byType(CoolQuackAppleLyrics), findsOneWidget);
     expect(find.byType(MobileLyricList), findsNothing);
     expect(find.byType(LyricBottomBar), findsOneWidget);
 

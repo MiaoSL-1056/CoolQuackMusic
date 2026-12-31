@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/models/music_models.dart';
+import 'package:coolquack_music/models/music_models.dart';
 
 void main() {
   group('Song.fromDaily album_audio_id / 时长回退（3.3.0）', () {

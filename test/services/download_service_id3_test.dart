@@ -4,10 +4,10 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shiyin_music/models/music_models.dart';
-import 'package:shiyin_music/services/download_service.dart';
-import 'package:shiyin_music/services/id3_tag_writer.dart';
-import 'package:shiyin_music/services/image_disk_cache.dart';
+import 'package:coolquack_music/models/music_models.dart';
+import 'package:coolquack_music/services/download_service.dart';
+import 'package:coolquack_music/services/id3_tag_writer.dart';
+import 'package:coolquack_music/services/image_disk_cache.dart';
 
 class _AudioServer {
   _AudioServer(this.data);
@@ -39,7 +39,7 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
-    tempDir = await Directory.systemTemp.createTemp('shiyin_dl_id3_');
+    tempDir = await Directory.systemTemp.createTemp('coolquack_dl_id3_');
     downloadDir = Directory(
       '${tempDir.path}${Platform.pathSeparator}downloads',
     );

@@ -25,7 +25,7 @@ RUST_IOS_TARGET_DIR = aarch64-apple-ios
 // xcconfig 的 $(inherited) 继承语义是明确的。
 //
 // DEAD_CODE_STRIPPING = NO：Xcode Release 默认开死代码剥离，会把没有静态
-// 引用的 Rust 导出符号（frbgen_shiyin_music_* 等）从符号表删掉，dlsym 随之
+// 引用的 Rust 导出符号（frbgen_coolquack_music_* 等）从符号表删掉，dlsym 随之
 // 失败——现象是 IPA 能装能起，但停在「启动初始化失败」兜底页。本设置无竞争
 // 者，留在 xcconfig 即可。
 DEAD_CODE_STRIPPING = NO

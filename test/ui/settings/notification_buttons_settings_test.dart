@@ -3,16 +3,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:shiyin_music/controllers/auth_controller.dart';
-import 'package:shiyin_music/controllers/player_controller.dart';
-import 'package:shiyin_music/controllers/theme_controller.dart';
-import 'package:shiyin_music/models/music_models.dart';
-import 'package:shiyin_music/services/music_api.dart';
-import 'package:shiyin_music/services/status_bar_lyrics_service.dart';
-import 'package:shiyin_music/services/notification_button_slots.dart';
-import 'package:shiyin_music/ui/form_factor.dart';
-import 'package:shiyin_music/ui/settings/notification_buttons_settings.dart';
-import 'package:shiyin_music/ui/settings/playback_settings_section.dart';
+import 'package:coolquack_music/controllers/auth_controller.dart';
+import 'package:coolquack_music/controllers/player_controller.dart';
+import 'package:coolquack_music/controllers/theme_controller.dart';
+import 'package:coolquack_music/models/music_models.dart';
+import 'package:coolquack_music/services/music_api.dart';
+import 'package:coolquack_music/services/status_bar_lyrics_service.dart';
+import 'package:coolquack_music/services/notification_button_slots.dart';
+import 'package:coolquack_music/ui/form_factor.dart';
+import 'package:coolquack_music/ui/settings/notification_buttons_settings.dart';
+import 'package:coolquack_music/ui/settings/playback_settings_section.dart';
 
 class _FakePlayerController extends Fake implements PlayerController {
   @override

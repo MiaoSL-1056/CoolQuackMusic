@@ -343,7 +343,7 @@ Windows：
 
 ### 检查更新提示"已是最新版本"但实际有新版本
 
-- 确认 GitHub API 返回正确：`curl -H "User-Agent: ShiYin-App" https://api.github.com/repos/MiaoSL-1056/CoolQuackMusic/releases/latest`
+- 确认 GitHub API 返回正确：`curl -H "User-Agent: CoolQuack-App" https://api.github.com/repos/MiaoSL-1056/CoolQuackMusic/releases/latest`
 - 确认 `AppConfig.appVersion` 与当前安装版本一致
 - 确认 Release 不是 draft / prerelease（`/releases/latest` 不返回这两类）
 - 确认附件命名符合约定（Windows 找不到 `-setup.exe`/`-portable.zip`
@@ -364,8 +364,8 @@ Windows：
 
 ### Linux 包（build-linux.yml）
 
-- **形态**：`shiyin-<tag>-linux-x64-portable.tar.gz`（解压即用）+
-  `shiyin-<tag>-linux-x64.deb`（/opt/shiyin-music，带 .desktop 与图标）。
+- **形态**：`coolquack-<tag>-linux-x64-portable.tar.gz`（解压即用）+
+  `coolquack-<tag>-linux-x64.deb`（/opt/coolquack-music，带 .desktop 与图标）。
 - **运行期依赖**：音频后端是 media_kit(libmpv)——deb 经
   `Depends: libmpv2 | libmpv1` 自动安装（Ubuntu 24.04/Debian 12 装前者，
   Ubuntu 22.04 只有 libmpv1；media_kit 按 libmpv.so → libmpv.so.2 →

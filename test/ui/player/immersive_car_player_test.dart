@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shiyin_music/controllers/auth_controller.dart';
-import 'package:shiyin_music/controllers/download_controller.dart';
-import 'package:shiyin_music/controllers/player_controller.dart';
-import 'package:shiyin_music/controllers/theme_controller.dart';
-import 'package:shiyin_music/models/music_models.dart';
-import 'package:shiyin_music/ui/form_factor.dart';
-import 'package:shiyin_music/ui/player/immersive_car_player.dart';
-import 'package:shiyin_music/ui/player/landscape_player.dart';
-import 'package:shiyin_music/ui/player/lyric_toggle_controller.dart';
-import 'package:shiyin_music/ui/player/player_controls.dart';
-import 'package:shiyin_music/ui/widgets/artwork.dart';
+import 'package:coolquack_music/controllers/auth_controller.dart';
+import 'package:coolquack_music/controllers/download_controller.dart';
+import 'package:coolquack_music/controllers/player_controller.dart';
+import 'package:coolquack_music/controllers/theme_controller.dart';
+import 'package:coolquack_music/models/music_models.dart';
+import 'package:coolquack_music/ui/form_factor.dart';
+import 'package:coolquack_music/ui/player/immersive_car_player.dart';
+import 'package:coolquack_music/ui/player/landscape_player.dart';
+import 'package:coolquack_music/ui/player/lyric_toggle_controller.dart';
+import 'package:coolquack_music/ui/player/player_controls.dart';
+import 'package:coolquack_music/ui/widgets/artwork.dart';
 
 const _song = Song(
   id: '1',

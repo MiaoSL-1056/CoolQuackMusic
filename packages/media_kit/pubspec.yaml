@@ -2,9 +2,9 @@ name: media_kit
 description: A cross-platform video player & audio player for Flutter & Dart. Performant, stable, feature-proof & modular.
 homepage: https://github.com/media-kit/media-kit
 repository: https://github.com/media-kit/media-kit
-# +shiyin 后缀 = 本地 fork（主工程 pubspec.yaml 记录补丁），
+# +coolquack 后缀 = 本地 fork（主工程 pubspec.yaml 记录补丁），
 # 升级上游时勿直接覆盖本目录。
-version: 1.2.6+shiyin.1
+version: 1.2.6+coolquack.1
 
 screenshots:
   - description: "package:media_kit running on Android (visible controls)"

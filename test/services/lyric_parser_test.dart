@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/services/music_api.dart';
+import 'package:coolquack_music/services/music_api.dart';
 
 void main() {
   group('KRC language 空行占位与音译逐词空格（上游用例）', () {

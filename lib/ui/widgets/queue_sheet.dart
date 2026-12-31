@@ -9,7 +9,7 @@ import 'artwork.dart';
 import 'marquee_text.dart';
 import 'queue_locate.dart';
 import 'toast.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 import '../cool/cool_sheet.dart';
 
@@ -43,7 +43,6 @@ class _QueueSheetBodyState extends State<_QueueSheetBody> {
 
   final GlobalKey _activeRowKey = GlobalKey();
   late final QueueLocateController _locate;
-  Animation<double>? _entrance;
   bool _correctScheduled = false;
 
   int _indexOfCurrent() {
@@ -64,13 +63,13 @@ class _QueueSheetBodyState extends State<_QueueSheetBody> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _entrance ??= ModalRoute.of(context)?.animation;
     if (_correctScheduled) return;
     _correctScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
+        // 在弹层入场上屏的第一帧就完成滚动校正，避免展开结束后再跳动一下。
         _locate.correctWhenEntranceSettled(
-          _entrance,
+          null,
           _activeRowKey,
           index: _indexOfCurrent(),
           itemCount: widget.player.queue.length,

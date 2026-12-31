@@ -1,4 +1,4 @@
-package shiyin.famlife.top
+package coolquack.famlife.top
 
 import android.Manifest
 import android.app.DownloadManager
@@ -71,8 +71,8 @@ class MainActivity : AudioServiceActivity() {
     // 「所有文件访问」（自定义下载目录到公共文件夹）申请中的回调：系统设置页
     // 返回后按 Environment.isExternalStorageManager() 的真实结果回给 Dart。
     private var pendingStorageResult: MethodChannel.Result? = null
-    // AI / 外部 DeepLink（shiyin://）：原生只负责搬运 intent，解析与执行
-    // 全在 Dart 侧（channel: shiyin_music/deep_link）。冷启动链接先暂存在
+    // AI / 外部 DeepLink（coolquack://）：原生只负责搬运 intent，解析与执行
+    // 全在 Dart 侧（channel: coolquack_music/deep_link）。冷启动链接先暂存在
     // 这里，等 Dart 主动 getInitialLink 时取走。
     private var deepLinkChannel: MethodChannel? = null
     private var initialDeepLink: String? = null
@@ -91,7 +91,7 @@ class MainActivity : AudioServiceActivity() {
         private const val TAG_LYRICS_OVERLAY = "LyricsOverlay"
         private const val TAG_DEEP_LINK = "DeepLink"
         private const val TAG_VOICE_SEARCH = "VoiceSearch"
-        private const val DEEP_LINK_SCHEME = "shiyin://"
+        private const val DEEP_LINK_SCHEME = "coolquack://"
 
         // 语音点歌待处理的 query：**必须进程级**（companion 静态字段）。
         // Activity 被回收重建时实例字段全部清零，而 Dart 引擎可能还活着、
@@ -232,15 +232,15 @@ class MainActivity : AudioServiceActivity() {
         // Flyme Auto（ECARX）媒体中心接入（issue #15）：方向盘按键由私有
         // EAS 媒体中心下发，标准 KeyEvent/MediaSession 路径收不到。内部
         // 后台线程连接，非 ECARX 车机 bindService 失败即休眠，零副作用。
-        shiyin.famlife.top.mediacenter.CarMediaCenterBridge.init(this, flutterEngine)
+        coolquack.famlife.top.mediacenter.CarMediaCenterBridge.init(this, flutterEngine)
 
-        // AI / 外部 DeepLink（shiyin://）：VIEW intent 的 data 交给 Dart 解析
+        // AI / 外部 DeepLink（coolquack://）：VIEW intent 的 data 交给 Dart 解析
         // 与执行。冷启动链接已在 onCreate 暂存，由 Dart 的 getInitialLink 取走
         // （取走后置空，Dart 可在 Activity 重建后回前台时补拉一次）；热启动
         // （singleTop 复用）走 onNewIntent 主动推送。
         deepLinkChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
-            "shiyin_music/deep_link"
+            "coolquack_music/deep_link"
         ).apply {
             setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -259,7 +259,7 @@ class MainActivity : AudioServiceActivity() {
         // ready——Activity 重建后 ready 不会重发，暂存的 query 就永久滞留。
         voiceSearchChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
-            "shiyin_music/voice_search"
+            "coolquack_music/voice_search"
         ).apply {
             setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -295,7 +295,7 @@ class MainActivity : AudioServiceActivity() {
             }
         }
 
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shiyin_music/screen")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "coolquack_music/screen")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "getScreenCornerRadius" -> {
@@ -336,7 +336,7 @@ class MainActivity : AudioServiceActivity() {
             }
 
         // 车机检测：isAutomotive 判别车机。
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shiyin_music/device")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "coolquack_music/device")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "isAutomotive" -> result.success(isAutomotiveDevice())
@@ -344,7 +344,7 @@ class MainActivity : AudioServiceActivity() {
                 }
             }
 
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shiyin_music/update")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "coolquack_music/update")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     // 渠道包识别：返回运行时 applicationId（Configure 里
@@ -367,7 +367,7 @@ class MainActivity : AudioServiceActivity() {
                     }
                     "downloadAndInstallApk" -> {
                         val url = call.argument<String>("url")
-                        val fileName = call.argument<String>("fileName") ?: "shiyin_update.apk"
+                        val fileName = call.argument<String>("fileName") ?: "coolquack_update.apk"
                         if (url.isNullOrBlank()) {
                             result.error("invalid_url", "APK download url is empty", null)
                             return@setMethodCallHandler
@@ -385,7 +385,7 @@ class MainActivity : AudioServiceActivity() {
                 }
             }
 
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shiyin_music/audio_effects")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "coolquack_music/audio_effects")
             .also { audioEffectsChannel = it }
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -531,7 +531,7 @@ class MainActivity : AudioServiceActivity() {
                 }
             }
 
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shiyin_music/local_music")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "coolquack_music/local_music")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "hasPermission" -> {
@@ -633,7 +633,7 @@ class MainActivity : AudioServiceActivity() {
 
         desktopLyricsChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
-            "shiyin_music/desktop_lyrics"
+            "coolquack_music/desktop_lyrics"
         )
         registerLyricsStateReceiver()
         desktopLyricsChannel?.setMethodCallHandler { call, result ->
@@ -848,7 +848,7 @@ class MainActivity : AudioServiceActivity() {
         // 设置由 Flutter 侧持有，这里只做透传；点击歌词由原生直接派发媒体键。
         statusBarLyricsChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
-            "shiyin_music/status_bar_lyrics"
+            "coolquack_music/status_bar_lyrics"
         )
         statusBarLyricsChannel?.setMethodCallHandler { call, result ->
             when (call.method) {
@@ -911,7 +911,7 @@ class MainActivity : AudioServiceActivity() {
         // SuperLyric 系统歌词发布（Xposed）
         superLyricChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
-            "shiyin_music/super_lyric"
+            "coolquack_music/super_lyric"
         )
         superLyricChannel?.setMethodCallHandler { call, result ->
             when (call.method) {
@@ -1045,7 +1045,7 @@ class MainActivity : AudioServiceActivity() {
         // 车载蓝牙歌词广播（标准 + 厂商兼容）
         val btLyricChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
-            "shiyin_music/bluetooth_lyrics"
+            "coolquack_music/bluetooth_lyrics"
         )
         btLyricChannel.setMethodCallHandler { call, result ->
             when (call.method) {
@@ -1171,7 +1171,7 @@ class MainActivity : AudioServiceActivity() {
         }
 
         // 听歌识曲麦克风采集(PCM 8000Hz/16bit/单声道,见 AudioCaptureHandler)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shiyin_music/audio_capture")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "coolquack_music/audio_capture")
             .setMethodCallHandler { call, result ->
                 AudioCaptureHandler.handle(call, result, this)
             }
@@ -1179,7 +1179,7 @@ class MainActivity : AudioServiceActivity() {
         // 自定义下载目录：file_picker 选目录只返回路径、不携带 SAF 授权，
         // 系统公共文件夹的按路径写入依赖「所有文件访问」（MANAGE_EXTERNAL_STORAGE）。
         // 该通道只做权限状态查询与申请；未授权时 Dart 侧回退应用专属目录。
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shiyin_music/storage")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "coolquack_music/storage")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "getStatus" -> result.success(storageAccessStatus())
@@ -1206,7 +1206,7 @@ class MainActivity : AudioServiceActivity() {
         // 能力，`file://` 从 Android 7 起还会被 StrictMode 拦在解析接收方
         // 之前（既拉不起应用也不弹选择器）。路径 → 系统文档 URI 的映射与
         // 两级兜底全在 [FolderLauncher]，Dart 侧只看结果码提示。
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "shiyin_music/folder")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "coolquack_music/folder")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "openDirectory" -> {

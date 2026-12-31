@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 import '../../services/app_log_service.dart';
 import '../adaptive_layout.dart';
 import '../widgets/toast.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 class DiagnosticsLogPage extends StatefulWidget {
   const DiagnosticsLogPage({super.key});

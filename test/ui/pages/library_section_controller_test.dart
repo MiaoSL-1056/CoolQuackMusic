@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shiyin_music/ui/pages/library_section_controller.dart';
+import 'package:coolquack_music/ui/pages/library_section_controller.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

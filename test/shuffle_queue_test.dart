@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/controllers/shuffle_queue.dart';
+import 'package:coolquack_music/controllers/shuffle_queue.dart';
 
 void main() {
   group('ShuffleQueue 算法与循环调度测试', () {

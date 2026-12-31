@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/models/music_models.dart';
-import 'package:shiyin_music/ui/player/song_tap_handler.dart';
+import 'package:coolquack_music/models/music_models.dart';
+import 'package:coolquack_music/ui/player/song_tap_handler.dart';
 
 Song _song({required String id, required String hash}) =>
     Song(id: id, hash: hash, title: 't', artist: 'a');

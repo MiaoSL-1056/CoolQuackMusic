@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:shiyin_music/services/qq_playlist_service.dart';
+import 'package:coolquack_music/services/qq_playlist_service.dart';
 
 http.Response qqPage(
   List<Map<String, Object?>> songs, {

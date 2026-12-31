@@ -12,7 +12,7 @@ import 'cover_play_overlay.dart';
 import 'desktop_anchored_menu.dart';
 import 'now_playing_badge.dart';
 import 'song_action_sheets.dart' show toggleLikeWithFeedback;
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 class DesktopSongTableStickyHeaderDelegate
     extends SliverPersistentHeaderDelegate {

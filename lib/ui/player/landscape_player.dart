@@ -31,7 +31,7 @@ import 'lyric_toggle_controller.dart';
 import 'player_controls.dart';
 import 'square_cover_art.dart';
 import 'song_info_sheet.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 class LandscapePlayerContent extends StatefulWidget {
   const LandscapePlayerContent({
@@ -1012,7 +1012,7 @@ class _LandscapeLyricPanelState extends State<LandscapeLyricPanel> {
     if (player.lyricMotionStyle == LyricMotionStyle.lively) {
       return ExcludeSemantics(
         excluding: isDesktopPlatform,
-        child: ShiyinAppleLyrics(
+        child: CoolQuackAppleLyrics(
           player: player,
           songHash: widget.songHash,
           lyrics: lyrics,

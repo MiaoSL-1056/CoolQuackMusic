@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/ui/cool/cool_sheet.dart';
-import 'package:shiyin_music/ui/settings/download_path_input_dialog.dart';
+import 'package:coolquack_music/ui/cool/cool_sheet.dart';
+import 'package:coolquack_music/ui/settings/download_path_input_dialog.dart';
 
 void main() {
   Future<String? Function()> openDialog(

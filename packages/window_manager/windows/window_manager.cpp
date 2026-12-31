@@ -150,7 +150,7 @@ class WindowManager {
   void WindowManager::SetOpacity(const flutter::EncodableMap& args);
   void WindowManager::SetBrightness(const flutter::EncodableMap& args);
   void WindowManager::SetIgnoreMouseEvents(const flutter::EncodableMap& args);
-  // LOCAL PATCH (shiyin): 光标所在显示器的缩放比（供 getCursorScreenPoint
+  // LOCAL PATCH (coolquack): 光标所在显示器的缩放比（供 getCursorScreenPoint
   // 回传，混合缩放多屏下的坐标换算用）。放在 public 段因为 plugin 需要调用。
   double GetDpiForMonitorAtPoint(POINT point);
   void WindowManager::PopUpWindowMenu(const flutter::EncodableMap& args);
@@ -410,7 +410,7 @@ double WindowManager::GetDpiForHwnd(HWND hWnd) {
   return ((double)newDpiX);
 }
 
-// LOCAL PATCH (shiyin): 取「指定屏幕坐标所在显示器」的 DPI，而非本窗口所在
+// LOCAL PATCH (coolquack): 取「指定屏幕坐标所在显示器」的 DPI，而非本窗口所在
 // 显示器的 DPI。GetDpiForHwnd 用 MonitorFromWindow(hwnd)，在混合缩放（各屏
 // 缩放比不同）的多显示器环境下，鼠标移到另一块屏上时，用本窗口所在屏的
 // 缩放换算光标坐标会得到错误的逻辑坐标：光标物理坐标属于 A 屏、却按 B 屏

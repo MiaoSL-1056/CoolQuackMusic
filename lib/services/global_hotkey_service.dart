@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:hotkey_manager/hotkey_manager.dart';
-import 'package:shiyin_music/ui/global_shortcuts.dart';
-import 'package:shiyin_music/ui/keyboard_shortcuts.dart';
+import 'package:coolquack_music/ui/global_shortcuts.dart';
+import 'package:coolquack_music/ui/keyboard_shortcuts.dart';
 
 abstract class GlobalHotkeyRegistrar {
   Future<void> register({
@@ -66,8 +66,8 @@ class GlobalHotkeyService extends ChangeNotifier {
 
   static String identifierOf(GlobalShortcutAction action, [int index = 0]) =>
       index == 0
-      ? 'shiyin_global_${action.name}'
-      : 'shiyin_global_${action.name}_$index';
+      ? 'coolquack_global_${action.name}'
+      : 'coolquack_global_${action.name}_$index';
 
   final Map<GlobalShortcutAction, Object> _errors = {};
   bool _started = false;

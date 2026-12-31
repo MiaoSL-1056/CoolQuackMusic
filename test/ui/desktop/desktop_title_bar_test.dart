@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/ui/desktop/desktop_title_bar.dart';
+import 'package:coolquack_music/ui/desktop/desktop_title_bar.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/ui/desktop/desktop_window.dart';
+import 'package:coolquack_music/ui/desktop/desktop_window.dart';
 
 void main() {
   test('未最大化：等可见后 show + focus，不调 maximize', () async {

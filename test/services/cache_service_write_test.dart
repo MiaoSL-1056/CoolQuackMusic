@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shiyin_music/config/app_config.dart';
-import 'package:shiyin_music/services/cache_service.dart';
+import 'package:coolquack_music/config/app_config.dart';
+import 'package:coolquack_music/services/cache_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

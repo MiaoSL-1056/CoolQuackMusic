@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shiyin_music/controllers/theme_controller.dart';
-import 'package:shiyin_music/services/device_info_service.dart';
-import 'package:shiyin_music/ui/form_factor.dart';
+import 'package:coolquack_music/controllers/theme_controller.dart';
+import 'package:coolquack_music/services/device_info_service.dart';
+import 'package:coolquack_music/ui/form_factor.dart';
 
 class _FakeDeviceInfo extends DeviceInfoService {
   _FakeDeviceInfo(this.results);

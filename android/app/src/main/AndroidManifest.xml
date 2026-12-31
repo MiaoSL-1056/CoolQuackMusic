@@ -39,7 +39,7 @@
            浏览器（DocumentsUI：action=VIEW + vnd.android.document/directory），
            兜底用 SAF 目录选择器。声明后 startActivity 的解析不受可见性过滤
            影响，将来做"能否打开"的预检查（resolveActivity）也不会假阴性。
-           实现见 FolderLauncher.kt 与 shiyin_music/folder 通道；
+           实现见 FolderLauncher.kt 与 coolquack_music/folder 通道；
          - Flutter 引擎 ProcessTextPlugin（参考
            https://developer.android.com/training/package-visibility 与
            https://developer.android.com/reference/android/content/Intent#ACTION_PROCESS_TEXT）。 -->
@@ -94,20 +94,20 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- AI / 外部唤起 DeepLink（shiyin://）：VIEW + BROWSABLE 允许
+            <!-- AI / 外部唤起 DeepLink（coolquack://）：VIEW + BROWSABLE 允许
                  adb / 快捷方式 / AI 助手 / 车机通过 URL 唤起播放或播控，
-                 如 shiyin://play?keyword=晴天。解析与执行在 Dart 侧
+                 如 coolquack://play?keyword=晴天。解析与执行在 Dart 侧
                  （lib/services/deep_link_service.dart），原生只搬运 intent。 -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="shiyin"/>
+                <data android:scheme="coolquack"/>
             </intent-filter>
             <!-- 语音点歌（系统语音助手/车机语音）：说「播放稻香」时系统以
                  MEDIA_PLAY_FROM_SEARCH 拉起/复用本 Activity（launchMode
                  singleTop → 已在前台时走 onNewIntent）。原生只提取 query，
-                 搜索与播控在 Dart 侧（shiyin_music/voice_search 通道）。 -->
+                 搜索与播控在 Dart 侧（coolquack_music/voice_search 通道）。 -->
             <intent-filter>
                 <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH"/>
                 <category android:name="android.intent.category.DEFAULT"/>

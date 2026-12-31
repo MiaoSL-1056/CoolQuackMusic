@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/services/app_log_service.dart';
+import 'package:coolquack_music/services/app_log_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -11,7 +11,7 @@ void main() {
   late Directory tempDir;
 
   setUp(() async {
-    tempDir = await Directory.systemTemp.createTemp('shiyin_applog_test');
+    tempDir = await Directory.systemTemp.createTemp('coolquack_applog_test');
   });
 
   tearDown(() async {
@@ -26,11 +26,11 @@ void main() {
     final path = logPath();
     final service = AppLogService.createForTest(filePath: path);
 
-    service.log('[shiyin][next] 完成处理开始: 歌曲1');
+    service.log('[coolquack][next] 完成处理开始: 歌曲1');
     await service.flush();
 
     final content = await File(path).readAsString();
-    expect(content, contains('[shiyin][next] 完成处理开始: 歌曲1'));
+    expect(content, contains('[coolquack][next] 完成处理开始: 歌曲1'));
 
     expect(
       content,
@@ -315,7 +315,7 @@ void main() {
       customDestinationDir: exportDir.path,
     );
     expect(savedPath, isNotNull);
-    expect(savedPath, contains('shiyin_full_log'));
+    expect(savedPath, contains('coolquack_full_log'));
     expect(savedPath, endsWith('.txt'));
 
     final file = File(savedPath!);
@@ -336,7 +336,7 @@ void main() {
       customDestinationDir: exportDir.path,
     );
     expect(savedPath, isNotNull);
-    expect(savedPath, contains('shiyin_filtered_log'));
+    expect(savedPath, contains('coolquack_filtered_log'));
 
     final content = await File(savedPath!).readAsString();
     expect(content, contains('筛选行-A'));

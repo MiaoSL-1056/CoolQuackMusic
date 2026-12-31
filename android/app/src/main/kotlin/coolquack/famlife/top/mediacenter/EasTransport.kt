@@ -1,4 +1,4 @@
-package shiyin.famlife.top.mediacenter
+package coolquack.famlife.top.mediacenter
 
 import android.content.ComponentName
 import android.content.Context
@@ -246,7 +246,7 @@ object EasTransport {
         val manual = runCatching {
             android.provider.Settings.Global.getInt(
                 CarMediaCenterBridge.appContext()?.contentResolver,
-                "shiyin_eas_call_code",
+                "coolquack_eas_call_code",
                 0,
             )
         }.getOrDefault(0)

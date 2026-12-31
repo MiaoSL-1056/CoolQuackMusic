@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../widgets/artwork.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 class SquareCoverArt extends StatelessWidget {
   const SquareCoverArt({

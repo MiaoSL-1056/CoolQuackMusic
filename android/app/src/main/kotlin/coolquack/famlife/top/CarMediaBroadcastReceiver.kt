@@ -1,4 +1,4 @@
-package shiyin.famlife.top
+package coolquack.famlife.top
 
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -27,7 +27,7 @@ import android.view.KeyEvent
  *    [Intent.EXTRA_KEY_EVENT] 携带，只响应首次 ACTION_DOWN。
  *
  * 两条路都汇入 [MediaKeyDispatcher] → 与前台 KeyEvent 兜底同一条
- * `shiyin_music/media_key` 通道，Dart 侧接线零改动。
+ * `coolquack_music/media_key` 通道，Dart 侧接线零改动。
  */
 class CarMediaBroadcastReceiver : BroadcastReceiver() {
 

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/models/music_models.dart';
-import 'package:shiyin_music/ui/player/lyric_line_motion.dart';
+import 'package:coolquack_music/models/music_models.dart';
+import 'package:coolquack_music/ui/player/lyric_line_motion.dart';
 
 Widget _wrap(Widget child) => MaterialApp(
   home: Scaffold(body: Center(child: child)),

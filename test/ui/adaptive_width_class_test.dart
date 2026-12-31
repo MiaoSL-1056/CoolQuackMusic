@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/ui/adaptive_layout.dart';
+import 'package:coolquack_music/ui/adaptive_layout.dart';
 
 void main() {
   group('AdaptiveLayout.widthClassFor', () {

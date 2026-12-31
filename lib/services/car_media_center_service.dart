@@ -38,7 +38,7 @@ class CarMediaCenterService {
   }) : _channel = channel ?? const MethodChannel(channelName),
        _isAndroid = isAndroid ?? defaultIsAndroid();
 
-  static const String channelName = 'shiyin_music/car_media_center';
+  static const String channelName = 'coolquack_music/car_media_center';
 
   static const String actionPlay = 'play';
   static const String actionPause = 'pause';

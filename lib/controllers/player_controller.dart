@@ -894,7 +894,7 @@ abstract class _PlayerControllerBase extends ChangeNotifier {
   }
 
   void _nextLog(String message) {
-    debugPrint('[shiyin][next] $message');
+    debugPrint('[coolquack][next] $message');
   }
 
   String _nextSnapshot() {

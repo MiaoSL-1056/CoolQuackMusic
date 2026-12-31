@@ -7,7 +7,7 @@ import '../../services/global_hotkey_service.dart';
 import '../global_shortcuts.dart';
 import '../keyboard_shortcuts.dart';
 import '../widgets/toast.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 class KeyboardShortcutsPage extends StatefulWidget {
   const KeyboardShortcutsPage({super.key});

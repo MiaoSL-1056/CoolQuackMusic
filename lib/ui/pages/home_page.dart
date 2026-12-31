@@ -40,7 +40,7 @@ import 'recommended_playlists_page.dart';
 import 'settings_page.dart';
 import 'top_songs_page.dart';
 import '../theme/coolquack_ui.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shiyin_music/ui/cool/cool_theme.dart';
+import 'package:coolquack_music/ui/cool/cool_theme.dart';
 
 void main() {
   testWidgets('CQ 页面转场：新页右滑入、旧页左移、退出反向滑走', (tester) async {

@@ -22,7 +22,7 @@ class SuperLyricWordData {
 }
 
 class SuperLyricService {
-  static const _channel = MethodChannel('shiyin_music/super_lyric');
+  static const _channel = MethodChannel('coolquack_music/super_lyric');
 
   bool _registered = false;
 

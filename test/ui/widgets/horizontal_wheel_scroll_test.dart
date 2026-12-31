@@ -1,7 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/ui/widgets/horizontal_wheel_scroll.dart';
+import 'package:coolquack_music/ui/widgets/horizontal_wheel_scroll.dart';
 
 ScrollPosition _innerPosition(WidgetTester tester) {
   return Scrollable.of(

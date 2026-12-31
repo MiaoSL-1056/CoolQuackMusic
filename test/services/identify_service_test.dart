@@ -1,9 +1,9 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/core/rust_api_client.dart';
-import 'package:shiyin_music/services/identify_service.dart';
-import 'package:shiyin_music/src/rust/services/identify.dart' as rust;
+import 'package:coolquack_music/core/rust_api_client.dart';
+import 'package:coolquack_music/services/identify_service.dart';
+import 'package:coolquack_music/src/rust/services/identify.dart' as rust;
 
 void main() {
   group('candidateToSong', () {

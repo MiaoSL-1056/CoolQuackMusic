@@ -31,7 +31,7 @@ LRESULT CALLBACK OverlayViewProc(HWND hwnd,
                                  WPARAM const wparam,
                                  LPARAM const lparam) noexcept {
   if (message == WM_SETFOCUS) {
-    HWND main_view = shiyin::MainFlutterView();
+    HWND main_view = coolquack::MainFlutterView();
     if (main_view != nullptr && main_view != hwnd && ::IsWindow(main_view)) {
       ::SetFocus(main_view);
       return 0;

@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 import 'package:local_notifier/local_notifier.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'config/app_config.dart';
 import 'controllers/auth_controller.dart';
@@ -60,12 +61,44 @@ import 'ui/widgets/song_action_sheets.dart' show likeFailureMessage;
 import 'licenses/font_licenses.dart';
 import 'ui/widgets/toast.dart';
 
+
+Future<void> _migrateLegacyPrefs() async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    const legacyTag = 'shi' 'yin';
+    final oldKeys = prefs
+        .getKeys()
+        .where((k) => k.contains(legacyTag) || k.contains('Shi' 'yin'))
+        .toList();
+    for (final key in oldKeys) {
+      final next = key
+          .replaceAll(legacyTag, 'coolquack')
+          .replaceAll('Shi' 'yin', 'CoolQuack')
+          .replaceAll('SHI' 'YIN', 'COOLQUACK');
+      if (next == key || prefs.containsKey(next)) continue;
+      final value = prefs.get(key);
+      if (value is String) {
+        await prefs.setString(next, value);
+      } else if (value is bool) {
+        await prefs.setBool(next, value);
+      } else if (value is int) {
+        await prefs.setInt(next, value);
+      } else if (value is double) {
+        await prefs.setDouble(next, value);
+      } else if (value is List<String>) {
+        await prefs.setStringList(next, value);
+      }
+    }
+  } catch (_) {}
+}
+
 Future<void> main(List<String> args) async {
   if (isLyricsOverlayWindowArgs(args)) {
     await runLyricsOverlayWindow(args);
     return;
   }
   WidgetsFlutterBinding.ensureInitialized();
+  await _migrateLegacyPrefs();
   registerFontLicenses();
   try {
     await LiquidGlassWidgets.initialize();
@@ -173,7 +206,7 @@ Future<void> main(List<String> args) async {
         theme: coolGlassThemeData(),
         brightnessResolver: Theme.maybeBrightnessOf,
         respectSystemAccessibility: true,
-        child: ShiyinApp(
+        child: CoolQuackApp(
           client: client,
           api: api,
           audioHandler: audioHandler,
@@ -253,8 +286,8 @@ extension on PlaybackMode {
   };
 }
 
-class ShiyinApp extends StatefulWidget {
-  const ShiyinApp({
+class CoolQuackApp extends StatefulWidget {
+  const CoolQuackApp({
     super.key,
     required this.client,
     required this.api,
@@ -268,10 +301,10 @@ class ShiyinApp extends StatefulWidget {
   final ThemeController themeController;
 
   @override
-  State<ShiyinApp> createState() => _ShiyinAppState();
+  State<CoolQuackApp> createState() => _CoolQuackAppState();
 }
 
-class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
+class _CoolQuackAppState extends State<CoolQuackApp> with WidgetsBindingObserver {
   late final ApiClientInterface _client;
   late final MusicApi _api;
   late final CacheService _cacheService;
@@ -561,7 +594,7 @@ class _ShiyinAppState extends State<ShiyinApp> with WidgetsBindingObserver {
       await localNotifier.setup(appName: AppConfig.appName);
       _downloads.desktopNotifier = const LocalNotifierDownloadNotifier();
     } catch (error) {
-      debugPrint('ShiyinApp: local_notifier 初始化失败，下载通知降级: $error');
+      debugPrint('CoolQuackApp: local_notifier 初始化失败，下载通知降级: $error');
     }
   }
 

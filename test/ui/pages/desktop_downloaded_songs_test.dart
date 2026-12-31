@@ -2,15 +2,15 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shiyin_music/controllers/auth_controller.dart';
-import 'package:shiyin_music/controllers/download_controller.dart';
-import 'package:shiyin_music/controllers/player_controller.dart';
-import 'package:shiyin_music/models/music_models.dart';
-import 'package:shiyin_music/services/music_api.dart';
-import 'package:shiyin_music/ui/form_factor.dart';
-import 'package:shiyin_music/ui/pages/downloaded_songs_page.dart';
-import 'package:shiyin_music/ui/widgets/app_song_row.dart';
-import 'package:shiyin_music/ui/widgets/desktop_song_table_row.dart';
+import 'package:coolquack_music/controllers/auth_controller.dart';
+import 'package:coolquack_music/controllers/download_controller.dart';
+import 'package:coolquack_music/controllers/player_controller.dart';
+import 'package:coolquack_music/models/music_models.dart';
+import 'package:coolquack_music/services/music_api.dart';
+import 'package:coolquack_music/ui/form_factor.dart';
+import 'package:coolquack_music/ui/pages/downloaded_songs_page.dart';
+import 'package:coolquack_music/ui/widgets/app_song_row.dart';
+import 'package:coolquack_music/ui/widgets/desktop_song_table_row.dart';
 
 class _FakeMusicApi implements MusicApi {
   @override

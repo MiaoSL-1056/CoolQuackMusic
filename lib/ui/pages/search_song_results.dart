@@ -8,7 +8,7 @@ import '../widgets/app_song_row.dart';
 import '../widgets/desktop_anchored_menu.dart';
 import '../widgets/desktop_song_table_row.dart';
 import '../widgets/song_action_sheets.dart';
-import 'package:shiyin_music/ui/theme/squircle.dart';
+import 'package:coolquack_music/ui/theme/squircle.dart';
 
 class SearchSongResults extends StatelessWidget {
   const SearchSongResults({

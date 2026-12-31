@@ -32,7 +32,7 @@ class LocalArtworkService {
   static Future<Directory> Function()? debugSystemArtRootOverride;
 
   static const MethodChannel _channel = MethodChannel(
-    'shiyin_music/local_music',
+    'coolquack_music/local_music',
   );
 
   static final LinkedHashMap<String, Uint8List> _cache = LinkedHashMap();
