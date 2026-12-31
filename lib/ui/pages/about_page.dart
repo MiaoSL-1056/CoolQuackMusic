@@ -129,7 +129,7 @@ class _AboutPageState extends State<AboutPage> {
               ),
               child: LicensePage(
                 applicationName: AppConfig.appName,
-                applicationVersion: 'v${AppConfig.appVersion}',
+                applicationVersion: AppConfig.appVersion,
                 applicationLegalese: 'MiaoSL',
               ),
             ),
@@ -184,7 +184,7 @@ class _AboutPageState extends State<AboutPage> {
                     _AboutMenuRow(
                       label: '检查更新',
                       trailing: Text(
-                        'v${AppConfig.appVersion}',
+                        AppConfig.appVersion,
                         style: TextStyle(
                           fontSize: 13,
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -458,8 +458,15 @@ class ChangelogVersion {
 
 const List<_ChangelogVersion> _aboutChangelog = [
   _ChangelogVersion(
-    tag: 'v2.2.1',
+    tag: 'NYE.A',
     expanded: true,
+    body: '设置页重新分组并调整顺序；歌词动效与歌词样式移入主题与显示；B 站源新增镜像/官方接口切换开关；'
+        '修复在线导入脚本源的搜索与初始化；修复弹窗按钮对齐；修复 CQ 底部播放框遮挡内容；'
+        '汉仪文黑字重微调。',
+  ),
+  _ChangelogVersion(
+    tag: 'v2.2.1',
+    expanded: false,
     body: '修复播放中随机暂停并在短暂打断后自动续播；B 站源重新接入镜像并自动回退官方接口，'
         '修复搜索无结果；修复在线导入镜像失效、弹窗按钮圆角、默认封面闪烁与封面圆角过渡；'
         'B 站全屏隐藏状态栏；设置页按使用频率重新分组并支持切换回旧版分组。',
@@ -1225,7 +1232,7 @@ class _AboutFooter extends StatelessWidget {
           ),
         const SizedBox(height: 18),
         Text(
-          '作者 MiaoSL  v${AppConfig.appVersion}',
+          '作者 MiaoSL  ${AppConfig.appVersion}',
           style: textTheme.labelSmall?.copyWith(
             color: scheme.onSurfaceVariant,
             fontSize: 12,

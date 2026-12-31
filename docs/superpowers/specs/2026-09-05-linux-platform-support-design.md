@@ -106,7 +106,7 @@ staging appindicator，绕过 system_tray 的构建硬依赖。
   - FRB 加载 `libkugou_engine.so` 成功（启动序列无 FFI 错误）；
   - `media_kit_libs_linux registered`，media_kit 找到 libmpv（音频后端就绪）；
   - 托盘初始化成功：`SystemTray::set_system_tray_info icon_path:
-    .../logo.png, toolTip: 时音`，右键菜单 8 项全部构建（验证了 .png 适配）；
+    .../logo.png, toolTip: CoolQuack`，右键菜单 8 项全部构建（验证了 .png 适配）；
   - runApp 完成后进程持续存活（timeout 击杀，exit 124 = 全程无崩溃）。
 - 构建脚本在无 sudo 环境的自动兜底（均在脚本内自动化）：
   clang（flutter 硬依赖，CC/CXX 被工具硬编码）、appindicator/ido/libnotify

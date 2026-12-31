@@ -8,6 +8,7 @@ import '../adapter/audio_source_adapter.dart';
 import '../hoilai/hoilai_source.dart';
 import '../ui/hoilai_login_page.dart';
 import '../manager/source_manager.dart';
+import '../bilibili/bilibili_source.dart';
 import '../models.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
 import '../../ui/cool/cool_sheet.dart';
@@ -313,6 +314,30 @@ class _SourceTile extends StatelessWidget {
               );
             },
           ),
+          if (adapter.sourceId == SourceId.bilibili) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    BilibiliSource.useMirror
+                        ? '接口：镜像 blm.wisp.uno（失败自动切回官方）'
+                        : '接口：官方直连',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                Switch(
+                  value: BilibiliSource.useMirror,
+                  onChanged: (v) async {
+                    await BilibiliSource.setUseMirror(v);
+                    onRetry();
+                  },
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: 8),
           Wrap(
             spacing: 6,

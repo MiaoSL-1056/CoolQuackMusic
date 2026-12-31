@@ -1,7 +1,7 @@
-# 时音 Windows 更新能力设计（V1）
+# CoolQuack Windows 更新能力设计（V1）
 
 > 日期：2026-09-05 · 分支：`feature/pc-desktop-adaptation`
-> 需求来源：用户提供的《时音 Windows 更新 - 粗略需求文档（V1 简化版）》+ PS 修正意见。
+> 需求来源：用户提供的《CoolQuack Windows 更新 - 粗略需求文档（V1 简化版）》+ PS 修正意见。
 
 ## 1. 背景与调研结论
 

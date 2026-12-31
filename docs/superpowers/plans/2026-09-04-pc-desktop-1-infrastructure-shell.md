@@ -1,4 +1,4 @@
-# 时音 PC 桌面适配 · 计划 1/3：基础设施与桌面骨架 Implementation Plan
+# CoolQuack PC 桌面适配 · 计划 1/3：基础设施与桌面骨架 Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -18,7 +18,7 @@
 - **平台判定收敛**：业务/UI 代码只允许引用 `form_factor.dart` 的 `isDesktopFormFactor`，禁止在页面里散落 `Platform.isWindows`（`main.dart`/`player_controller` 等已有的历史 Platform 判断不动）。
 - **文件长度**：新建文件 ≤400 行；`home_page.dart`（2941 行）等已超长文件**禁止加长**，本计划不修改 `home_page.dart`。
 - 断点值（逻辑像素）：compact <600 / medium 600–839 / expanded 840–1199 / large 1200–1599 / expandedDesktop ≥1600；横轨转网格起点 ≥840 且仅桌面形态。
-- 窗口：最小 960×600，默认 1280×800，标题"时音"。
+- 窗口：最小 960×600，默认 1280×800，标题"CoolQuack"。
 - 每个任务结束：`flutter analyze` 无新增告警、`flutter test` 全绿（以任务 1 的基线为准）、按任务内消息提交。
 - 提交信息风格沿用仓库惯例：`type(scope): 中文描述`。
 - 工作分支：`feature/pc-desktop-adaptation`（已存在）。
@@ -307,7 +307,7 @@ class DesktopWindow {
 
   static const Size kMinSize = Size(960, 600);
   static const Size kDefaultSize = Size(1280, 800);
-  static const String kWindowTitle = '时音';
+  static const String kWindowTitle = 'CoolQuack';
 
   /// 初始化窗口：恢复上次几何 → 应用最小尺寸 → 显示窗口。
   /// 必须在 runApp 之前 await 调用。
@@ -763,7 +763,7 @@ class DesktopSidebar extends StatelessWidget {
                 ),
                 const SizedBox(width: 10),
                 Text(
-                  '时音',
+                  'CoolQuack',
                   style: Theme.of(context)
                       .textTheme
                       .titleMedium

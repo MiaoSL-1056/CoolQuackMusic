@@ -197,7 +197,7 @@ class ThemeController extends ChangeNotifier {
 
   static const appFontOptions = <(String, String, String)>[
     ('sourceHan', 'Poppins', '拉丁与数字，中文思源黑体'),
-    ('hanyi', '汉仪文黑 85W', '原神字体，双字重'),
+    ('hanyi', '汉仪文黑 85W', '原神字体'),
     ('system', '系统字体', '跟随系统'),
   ];
   bool get isCoolQuack => _uiStyle == UiStyle.coolQuack;

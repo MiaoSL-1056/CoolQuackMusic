@@ -181,11 +181,11 @@ void main() {
     expect(player.titleSyncToggles, [true]);
   });
 
-  testWidgets('非桌面形态显示「歌词样式」入口', (tester) async {
+  testWidgets('非桌面形态播放设置不再显示「歌词样式」入口（已移至主题与显示）', (tester) async {
     debugDesktopFormFactorOverride = false;
     try {
       await _pumpSection(tester, _FakePlayerController());
-      expect(find.text('歌词样式'), findsOneWidget);
+      expect(find.text('歌词样式'), findsNothing);
     } finally {
       debugDesktopFormFactorOverride = null;
     }

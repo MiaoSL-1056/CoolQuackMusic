@@ -38,7 +38,7 @@ void main() {
 
   test('同版本 GitHub 信息不判为更新（口径分叉回归）', () {
     final fromGithub = AppVersionInfo.fromGitHubRelease({
-      'tag_name': 'v${AppConfig.appVersion}',
+      'tag_name': 'v${AppConfig.appVersionSemver}',
       'body': '',
       'assets': [],
     });
@@ -46,7 +46,7 @@ void main() {
   });
 
   test('高版本 GitHub 仍判为更新', () {
-    final parts = AppConfig.appVersion.split('.');
+    final parts = AppConfig.appVersionSemver.split('.');
     final patch = parts.length > 2 ? int.parse(parts[2]) : 0;
     final bumped = '${parts[0]}.${parts[1]}.${patch + 1}';
     final newer = AppVersionInfo.fromGitHubRelease({

@@ -190,6 +190,18 @@ Future<void> showAppUpdateDialog({
       return;
     }
     if (choice != 'update' || !context.mounted) return;
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: !force,
+        builder: (dialogContext) => _AndroidUpdateDialog(
+          service: service,
+          version: version,
+          force: force,
+        ),
+      );
+      return;
+    }
     try {
       await service.downloadAndInstall(version);
       if (context.mounted) {
@@ -299,7 +311,6 @@ Future<String?> showAppUpdateFoundPanel({
                       if (!force) ...[
                         Expanded(
                           child: CoolAppleDialogButton(
-                            radius: 14,
                             label: '不，我拒绝',
                             onPressed: () => Navigator.of(ctx).pop('skip'),
                           ),
@@ -308,7 +319,6 @@ Future<String?> showAppUpdateFoundPanel({
                       ],
                       Expanded(
                         child: CoolAppleDialogButton(
-                          radius: 14,
                           label: '更新',
                           primary: true,
                           onPressed: () => Navigator.of(ctx).pop('update'),
@@ -346,6 +356,154 @@ Future<String?> showAppUpdateFoundPanel({
       );
     },
   );
+}
+
+
+class _AndroidUpdateDialog extends StatefulWidget {
+  const _AndroidUpdateDialog({
+    required this.service,
+    required this.version,
+    required this.force,
+  });
+
+  final AppUpdateService service;
+  final AppVersionInfo version;
+  final bool force;
+
+  @override
+  State<_AndroidUpdateDialog> createState() => _AndroidUpdateDialogState();
+}
+
+class _AndroidUpdateDialogState extends State<_AndroidUpdateDialog> {
+  CancelToken? _cancelToken;
+  int _received = 0;
+  int _total = 0;
+  bool _downloading = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _start());
+  }
+
+  Future<void> _start() async {
+    setState(() {
+      _downloading = true;
+      _error = null;
+      _received = 0;
+      _total = 0;
+    });
+    _cancelToken = CancelToken();
+    try {
+      final fileName = await widget.service.downloadAndroidApk(
+        widget.version,
+        cancelToken: _cancelToken,
+        onProgress: (received, total) {
+          if (!mounted) return;
+          setState(() {
+            _received = received;
+            _total = total;
+          });
+        },
+      );
+      if (!mounted) return;
+      await widget.service.installAndroidApk(fileName);
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      Toast.success('下载完成，正在安装');
+    } catch (error) {
+      if (!mounted) return;
+      final cancelled =
+          error is DioException && error.type == DioExceptionType.cancel;
+      setState(() {
+        _downloading = false;
+        _error = cancelled
+            ? '已取消下载'
+            : '下载失败：${error is StateError ? error.message : error}';
+      });
+    }
+  }
+
+  void _cancel() {
+    if (_downloading) {
+      _cancelToken?.cancel('用户取消下载');
+    }
+    Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final percent = _total > 0
+        ? (_received / _total).clamp(0.0, 1.0)
+        : null;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 380),
+          child: CoolAppleDialogPanel(
+            title: '酷鸭音乐 ${widget.version.versionName}',
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  _error ?? '正在应用内下载更新包',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: _error == null ? scheme.onSurface : scheme.error,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(999),
+                  child: LinearProgressIndicator(
+                    value: percent,
+                    minHeight: 8,
+                  ),
+                ),
+                if (_total > 0) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    '${(_received / 1024 / 1024).toStringAsFixed(1)} MB / '
+                    '${(_total / 1024 / 1024).toStringAsFixed(1)} MB',
+                    textAlign: TextAlign.right,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: CoolAppleDialogButton(
+                        label: _error == null ? '取消' : '关闭',
+                        onPressed: _cancel,
+                      ),
+                    ),
+                    if (_error != null) ...[
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: CoolAppleDialogButton(
+                          label: '重试',
+                          primary: true,
+                          onPressed: _start,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _WindowsUpdateDialog extends StatefulWidget {
@@ -493,7 +651,7 @@ class _WindowsUpdateDialogState extends State<_WindowsUpdateDialog> {
   }
 
   String get _fileName =>
-      'ShiYinMusic-Setup-v${widget.version.versionName}.exe';
+      'CoolQuackMusic-Setup-v${widget.version.versionName}.exe';
 
   @override
   Widget build(BuildContext context) {

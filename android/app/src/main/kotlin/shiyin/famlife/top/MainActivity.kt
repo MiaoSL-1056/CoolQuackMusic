@@ -351,6 +351,20 @@ class MainActivity : AudioServiceActivity() {
                     // -PcustomPackageName 覆盖时即为自定义包名）。Dart 侧
                     // 据此判断是否官方包、是否跳过在线更新检查。
                     "getPackageName" -> result.success(packageName)
+                    "installApk" -> {
+                        val fileName = call.argument<String>("fileName")
+                        if (fileName.isNullOrBlank()) {
+                            result.error("invalid_file", "APK file name is empty", null)
+                            return@setMethodCallHandler
+                        }
+                        runCatching {
+                            installDownloadedApk(fileName)
+                        }.onSuccess {
+                            result.success(null)
+                        }.onFailure { error ->
+                            result.error("install_failed", error.message, null)
+                        }
+                    }
                     "downloadAndInstallApk" -> {
                         val url = call.argument<String>("url")
                         val fileName = call.argument<String>("fileName") ?: "shiyin_update.apk"

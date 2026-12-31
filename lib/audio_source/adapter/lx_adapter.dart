@@ -53,8 +53,14 @@ class LxAdapter implements AudioSourceAdapter, SourceErrorReporter {
 
       final payload = await _awaitInited(engine);
       if (payload == null) {
-        _lastError = '脚本未发送 inited 事件';
-        _health = SourceHealth.failed;
+        // 部分脚本不发送 inited 事件，仅注册 request 回调：按可用处理。
+        _caps = const SourceCapabilities(
+          search: true,
+          mediaUrl: true,
+          lyric: true,
+          recommend: false,
+        );
+        _health = SourceHealth.ready;
         return;
       }
       _parseInited(payload);
@@ -272,7 +278,7 @@ class LxAdapter implements AudioSourceAdapter, SourceErrorReporter {
   Future<List<SongResult>> search(String keyword, {int page = 1}) async {
     if (!_caps.search) return const [];
     final data = await _call('search', {'keyword': keyword, 'page': page});
-    final list = data['data'];
+    final list = data['list'] ?? data['data'];
     if (list is! List) return const [];
     return list
         .whereType<Map>()

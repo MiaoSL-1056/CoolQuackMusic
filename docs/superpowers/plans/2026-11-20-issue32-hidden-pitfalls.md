@@ -837,7 +837,7 @@ typedef _ArtworkOutcome = ({_ArtworkRead kind, Uint8List? bytes});
       }
     } catch (error) {
       // 读取失败不进负缓存：外接盘慢挂载/瞬时 IO 错误后，挂载完成即可恢复。
-      debugPrint('[时音][artwork] 读取本地封面失败(不缓存): $source ($error)');
+      debugPrint('[CoolQuack][artwork] 读取本地封面失败(不缓存): $source ($error)');
       return (kind: _ArtworkRead.failed, bytes: null);
     }
     // 未知引擎（iOS 等）：按无图处理（无本地音乐能力，进负缓存无害）。

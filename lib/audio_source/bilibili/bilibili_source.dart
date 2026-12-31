@@ -42,12 +42,25 @@ class BilibiliSource implements AudioSourceAdapter {
   static String accessKey = 'wisp-7a3f6b51c1a63793a4df6a61';
 
   static const _keyPrefsKey = 'bilibili_access_key';
+  static const _useMirrorPrefsKey = 'bilibili_use_mirror';
+
+  /// 是否优先使用镜像接口（默认 true）；关闭后只走官方接口。
+  static bool useMirror = true;
+
+  static Future<void> setUseMirror(bool value) async {
+    useMirror = value;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_useMirrorPrefsKey, value);
+    } catch (_) {}
+  }
 
   static Future<void> loadAccessKey() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final stored = prefs.getString(_keyPrefsKey);
       if (stored != null) accessKey = stored;
+      useMirror = prefs.getBool(_useMirrorPrefsKey) ?? true;
     } catch (_) {}
   }
 
@@ -470,10 +483,14 @@ class BilibiliSource implements AudioSourceAdapter {
   @override
   Future<void> initialize() async {
     _health = SourceHealth.initializing;
-    final wispOk = await _probeWisp();
-    if (wispOk) {
-      _health = SourceHealth.ready;
-      return;
+    if (useMirror) {
+      final wispOk = await _probeWisp();
+      if (wispOk) {
+        _health = SourceHealth.ready;
+        return;
+      }
+    } else {
+      _wispAvailable = false;
     }
     try {
       await _ensureSession(force: true);
@@ -577,7 +594,7 @@ class BilibiliSource implements AudioSourceAdapter {
   @override
   Future<List<SongResult>> search(String keyword, {int page = 1}) async {
     Object? officialError;
-    if (_wispAvailable) {
+    if (useMirror && _wispAvailable) {
       try {
         final list = await _wispSearch(keyword, page);
         if (list.isNotEmpty) return list;
@@ -593,8 +610,8 @@ class BilibiliSource implements AudioSourceAdapter {
     }
     // 官方接口失败或无结果时再试一次镜像（启动时未探测到也可临时恢复）。
     try {
-      if (!_wispAvailable) await _probeWisp();
-      if (_wispAvailable) {
+      if (useMirror && !_wispAvailable) await _probeWisp();
+      if (useMirror && _wispAvailable) {
         final list = await _wispSearch(keyword, page);
         if (list.isNotEmpty) return list;
       }
@@ -621,7 +638,7 @@ class BilibiliSource implements AudioSourceAdapter {
       _streamCache.set(cacheKey, result);
       return result;
     } catch (e) {
-      if (_wispAvailable || await _probeWisp()) {
+      if (useMirror && (_wispAvailable || await _probeWisp())) {
         try {
           final result = await _resolveViaWisp(song);
           _streamCache.set(cacheKey, result);

@@ -151,7 +151,7 @@ class AppUpdateService {
       return null;
     }
 
-    if (compareSemver(latest.versionName, AppConfig.appVersion) <= 0) {
+    if (compareSemver(latest.versionName, AppConfig.appVersionSemver) <= 0) {
       return null;
     }
     return latest;
@@ -278,7 +278,7 @@ class AppUpdateService {
       ceilingVersion,
     );
     if (stableSummaries.isEmpty) {
-      if (compareSemver(ceilingVersion, AppConfig.appVersion) > 0) {
+      if (compareSemver(ceilingVersion, AppConfig.appVersionSemver) > 0) {
         return _assembleFromTag(
           tag: ceilingTag,
           updateContent: '更新说明获取失败，请前往发布页查看。',
@@ -459,6 +459,77 @@ class AppUpdateService {
     }
   }
 
+
+  Future<String> downloadAndroidApk(
+    AppVersionInfo version, {
+    void Function(int received, int total)? onProgress,
+    CancelToken? cancelToken,
+  }) async {
+    final url = version.downloadUrl;
+    final uri = Uri.tryParse(url);
+    if (uri == null || !url.toLowerCase().endsWith('.apk')) {
+      throw StateError('安装包下载地址无效（未找到 APK 附件）');
+    }
+    final external = await getExternalStorageDirectory();
+    if (external == null) {
+      throw StateError('无法访问应用存储目录');
+    }
+    final dir = Directory('${external.path}/Download');
+    if (!await dir.exists()) {
+      await dir.create(recursive: true);
+    }
+    final safeVersion = version.versionName
+        .replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1f]'), '_')
+        .trim();
+    final fileName =
+        'CoolQuackMusic-${safeVersion.isEmpty ? 'update' : safeVersion}.apk';
+    final destPath = '${dir.path}/$fileName';
+    try {
+      await _dio.download(
+        uri.toString(),
+        destPath,
+        cancelToken: cancelToken,
+        options: Options(
+          headers: const {'User-Agent': AppConfig.githubUpdateUserAgent},
+        ),
+        onReceiveProgress: onProgress,
+      );
+    } catch (error) {
+      final file = File(destPath);
+      if (await file.exists()) {
+        try {
+          await file.delete();
+        } catch (_) {}
+      }
+      if (error is DioException && error.type == DioExceptionType.cancel) {
+        throw StateError('已取消下载');
+      }
+      rethrow;
+    }
+    final file = File(destPath);
+    if (!await file.exists() || await file.length() <= 0) {
+      throw StateError('安装包下载不完整');
+    }
+    try {
+      await _verifySha256Sidecar(uri, file);
+    } on StateError {
+      rethrow;
+    } catch (error) {
+      debugPrint('[AppUpdate] sha256 sidecar 校验异常（按损坏处理）: $error');
+      try {
+        await file.delete();
+      } catch (_) {}
+      throw StateError('安装包完整性校验失败');
+    }
+    return fileName;
+  }
+
+  Future<void> installAndroidApk(String fileName) async {
+    await updateChannel.invokeMethod<void>('installApk', {
+      'fileName': fileName,
+    });
+  }
+
   Future<String> downloadWindowsSetup(
     AppVersionInfo version, {
     void Function(int received, int total)? onProgress,
@@ -478,7 +549,7 @@ class AppUpdateService {
         .trim();
     final destPath =
         '${downloadsDir.path}${Platform.pathSeparator}'
-        'ShiYinMusic-Setup-v${safeVersion.isEmpty ? 'unknown' : safeVersion}.exe';
+        'CoolQuackMusic-Setup-v${safeVersion.isEmpty ? 'unknown' : safeVersion}.exe';
 
     try {
       await _dio.download(

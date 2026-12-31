@@ -239,7 +239,7 @@ class CoolAppleDialogPanel extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       padding: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+        padding: const EdgeInsets.fromLTRB(16, 20, 16, 14),
         child: Material(
           color: Colors.transparent,
           child: Column(
@@ -391,7 +391,7 @@ Future<T?> showCoolRoundedDialog<T>({
                             icon: actions[i].icon,
                             primary: actions[i].primary,
                             destructive: actions[i].destructive,
-                            radius: (radius - 20).clamp(12.0, radius),
+                            radius: radius,
                             onPressed: () => Navigator.of(
                               dialogContext,
                             ).pop(actions[i].value),

@@ -7,9 +7,12 @@ import '../adaptive_layout.dart';
 import '../background_crop.dart';
 import '../form_factor.dart';
 import '../settings/car_display_settings_section.dart';
+import '../settings/playback_settings_section.dart';
 import '../settings/settings_widgets.dart';
 import '../widgets/background_crop_view.dart';
 import '../widgets/theme_mode_selector.dart';
+import '../widgets/lyric_motion_style_sheet.dart';
+import '../widgets/lyric_style_sheet.dart';
 import '../widgets/toast.dart';
 import 'background_crop_page.dart';
 import 'package:shiyin_music/ui/theme/squircle.dart';
@@ -48,6 +51,28 @@ class _PersonalizationSettingsPageState
       style == UiStyle.coolQuack ? '已切换到 CoolQuack 主题' : '已切换到 MD3 主题',
       type: ToastType.success,
     );
+  }
+
+  Future<void> _selectLyricMotionStyle(BuildContext context) async {
+    final player = widget.player;
+    if (player == null) return;
+    final style = await showLyricMotionStyleSheet(
+      context: context,
+      selected: player.lyricMotionStyle,
+    );
+    if (style == null) return;
+    await player.setLyricMotionStyle(style);
+  }
+
+  Future<void> _selectLyricStyle(BuildContext context) async {
+    final player = widget.player;
+    if (player == null) return;
+    final appearance = await showLyricStyleSheet(
+      context: context,
+      selected: player.lyricAppearance,
+    );
+    if (appearance == null) return;
+    await player.setLyricAppearance(appearance);
   }
 
   @override
@@ -277,6 +302,35 @@ class _PersonalizationSettingsPageState
                 ],
               ),
               const SizedBox(height: 24),
+
+              if (widget.player != null) ...[
+                SectionHeader(title: '歌词样式'),
+                const SizedBox(height: 8),
+                SettingsCard(
+                  children: [
+                    SettingsTile(
+                      icon: Icons.animation_rounded,
+                      title: '歌词动效',
+                      subtitle:
+                          '${widget.player!.lyricMotionStyle.label}  '
+                          '${widget.player!.lyricMotionStyle.description}',
+                      onTap: () => _selectLyricMotionStyle(context),
+                    ),
+                    if (!isDesktopFormFactor) ...[
+                      const SettingsDivider(),
+                      SettingsTile(
+                        icon: Icons.format_align_left_rounded,
+                        title: '歌词样式',
+                        subtitle: lyricAppearanceSummary(
+                          widget.player!.lyricAppearance,
+                        ),
+                        onTap: () => _selectLyricStyle(context),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 24),
+              ],
 
               SectionHeader(title: '字体与布局'),
               const SizedBox(height: 8),

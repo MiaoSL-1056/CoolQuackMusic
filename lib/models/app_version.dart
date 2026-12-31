@@ -42,7 +42,7 @@ class AppVersionInfo {
   bool get hasDownloadUrl => downloadUrl.trim().isNotEmpty;
 
   bool get isNewerThanCurrent =>
-      compareSemver(versionName, AppConfig.appVersion) > 0;
+      compareSemver(versionName, AppConfig.appVersionSemver) > 0;
 
   AppVersionInfo copyWith({
     String? platform,

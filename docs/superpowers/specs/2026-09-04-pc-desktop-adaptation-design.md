@@ -1,4 +1,4 @@
-# 时音 PC（Windows）桌面适配设计
+# CoolQuack PC（Windows）桌面适配设计
 
 - 日期：2026-09-04
 - 分支：`feature/pc-desktop-adaptation`
@@ -6,7 +6,7 @@
 
 ## 1. 背景与目标
 
-时音当前以 Android 车机为主战场，`windows/` 目录与 `just_audio_windows` 已就绪，但桌面体验停留在"手机布局拉宽"：横向列表需要 Shift+滚轮才能滚动、无桌面级导航骨架、窗口尺寸不记忆、桌面歌词/托盘等桌面特性缺失。
+CoolQuack当前以 Android 车机为主战场，`windows/` 目录与 `just_audio_windows` 已就绪，但桌面体验停留在"手机布局拉宽"：横向列表需要 Shift+滚轮才能滚动、无桌面级导航骨架、窗口尺寸不记忆、桌面歌词/托盘等桌面特性缺失。
 
 **目标定位：完整桌面体验（QQ 音乐 PC 式结构）**，范围为 Windows 深度适配；macOS/Linux 保证能跑不崩即可，不做专项验证。
 
@@ -78,7 +78,7 @@ const isDesktopFormFactor =
 
 ## 6. 窗口管理（新增依赖 `window_manager`）
 
-- 最小尺寸 960×600（保证桌面骨架成立），默认 1280×800，标题"时音"。
+- 最小尺寸 960×600（保证桌面骨架成立），默认 1280×800，标题"CoolQuack"。
 - 记忆上次窗口大小与位置（本地持久化），启动恢复；提供"重置窗口"入口（设置页）。
 - `windows/runner/main.cpp` 的 1280×720 硬编码保留为首帧兜底，不做 runner 层定制。
 

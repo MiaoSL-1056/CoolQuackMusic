@@ -360,16 +360,30 @@ class _CoolShellState extends State<CoolShell> with TickerProviderStateMixin {
         Positioned.fill(
           key: const ValueKey('cq-main-content'),
           child: _wrapContentSwipe(
-            NavigatorPopHandler<Object?>(
-              onPopWithResult: (_) => _navigatorKey.currentState?.maybePop(),
-              child: Navigator(
-                key: _navigatorKey,
-                observers: [_routeObserver],
-                onGenerateRoute: (settings) => MaterialPageRoute<void>(
-                  settings: settings,
-                  builder: _tabStack,
-                ),
-              ),
+            Builder(
+              builder: (ctx) {
+                final mq = MediaQuery.of(ctx);
+                final extra = _nestedRouteDepth > 1 ? 88.0 : 0.0;
+                return NavigatorPopHandler<Object?>(
+                  onPopWithResult: (_) =>
+                      _navigatorKey.currentState?.maybePop(),
+                  child: MediaQuery(
+                    data: mq.copyWith(
+                      padding: mq.padding.copyWith(
+                        bottom: mq.padding.bottom + extra,
+                      ),
+                    ),
+                    child: Navigator(
+                      key: _navigatorKey,
+                      observers: [_routeObserver],
+                      onGenerateRoute: (settings) => MaterialPageRoute<void>(
+                        settings: settings,
+                        builder: _tabStack,
+                      ),
+                    ),
+                  ),
+                );
+              },
             ),
           ),
         ),

@@ -1,4 +1,4 @@
-# 时音 Windows 音频后端迁移 media_kit 方案（评估稿）
+# CoolQuack Windows 音频后端迁移 media_kit 方案（评估稿）
 
 > 日期：2026-09-11 · 分支：`feature/pc-desktop-adaptation`
 > 状态：**已实施（阶段 0-3，见 §9 实施记录；阶段 4 gapless 未做）**。
@@ -208,7 +208,7 @@ LGPL libmpv（`ensureInitialized(libmpv:)` 支持自定义 DLL 路径，应用�
 1. **崩溃场景**：连点切歌 ≥50 次、completed 连续自动推进 ≥20 首，无崩溃、无卡死。
 2. **响度**：轻歌放大生效（与 Android/Windows 现状对比 A/B），无削波；
    衰减路径无回归。
-3. **系统集成**：SMTC 媒体键、音量浮层、锁屏信息正常；音量合成器显示"时音"。
+3. **系统集成**：SMTC 媒体键、音量浮层、锁屏信息正常；音量合成器显示"CoolQuack"。
 4. **设备**：蓝牙耳机连接/断开后播放正常（车机场景）。
 5. **体积**：实测 bundle / portable.zip / setup.exe 三个数字并记录。
 6. **构建**：`flutter clean` 后完整 Windows 构建成功（含 libmpv 下载与 MD5 校验）。
@@ -253,7 +253,7 @@ LGPL libmpv（`ensureInitialized(libmpv:)` 支持自定义 DLL 路径，应用�
 
 | 提交 | 阶段 | 内容 |
 |---|---|---|
-| `4903878` | 0 | 加 `media_kit_libs_windows_audio` + main.dart Windows 注册 + `title='时音'` |
+| `4903878` | 0 | 加 `media_kit_libs_windows_audio` + main.dart Windows 注册 + `title='CoolQuack'` |
 | `c3089e1` | 1 | 删 completed 100ms 延迟与 250ms 最小加载间隔（串行链/seq 守卫保留） |
 | `fea1a23` | 2 | 响度放大门控合并（Windows 共享 mpv 数字放大，`_mpvMaxBoostVolume`）+ 设置页文案 + 新增 `test/services/loudness_amplify_test.dart`（6 用例）+ 门控断言更新 |
 | `e20c5d8` | 3 | 移除 `just_audio_windows`（含 windows/flutter 生成文件同步） |

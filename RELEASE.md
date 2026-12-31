@@ -50,10 +50,10 @@ git push origin vX.Y.Z
   - 「Build Windows Desktop」（便携 zip + Inno Setup 安装包 + .sha256 sidecar）；
   - 「Build Linux Desktop」（便携 tar.gz + deb 包 + .sha256 sidecar）；
   - 「Build iOS IPA」（macos-latest，约 15–25 分钟：aarch64-apple-ios 交叉编译 Rust 静态库 + Swift Package Manager 解析插件 + `flutter build ios --release --no-codesign`）。
-- Android 三附件按固定顺序发布：`shiyin-vX.Y.Z-impeller-arm64.apk` 在前、`shiyin-vX.Y.Z-skia-arm64.apk` 居中、`shiyin-vX.Y.Z-skia-arm32.apk` 最后（顺序不能换，老版本只拿第一个 apk 附件）。
+- Android 三附件按固定顺序发布：`coolquack-vX.Y.Z-impeller-arm64.apk` 在前、`coolquack-vX.Y.Z-skia-arm64.apk` 居中、`coolquack-vX.Y.Z-skia-arm32.apk` 最后（顺序不能换，老版本只拿第一个 apk 附件）。
 - 签名来自仓库 Secrets（`RELEASE_KEYSTORE_BASE64` / `RELEASE_KEYSTORE_PASSWORD`），未配置时回退 debug 签名，不可覆盖安装正式版。
 - 手动 `workflow_dispatch` 也可构建，但不会创建 Release。
-- iOS 产物是 `shiyin-vX.Y.Z-ios-arm64-unsigned.ipa` + `.sha256`，**未签名**：非越狱设备不能直接安装，需用户自行用 AltStore / Sideloadly / ESign 重签（免费证书 7 天有效），或用 TrollStore。`--no-codesign` 出的是真机 arm64 包，模拟器装不了。它是给有设备的人侧载试用的产物，不是 App Store / TestFlight 分发。
+- iOS 产物是 `coolquack-vX.Y.Z-ios-arm64-unsigned.ipa` + `.sha256`，**未签名**：非越狱设备不能直接安装，需用户自行用 AltStore / Sideloadly / ESign 重签（免费证书 7 天有效），或用 TrollStore。`--no-codesign` 出的是真机 arm64 包，模拟器装不了。它是给有设备的人侧载试用的产物，不是 App Store / TestFlight 分发。
 - iOS 的 Rust 静态库由 `scripts/build_rust_ios.sh` 在 macOS 本地构建（CI 里是等价的内联命令）；静态库缺失时链接期直接报 `file not found`，不会静默产出坏包。
 
 ## 6. 创建 GitHub Release（更新内容在这一步，Action 不写正文）
@@ -74,7 +74,7 @@ gh release view vX.Y.Z --json isDraft,assets   # 转正后 isDraft 应为 false
 gh release view vX.Y.Z           # assets 应含：Android 三 apk（impeller-arm64 在前、skia-arm64、skia-arm32 最后，
                                  # 均带 .sha256）；Windows setup.exe + portable.zip（带
                                  # .sha256）；Linux deb + portable.tar.gz（带 .sha256）；
-                                 # iOS shiyin-vX.Y.Z-ios-arm64-unsigned.ipa（带 .sha256）
+                                 # iOS coolquack-vX.Y.Z-ios-arm64-unsigned.ipa（带 .sha256）
 ```
 
 四条全绿之前 `gh release view` 看到的 `isDraft` 应恒为 `true`；若某条失败，Release 会停在草稿，按发版文档「撤回」小节处理后重走。iOS 侧另有构建期守卫：`Verify Rust engine is linked` 步骤会检查主二进制里有没有 `frbgen_shiyin_music*` 符号，没有就失败——这比发出一个装上即「启动初始化失败」的 IPA 要好。

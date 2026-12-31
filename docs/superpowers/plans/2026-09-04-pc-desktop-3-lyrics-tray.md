@@ -1,4 +1,4 @@
-# 时音 PC 桌面适配 · 计划 3/3：桌面歌词、托盘常驻与收尾 Implementation Plan
+# CoolQuack PC 桌面适配 · 计划 3/3：桌面歌词、托盘常驻与收尾 Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 

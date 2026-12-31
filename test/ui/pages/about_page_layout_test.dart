@@ -26,7 +26,7 @@ void main() {
     expect(find.text('更新日志'), findsOneWidget);
     expect(find.text('开放源代码许可'), findsOneWidget);
 
-    expect(find.text('v${AppConfig.appVersion}'), findsOneWidget);
+    expect(find.text(AppConfig.appVersion), findsOneWidget);
     expect(find.text('历史日志'), findsNothing);
 
     expect(find.text('sdrmzf@163.com'), findsOneWidget);

@@ -1,4 +1,4 @@
-# 时音 PC 桌面适配 · 计划 2/3：横轨网格化、滚轮横滚、快捷键与桌面降级 Implementation Plan
+# CoolQuack PC 桌面适配 · 计划 2/3：横轨网格化、滚轮横滚、快捷键与桌面降级 Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 

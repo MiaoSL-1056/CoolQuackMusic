@@ -345,7 +345,7 @@ private fun releaseVirtualizer() {
       });
       return result ?? false;
     } on PlatformException catch (error) {
-      debugPrint('[时音][audio-effects] Virtualizer failed: $error');
+      debugPrint('[CoolQuack][audio-effects] Virtualizer failed: $error');
       return false;
     } on MissingPluginException {
       return false;
@@ -1119,7 +1119,7 @@ dispose（394-409 区，Task 3 加的 virtualizer 块之后）加桌面清链：
         ),
       );
     } catch (error) {
-      debugPrint('[时音][audio-effects] Desktop filters failed: $error');
+      debugPrint('[CoolQuack][audio-effects] Desktop filters failed: $error');
     }
   }
 ```

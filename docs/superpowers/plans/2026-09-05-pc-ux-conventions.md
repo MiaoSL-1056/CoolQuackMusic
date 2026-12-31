@@ -55,11 +55,11 @@
 
 ## Task 4: 系统集成（下载通知/窗口标题/最大化记忆/托盘项/开机自启/设置项门控）
 
-**动机**（审计 P0/P1/P2）：下载完成无任何系统通知（download_service.dart:221）；窗口标题恒为"时音"不随歌曲；最大化状态不记忆（desktop_window.dart:268-276）；托盘无桌面歌词开关（desktop_tray.dart:87-92）；无 OS 开机自启；移动端专属设置项暴露在桌面（settings_page.dart:279-286,340-360）。
+**动机**（审计 P0/P1/P2）：下载完成无任何系统通知（download_service.dart:221）；窗口标题恒为"CoolQuack"不随歌曲；最大化状态不记忆（desktop_window.dart:268-276）；托盘无桌面歌词开关（desktop_tray.dart:87-92）；无 OS 开机自启；移动端专属设置项暴露在桌面（settings_page.dart:279-286,340-360）。
 
 **要求**：
 1. 引入 `local_notifier`（白名单）：桌面入口初始化；单曲下载完成时弹 Windows 通知"下载完成"+歌名，点击通知把主窗带到前台。批量下载按任务完成一次性通知（不要每曲一弹刷屏）。仅桌面路径。
-2. 窗口标题随播放：监听 PlayerController 当前歌曲，`windowManager.setTitle('歌名 - 歌手 - 时音')`，无播放时回"时音"（格式抽纯函数+单测）。桌面歌词子窗的 setTitle 不受影响。
+2. 窗口标题随播放：监听 PlayerController 当前歌曲，`windowManager.setTitle('歌名 - 歌手 - CoolQuack')`，无播放时回"CoolQuack"（格式抽纯函数+单测）。桌面歌词子窗的 setTitle 不受影响。
 3. 最大化状态记忆：监听 onWindowMaximize/onWindowUnmaximize 持久化标记，启动恢复 bounds 后按标记还原最大化（desktop_window.dart 现有几何记忆机制内扩展）。
 4. 托盘菜单加「桌面歌词」勾选项（跟随可见状态，点击切换显示/隐藏），沿用现有 setEnable/刷新模式。
 5. 引入 `launch_at_startup`（白名单）：设置页「桌面」分组加「开机自启」开关（默认关），切换即 register/unregister；应用级自动播放开关保持独立。仅桌面显示。

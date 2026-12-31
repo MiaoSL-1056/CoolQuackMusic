@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/logo.png" alt="CoolQuackMusic Logo" width="120" height="120" />
+  <img src="docs/logo.png" alt="酷鸭音乐 Logo" width="120" height="120" />
 </p>
 
-<h1 align="center">CoolQuackMusic</h1>
+<h1 align="center">酷鸭音乐 CoolQuackMusic</h1>
 
 <p align="center">
   <strong>一个第三方音乐客户端</strong>
@@ -24,12 +24,12 @@
 
 ## 更新日志
 
-当前版本：**v2.2.1**
+当前版本：**NYE.A**
 
-- 修复：播放中偶发暂停（短暂打断结束后自动续播）
-- 修复：B 站源搜索常无结果，重新接入 wisp 镜像并在启动时探测、不可用时自动切回官方接口
-- 修复：在线导入脚本镜像失效、弹窗按钮与面板圆角对齐、默认封面展开闪烁、封面圆角过渡
-- 优化：推荐歌单播放数改用简洁播放图标；CQ 搜索按钮统一为简洁放大镜；设置页重新分组并可在外观与个性化内切换旧版分组
+- 设置页重新分组并调整顺序，外观与个性化内可切回旧版分组
+- 歌词动效与歌词样式移入主题与显示
+- B 站源新增镜像/官方接口切换开关
+- 修复在线导入脚本源、弹窗按钮对齐、CQ 底部留白与汉仪文黑字重
 
 更早版本的完整更新内容见 [update.md](update.md)。
 
@@ -77,17 +77,9 @@
 
 ## 下载
 
-最新版本：**v2.2.1**
+最新版本与全部历史产物见 [Releases](https://github.com/MiaoSL-1056/CoolQuackMusic/releases)。
 
-| 架构 | 文件 | 说明 |
-|---|---|---|
-| arm64 | [shiyin-v2.2.1-impeller-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v2.2.1/shiyin-v2.2.1-impeller-arm64.apk) | **推荐**，Impeller 渲染（新设备） |
-| arm64 | [shiyin-v2.2.1-skia-arm64.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v2.2.1/shiyin-v2.2.1-skia-arm64.apk) | Skia 渲染（Impeller 闪屏 / 花屏的老 GPU 机型） |
-| arm32 | [shiyin-v2.2.1-skia-arm32.apk](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/v2.2.1/shiyin-v2.2.1-skia-arm32.apk) | 32 位老设备 / 车机 |
-
-Windows（便携 zip / 安装版 exe）、Linux（deb / 便携 tar.gz）、iOS（未签名侧载 IPA）产物与历史版本见 [Releases](https://github.com/MiaoSL-1056/CoolQuackMusic/releases)。
-
-> 安装包文件名沿用 `shiyin-v…`；应用内展示名为 CoolQuack。
+Android 提供 arm64 Impeller（推荐）、arm64 Skia（老 GPU）与 arm32 Skia（老车机）三个 APK；桌面端提供 Windows 安装版 / 便携版、Linux deb / 便携包，iOS 提供未签名侧载 IPA。
 
 安装说明：
 
@@ -108,7 +100,7 @@ flutter build apk --release --flavor impeller --target-platform android-arm64 \
 
 ## 致谢与上游关系
 
-本项目早期基于 [umr-xiaomai/kgka_Music_hl](https://github.com/umr-xiaomai/kgka_Music_hl) 与 [bamboostrip/shiyin-music](https://github.com/bamboostrip/shiyin-music) 二次开发，感谢原作者的卓越工作。
+本项目早期基于 [umr-xiaomai/kgka_Music_hl](https://github.com/umr-xiaomai/kgka_Music_hl) 与上游开源音乐客户端二次开发，感谢原作者的卓越工作。
 
 经过MD3风格化、液态玻璃风格化和界面全部简洁重置并添加多音源聚合、B站播放页、桌面端适配、本地音频引擎等重大重构，本仓库架构已与上游显著分化，不再从上游同步，只围绕自己的多音乐源和简洁化体验方向独立发展。
 

@@ -256,26 +256,7 @@ class PlaybackSettingsSection extends StatelessWidget {
       }
     }
 
-    final lyricTiles = <Widget>[
-      SettingsTile(
-        icon: Icons.animation_rounded,
-        title: '歌词动效',
-        subtitle:
-            '${player.lyricMotionStyle.label}  '
-            '${player.lyricMotionStyle.description}',
-        onTap: onSelectLyricMotionStyle,
-      ),
-
-      if (!isDesktopFormFactor) ...[
-        const SettingsDivider(),
-        SettingsTile(
-          icon: Icons.format_align_left_rounded,
-          title: '歌词样式',
-          subtitle: lyricAppearanceSummary(player.lyricAppearance),
-          onTap: onSelectLyricStyle,
-        ),
-      ],
-    ];
+    final lyricTiles = <Widget>[];
     if (player.isDesktopLyricsSupported) {
       if (lyricTiles.isNotEmpty) lyricTiles.add(const SettingsDivider());
       lyricTiles.add(

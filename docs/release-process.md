@@ -1,6 +1,6 @@
-# 时音 发版流程
+# CoolQuack 发版流程
 
-> 适用仓库：`bamboostrip/shiyin-music`
+> 适用仓库：`MiaoSL-1056/CoolQuackMusic`
 > CI 工作流：
 > - `.github/workflows/build-android.yml`（打 `v*` tag 自动构建 Android 三变体 APK：impeller-arm64 / skia-arm64 / skia-arm32（老车机），按固定顺序附加到 Release）
 > - `.github/workflows/build-windows.yml`（打 `v*` tag 自动构建 Windows 便携包 + 安装包并附加到 Release）
@@ -25,7 +25,7 @@
 | 密钥文件 | `android/app/release.keystore`（已 gitignore，**不可丢失**） |
 | 本地配置 | `android/key.properties`（已 gitignore） |
 | CI 配置 | GitHub Secrets：`RELEASE_KEYSTORE_BASE64` + `RELEASE_KEYSTORE_PASSWORD` |
-| 别名 | `shiyin` |
+| 别名 | `coolquack` |
 | 构建逻辑 | `build.gradle.kts` 检测到 `key.properties` 时用 release 签名，否则回退 debug |
 
 > ⚠️ **密钥密码丢失 = app 永远无法覆盖更新**，务必备份密码和 keystore 文件。
@@ -34,7 +34,7 @@
 > 从 v2.4.3 起统一为 release 签名，旧版用户需卸载后重装。
 
 Windows 分发无签名要求（不做代码签名），但 Inno 的 `AppId` 一经发布**不可更改**
-（见 `installer/shiyin.iss`，升级安装与卸载识别都依赖它）。
+（见 `installer/coolquack.iss`，升级安装与卸载识别都依赖它）。
 
 ## 三、升级版本号（三处必须同步）
 
@@ -159,7 +159,7 @@ tag 推送后立刻用 `gh` CLI 创建**草稿** Release（注意 `--draft`）�
 # 2. 创建草稿 Release（tag 推送后尽快执行：构建任务的上传步骤要求
 #    Release 已存在）
 gh release create v2.4.2 --draft --target main \
-  --title "时音 v2.4.2" --notes-file <notes-file>
+  --title "CoolQuack v2.4.2" --notes-file <notes-file>
 ```
 
 四平台构建**全部成功后**，`publish-release.yml`（监听四条流水线的
@@ -167,7 +167,7 @@ workflow_run 事件）自动 `gh release edit <tag> --draft=false` 把草稿转�
 转正即对公众可见、成为 latest，且此刻附件已全部就位。任一平台构建失败则
 Release 停留草稿，按文末「需要撤回已发布的版本」清理 tag 与草稿后重走流程；
 如需手动转正（例如补跑某条流水线后自动转正漏掉）：
-`gh release edit v2.4.2 -R bamboostrip/shiyin-music --draft=false`。
+`gh release edit v2.4.2 -R MiaoSL-1056/CoolQuackMusic --draft=false`。
 
 > iOS 流水线（`Build iOS IPA`，macos-latest，10x 计费）同样参与 4/4 门禁：
 > 它比 Android 快，草稿可能还没建好，其附件上传步骤会轮询等待最多 10 分钟，
@@ -200,7 +200,7 @@ Release 笔记模板：
 
 ---
 
-**完整变更**：https://github.com/bamboostrip/shiyin-music/compare/v2.4.1...v2.4.2
+**完整变更**：https://github.com/MiaoSL-1056/CoolQuackMusic/compare/v2.4.1...v2.4.2
 
 ## 下载
 
@@ -208,14 +208,14 @@ Release 笔记模板：
 
 | 产物 | 说明 |
 |------|------|
-| [`shiyin-vX.Y.Z-impeller-arm64.apk`](https://github.com/bamboostrip/shiyin-music/releases/download/vX.Y.Z/shiyin-vX.Y.Z-impeller-arm64.apk) | **Android 64 位 · Impeller 渲染（默认）**：绝大多数手机 / 平板选这个 |
-| [`shiyin-vX.Y.Z-skia-arm64.apk`](https://github.com/bamboostrip/shiyin-music/releases/download/vX.Y.Z/shiyin-vX.Y.Z-skia-arm64.apk) | **Android 64 位 · Skia 渲染**：Impeller 闪屏 / 冻屏 / 花屏的老 GPU 机型选这个 |
-| [`shiyin-vX.Y.Z-skia-arm32.apk`](https://github.com/bamboostrip/shiyin-music/releases/download/vX.Y.Z/shiyin-vX.Y.Z-skia-arm32.apk) | **Android 32 位 · Skia 渲染**：老车机 / 老 32 位设备专用 |
-| [`shiyin-vX.Y.Z-windows-x64-portable.zip`](https://github.com/bamboostrip/shiyin-music/releases/download/vX.Y.Z/shiyin-vX.Y.Z-windows-x64-portable.zip) | **Windows 便携版**：解压即用，不写注册表 |
-| [`shiyin-vX.Y.Z-windows-x64-setup.exe`](https://github.com/bamboostrip/shiyin-music/releases/download/vX.Y.Z/shiyin-vX.Y.Z-windows-x64-setup.exe) | **Windows 标准安装版**：NSIS 安装包，支持应用内检查更新 |
-| [`shiyin-vX.Y.Z-linux-x64-portable.tar.gz`](https://github.com/bamboostrip/shiyin-music/releases/download/vX.Y.Z/shiyin-vX.Y.Z-linux-x64-portable.tar.gz) | **Linux 便携版**：解压即用 |
-| [`shiyin-vX.Y.Z-linux-x64.deb`](https://github.com/bamboostrip/shiyin-music/releases/download/vX.Y.Z/shiyin-vX.Y.Z-linux-x64.deb) | **Linux DEB 安装包**：Debian / Ubuntu 系 |
-| [`shiyin-vX.Y.Z-ios-arm64-unsigned.ipa`](https://github.com/bamboostrip/shiyin-music/releases/download/vX.Y.Z/shiyin-vX.Y.Z-ios-arm64-unsigned.ipa) | **iOS 侧载包（未签名）**：真机 arm64，需自行用 AltStore / Sideloadly / ESign 重签；非越狱设备不能直接安装 |
+| [`coolquack-vX.Y.Z-impeller-arm64.apk`](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/vX.Y.Z/coolquack-vX.Y.Z-impeller-arm64.apk) | **Android 64 位 · Impeller 渲染（默认）**：绝大多数手机 / 平板选这个 |
+| [`coolquack-vX.Y.Z-skia-arm64.apk`](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/vX.Y.Z/coolquack-vX.Y.Z-skia-arm64.apk) | **Android 64 位 · Skia 渲染**：Impeller 闪屏 / 冻屏 / 花屏的老 GPU 机型选这个 |
+| [`coolquack-vX.Y.Z-skia-arm32.apk`](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/vX.Y.Z/coolquack-vX.Y.Z-skia-arm32.apk) | **Android 32 位 · Skia 渲染**：老车机 / 老 32 位设备专用 |
+| [`coolquack-vX.Y.Z-windows-x64-portable.zip`](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/vX.Y.Z/coolquack-vX.Y.Z-windows-x64-portable.zip) | **Windows 便携版**：解压即用，不写注册表 |
+| [`coolquack-vX.Y.Z-windows-x64-setup.exe`](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/vX.Y.Z/coolquack-vX.Y.Z-windows-x64-setup.exe) | **Windows 标准安装版**：NSIS 安装包，支持应用内检查更新 |
+| [`coolquack-vX.Y.Z-linux-x64-portable.tar.gz`](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/vX.Y.Z/coolquack-vX.Y.Z-linux-x64-portable.tar.gz) | **Linux 便携版**：解压即用 |
+| [`coolquack-vX.Y.Z-linux-x64.deb`](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/vX.Y.Z/coolquack-vX.Y.Z-linux-x64.deb) | **Linux DEB 安装包**：Debian / Ubuntu 系 |
+| [`coolquack-vX.Y.Z-ios-arm64-unsigned.ipa`](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/vX.Y.Z/coolquack-vX.Y.Z-ios-arm64-unsigned.ipa) | **iOS 侧载包（未签名）**：真机 arm64，需自行用 AltStore / Sideloadly / ESign 重签；非越狱设备不能直接安装 |
 ```
 
 > 首行「适用平台」按实际改动影响的平台修改（如 `> 适用平台：Windows、Linux`），
@@ -225,7 +225,7 @@ Release 笔记模板：
 > - 标题必须保持 `## 下载`（`##` 二级 + emoji + "下载"）——应用内更新弹窗
 >   靠它截掉这一区，只向用户展示更新内容（`stripReleaseDownloadSection`）；
 > - 该区约定为笔记**最后一节**；
-> - 产物文件名必须带直链：写法固定为 `` [`<文件名>`](https://github.com/bamboostrip/shiyin-music/releases/download/vX.Y.Z/<同名文件>) ``
+> - 产物文件名必须带直链：写法固定为 `` [`<文件名>`](https://github.com/MiaoSL-1056/CoolQuackMusic/releases/download/vX.Y.Z/<同名文件>) ``
 >  （vX.Y.Z 换成当次 tag，链接与文本文件名保持同名），用户点表内文件名直达下载，
 >   不用翻到页面底部附件区。文件名原文保留在链接文本里，`pickUpdateAssetUrl`
 >   读的是 API 附件列表而不是正文，选包逻辑不受影响；
@@ -238,9 +238,9 @@ Release 笔记模板：
 ## 七、确认 CI 构建
 
 ```bash
-gh run list -R bamboostrip/shiyin-music --limit 5   # 四平台构建 + Publish Release
+gh run list -R MiaoSL-1056/CoolQuackMusic --limit 5   # 四平台构建 + Publish Release
 gh run watch                                        # 实时跟踪（可选）
-gh release view v2.4.2 -R bamboostrip/shiyin-music  # 确认附件已附加、非草稿
+gh release view v2.4.2 -R MiaoSL-1056/CoolQuackMusic  # 确认附件已附加、非草稿
 ```
 
 四平台全绿后 `publish-release.yml` 会自动把草稿转正；确认 Release 页面
@@ -250,28 +250,28 @@ gh release view v2.4.2 -R bamboostrip/shiyin-music  # 确认附件已附加、�
 CI 完成后 Release 页面应包含：
 
 Android（**顺序不能变**，impeller-arm64 在前）：
-- `shiyin-vX.Y.Z-impeller-arm64.apk`（默认渲染，老版本客户端只拿第一个 .apk 附件）
-- `shiyin-vX.Y.Z-impeller-arm64.apk.sha256`（完整性 sidecar）
-- `shiyin-vX.Y.Z-skia-arm64.apk`（老 GPU 闪屏/冻屏用户用这个）
-- `shiyin-vX.Y.Z-skia-arm64.apk.sha256`
-- `shiyin-vX.Y.Z-skia-arm32.apk`（v3.0.2 起增加：老车机 / 32 位设备）
-- `shiyin-vX.Y.Z-skia-arm32.apk.sha256`
+- `coolquack-vX.Y.Z-impeller-arm64.apk`（默认渲染，老版本客户端只拿第一个 .apk 附件）
+- `coolquack-vX.Y.Z-impeller-arm64.apk.sha256`（完整性 sidecar）
+- `coolquack-vX.Y.Z-skia-arm64.apk`（老 GPU 闪屏/冻屏用户用这个）
+- `coolquack-vX.Y.Z-skia-arm64.apk.sha256`
+- `coolquack-vX.Y.Z-skia-arm32.apk`（v3.0.2 起增加：老车机 / 32 位设备）
+- `coolquack-vX.Y.Z-skia-arm32.apk.sha256`
 
 Windows（顺序不限，应用内按文件后缀识别）：
-- `shiyin-vX.Y.Z-windows-x64-portable.zip`（便携版，解压即用）
-- `shiyin-vX.Y.Z-windows-x64-portable.zip.sha256`
-- `shiyin-vX.Y.Z-windows-x64-setup.exe`（Inno 安装版）
-- `shiyin-vX.Y.Z-windows-x64-setup.exe.sha256`
+- `coolquack-vX.Y.Z-windows-x64-portable.zip`（便携版，解压即用）
+- `coolquack-vX.Y.Z-windows-x64-portable.zip.sha256`
+- `coolquack-vX.Y.Z-windows-x64-setup.exe`（Inno 安装版）
+- `coolquack-vX.Y.Z-windows-x64-setup.exe.sha256`
 
 Linux（顺序不限）：
-- `shiyin-vX.Y.Z-linux-x64-portable.tar.gz`（便携版）
-- `shiyin-vX.Y.Z-linux-x64-portable.tar.gz.sha256`
-- `shiyin-vX.Y.Z-linux-x64.deb`（deb 安装包，Ubuntu 22.04+/Debian 12+）
-- `shiyin-vX.Y.Z-linux-x64.deb.sha256`
+- `coolquack-vX.Y.Z-linux-x64-portable.tar.gz`（便携版）
+- `coolquack-vX.Y.Z-linux-x64-portable.tar.gz.sha256`
+- `coolquack-vX.Y.Z-linux-x64.deb`（deb 安装包，Ubuntu 22.04+/Debian 12+）
+- `coolquack-vX.Y.Z-linux-x64.deb.sha256`
 
 iOS（顺序不限）：
-- `shiyin-vX.Y.Z-ios-arm64-unsigned.ipa`（真机 arm64，未签名，需侧载重签）
-- `shiyin-vX.Y.Z-ios-arm64-unsigned.ipa.sha256`
+- `coolquack-vX.Y.Z-ios-arm64-unsigned.ipa`（真机 arm64，未签名，需侧载重签）
+- `coolquack-vX.Y.Z-ios-arm64-unsigned.ipa.sha256`
 
 > **sha256 sidecar**：CI 为每个附件生成同名 `.sha256` 文件（sha256sum
 > 文本格式）。应用内更新（Windows 安装版的 setup.exe 下载）完成后拉取
@@ -294,15 +294,15 @@ iOS（顺序不限）：
 | 形态 | 来源 | 应用内更新方式 |
 |---|---|---|
 | 便携版 | `portable.zip` 解压任意目录 | 弹窗提示 → 跳浏览器下载新 zip → 用户解压覆盖旧目录 |
-| 安装版 | `setup.exe`（装到 `%LocalAppData%\ShiYinMusic`，免 UAC） | 弹窗 → 应用内下载 setup.exe（进度+取消，另保留"浏览器下载"入口）→ 退出并拉起安装向导 |
+| 安装版 | `setup.exe`（装到 `%LocalAppData%\CoolQuackMusic`，免 UAC） | 弹窗 → 应用内下载 setup.exe（进度+取消，另保留"浏览器下载"入口）→ 退出并拉起安装向导 |
 
 - **形态判定**：Inno 安装时把 `installer/installed_by_inno.flag` 写进安装目录；
   应用检查 exe 同目录有无该文件（`AppUpdateService.isWindowsInstalledBuild`）。
   该文件**绝不能**打进 portable.zip（否则便携版被误判为安装版）。
-- **安装包要点**（`installer/shiyin.iss`）：固定 `AppId`、
-  `DefaultDirName={localappdata}\ShiYinMusic` + `PrivilegesRequired=lowest`（免 UAC）、
-  `CloseApplications=yes`（安装时提示关闭运行中的时音）、卸载不清理用户数据。
-- CI 中 zip 与 setup.exe 共用同一份暂存负载；分发 exe 名 `ShiYinMusic.exe`
+- **安装包要点**（`installer/coolquack.iss`）：固定 `AppId`、
+  `DefaultDirName={localappdata}\CoolQuackMusic` + `PrivilegesRequired=lowest`（免 UAC）、
+  `CloseApplications=yes`（安装时提示关闭运行中的CoolQuack）、卸载不清理用户数据。
+- CI 中 zip 与 setup.exe 共用同一份暂存负载；分发 exe 名 `CoolQuackMusic.exe`
   由 `windows/CMakeLists.txt` 的 `BINARY_NAME` 直接产出（无需打包阶段改名）。
 
 ## 九、检查更新的多级容灾（403 规避）
@@ -332,7 +332,7 @@ Android：
 Windows：
 - 便携包：解压运行，关于页能查出新版；点「去下载」正确打开 zip 直链；
   手动把新版 zip 解压覆盖旧目录后版本号更新
-- 安装版：setup.exe 安装到 `%LocalAppData%\ShiYinMusic` 全程无 UAC；
+- 安装版：setup.exe 安装到 `%LocalAppData%\CoolQuackMusic` 全程无 UAC；
   应用内下载 setup.exe 显示进度；「退出并安装」后旧进程退出、向导拉起，
   装完版本号更新且安装目录存在 `installed_by_inno.flag`
 - 断网/限流：手动检查有 Toast 提示，启动自动检查不打扰
@@ -343,7 +343,7 @@ Windows：
 
 ### 检查更新提示"已是最新版本"但实际有新版本
 
-- 确认 GitHub API 返回正确：`curl -H "User-Agent: ShiYin-App" https://api.github.com/repos/bamboostrip/shiyin-music/releases/latest`
+- 确认 GitHub API 返回正确：`curl -H "User-Agent: ShiYin-App" https://api.github.com/repos/MiaoSL-1056/CoolQuackMusic/releases/latest`
 - 确认 `AppConfig.appVersion` 与当前安装版本一致
 - 确认 Release 不是 draft / prerelease（`/releases/latest` 不返回这两类）
 - 确认附件命名符合约定（Windows 找不到 `-setup.exe`/`-portable.zip`
@@ -373,7 +373,7 @@ Windows：
   AppIndicator/keybinder 运行库（`libayatana-*`、`libdbusmenu-*`、`libnotify`、
   `libkeybinder-3.0`）由 `scripts/bundle_linux_runtime.sh` 随便携包携带并
   把 `lib/` 内所有库（含随包收拢的版本化 soname）RUNPATH 改为 `$ORIGIN`，
-  因此 Arch/CachyOS/Fedora 等发行版解压后直接 `./ShiYinMusic` 即可启动，无需
+  因此 Arch/CachyOS/Fedora 等发行版解压后直接 `./CoolQuackMusic` 即可启动，无需
   安装 AUR 包；这类库在 Arch 上默认缺失曾导致主程序加载阶段报
   "error while loading shared libraries" 退出。
   仍需系统提供 GTK 3 / ALSA / libmpv，包名见包内 README-LINUX.txt。
@@ -394,7 +394,7 @@ Windows：
 - **macOS**：`Runner.xcodeproj` 缺 Rust 库链接配置；音频可用（just_audio darwin）
   但盲改工程无法在 Windows 上验证。前置工作：Xcode 添加 libkugou_engine
   构建阶段 + macOS 实机验证。就绪后在 CI 矩阵中加入
-  （附件命名沿用 `shiyin-vX.Y.Z-{platform}-{arch}-…` 约定）。
+  （附件命名沿用 `coolquack-vX.Y.Z-{platform}-{arch}-…` 约定）。
 
 ### 需要撤回已发布的版本
 

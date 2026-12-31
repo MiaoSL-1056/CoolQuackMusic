@@ -58,13 +58,13 @@ test/
 
 **Interfaces:**
 - `DesktopTitleBar`: 接收 `PlayerController player`，高度固定 40px，横贯应用顶部；
-  - 左侧（宽度 208px）：Logo 与「时音」标题（支持拖动）；
+  - 左侧（宽度 208px）：Logo 与「CoolQuack」标题（支持拖动）；
   - 中间：`DragToMoveArea` 区域，双击切换最大化/还原，居中优雅展示当前播放歌名歌手；
   - 右侧：Windows 窗口控制三键（最小化、最大化/还原、关闭），悬停带有现代 Windows 视觉反馈（关闭悬停为红底白字）。
 
 - [ ] **Step 1: Write widget tests for DesktopTitleBar**
   在 `test/ui/desktop/desktop_title_bar_test.dart` 中编写测试：
-  - 渲染 Logo、应用名「时音」；
+  - 渲染 Logo、应用名「CoolQuack」；
   - 当前有播放歌曲时渲染 `歌曲名 - 歌手`；
   - 渲染最小化、最大化、关闭按钮并验证交互。
 - [ ] **Step 2: Create DesktopTitleBar widget**
